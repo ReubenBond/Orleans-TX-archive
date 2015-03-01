@@ -24,6 +24,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 using System;
 using System.Threading.Tasks;
 using Orleans.Runtime.Configuration;
+using Orleans.Transactions;
 
 namespace Orleans.Runtime
 {
@@ -45,6 +46,7 @@ namespace Orleans.Runtime
         private readonly Func<Message, bool> resendFunc;
         private readonly Action unregister;
         private readonly TaskCompletionSource<object> context;
+        public TransactionInfo TransactionInfo { get; set; }
 
         private bool alreadyFired;
         private TimeSpan timeout; 
@@ -75,6 +77,8 @@ namespace Orleans.Runtime
             unregister = unregisterDelegate;
             alreadyFired = false;
             this.config = config;
+
+            this.TransactionInfo = TransactionContext.GetTransactionInfo();
         }
 
         /// <summary>

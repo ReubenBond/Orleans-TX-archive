@@ -1,4 +1,4 @@
-/*
+﻿/*
 Project Orleans Cloud Service SDK ver. 1.0
  
 Copyright (c) Microsoft Corporation
@@ -45,6 +45,7 @@ using Orleans.Serialization;
 using Orleans.Storage;
 using Orleans.Streams;
 using Orleans.Timers;
+using Orleans.Transactions;
 using System.Runtime;
 
 
@@ -101,6 +102,7 @@ namespace Orleans.Runtime
         private readonly IGrainRuntime grainRuntime;
         private readonly List<IProvider> allSiloProviders;
         
+        private ITransactionAgent localTransactionAgent;
         
         internal readonly string Name;
         internal readonly string SiloIdentity;
@@ -116,6 +118,8 @@ namespace Orleans.Runtime
         internal IStorageProviderManager StorageProviderManager { get { return storageProviderManager; } }
         internal IProviderManager StatisticsProviderManager { get { return statisticsProviderManager; } }
         internal IList<IBootstrapProvider> BootstrapProviders { get; private set; }
+        internal ITransactionAgent LocalTransactionAgent { get { return localTransactionAgent; } }
+
         internal ISiloPerformanceMetrics Metrics { get { return siloStatistics.MetricsTable; } }
         internal static Silo CurrentSilo { get; private set; }
         internal IReadOnlyCollection<IProvider> AllSiloProviders 
@@ -259,6 +263,9 @@ namespace Orleans.Runtime
             // This needs to know which router to use so that it can keep the global directory in synch with the local one.
             activationDirectory = new ActivationDirectory();
             
+            // Initialize Transaction Agent
+            localTransactionAgent = new TransactionAgent(Constants.TransactionAgentSystemTargetId, SiloAddress, this.Name);
+
             // Now the consistent ring provider
             RingProvider = GlobalConfig.UseVirtualBucketsConsistentRing ?
                 (IConsistentRingProvider) new VirtualBucketsRingProvider(SiloAddress, GlobalConfig.NumVirtualBucketsConsistentRing)
@@ -277,7 +284,8 @@ namespace Orleans.Runtime
                 config, 
                 RingProvider, 
                 typeManager,
-                grainFactory);
+                grainFactory,
+                localTransactionAgent);
             messageCenter.RerouteHandler = InsideRuntimeClient.Current.RerouteMessage;
             messageCenter.SniffIncomingMessage = InsideRuntimeClient.Current.SniffIncomingMessage;
 
@@ -329,6 +337,7 @@ namespace Orleans.Runtime
             logger.Verbose("Creating {0} System Target", "MembershipOracle");
             RegisterSystemTarget((SystemTarget) membershipOracle);
 
+            RegisterSystemTarget((SystemTarget)localTransactionAgent);
             logger.Verbose("Finished creating System Targets for this silo.");
         }
 
@@ -439,6 +448,10 @@ namespace Orleans.Runtime
 
             // Validate the configuration.
             GlobalConfig.Application.ValidateConfiguration(logger);
+
+            ISchedulingContext transactionAgentContext = ((SystemTarget)localTransactionAgent).SchedulingContext;
+            scheduler.QueueTask(LocalTransactionAgent.Start, transactionAgentContext)
+                .WaitWithThrow(initTimeout);
 
             // ensure this runs in the grain context, wait for it to complete
             scheduler.QueueTask(CreateSystemGrains, catalog.SchedulingContext)

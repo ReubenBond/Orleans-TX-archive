@@ -140,6 +140,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansZooKeeperUtils", "OrleansZooKeeperUtils\OrleansZooKeeperUtils.csproj", "{45918DD2-53D9-4B27-BC6B-17C197DBC645}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansCounterControl", "OrleansCounterControl\OrleansCounterControl.csproj", "{606B9647-CC0C-4058-BFBC-B5B7ED4F3C56}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansTransactionManager", "OrleansTransactionManager\OrleansTransactionManager.csproj", "{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -203,6 +204,10 @@ Global
 		{606B9647-CC0C-4058-BFBC-B5B7ED4F3C56}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{606B9647-CC0C-4058-BFBC-B5B7ED4F3C56}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{606B9647-CC0C-4058-BFBC-B5B7ED4F3C56}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
