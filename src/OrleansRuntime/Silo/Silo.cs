@@ -44,6 +44,7 @@ using Orleans.Runtime.Scheduler;
 using Orleans.Runtime.Storage;
 using Orleans.Serialization;
 using Orleans.Storage;
+﻿using Orleans.Transactions;
 
 
 namespace Orleans.Runtime
@@ -96,6 +97,7 @@ namespace Orleans.Runtime
         private readonly List<IHealthCheckParticipant> healthCheckParticipants;
         private readonly object lockable = new object();
         
+        private ITransactionAgent localTransactionAgent;
         
         internal readonly string Name;
         internal ClusterConfiguration OrleansConfig { get; private set; }
@@ -110,6 +112,8 @@ namespace Orleans.Runtime
         internal IStorageProviderManager StorageProviderManager { get { return storageProviderManager; } }
         internal IProviderManager StatisticsProviderManager { get { return statisticsProviderManager; } }
         internal IList<IBootstrapProvider> BootstrapProviders { get; private set; }
+        internal ITransactionAgent LocalTransactionAgent { get { return localTransactionAgent; } }
+
         internal ISiloPerformanceMetrics Metrics { get { return siloStatistics.MetricsTable; } }
         internal static Silo CurrentSilo { get; private set; }
 
@@ -228,6 +232,9 @@ namespace Orleans.Runtime
             // This needs to know which router to use so that it can keep the global directory in synch with the local one.
             activationDirectory = new ActivationDirectory();
             
+            // Initialize Transaction Agent
+            localTransactionAgent = new TransactionAgent(Constants.TransactionAgentSystemTargetId, SiloAddress, this.Name);
+
             // Now the consistent ring provider
             RingProvider = GlobalConfig.UseVirtualBucketsConsistentRing ?
                 (IConsistentRingProvider) new VirtualBucketsRingProvider(SiloAddress, GlobalConfig.NumVirtualBucketsConsistentRing)
@@ -245,7 +252,8 @@ namespace Orleans.Runtime
                 SiloAddress, 
                 config, 
                 RingProvider, 
-                typeManager);
+                typeManager,
+                localTransactionAgent);
             messageCenter.RerouteHandler = InsideRuntimeClient.Current.RerouteMessage;
             messageCenter.SniffIncomingMessage = InsideRuntimeClient.Current.SniffIncomingMessage;
 
@@ -297,6 +305,7 @@ namespace Orleans.Runtime
             logger.Verbose("Creating {0} System Target", "MembershipOracle");
             RegisterSystemTarget((SystemTarget) membershipOracle);
 
+            RegisterSystemTarget((SystemTarget)localTransactionAgent);
             logger.Verbose("Finished creating System Targets for this silo.");
         }
 
@@ -393,6 +402,10 @@ namespace Orleans.Runtime
             siloStatistics.SetSiloMetricsTableDataManager(this, nodeConfig).WaitWithThrow(initTimeout);
 
             membershipOracle = membershipFactory.CreateMembershipOracle(this).WaitForResultWithThrow(initTimeout);
+            
+            ISchedulingContext transactionAgentContext = ((SystemTarget)localTransactionAgent).SchedulingContext;
+            scheduler.QueueTask(() => LocalTransactionAgent.Start(), transactionAgentContext)
+                .WaitWithThrow(initTimeout);
             
             // This has to follow the above steps that start the runtime components
             CreateSystemTargets();

@@ -303,4 +303,28 @@ namespace Orleans
             Namespace = streamNamespace;
         }
     }
+    
+
+    /// <summary>
+    /// The TransactionAttribute attribute is used to mark methods that start and join transactions.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class TransactionAttribute : Attribute
+    {
+        public TransactionAttribute(TransactionRequirement requirement)
+        {
+            Requirement = requirement;
+            ReadOnly = false;
+        }
+
+        public TransactionRequirement Requirement { get; set; }
+        public bool ReadOnly { get; set; }
+    }
+
+    public enum TransactionRequirement
+    {
+        RequiresNew,
+        Required,
+        NotSupported
+    };
 }

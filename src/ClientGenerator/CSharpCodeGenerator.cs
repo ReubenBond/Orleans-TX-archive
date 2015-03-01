@@ -563,6 +563,24 @@ namespace Orleans.CodeGeneration
 
                 optional += " global::Orleans.CodeGeneration.InvokeMethodOptions.AlwaysInterleave";
             }
+            if (GrainInterfaceData.IsNewTransactionRequired(methodInfo))
+            {
+                if (optional == null)
+                    optional = ", options: ";
+                else
+                    optional += " | ";
+
+                optional += " global::Orleans.CodeGeneration.InvokeMethodOptions.TransactionRequiresNew";
+            }
+            if (GrainInterfaceData.IsTransactionRequired(methodInfo))
+            {
+                if (optional == null)
+                    optional = ", options: ";
+                else
+                    optional += " | ";
+
+                optional += " global::Orleans.CodeGeneration.InvokeMethodOptions.TransactionRequired";
+            }
 
             if (methodInfo.ReturnType == typeof(void))
             {

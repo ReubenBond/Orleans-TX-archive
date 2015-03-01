@@ -115,6 +115,7 @@
     <Compile Include="CodeGeneration\Language.cs" />
     <Compile Include="Configuration\LimitNames.cs" />
     <Compile Include="Configuration\LimitValue.cs" />
+    <Compile Include="Configuration\TransactionsConfiguration.cs" />
     <Compile Include="Core\Exceptions.cs" />
     <Compile Include="Core\IGrainState.cs" />
     <Compile Include="GlobalSuppressions.cs" />
@@ -251,6 +252,7 @@
     <Compile Include="SystemTargetInterfaces\IDeploymentLoadPublisher.cs" />
     <Compile Include="SystemTargetInterfaces\ISiloControl.cs" />
     <Compile Include="SystemTargetInterfaces\ISystemTarget.cs" />
+    <Compile Include="SystemTargetInterfaces\ITransactionAgentSystemTarget.cs" />
     <Compile Include="Timers\IRemindable.cs" />
     <Compile Include="Statistics\MessagingStatisticsGroup.cs" />
     <Compile Include="Statistics\StringValueStatistic.cs" />
@@ -328,6 +330,12 @@
     <Compile Include="Runtime\GrainReference.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Properties\orleans.codegen.cs" />
+    <Compile Include="Transactions\ITMProxyDirectoryGrain.cs" />
+    <Compile Include="Transactions\ITransactionAgent.cs" />
+    <Compile Include="Transactions\ITransactionalGrain.cs" />
+    <Compile Include="Transactions\ITransactionManagerProxy.cs" />
+    <Compile Include="Transactions\OrleansTransactionException.cs" />
+    <Compile Include="Transactions\TransactionContext.cs" />
     <Compile Include="Utils\Utils.cs" />
     <Compile Include="..\Build\GlobalAssemblyInfo.cs">
       <Link>Properties\GlobalAssemblyInfo.cs</Link>

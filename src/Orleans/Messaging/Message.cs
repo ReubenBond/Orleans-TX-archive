@@ -28,6 +28,7 @@ using System.Linq;
 using System.Text;
 using Orleans.Runtime.Configuration;
 using Orleans.Serialization;
+using Orleans.Transactions;
 
 namespace Orleans.Runtime
 {
@@ -64,6 +65,9 @@ namespace Orleans.Runtime
             public const string TARGET_OBSERVER = "#TO";
             public const string TIMESTAMPS = "Times";
             public const string IS_UNORDERED = "#UO";
+
+            public const string TransactionInfo = "#TI";
+            public const string IsTransactionRequired = "#TR";
 
             public const char APPLICATION_HEADER_FLAG = '!';
             public const string PING_APPLICATION_HEADER = "Ping";
@@ -172,6 +176,16 @@ namespace Orleans.Runtime
             {
                 if (value || ContainsHeader(Header.IS_UNORDERED))
                     SetHeader(Header.IS_UNORDERED, value);
+            }
+        }
+
+        public bool IsTransactionRequired
+        {
+            get { return GetScalarHeader<bool>(Header.IsTransactionRequired); }
+            set
+            {
+                if (value || ContainsHeader(Header.IsTransactionRequired))
+                    SetHeader(Header.IsTransactionRequired, value);
             }
         }
 
@@ -307,6 +321,15 @@ namespace Orleans.Runtime
         {
             get { return GetScalarHeader<DateTime>(Header.EXPIRATION); }
             set { SetHeader(Header.EXPIRATION, value); }
+        }
+
+        public TransactionInfo TransactionInfo
+        {
+            get { return (TransactionInfo)GetHeader(Header.TransactionInfo); }
+            set
+            {
+                SetHeader(Header.TransactionInfo, value);
+            }
         }
 
         public bool IsExpired
@@ -531,6 +554,10 @@ namespace Orleans.Runtime
             if (this.ContainsHeader(Header.EXPIRATION))
             {
                 response.SetHeader(Header.EXPIRATION, this.GetHeader(Header.EXPIRATION));
+            }
+            if (this.ContainsHeader(Header.TransactionInfo))
+            {
+                response.SetHeader(Header.TransactionInfo, this.GetHeader(Header.TransactionInfo));
             }
             if (Message.WriteMessagingTraces) response.AddTimestamp(LifecycleTag.CreateResponse);
 

@@ -127,6 +127,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TesterInternal", "TesterInt
 		{6FF2004C-CDF8-479C-BF27-C6BFE8EF93E0} = {6FF2004C-CDF8-479C-BF27-C6BFE8EF93E0}
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansTransactionManager", "OrleansTransactionManager\OrleansTransactionManager.csproj", "{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -290,6 +292,18 @@ Global
 		{09610024-F5B9-4065-9557-BD9E36A32421}.Release|Mixed Platforms.Build.0 = Release|Any CPU
 		{09610024-F5B9-4065-9557-BD9E36A32421}.Release|Win32.ActiveCfg = Release|Any CPU
 		{09610024-F5B9-4065-9557-BD9E36A32421}.Release|x64.ActiveCfg = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Mixed Platforms.Build.0 = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|Win32.ActiveCfg = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Mixed Platforms.Build.0 = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|Win32.ActiveCfg = Release|Any CPU
+		{1B43DBE2-76D8-43FA-B3F1-5B7D6B8A043F}.Release|x64.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -207,6 +207,11 @@
     <Compile Include="Catalog\Catalog.cs" />
     <Compile Include="Core\Dispatcher.cs" />
     <Compile Include="Core\InsideGrainClient.cs" />
+    <Compile Include="Transactions\TMProxyDirectoryGrain.cs" />
+    <Compile Include="Transactions\TransactionAgent.cs" />
+    <Compile Include="Transactions\TransactionAgentTest.cs" />
+    <Compile Include="Transactions\LogRecord.cs" />
+    <Compile Include="Transactions\TransactionalGrain.cs" />
     <Compile Include="GrainTypeManager\TypeManager.cs" />
     <Compile Include="Silo\Watchdog.cs" />
     <Compile Include="Streams\QueueBalancer\AzureDelpoymentConfiguration.cs" />

@@ -31,6 +31,7 @@ using System.Threading.Tasks;
 
 using Orleans.Runtime;
 using Orleans.Concurrency;
+using Orleans.Transactions;
 
 namespace Orleans.CodeGeneration
 {
@@ -265,6 +266,28 @@ namespace Orleans.CodeGeneration
                 (methodInfo.DeclaringType.GetInterfaces().Any(i => i.GetCustomAttributes(
                     typeof (StatelessWorkerAttribute), true).Length > 0 &&
                     methodInfo.DeclaringType.GetInterfaceMap(i).TargetMethods.Contains(methodInfo)));
+        }
+
+        public static bool IsNewTransactionRequired(MethodInfo methodInfo)
+        {
+            var a = methodInfo.GetCustomAttributes(typeof(TransactionAttribute), true);
+
+            if (a.Length > 0)
+            {
+                return ((TransactionAttribute)a[0]).Requirement == TransactionRequirement.RequiresNew;
+            }
+            return false;
+        }
+
+        public static bool IsTransactionRequired(MethodInfo methodInfo)
+        {
+            var a = methodInfo.GetCustomAttributes(typeof(TransactionAttribute), true);
+            if (a.Length > 0)
+            {
+                return ((TransactionAttribute)a[0]).Requirement == TransactionRequirement.Required;
+            }
+
+            return methodInfo.DeclaringType.GetInterfaces().Any(i => (i == typeof(ITransactionalGrain)));
         }
 
         public static Dictionary<int, Type> GetRemoteInterfaces(Type type)
