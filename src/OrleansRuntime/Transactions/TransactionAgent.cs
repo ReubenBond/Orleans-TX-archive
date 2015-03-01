@@ -1,0 +1,240 @@
+﻿using Orleans.Concurrency;
+using Orleans.Runtime;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Orleans.Transactions
+{
+    [Reentrant]
+    internal class TransactionAgent : SystemTarget, ITransactionAgent, ITransactionAgentSystemTarget /*, ISiloShutdownParticipant*/
+    {
+        private ITransactionManagerProxy tmProxy;
+
+        private int siloId;
+
+        private long readOnlyTransactionId;
+
+        private long abortSequenceNumber;
+        private long abortLowerBound;
+        private ConcurrentDictionary<long, long> abortedTransactions;
+
+        private ConcurrentQueue<Tuple<TransactionInfo, TaskCompletionSource<bool>>> transactionCommitQueue;
+        private ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<long>>> transactionStartQueue;
+
+        private GrainTimer requestProcessor;
+
+        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName) : base(grain, currentSilo)
+        {
+            tmProxy = null;
+
+            readOnlyTransactionId = 0;
+            abortSequenceNumber = 0;
+            abortLowerBound = 0;
+
+            siloId = int.Parse(siloName.Substring(siloName.LastIndexOf('_') + 1));
+
+            abortedTransactions = new ConcurrentDictionary<long, long>();
+            transactionCommitQueue = new ConcurrentQueue<Tuple<TransactionInfo, TaskCompletionSource<bool>>>();
+            transactionStartQueue = new ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<long>>>();
+        }
+
+        #region ITransactionAgent
+
+        public async Task<TransactionInfo> StartTransaction(bool readOnly, TimeSpan timeout)
+        {
+            if (readOnly)
+            {
+                return new TransactionInfo(readOnlyTransactionId, true);
+            }
+
+            var completion = new TaskCompletionSource<long>();
+            transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<long>>(timeout, completion));
+
+            long id = await completion.Task;
+            return new TransactionInfo(id, false);
+        }
+
+        public async Task Commit(TransactionInfo transactionInfo)
+        {
+            var completion = new TaskCompletionSource<bool>();
+            bool canCommit = true;
+            int index = 0;
+            Task<bool>[] prepareTasks = new Task<bool>[transactionInfo.WriteSet.Count];
+            foreach (var g in transactionInfo.WriteSet.Keys)
+            {
+                prepareTasks[index++] = g.Prepare(transactionInfo.TransactionId, transactionInfo.WriteSet[g]);
+            }
+
+            await Task.WhenAll(prepareTasks);
+            foreach (var t in prepareTasks)
+            {
+                if (!t.Result)
+                {
+                    canCommit = false;
+                }
+            }
+
+            if (!canCommit)
+            {
+                abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
+                throw new OrleansTransactionAbortedException();
+            }
+            transactionCommitQueue.Enqueue(new Tuple<TransactionInfo, TaskCompletionSource<bool>>(transactionInfo, completion));
+            await completion.Task;
+        }
+
+        public void Abort(TransactionInfo transactionInfo)
+        {
+            abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
+        }
+
+        public bool IsAborted(long transactionId)
+        {
+            if (transactionId < abortLowerBound)
+            {
+                return true;
+            }
+
+            return abortedTransactions.ContainsKey(transactionId);
+        }
+
+        #endregion
+
+        private async Task ProcessRequests(object args)
+        {
+            // NOTE: grouping start with commit can hurt start latency.
+            // Consider moving Start to a timer of its own. Can a system target be reentrant?
+
+            List<TransactionInfo> committingTransactions = new List<TransactionInfo>();
+            List<TaskCompletionSource<bool>> commitCompletions = new List<TaskCompletionSource<bool>>();
+            List<TimeSpan> startingTransactions = new List<TimeSpan>();
+            List<TaskCompletionSource<long>> startCompletions = new List<TaskCompletionSource<long>>();
+
+            while (transactionCommitQueue.Count > 0 || transactionStartQueue.Count > 0)
+            {
+                if (tmProxy == null)
+                {
+                    await GetTMProxy();
+                }
+
+                int commitCount = transactionCommitQueue.Count;
+                while (commitCount > 0)
+                {
+                    Tuple<TransactionInfo, TaskCompletionSource<bool>> elem;
+                    transactionCommitQueue.TryDequeue(out elem);
+                    committingTransactions.Add(elem.Item1);
+                    commitCompletions.Add(elem.Item2);
+
+                    commitCount--;
+                }
+
+                int startCount = transactionStartQueue.Count;
+                while (startCount > 0)
+                {
+                    Tuple<TimeSpan, TaskCompletionSource<long>> elem;
+                    transactionStartQueue.TryDequeue(out elem);
+                    startingTransactions.Add(elem.Item1);
+                    startCompletions.Add(elem.Item2);
+
+                    startCount--;
+                }
+
+                try
+                {
+                    var startResponse = await tmProxy.StartTransactions(startingTransactions);
+                    var startedIds = startResponse.TransactionId;
+                    Debug.Assert(startedIds.Count == startCompletions.Count);
+
+                    // reply to clients with results
+                    for (int i = 0; i < startCompletions.Count; i++)
+                    {
+                        startCompletions[i].SetResult(startedIds[i]);
+                    }
+
+                    // Refresh cached values using new values from TM.
+                    readOnlyTransactionId = startResponse.ReadOnlyTransactionId;
+                    abortLowerBound = startResponse.AbortLowerBound;
+
+                    var commitResponse = await tmProxy.CommitTransactions(committingTransactions);
+                    var commitResults = commitResponse.CommitResult;
+                    Debug.Assert(commitResults.Count == commitCompletions.Count);
+
+                    // reply to clients with results
+                    for (int i = 0; i < commitCompletions.Count; i++)
+                    {
+                        if (commitResults[i])
+                        {
+                            commitCompletions[i].SetResult(true);
+                        }
+                        else
+                        {
+                            commitCompletions[i].SetException(new OrleansTransactionAbortedException());
+                        }
+                    }
+
+                    // Refresh cached values using new values from TM.
+                    readOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
+                    abortLowerBound = commitResponse.AbortLowerBound;
+
+                }
+                catch (Exception)
+                {
+                    // TODO: log the exception
+
+                    foreach (var completion in commitCompletions)
+                    {
+                        completion.SetException(new OrleansTransactionInDoubtException());
+                    }
+
+                    foreach (var completion in startCompletions)
+                    {
+                        completion.SetException(new OrleansTransactionAbortedException());
+                    }
+
+                    tmProxy = null; // Force refreshing the reference.
+                }
+
+                committingTransactions.Clear();
+                commitCompletions.Clear();
+                startingTransactions.Clear();
+                startCompletions.Clear();
+            }
+
+        }
+
+        private async Task GetTMProxy()
+        {
+
+            ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(siloId);
+
+            int waitTimeMs = 1*1000;
+            int maxWaitTimeMs = 30 * 1000;
+            while (true)
+            {
+                tmProxy = await directory.GetReference();
+
+                if (tmProxy != null)
+                {
+                    break;
+                }
+
+                await Task.Delay(waitTimeMs);
+                waitTimeMs = Math.Min(waitTimeMs * 2, maxWaitTimeMs);
+            }
+        }
+
+        public Task Start()
+        {
+            requestProcessor = GrainTimer.FromTaskCallback(ProcessRequests, null, TimeSpan.FromMilliseconds(0), TimeSpan.FromMilliseconds(10), "TransactionAgent");
+            requestProcessor.Start();
+            return TaskDone.Done;
+        }
+
+    }
+}
