@@ -37,7 +37,15 @@ namespace Orleans.Transactions
             abortSequenceNumber = 0;
             abortLowerBound = 0;
 
-            siloId = int.Parse(siloName.Substring(siloName.LastIndexOf('_') + 1));
+            if (siloName.Contains("_"))
+            {
+                siloId = int.Parse(siloName.Substring(siloName.LastIndexOf('_') + 1));
+            }
+            else
+            {
+                // HACK: TODO: Need to revisit how to set this value if no _N suffix in silo name.
+                siloId = 0;
+            }
 
             abortedTransactions = new ConcurrentDictionary<long, long>();
             transactionCommitQueue = new ConcurrentQueue<Tuple<TransactionInfo, TaskCompletionSource<bool>>>();
