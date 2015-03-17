@@ -20,7 +20,7 @@ namespace Orleans.Transactions
 
         private long readOnlyTransactionId;
 
-        private long abortSequenceNumber;
+        //private long abortSequenceNumber;
         private long abortLowerBound;
         private ConcurrentDictionary<long, long> abortedTransactions;
 
@@ -34,7 +34,7 @@ namespace Orleans.Transactions
             tmProxy = null;
 
             readOnlyTransactionId = 0;
-            abortSequenceNumber = 0;
+            //abortSequenceNumber = 0;
             abortLowerBound = 0;
 
             if (siloName.Contains("_"))

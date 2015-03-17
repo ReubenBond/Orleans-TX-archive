@@ -151,10 +151,11 @@ namespace Orleans.Transactions
                     await base.State.WriteStateAsync();
                     this.CachedLastPrepared = base.State.LastPrepared;
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     // Something wrong happened while writing logs
                     base.State.LastPrepared = this.CachedLastPrepared;
+                    // TODO: Report the error somewhere for diagnostic purposes?
                     success = false;
                 }
             }
