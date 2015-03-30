@@ -29,7 +29,7 @@ namespace Orleans.Transactions
 
         public TaskCompletionSource<bool> Completion { get; set; }
 
-        public long CheckpointTransactionId { get; set; }
+        public long HighestActiveTransactionIdAtCheckpoint { get; set; }
 
         public Transaction(long transactionId)
         {
@@ -37,7 +37,7 @@ namespace Orleans.Transactions
             WaitingTransactions = new HashSet<Transaction>();
             PendingCount = 0;
             LSN = 0;
-            CheckpointTransactionId = 0;
+            HighestActiveTransactionIdAtCheckpoint = 0;
             Completion = null; 
         }
     }

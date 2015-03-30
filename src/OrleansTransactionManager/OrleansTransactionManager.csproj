@@ -94,6 +94,7 @@
     <Compile Include="..\Build\GlobalAssemblyInfo.cs">
       <Link>Properties\GlobalAssemblyInfo.cs</Link>
     </Compile>
+    <Compile Include="ActiveTransactionsTracker.cs" />
     <Compile Include="ITransactionManager.cs" />
     <Compile Include="Log\AzureTransactionLog.cs" />
     <Compile Include="CommitRecordPool.cs" />
