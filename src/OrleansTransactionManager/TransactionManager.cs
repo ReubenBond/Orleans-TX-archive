@@ -25,14 +25,10 @@ namespace Orleans.Transactions
         private TransactionsConfiguration config;
 
         private TransactionLog log;
-        private SemaphoreSlim startLock;
 
-        private long nextTransactionId;
-        private long maxAllocatedTransactionId;
-        private Thread allocationThread;
-        private AutoResetEvent allocationEvent;
+        private ActiveTransactionsTracker activeTransactionsTracker;
 
-        // Index of transactions we started.
+        // Index of transactions by transactionId.
         private ConcurrentDictionary<long, Transaction> transactionsTable;
 
         private ConcurrentDictionary<ITransactionalGrain, GrainVersion> grainVersionTable;
@@ -50,9 +46,6 @@ namespace Orleans.Transactions
         private Thread checkpointThread;
         private AutoResetEvent checkpointEvent;
 
-        // Queue of in progress transactions in TransactionId order. Used for GC
-        private ConcurrentQueue<Transaction> activeTransactionsQueue;
-
         private Timer gcTimer;
 
         public TransactionManager(TransactionsConfiguration config)
@@ -68,16 +61,14 @@ namespace Orleans.Transactions
                 log = new MemoryTransactionLog();
             }
 
-            startLock = new SemaphoreSlim(0);
+            activeTransactionsTracker = new ActiveTransactionsTracker(config, log);
 
             grainVersionTable = new ConcurrentDictionary<ITransactionalGrain, GrainVersion>(2, 1000000);
             transactionsTable = new ConcurrentDictionary<long, Transaction>(2, 1000000);
             groupCommitQueue = new ConcurrentQueue<Tuple<CommitRecord, Transaction>>();
-            activeTransactionsQueue = new ConcurrentQueue<Transaction>();
             validatingTransactionsQueue = new ConcurrentQueue<Transaction>();
             checkpointQueue = new ConcurrentQueue<Transaction>();
 
-            allocationEvent = new AutoResetEvent(true);
             validationEvent = new AutoResetEvent(false);
             commitEvent = new AutoResetEvent(false);
             checkpointEvent = new AutoResetEvent(false);
@@ -85,7 +76,7 @@ namespace Orleans.Transactions
             validatorThread = new Thread(Validate);
             commitThread = new Thread(GroupCommit);
             checkpointThread = new Thread(Checkpoint);
-            allocationThread = new Thread(AllocateTransactionId);
+
 
             gcTimer = new Timer(GC);
             
@@ -111,22 +102,19 @@ namespace Orleans.Transactions
             }
 
             log.EndRecovery();
-            maxAllocatedTransactionId = log.GetStartRecord();
-            nextTransactionId = maxAllocatedTransactionId;
+            var maxAllocatedTransactionId = log.GetStartRecord();
+            activeTransactionsTracker.Start(maxAllocatedTransactionId);
 
             commitThread.Start();
             validatorThread.Start();
             checkpointThread.Start();
-            allocationThread.Start();
 
             gcTimer.Change(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(-1));
         }
 
         public long StartTransaction(TimeSpan timeout)
         {
-            startLock.Wait();
-
-            var transactionId = Interlocked.Increment(ref nextTransactionId);
+            var transactionId = activeTransactionsTracker.GetNewTransactionId();
 
             Transaction tx = new Transaction(transactionId)
             {
@@ -136,13 +124,6 @@ namespace Orleans.Transactions
             };
 
             transactionsTable[transactionId] = tx;
-            activeTransactionsQueue.Enqueue(tx);
-
-            if (maxAllocatedTransactionId - transactionId <= config.AvailableTransactionIdThreshold)
-            {
-                // Signal the allocation thread to preallocate more IDs.
-                allocationEvent.Set();
-            }
 
             return tx.TransactionId;
         }
@@ -247,7 +228,7 @@ namespace Orleans.Transactions
             }
             else
             {
-                if (transactionInfo.TransactionId > nextTransactionId)
+                if (transactionInfo.TransactionId > activeTransactionsTracker.GetHighestActiveTransactionId())
                 {
                     // TODO: this should never happen, must alert if this is seen.
                 }
@@ -259,7 +240,7 @@ namespace Orleans.Transactions
 
         public long GetReadOnlyTransactionId()
         {
-            long readId = GetSmallestActiveTransactionId();
+            long readId = activeTransactionsTracker.GetSmallestActiveTransactionId();
             if (readId > 0)
             {
                 readId--; 
@@ -512,7 +493,7 @@ namespace Orleans.Transactions
                 foreach (var tx in transactions)
                 {
                     tx.State = TransactionState.Checkpointed;
-                    tx.CheckpointTransactionId = GetSmallestActiveTransactionId();
+                    tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
                 }
 
                 log.TruncateLog(lsn).Wait();
@@ -521,8 +502,7 @@ namespace Orleans.Transactions
 
         private void GC(object args)
         {
-            long inprogressTid = 0;
-            Transaction inprogressTx = null;
+            Transaction oldestActiveTransaction = null;
 
             //
             // Timeout expired transactions
@@ -538,35 +518,40 @@ namespace Orleans.Transactions
             }
 
             //
-            // Remove transactions at the front of the active queue
+            // Find the oldest active transaction
             //
-            while (activeTransactionsQueue.TryPeek(out inprogressTx))
+            long highestActiveId = activeTransactionsTracker.GetHighestActiveTransactionId();
+            long lowestActiveId = activeTransactionsTracker.GetSmallestActiveTransactionId();
+            while (lowestActiveId <= highestActiveId)
             {
-                inprogressTid = inprogressTx.TransactionId;
-                if (inprogressTx.State == TransactionState.Aborted ||
-                    inprogressTx.State == TransactionState.Checkpointed)
+                Transaction tx = null;
+
+                if (transactionsTable.TryGetValue(lowestActiveId, out tx))
                 {
-                    activeTransactionsQueue.TryDequeue(out inprogressTx);
-                    inprogressTx = null;
+                    if (tx.State != TransactionState.Aborted &&
+                        tx.State != TransactionState.Checkpointed)
+                    {
+                        oldestActiveTransaction = tx;
+                        break;
+                    }
                 }
-                else
-                {
-                    break;
-                }
+
+                lowestActiveId++;
+                activeTransactionsTracker.PopSmallestActiveTransactionId();
             }
 
             //
             // Cleanup grain versions that are no longer needed
             //
-            if (inprogressTx != null)
+            if (oldestActiveTransaction != null)
             {
                 var candidateRemovals = new List<ITransactionalGrain>();
                 foreach (var g in grainVersionTable)
                 {
-                    bool writeCondition = (g.Value.Writes.Count == 0) || 
-                                          (g.Value.Writes.Last.Value.TransactionId < inprogressTid);
+                    bool writeCondition = (g.Value.Writes.Count == 0) ||
+                                          (g.Value.Writes.Last.Value.TransactionId < oldestActiveTransaction.TransactionId);
 
-                    if (g.Value.Read < inprogressTid && writeCondition)
+                    if (g.Value.Read < oldestActiveTransaction.TransactionId && writeCondition)
                     {
                         candidateRemovals.Add(g.Key);
                     }
@@ -578,9 +563,9 @@ namespace Orleans.Transactions
                     lock (versionRecord)
                     {
                         bool writeCondition = (versionRecord.Writes.Count == 0) ||
-                                              (versionRecord.Writes.Last.Value.TransactionId < inprogressTid);
+                                              (versionRecord.Writes.Last.Value.TransactionId < oldestActiveTransaction.TransactionId);
 
-                        if (versionRecord.Read < inprogressTid && writeCondition)
+                        if (versionRecord.Read < oldestActiveTransaction.TransactionId && writeCondition)
                         {
                             GrainVersion temp;
                             grainVersionTable.TryRemove(g, out temp);
@@ -598,9 +583,9 @@ namespace Orleans.Transactions
             {
                 if (txRecord.Value.State == TransactionState.Checkpointed)
                 {
-                    if (inprogressTx == null || txRecord.Value.CheckpointTransactionId < inprogressTid)
+                    if (oldestActiveTransaction == null || txRecord.Value.HighestActiveTransactionIdAtCheckpoint < oldestActiveTransaction.TransactionId)
                     {
-                        // The earliest active transaction started after this transaction was checkpointed
+                        // The oldest active transaction started after this transaction was checkpointed
                         // so no in progress transaction is going to take a dependency on this transaction
                         // which means we can safely forget about it.
                         Transaction temp;
@@ -614,36 +599,6 @@ namespace Orleans.Transactions
             //
             gcTimer.Change(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(-1));
 
-        }
-
-        private void AllocateTransactionId(object args)
-        {
-            while (true)
-            {
-                allocationEvent.WaitOne();
-
-                if (maxAllocatedTransactionId - nextTransactionId <= config.AvailableTransactionIdThreshold)
-                {
-                    var batchSize = config.TransactionIdAllocationBatchSize;
-                    log.UpdateStartRecord(maxAllocatedTransactionId + batchSize).Wait();
-
-                    maxAllocatedTransactionId += batchSize;
-                    startLock.Release(batchSize);
-                }
-            }
-        }
-
-        private long GetSmallestActiveTransactionId()
-        {
-            // IMPORTANT: make sure the compiler does not rearrange the assignment to id
-            // and the active queue peek!
-            long id = nextTransactionId;
-            Transaction tx;
-            if (activeTransactionsQueue.TryPeek(out tx))
-            {
-                id = tx.TransactionId;
-            }
-            return id;
         }
 
     }
