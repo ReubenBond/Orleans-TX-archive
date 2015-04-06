@@ -253,7 +253,7 @@ namespace Orleans.Transactions
                 // Prevent Cycles. Wait-Die.
                 // NOTE: when we utilize multi-versions for read this can only happen if old
                 // versions are gone due to checkpointing.
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansTransactionWaitDieException(info.TransactionId);
             }
 
             if (readVersion.TransactionId == info.TransactionId)
@@ -263,7 +263,7 @@ namespace Orleans.Transactions
                 if (info.WriteSet[thisRef] > readVersion.WriteCount)
                 {
                     // Context has record of more writes than we have, some writes must be lost.
-                    throw new OrleansTransactionAbortedException();
+                    throw new OrleansTransactionAbortedException(info.TransactionId, "Lost Write");
                 }
             }
             else
@@ -271,7 +271,7 @@ namespace Orleans.Transactions
                 if (info.ReadSet.ContainsKey(thisRef) && info.ReadSet[thisRef] != readVersion)
                 {
                     // Uh-oh. Read two different versions of the grain.
-                    throw new OrleansTransactionAbortedException();
+                    throw new OrleansValidationFailedException(info.TransactionId);
                 }
 
                 info.ReadSet[thisRef] = readVersion;
@@ -305,13 +305,13 @@ namespace Orleans.Transactions
             if (info.IsReadOnly)
             {
                 // For obvious reasons...
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansReadOnlyViolatedException(info.TransactionId);
             }
 
             if (base.State.Version.TransactionId > info.TransactionId)
             {
                 // Prevent cycles. Wait-die
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansTransactionWaitDieException(info.TransactionId);
             }
 
             WriteVersion version;

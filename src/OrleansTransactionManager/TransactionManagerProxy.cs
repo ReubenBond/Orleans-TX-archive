@@ -40,7 +40,7 @@ namespace Orleans.Transactions
             List<Task> tasks = new List<Task>();
 
             var result = new CommitTransactionsResponse();
-            result.CommitResult = new List<bool>();
+            result.CommitResult = new List<CommitResult>();
 
             foreach (var ti in transactions)
             {
@@ -52,12 +52,11 @@ namespace Orleans.Transactions
                 try
                 {
                     await t;
-                    result.CommitResult.Add(true);
+                    result.CommitResult.Add(new CommitResult() { Success = true });
                 }
-                catch (Exception)
+                catch (OrleansTransactionAbortedException e)
                 {
-                    // TODO: consider returning the exception containing abort reason, not just a simple bool.
-                    result.CommitResult.Add(false);
+                    result.CommitResult.Add(new CommitResult() { Success = false, AbortingException = e });
                 }
             }
 

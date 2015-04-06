@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using Orleans.Runtime;
+using System;
 using System.Runtime.Serialization;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Orleans.Transactions
 {
@@ -12,9 +9,14 @@ namespace Orleans.Transactions
     /// has committed.
     /// </summary>
     [Serializable]
-    public class OrleansTransactionInDoubtException : Exception
+    public class OrleansTransactionInDoubtException : OrleansException
     {
-        public OrleansTransactionInDoubtException() : base("Transaction In Doubt") { }
+        public long TransactionId { get; private set; }
+
+        public OrleansTransactionInDoubtException(long transactionId) : base(string.Format("Transaction {0} is InDoubt", transactionId))
+        {
+            this.TransactionId = transactionId;
+        }
 
         public OrleansTransactionInDoubtException(SerializationInfo info, StreamingContext context)
             : base(info, context)
@@ -25,17 +27,107 @@ namespace Orleans.Transactions
     /// <summary>
     /// Signifies that the executing transaction has aborted.
     /// </summary>
-    /// <remarks>
-    /// TODO: have subclasses to differentiate between different abort reasons
-    /// </remarks>
     [Serializable]
-    public class OrleansTransactionAbortedException : Exception
+    public class OrleansTransactionAbortedException : OrleansException
     {
-        public OrleansTransactionAbortedException() : base("Transaction Aborted") { }
+        public long TransactionId { get; private set; }
+
+        public OrleansTransactionAbortedException(long transactionId) : base(string.Format("Transaction {0} Aborted", transactionId)) 
+        {
+            this.TransactionId = transactionId;
+        }
+
+        public OrleansTransactionAbortedException(long transactionId, Exception innerException) : 
+            base(string.Format("Transaction {0} Aborted because of an unhandled exception. See InnerException for details", transactionId), innerException)
+        {
+            this.TransactionId = transactionId;
+        }
+
+        public OrleansTransactionAbortedException(long transactionId, string msg) : base(msg) 
+        {
+            this.TransactionId = transactionId;
+        }
 
         public OrleansTransactionAbortedException(SerializationInfo info, StreamingContext context)
             : base(info, context)
         {
         }
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because of optimistic concurrency control validation failure.
+    /// </summary>
+    [Serializable]
+    public class OrleansValidationFailedException : OrleansTransactionAbortedException
+    {
+        public OrleansValidationFailedException(long transactionId): base(transactionId)
+        {
+
+        }
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because a dependent transaction aborted.
+    /// </summary>
+    [Serializable]
+    public class OrleansCascadingAbortException : OrleansTransactionAbortedException
+    {
+        public long DependentTransactionId { get; private set; }
+
+        public OrleansCascadingAbortException(long transactionId, long dependentId)
+            : base(transactionId, string.Format("Transaction {0} aborted because its dependent transaction {1} aborted", transactionId, dependentId))
+        {
+            this.DependentTransactionId = dependentId;
+        }
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because a method did not await all its pending calls.
+    /// </summary>
+    [Serializable]
+    public class OrleansOrphanCallException : OrleansTransactionAbortedException
+    {
+        public OrleansOrphanCallException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because method did not await all its outstanding calls", transactionId)) {}
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because some of its participant grains did not prepare successfully.
+    /// </summary>
+    [Serializable]
+    public class OrleansPrepareFailedException : OrleansTransactionAbortedException
+    {
+        public OrleansPrepareFailedException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because Prepare phase did not succeed", transactionId)) { }
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because it did not complete within timeout period.
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionTimeoutException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionTimeoutException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because it exceeded timeout period", transactionId)) { }
+    }
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because it attempted to read or override a grain written by a transaction with higher Id.
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionWaitDieException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionWaitDieException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because of Wait-Die cycle prevention", transactionId)) { }
+    }
+
+    /// <summary>
+    /// Signifies that the executing read-only transaction has aborted because it attempted to write to a grain.
+    /// </summary>
+    [Serializable]
+    public class OrleansReadOnlyViolatedException : OrleansTransactionAbortedException
+    {
+        public OrleansReadOnlyViolatedException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because it attempted to write a grain", transactionId)) { }
     }
 }

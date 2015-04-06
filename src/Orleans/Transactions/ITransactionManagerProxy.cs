@@ -22,9 +22,17 @@ namespace Orleans.Transactions
     }
 
     [Serializable]
+    public struct CommitResult
+    {
+        public bool Success { get; set; }
+
+        public OrleansTransactionAbortedException AbortingException { get; set; }
+    }
+
+    [Serializable]
     public class CommitTransactionsResponse : TransactionManagerResponse
     {
-        public List<bool> CommitResult { get; set; }
+        public List<CommitResult> CommitResult { get; set; }
     }
 
     [Serializable]

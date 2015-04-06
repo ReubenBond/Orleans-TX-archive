@@ -44,7 +44,7 @@ namespace Orleans.Transactions
         /// <remarks>
         /// If called after CommitTransaction was called for the transaction it will be ignored.
         /// </remarks>
-        void AbortTransaction(long transactionId, string reason);
+        void AbortTransaction(long transactionId, OrleansTransactionAbortedException reason);
 
         /// <summary>
         /// Return a safe TransactionId for read-only snapshot isolation.
