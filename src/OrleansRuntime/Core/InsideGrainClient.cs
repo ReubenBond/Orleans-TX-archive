@@ -430,7 +430,7 @@ namespace Orleans.Runtime
 
                     if (message.Direction != Message.Directions.OneWay)
                     {
-                        SafeSendExceptionResponse(message, new OrleansTransactionAbortedException());
+                        SafeSendExceptionResponse(message, new OrleansOrphanCallException(transactionInfo.TransactionId));
                     }
 
                     return;

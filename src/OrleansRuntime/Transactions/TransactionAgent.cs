@@ -91,7 +91,7 @@ namespace Orleans.Transactions
             if (!canCommit)
             {
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansPrepareFailedException(transactionInfo.TransactionId);
             }
             transactionCommitQueue.Enqueue(new Tuple<TransactionInfo, TaskCompletionSource<bool>>(transactionInfo, completion));
             await completion.Task;
@@ -176,13 +176,13 @@ namespace Orleans.Transactions
                     // reply to clients with results
                     for (int i = 0; i < commitCompletions.Count; i++)
                     {
-                        if (commitResults[i])
+                        if (commitResults[i].Success)
                         {
                             commitCompletions[i].SetResult(true);
                         }
                         else
                         {
-                            commitCompletions[i].SetException(new OrleansTransactionAbortedException());
+                            commitCompletions[i].SetException(commitResults[i].AbortingException);
                         }
                     }
 
@@ -191,18 +191,18 @@ namespace Orleans.Transactions
                     abortLowerBound = commitResponse.AbortLowerBound;
 
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
                     // TODO: log the exception
 
-                    foreach (var completion in commitCompletions)
+                    for (int i = 0; i < commitCompletions.Count; i++)
                     {
-                        completion.SetException(new OrleansTransactionInDoubtException());
+                        commitCompletions[i].SetException(new OrleansTransactionInDoubtException(committingTransactions[i].TransactionId));
                     }
 
                     foreach (var completion in startCompletions)
                     {
-                        completion.SetException(new OrleansTransactionAbortedException());
+                        completion.SetException(new OrleansException("Failed to start transaction. Check InnerException for details", e));
                     }
 
                     tmProxy = null; // Force refreshing the reference.

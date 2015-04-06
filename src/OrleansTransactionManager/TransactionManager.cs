@@ -128,7 +128,7 @@ namespace Orleans.Transactions
             return tx.TransactionId;
         }
 
-        public void AbortTransaction(long transactionId, string reason)
+        public void AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
         {
             Transaction tx;
             if (transactionsTable.TryGetValue(transactionId, out tx))
@@ -148,10 +148,11 @@ namespace Orleans.Transactions
                 {
                     foreach (var waiting in tx.WaitingTransactions)
                     {
-                        AbortTransaction(waiting.Info.TransactionId, "Cascading Abort");
+                        var cascading = new OrleansCascadingAbortException(waiting.Info.TransactionId, tx.TransactionId);
+                        AbortTransaction(waiting.Info.TransactionId, cascading);
                     }
 
-                    tx.Completion.SetException(new OrleansTransactionAbortedException());
+                    tx.Completion.SetException(reason);
                 }
             }
         }
@@ -162,6 +163,8 @@ namespace Orleans.Transactions
             if (transactionsTable.TryGetValue(transactionInfo.TransactionId, out tx))
             {
                 bool abort = false;
+                long cascadingDependentId = 0;
+
                 bool pending = false;
                 lock (tx)
                 {
@@ -180,6 +183,7 @@ namespace Orleans.Transactions
                             if (!transactionsTable.TryGetValue(dependentId, out dependentTx))
                             {
                                 abort = true;
+                                cascadingDependentId = dependentId;
                                 break;
                             }
 
@@ -207,7 +211,7 @@ namespace Orleans.Transactions
 
                         if (abort)
                         {
-                            AbortTransaction(transactionInfo.TransactionId, "Cascading Abort");
+                            AbortTransaction(transactionInfo.TransactionId, new OrleansCascadingAbortException(transactionInfo.TransactionId, cascadingDependentId));
                         }
                         else if (pending)
                         {
@@ -234,7 +238,7 @@ namespace Orleans.Transactions
                 }
 
                 // Don't have a record of the transaction any more so presumably it's aborted.
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansTransactionAbortedException(transactionInfo.TransactionId, "Transaction presumed to be aborted");
             }
         }
 
@@ -318,10 +322,11 @@ namespace Orleans.Transactions
 
                         foreach (var waiting in tx.WaitingTransactions)
                         {
-                            AbortTransaction(waiting.Info.TransactionId, "Cascading Abort");
+                            var cascading = new OrleansCascadingAbortException(waiting.Info.TransactionId, tx.TransactionId);
+                            AbortTransaction(waiting.Info.TransactionId, cascading);
                         }
 
-                        tx.Completion.SetException(new OrleansTransactionAbortedException());
+                        tx.Completion.SetException(new OrleansValidationFailedException(tx.TransactionId));
 
                         CommitRecordPool.ReturnRecord(commitRecord);
 
@@ -513,7 +518,7 @@ namespace Orleans.Transactions
                 if (txRecord.Value.State == TransactionState.Started &&
                     txRecord.Value.ExpirationTime < now)
                 {
-                    AbortTransaction(txRecord.Key, "Timeout");
+                    AbortTransaction(txRecord.Key, new OrleansTransactionTimeoutException(txRecord.Key));
                 }
             }
 

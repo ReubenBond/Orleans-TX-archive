@@ -46,7 +46,7 @@ namespace Orleans.Transactions
             if (!canCommit)
             {
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
-                throw new OrleansTransactionAbortedException();
+                throw new OrleansPrepareFailedException(transactionInfo.TransactionId);
             }
         }
 
