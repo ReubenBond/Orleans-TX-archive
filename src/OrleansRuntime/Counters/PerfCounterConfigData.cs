@@ -129,6 +129,14 @@ namespace Orleans.Runtime.Counters
             new PerfCounterConfigData {Name = StatisticNames.STORAGE_READ_ERRORS, UseDeltaValue = true},
             new PerfCounterConfigData {Name = StatisticNames.STORAGE_WRITE_ERRORS, UseDeltaValue = true},
             new PerfCounterConfigData {Name = StatisticNames.AZURE_SERVER_BUSY, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_START_QUEUE_LENGTH},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_START_REQUEST, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_START_COMPLETED, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_COMMIT_QUEUE_LENGTH},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_COMMIT_REQUEST, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_COMMIT_COMPLETED, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_COMMIT_IN_DOUBT, UseDeltaValue = true},
+            new PerfCounterConfigData {Name = StatisticNames.TRANSACTIONS_ABORT_TOTAL, UseDeltaValue = true},
         };
     }
 }
