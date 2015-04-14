@@ -61,6 +61,7 @@ namespace Orleans.Transactions
                 return new TransactionInfo(readOnlyTransactionId, true);
             }
 
+            TransactionsStatisticsGroup.OnTransactionStartRequest();
             var completion = new TaskCompletionSource<long>();
             transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<long>>(timeout, completion));
 
@@ -70,6 +71,8 @@ namespace Orleans.Transactions
 
         public async Task Commit(TransactionInfo transactionInfo)
         {
+            TransactionsStatisticsGroup.OnTransactionCommitRequest();
+
             var completion = new TaskCompletionSource<bool>();
             bool canCommit = true;
             int index = 0;
@@ -90,6 +93,7 @@ namespace Orleans.Transactions
 
             if (!canCommit)
             {
+                TransactionsStatisticsGroup.OnTransactionAborted();
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
                 throw new OrleansPrepareFailedException(transactionInfo.TransactionId);
             }
@@ -162,6 +166,7 @@ namespace Orleans.Transactions
                     // reply to clients with results
                     for (int i = 0; i < startCompletions.Count; i++)
                     {
+                        TransactionsStatisticsGroup.OnTransactionStarted();
                         startCompletions[i].SetResult(startedIds[i]);
                     }
 
@@ -178,10 +183,12 @@ namespace Orleans.Transactions
                     {
                         if (commitResults[i].Success)
                         {
+                            TransactionsStatisticsGroup.OnTransactionCommitted();
                             commitCompletions[i].SetResult(true);
                         }
                         else
                         {
+                            TransactionsStatisticsGroup.OnTransactionAborted();
                             commitCompletions[i].SetException(commitResults[i].AbortingException);
                         }
                     }
@@ -197,11 +204,13 @@ namespace Orleans.Transactions
 
                     for (int i = 0; i < commitCompletions.Count; i++)
                     {
+                        TransactionsStatisticsGroup.OnTransactionInDoubt();
                         commitCompletions[i].SetException(new OrleansTransactionInDoubtException(committingTransactions[i].TransactionId));
                     }
 
                     foreach (var completion in startCompletions)
                     {
+                        TransactionsStatisticsGroup.OnTransactionStartFailed();
                         completion.SetException(new OrleansException("Failed to start transaction. Check InnerException for details", e));
                     }
 

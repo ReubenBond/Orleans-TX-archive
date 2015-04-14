@@ -133,6 +133,7 @@
     <Compile Include="IDs\UniqueKey.cs" />
     <Compile Include="Runtime\IRuntimeClient.cs" />
     <Compile Include="Runtime\IGrainExtension.cs" />
+    <Compile Include="Statistics\TransactionsStatisticsGroup.cs" />
     <Compile Include="Statistics\StageAnalysis.cs" />
     <Compile Include="Core\GrainFactory.cs" />
     <Compile Include="Runtime\HashRing.cs" />
