@@ -497,8 +497,11 @@ namespace Orleans.Transactions
 
                 foreach (var tx in transactions)
                 {
-                    tx.State = TransactionState.Checkpointed;
-                    tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
+                    lock (tx)
+                    {
+                        tx.State = TransactionState.Checkpointed;
+                        tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
+                    }
                 }
 
                 log.TruncateLog(lsn).Wait();
@@ -596,6 +599,11 @@ namespace Orleans.Transactions
                         Transaction temp;
                         transactionsTable.TryRemove(txRecord.Key, out temp);
                     }
+                }
+                else if (txRecord.Value.State == TransactionState.Aborted)
+                {
+                    Transaction temp;
+                    transactionsTable.TryRemove(txRecord.Key, out temp);
                 }
             }
 

@@ -93,6 +93,7 @@
     <Compile Include="StorageTests\SiloInstanceTableManagerTests.cs" />
     <Compile Include="StorageTests\AzureQueueDataManagerTests.cs" />
     <Compile Include="MembershipTests\ZookeeperMembershipTableTests.cs" />
+    <Compile Include="Transactions\TransactionManagerTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClientGenerator\ClientGenerator.csproj">
@@ -130,6 +131,10 @@
     <ProjectReference Include="..\OrleansZooKeeperUtils\OrleansZooKeeperUtils.csproj">
       <Project>{45918dd2-53d9-4b27-bc6b-17c197dbc645}</Project>
       <Name>OrleansZooKeeperUtils</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\OrleansTransactionManager\OrleansTransactionManager.csproj">
+      <Project>{1b43dbe2-76d8-43fa-b3f1-5b7d6b8a043f}</Project>
+      <Name>OrleansTransactionManager</Name>
     </ProjectReference>
     <ProjectReference Include="..\Orleans\Orleans.csproj">
       <Project>{bc1bd60c-e7d8-4452-a21c-290aec8e2e74}</Project>
