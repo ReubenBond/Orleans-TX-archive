@@ -60,9 +60,13 @@ namespace Orleans.Transactions
     [Serializable]
     public class OrleansValidationFailedException : OrleansTransactionAbortedException
     {
-        public OrleansValidationFailedException(long transactionId): base(transactionId)
-        {
+        public OrleansValidationFailedException(long transactionId) : base(transactionId) 
+        { 
+        }
 
+        public OrleansValidationFailedException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
         }
     }
 
@@ -79,6 +83,11 @@ namespace Orleans.Transactions
         {
             this.DependentTransactionId = dependentId;
         }
+
+        public OrleansCascadingAbortException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 
     /// <summary>
@@ -89,6 +98,11 @@ namespace Orleans.Transactions
     {
         public OrleansOrphanCallException(long transactionId)
             : base(transactionId, string.Format("Transaction {0} aborted because method did not await all its outstanding calls", transactionId)) {}
+
+        public OrleansOrphanCallException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 
     /// <summary>
@@ -99,6 +113,11 @@ namespace Orleans.Transactions
     {
         public OrleansPrepareFailedException(long transactionId)
             : base(transactionId, string.Format("Transaction {0} aborted because Prepare phase did not succeed", transactionId)) { }
+
+        public OrleansPrepareFailedException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 
     /// <summary>
@@ -109,6 +128,11 @@ namespace Orleans.Transactions
     {
         public OrleansTransactionTimeoutException(long transactionId)
             : base(transactionId, string.Format("Transaction {0} aborted because it exceeded timeout period", transactionId)) { }
+
+        public OrleansTransactionTimeoutException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 
     /// <summary>
@@ -119,6 +143,11 @@ namespace Orleans.Transactions
     {
         public OrleansTransactionWaitDieException(long transactionId)
             : base(transactionId, string.Format("Transaction {0} aborted because of Wait-Die cycle prevention", transactionId)) { }
+
+        public OrleansTransactionWaitDieException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 
     /// <summary>
@@ -129,5 +158,10 @@ namespace Orleans.Transactions
     {
         public OrleansReadOnlyViolatedException(long transactionId)
             : base(transactionId, string.Format("Transaction {0} aborted because it attempted to write a grain", transactionId)) { }
+
+        public OrleansReadOnlyViolatedException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
     }
 }

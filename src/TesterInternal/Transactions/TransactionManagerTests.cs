@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Orleans.Transactions;
 using System.Threading;
 
-namespace UnitTests.Transactions
+namespace UnitTests.TransactionsTests
 {
     /// <summary>
     /// Tests for operation of Orleans SiloInstanceManager using AzureStore - Requires access to external Azure storage

@@ -1,0 +1,105 @@
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Orleans.Transactions;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using UnitTests.GrainInterfaces;
+using UnitTests.Tester;
+
+namespace UnitTests.TransactionsTests
+{
+    [TestClass]
+    public class BasicTransactionsTests : UnitTestSiloHost
+    {
+
+        public BasicTransactionsTests()
+            : base(new UnitTestSiloOptions { StartPrimary = true, StartSecondary = false, StartTransactionService = true })
+        {
+        }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task BasicTransactionTest()
+        {
+            ISimpleTransactionalGrain grain = SimpleTransactionalGrainFactory.GetGrain(0);
+            var old = await grain.Get();
+            await grain.Add(5);
+            Assert.AreEqual(old + 5, await grain.Get());
+        }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task MultiGrainTransactionTest()
+        {
+            List<ISimpleTransactionalGrain> grains = new List<ISimpleTransactionalGrain>();
+
+            for (int i = 0; i < 5; i++)
+            {
+                grains.Add(SimpleTransactionalGrainFactory.GetGrain(i));
+            }
+
+            ITransactionCoordinatorGrain coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+
+            await coordinator.MultiGrainTransaction(grains, 5);
+
+            foreach (var g in grains)
+            {
+                Assert.AreEqual(5, await g.Get());
+            }
+        }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task MultiWriteToSingleGrainTransactionTest()
+        {
+            List<ISimpleTransactionalGrain> grains = new List<ISimpleTransactionalGrain>();
+
+            for (int i = 0; i < 3; i++)
+            {
+                grains.Add(SimpleTransactionalGrainFactory.GetGrain(0));
+            }
+
+            ITransactionCoordinatorGrain coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+
+            await coordinator.MultiGrainTransaction(grains, 5);
+
+            Assert.AreEqual(15, await grains[0].Get());
+        }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task AbortTransactionOnExceptionsTest()
+        {
+            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
+            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+
+            try
+            {
+                await coordinator.ExceptionThrowingTransaction(grain);
+                Assert.Fail();
+            }
+            catch (Exception)
+            {
+            }
+
+            Assert.AreEqual(0, await grain.Get());
+        }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task AbortTransactionOnOrphanCallsTest()
+        {
+            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
+            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+
+            try
+            {
+                await coordinator.OrphanCallTransaction(grain);
+                Assert.Fail();
+            }
+            catch (AggregateException e)
+            {
+                Assert.IsTrue(e.InnerExceptions[0] is OrleansOrphanCallException);
+            }
+
+            Assert.AreEqual(0, await grain.Get());
+        }
+    }
+}

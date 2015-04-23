@@ -35,6 +35,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Orleans;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
+using Orleans.Transactions;
 
 namespace UnitTests.Tester
 {
@@ -45,6 +46,7 @@ namespace UnitTests.Tester
     /// </summary>
     [DeploymentItem("OrleansConfigurationForUnitTests.xml")]
     [DeploymentItem("ClientConfigurationForUnitTests.xml")]
+    [DeploymentItem("OrleansTransactionManager.dll")]
     [DeploymentItem("TestGrainInterfaces.dll")]
     [DeploymentItem("TestGrains.dll")]
     public class UnitTestSiloHost
@@ -54,6 +56,8 @@ namespace UnitTests.Tester
         protected static SiloHandle Primary = null;
         protected static SiloHandle Secondary = null;
         protected static readonly List<SiloHandle> additionalSilos = new List<SiloHandle>();
+
+        protected static TransactionService TransactionService = null;
 
         protected readonly UnitTestSiloOptions siloInitOptions;
         protected readonly UnitTestClientOptions clientInitOptions;
@@ -324,11 +328,21 @@ namespace UnitTests.Tester
             return null;
         }
 
+        public static void StopTransactionService()
+        {
+            if (TransactionService != null)
+            {
+                TransactionService.Stop();
+                TransactionService = null;
+            }
+        }
+
         #region Private methods
         private void Initialize(UnitTestSiloOptions options, UnitTestClientOptions clientOptions = null)
         {
             bool doStartPrimary = false;
             bool doStartSecondary = false;
+            bool doStartTransactionService = false;
 
             if (options.StartFreshOrleans)
             {
@@ -340,6 +354,8 @@ namespace UnitTests.Tester
 
                 StopAdditionalSilos();
 
+                StopTransactionService();
+
                 if (options.StartPrimary)
                 {
                     doStartPrimary = true;
@@ -347,6 +363,10 @@ namespace UnitTests.Tester
                 if (options.StartSecondary)
                 {
                     doStartSecondary = true;
+                }
+                if (options.StartTransactionService)
+                {
+                    doStartTransactionService = true;
                 }
             }
             else
@@ -359,6 +379,10 @@ namespace UnitTests.Tester
                 if (options.StartSecondary && Secondary == null)
                 {
                     doStartSecondary = true;
+                }
+                if (options.StartTransactionService && TransactionService == null)
+                {
+                    doStartTransactionService = true;
                 }
             }
             if (options.PickNewDeploymentId && String.IsNullOrEmpty(DeploymentId))
@@ -415,6 +439,12 @@ namespace UnitTests.Tester
                 }
 
                 GrainClient.Initialize(clientConfig);
+            }
+
+            if (doStartTransactionService)
+            {
+                TransactionService = new TransactionService(new TransactionsConfiguration());
+                TransactionService.Start();
             }
         }
 
@@ -543,7 +573,35 @@ namespace UnitTests.Tester
             return silo;
         }
 
+
         private static void UnloadSiloInAppDomain(AppDomain appDomain)
+        {
+            if (appDomain != null)
+            {
+                appDomain.UnhandledException -= ReportUnobservedException;
+                AppDomain.Unload(appDomain);
+            }
+        }
+
+        private TransactionService LoadTransactionServiceInNewAppDomain(TransactionsConfiguration config, out AppDomain appDomain)
+        {
+            AppDomainSetup setup = GetAppDomainSetupInfo();
+
+            appDomain = AppDomain.CreateDomain("Transaction Manager", null, setup);
+
+            var args = new object[] { config };
+
+            var ts = (TransactionService)appDomain.CreateInstanceFromAndUnwrap(
+                "OrleansTransactionManager.dll", typeof(Silo).FullName, false,
+                BindingFlags.Default, null, args, CultureInfo.CurrentCulture,
+                new object[] { });
+
+            appDomain.UnhandledException += ReportUnobservedException;
+
+            return ts;
+        }
+
+        private static void UnloadTransactionServiceInAppDomain(AppDomain appDomain)
         {
             if (appDomain != null)
             {

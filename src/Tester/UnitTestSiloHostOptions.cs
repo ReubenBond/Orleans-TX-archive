@@ -28,6 +28,7 @@ using System.IO;
 using System.Net;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
+using Orleans.Transactions;
 
 namespace UnitTests.Tester
 {
@@ -54,6 +55,7 @@ namespace UnitTests.Tester
         public bool StartPrimary { get; set; }
         public bool StartSecondary { get; set; }
         public bool StartClient { get; set; }
+        public bool StartTransactionService { get; set; }
 
         public FileInfo SiloConfigFile { get; set; }
 
