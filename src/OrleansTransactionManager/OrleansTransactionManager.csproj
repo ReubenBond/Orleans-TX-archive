@@ -97,7 +97,6 @@
     <Compile Include="ActiveTransactionsTracker.cs" />
     <Compile Include="ITransactionManager.cs" />
     <Compile Include="Log\AzureTransactionLog.cs" />
-    <Compile Include="CommitRecordPool.cs" />
     <Compile Include="GrainVersion.cs" />
     <Compile Include="Log\MemoryTransactionLog.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

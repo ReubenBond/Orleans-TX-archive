@@ -295,7 +295,7 @@ namespace Orleans.Transactions
 
                     // Create the commit record here so we can fill it while iterating through the WriteSet
                     // to avoid having to iterator through the WriteSet twice.
-                    CommitRecord commitRecord = CommitRecordPool.GetRecord();
+                    CommitRecord commitRecord = new CommitRecord();
                     commitRecord.TransactionId = tx.TransactionId;
 
                     // Validate anti-dependencies (write after read).
@@ -327,8 +327,6 @@ namespace Orleans.Transactions
                         }
 
                         tx.Completion.SetException(new OrleansValidationFailedException(tx.TransactionId));
-
-                        CommitRecordPool.ReturnRecord(commitRecord);
 
                         continue;
                     }
@@ -439,11 +437,6 @@ namespace Orleans.Transactions
                 // will put the transactions in doubt. We crash and let this be handled in recovery.
                 // TODO: handle other exceptions more gracefuly
                 log.Append(records).Wait();
-
-                foreach (var record in records)
-                {
-                    CommitRecordPool.ReturnRecord(record);
-                }
 
                 foreach (var transaction in transactions)
                 {
