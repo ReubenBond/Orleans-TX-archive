@@ -260,7 +260,7 @@ namespace Orleans.Transactions
             {
                 // Just reading our own write here.
                 // Sanity check to see if there's a lost write.
-                if (info.WriteSet[thisRef] > readVersion.WriteCount)
+                if (info.WriteSet.ContainsKey(thisRef) && info.WriteSet[thisRef] > readVersion.WriteCount)
                 {
                     // Context has record of more writes than we have, some writes must be lost.
                     throw new OrleansTransactionAbortedException(info.TransactionId, "Lost Write");
@@ -276,7 +276,7 @@ namespace Orleans.Transactions
 
                 info.ReadSet[thisRef] = readVersion;
 
-                if (readVersion.TransactionId > base.State.StableVersion)
+                if (readVersion.TransactionId != info.TransactionId && readVersion.TransactionId > base.State.StableVersion)
                 {
                     info.DependentTransactions.Add(readVersion.TransactionId);
                 }
@@ -331,7 +331,7 @@ namespace Orleans.Transactions
             }
             info.WriteSet[thisRef]++;
 
-            if (base.State.Version.TransactionId > base.State.StableVersion)
+            if (base.State.Version.TransactionId != info.TransactionId && base.State.Version.TransactionId > base.State.StableVersion)
             {
                 info.DependentTransactions.Add(base.State.Version.TransactionId);
             }

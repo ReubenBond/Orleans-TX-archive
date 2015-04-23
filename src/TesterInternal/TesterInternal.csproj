@@ -93,6 +93,7 @@
     <Compile Include="StorageTests\SiloInstanceTableManagerTests.cs" />
     <Compile Include="StorageTests\AzureQueueDataManagerTests.cs" />
     <Compile Include="MembershipTests\ZookeeperMembershipTableTests.cs" />
+    <Compile Include="Transactions\BasicTransactionsTests.cs" />
     <Compile Include="Transactions\TransactionManagerTests.cs" />
   </ItemGroup>
   <ItemGroup>

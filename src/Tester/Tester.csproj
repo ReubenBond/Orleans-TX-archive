@@ -169,6 +169,10 @@
       <Project>{45918dd2-53d9-4b27-bc6b-17c197dbc645}</Project>
       <Name>OrleansZooKeeperUtils</Name>
     </ProjectReference>
+    <ProjectReference Include="..\OrleansTransactionManager\OrleansTransactionManager.csproj">
+      <Project>{1b43dbe2-76d8-43fa-b3f1-5b7d6b8a043f}</Project>
+      <Name>OrleansTransactionManager</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Orleans\Orleans.csproj">
       <Project>{BC1BD60C-E7D8-4452-A21C-290AEC8E2E74}</Project>
       <Name>Orleans</Name>

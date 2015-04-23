@@ -27,6 +27,7 @@ using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
+using Orleans.Transactions;
 
 namespace UnitTests.Tester
 {
@@ -38,6 +39,7 @@ namespace UnitTests.Tester
     /// </summary>
     [DeploymentItem("OrleansConfigurationForTesting.xml")]
     [DeploymentItem("ClientConfigurationForTesting.xml")]
+    [DeploymentItem("OrleansTransactionManager.dll")]
     [DeploymentItem("TestGrainInterfaces.dll")]
     [DeploymentItem("TestGrains.dll")]
     public class UnitTestSiloHost : TestingSiloHost

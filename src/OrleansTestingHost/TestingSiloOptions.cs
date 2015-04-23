@@ -24,6 +24,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 using System;
 using System.IO;
 using Orleans.Runtime.Configuration;
+using Orleans.Transactions;
 
 namespace Orleans.TestingHost
 {
@@ -35,6 +36,7 @@ namespace Orleans.TestingHost
         public bool StartPrimary { get; set; }
         public bool StartSecondary { get; set; }
         public bool StartClient { get; set; }
+        public bool StartTransactionService { get; set; }
 
         public FileInfo SiloConfigFile { get; set; }
 
