@@ -283,7 +283,11 @@ namespace Orleans.Transactions
             }
 
             var copy = (TGrainState)SerializationManager.DeepCopy(readState);
-            this.TransactionCopy[info.TransactionId] = copy;
+
+            if (!info.IsReadOnly)
+            {
+                this.TransactionCopy[info.TransactionId] = copy;
+            }
 
             return copy;
         }
