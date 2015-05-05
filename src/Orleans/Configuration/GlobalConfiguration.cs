@@ -32,6 +32,7 @@ using Orleans.AzureUtils;
 ﻿using Orleans.Providers;
 using Orleans.Streams;
 using Orleans.Storage;
+using Orleans.Transactions;
 
 namespace Orleans.Runtime.Configuration
 {
@@ -107,6 +108,8 @@ namespace Orleans.Runtime.Configuration
         }
 
         public ApplicationConfiguration Application { get; private set; }
+
+        public TransactionsConfiguration Transactions { get; private set; }
 
         /// <summary>
         /// SeedNodes are only used in local development setting with LivenessProviderType.MembershipTableGrain
@@ -615,6 +618,10 @@ namespace Orleans.Runtime.Configuration
 
                     case "Application":
                         Application.Load(child, logger);
+                        break;
+
+                    case "Transactions":
+                        Transactions.Load(child);
                         break;
 
                     case "PlacementStrategy":
