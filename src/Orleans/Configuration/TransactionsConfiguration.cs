@@ -1,8 +1,11 @@
-﻿using System;
+﻿using Orleans.Runtime.Configuration;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
 
 namespace Orleans.Transactions
 {
@@ -55,6 +58,9 @@ namespace Orleans.Transactions
         /// </summary>
         public string DataConnectionString { get; set; }
 
+        /// <summary>
+        /// TransactionsConfiguration constructor.
+        /// </summary>
         public TransactionsConfiguration()
         {
             LogType = TransactionLogType.Memory;
@@ -63,5 +69,57 @@ namespace Orleans.Transactions
             TransactionIdAllocationBatchSize = 50000;
             AvailableTransactionIdThreshold = 20000;
         }
+
+        /// <summary>
+        /// Load this configuration from xml element.
+        /// </summary>
+        /// <param name="xmlElement"></param>
+        public void Load(XmlElement child)
+        {
+            foreach (XmlNode node in child.ChildNodes)
+            {
+                switch (node.LocalName)
+                {
+                    case "LogType":
+                        this.LogType = GetLogType(node.Value);
+                        break;
+                    case "ClearLogOnStartup":
+                        this.ClearLogOnStartup = ConfigUtilities.ParseBool(node.Value,
+                            "Invalid boolean value for the ClearLogOnStartup element");
+                        break;
+                    case "TransactionIdAllocationBatchSize":
+                        this.TransactionIdAllocationBatchSize = ConfigUtilities.ParseInt(node.Value,
+                            "Invalid boolean value for the TransactionIdAllocationBatchSize element");
+                        break;
+                    case "AvailableTransactionIdThreshold":
+                        this.AvailableTransactionIdThreshold = ConfigUtilities.ParseInt(node.Value,
+                            "Invalid boolean value for the AvailableTransactionIdThreshold element");
+                        break;
+                    case "TransactionManagerProxyCount":
+                        this.TransactionManagerProxyCount = ConfigUtilities.ParseInt(node.Value,
+                            "Invalid boolean value for the TransactionManagerProxyCount element");
+                        break;
+                    case "DataConnectionString":
+                        this.DataConnectionString = node.Value;
+                        break;
+                }
+            }
+        }
+
+        private TransactionLogType GetLogType(string type)
+        {
+            if (type.Equals("Memory", StringComparison.InvariantCultureIgnoreCase))
+            {
+                return TransactionLogType.Memory;
+            }
+
+            if (type.Equals("AzureTable", StringComparison.InvariantCultureIgnoreCase))
+            {
+                return TransactionLogType.AzureTable;
+            }
+
+            throw new FormatException(string.Format("Invalid value {0} for TransactionLogType", type));
+        }
+
     }
 }
