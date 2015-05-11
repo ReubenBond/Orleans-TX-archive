@@ -274,7 +274,7 @@ namespace Orleans.CodeGeneration
 
             if (a.Length > 0)
             {
-                return ((TransactionAttribute)a[0]).Requirement == TransactionRequirement.RequiresNew;
+                return ((TransactionAttribute)a[0]).Requirement == TransactionOption.RequiresNew;
             }
             return false;
         }
@@ -284,7 +284,7 @@ namespace Orleans.CodeGeneration
             var a = methodInfo.GetCustomAttributes(typeof(TransactionAttribute), true);
             if (a.Length > 0)
             {
-                return ((TransactionAttribute)a[0]).Requirement == TransactionRequirement.Required;
+                return ((TransactionAttribute)a[0]).Requirement == TransactionOption.Required;
             }
 
             return methodInfo.DeclaringType.GetInterfaces().Any(i => (i == typeof(ITransactionalGrain)));

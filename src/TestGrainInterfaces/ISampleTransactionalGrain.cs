@@ -16,13 +16,13 @@ namespace UnitTests.GrainInterfaces
 
     public interface ITransactionCoordinatorGrain : IGrain
     {
-        [Transaction(TransactionRequirement.RequiresNew)]
+        [Transaction(TransactionOption.RequiresNew)]
         Task MultiGrainTransaction(List<ISimpleTransactionalGrain> grains, int numberToAdd);
 
-        [Transaction(TransactionRequirement.RequiresNew)]
+        [Transaction(TransactionOption.RequiresNew)]
         Task OrphanCallTransaction(ISimpleTransactionalGrain grain);
 
-        [Transaction(TransactionRequirement.RequiresNew)]
+        [Transaction(TransactionOption.RequiresNew)]
         Task ExceptionThrowingTransaction(ISimpleTransactionalGrain grain);
     }
 }

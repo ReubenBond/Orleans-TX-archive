@@ -20,7 +20,7 @@ namespace Orleans.Transactions
         /// dependent transaction aborts)
         /// </remarks>
         [AlwaysInterleave]
-        [Transaction(TransactionRequirement.NotSupported)]
+        [Transaction(TransactionOption.NotSupported)]
         Task<bool> Prepare(long transactionId, int writeCount);
 
         /// <summary>
@@ -28,7 +28,7 @@ namespace Orleans.Transactions
         /// </summary>
         /// <param name="transactionId">Id of the aborted transaction</param>
         [AlwaysInterleave]
-        [Transaction(TransactionRequirement.NotSupported)]
+        [Transaction(TransactionOption.NotSupported)]
         Task Abort(long transactionId);
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace Orleans.Transactions
         /// not query for its status.
         /// </remarks>
         [AlwaysInterleave]
-        [Transaction(TransactionRequirement.NotSupported)]
+        [Transaction(TransactionOption.NotSupported)]
         Task Commit(long transactionId);
     }
 }
