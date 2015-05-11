@@ -1,4 +1,4 @@
-/*
+﻿/*
 Project Orleans Cloud Service SDK ver. 1.0
  
 Copyright (c) Microsoft Corporation
@@ -1061,6 +1061,13 @@ namespace Orleans
         AzureServiceRuntimeWrapper = Runtime + 3700,
         AzureServiceRuntime_NotLoaded       = AzureServiceRuntimeWrapper +1,
         AzureServiceRuntime_FailedToLoad    = AzureServiceRuntimeWrapper +2,
+
+        TransactionsBase = Runtime + 3800,
+        Transactions_SendingTMRequest = TransactionsBase + 1,
+        Transactions_ReceivedTMResponse = TransactionsBase + 2,
+        Transactions_TMError = TransactionsBase + 3,
+        Transactions_GetTMProxy = TransactionsBase + 4
+
     }
 }
 // ReSharper restore InconsistentNaming

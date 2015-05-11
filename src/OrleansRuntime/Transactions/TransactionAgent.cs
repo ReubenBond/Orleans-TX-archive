@@ -28,11 +28,13 @@ namespace Orleans.Transactions
         private ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<long>>> transactionStartQueue;
 
         private GrainTimer requestProcessor;
+        private readonly TraceLogger logger;
 
         public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName) : base(grain, currentSilo)
         {
             tmProxy = null;
 
+            logger = TraceLogger.GetLogger("TransactionAgent");
             readOnlyTransactionId = 0;
             //abortSequenceNumber = 0;
             abortLowerBound = 0;
@@ -159,6 +161,7 @@ namespace Orleans.Transactions
 
                 try
                 {
+                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to start {0} transactions", startingTransactions.Count);
                     var startResponse = await tmProxy.StartTransactions(startingTransactions);
                     var startedIds = startResponse.TransactionId;
                     Debug.Assert(startedIds.Count == startCompletions.Count);
@@ -173,7 +176,9 @@ namespace Orleans.Transactions
                     // Refresh cached values using new values from TM.
                     readOnlyTransactionId = startResponse.ReadOnlyTransactionId;
                     abortLowerBound = startResponse.AbortLowerBound;
+                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, readOnlyTransactionId, abortLowerBound);
 
+                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
                     var commitResponse = await tmProxy.CommitTransactions(committingTransactions);
                     var commitResults = commitResponse.CommitResult;
                     Debug.Assert(commitResults.Count == commitCompletions.Count);
@@ -200,7 +205,7 @@ namespace Orleans.Transactions
                 }
                 catch (Exception e)
                 {
-                    // TODO: log the exception
+                    logger.Error(ErrorCode.Transactions_TMError, "", e);
 
                     for (int i = 0; i < commitCompletions.Count; i++)
                     {
@@ -227,13 +232,13 @@ namespace Orleans.Transactions
 
         private async Task GetTMProxy()
         {
-
             ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(siloId);
 
             int waitTimeMs = 1*1000;
             int maxWaitTimeMs = 30 * 1000;
             while (true)
             {
+                logger.Info(ErrorCode.Transactions_GetTMProxy, "Retrieving TM Proxy reference from directory");
                 tmProxy = await directory.GetReference();
 
                 if (tmProxy != null)
