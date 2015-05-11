@@ -320,12 +320,10 @@ namespace Orleans
     {
         public TransactionAttribute(TransactionOption requirement)
         {
-            Requirement = requirement;
-            ReadOnly = false;
+            Option = requirement;
         }
 
-        public TransactionOption Requirement { get; set; }
-        public bool ReadOnly { get; set; }
+        public TransactionOption Option { get; set; }
     }
 
     public enum TransactionOption
