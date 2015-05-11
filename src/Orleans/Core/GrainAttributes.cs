@@ -318,17 +318,17 @@ namespace Orleans
     [AttributeUsage(AttributeTargets.Method)]
     public sealed class TransactionAttribute : Attribute
     {
-        public TransactionAttribute(TransactionRequirement requirement)
+        public TransactionAttribute(TransactionOption requirement)
         {
             Requirement = requirement;
             ReadOnly = false;
         }
 
-        public TransactionRequirement Requirement { get; set; }
+        public TransactionOption Requirement { get; set; }
         public bool ReadOnly { get; set; }
     }
 
-    public enum TransactionRequirement
+    public enum TransactionOption
     {
         RequiresNew,
         Required,
