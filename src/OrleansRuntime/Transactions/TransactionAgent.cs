@@ -16,7 +16,7 @@ namespace Orleans.Transactions
     {
         private ITransactionManagerProxy tmProxy;
 
-        private int siloId;
+        private int directoryGrainId;
 
         private long readOnlyTransactionId;
 
@@ -29,25 +29,18 @@ namespace Orleans.Transactions
 
         private GrainTimer requestProcessor;
         private readonly TraceLogger logger;
+        private readonly TransactionsConfiguration config;
 
-        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName) : base(grain, currentSilo)
+        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName, TransactionsConfiguration config) : base(grain, currentSilo)
         {
-            tmProxy = null;
-
             logger = TraceLogger.GetLogger("TransactionAgent");
+            this.config = config;
+            tmProxy = null;
             readOnlyTransactionId = 0;
             //abortSequenceNumber = 0;
             abortLowerBound = 0;
 
-            if (siloName.Contains("_"))
-            {
-                siloId = int.Parse(siloName.Substring(siloName.LastIndexOf('_') + 1));
-            }
-            else
-            {
-                // HACK: TODO: Need to revisit how to set this value if no _N suffix in silo name.
-                siloId = 0;
-            }
+            directoryGrainId = siloName.GetHashCode() % config.TransactionManagerProxyCount;
 
             abortedTransactions = new ConcurrentDictionary<long, long>();
             transactionCommitQueue = new ConcurrentQueue<Tuple<TransactionInfo, TaskCompletionSource<bool>>>();
@@ -232,7 +225,7 @@ namespace Orleans.Transactions
 
         private async Task GetTMProxy()
         {
-            ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(siloId);
+            ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(directoryGrainId);
 
             int waitTimeMs = 1*1000;
             int maxWaitTimeMs = 30 * 1000;

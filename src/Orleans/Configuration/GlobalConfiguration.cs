@@ -438,6 +438,7 @@ namespace Orleans.Runtime.Configuration
             : base(true)
         {
             Application = new ApplicationConfiguration();
+            Transactions = new TransactionsConfiguration();
             SeedNodes = new List<IPEndPoint>();
             livenessServiceType = LivenessProviderType.NotSpecified;
             LivenessEnabled = true;

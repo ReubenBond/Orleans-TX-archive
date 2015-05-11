@@ -65,7 +65,7 @@ namespace Orleans.Transactions
         {
             LogType = TransactionLogType.Memory;
             ClearLogOnStartup = false;
-            TransactionManagerProxyCount = 10;
+            TransactionManagerProxyCount = 1;
             TransactionIdAllocationBatchSize = 50000;
             AvailableTransactionIdThreshold = 20000;
         }
