@@ -233,7 +233,7 @@ namespace Orleans.Runtime
             activationDirectory = new ActivationDirectory();
             
             // Initialize Transaction Agent
-            localTransactionAgent = new TransactionAgent(Constants.TransactionAgentSystemTargetId, SiloAddress, this.Name);
+            localTransactionAgent = new TransactionAgent(Constants.TransactionAgentSystemTargetId, SiloAddress, this.Name, this.globalConfig.Transactions);
 
             // Now the consistent ring provider
             RingProvider = GlobalConfig.UseVirtualBucketsConsistentRing ?
