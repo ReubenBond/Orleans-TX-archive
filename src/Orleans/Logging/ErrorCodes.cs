@@ -1024,7 +1024,14 @@ namespace Orleans
         PersistentStreamPullingManager_09 = PersistentStreamPullingManagerBase + 9,
         PersistentStreamPullingManager_10 = PersistentStreamPullingManagerBase + 10,
         PersistentStreamPullingManager_11 = PersistentStreamPullingManagerBase + 11,
-        PersistentStreamPullingManager_12 = PersistentStreamPullingManagerBase + 12
+        PersistentStreamPullingManager_12 = PersistentStreamPullingManagerBase + 12,
+
+        TransactionsBase = Runtime + 3600,
+        Transactions_SendingTMRequest = TransactionsBase + 1,
+        Transactions_ReceivedTMResponse = TransactionsBase + 2,
+        Transactions_TMError = TransactionsBase + 3,
+        Transactions_GetTMProxy = TransactionsBase + 4
+
     }
 }
 // ReSharper restore InconsistentNaming
