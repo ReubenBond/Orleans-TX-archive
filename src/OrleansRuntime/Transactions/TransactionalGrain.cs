@@ -192,8 +192,21 @@ namespace Orleans.Transactions
                         return;
                     }
 
-                    // trim the logs
-                    while (this.Log.Count > 0 && this.Log.Keys.First() <= transactionId)
+                    // Trim the logs to remove old versions. 
+                    // Note that we try to keep the highest version that is below or equal to the ReadOnlyTransactionId
+                    // so that we can use it to serve read only transactions.
+                    long highestKey = transactionId;
+                    foreach (var key in this.Log.Keys)
+                    {
+                        if (key > this.TransactionAgent.ReadOnlyTransactionId)
+                        {
+                            break;
+                        }
+
+                        highestKey = key;
+                    }
+
+                    while (this.Log.Count > 0 && this.Log.Keys.First() < highestKey)
                     {
                         long tId = this.Log.Keys.First();
                         this.Log.Remove(tId);
@@ -244,16 +257,35 @@ namespace Orleans.Transactions
                 return this.TransactionCopy[info.TransactionId];
             }
 
+            // Find the appropriate version of the state to serve for this transaction.
+            // We enforce reads in transaction id order, hence we find the version written by the highest 
+            // transaction less than or equal to this one
             var readState = base.State.Value;
             var readVersion = base.State.Version;
+            bool versionAvailable = base.State.Version.TransactionId <= info.TransactionId;
 
-
-            if (readVersion.TransactionId > info.TransactionId)
+            foreach (var key in this.Log.Keys)
             {
-                // Prevent Cycles. Wait-Die.
-                // NOTE: when we utilize multi-versions for read this can only happen if old
-                // versions are gone due to checkpointing.
-                throw new OrleansTransactionWaitDieException(info.TransactionId);
+                if (key > info.TransactionId)
+                {
+                    break;
+                }
+
+                versionAvailable = true;
+                readState = this.Log[key].NewVal;
+                readVersion = this.Log[key].Version;
+            }
+
+            if (!versionAvailable)
+            {
+                // This can only happen if old versions are gone due to checkpointing.
+                throw new OrleansTransactionVersionDeletedException(info.TransactionId);
+            }
+
+            if (info.IsReadOnly)
+            {
+                // Sanity check to make sure this is indeed a stable version.
+                Debug.Assert(readVersion.TransactionId <= this.CachedLastStable);
             }
 
             if (readVersion.TransactionId == info.TransactionId)
@@ -297,20 +329,21 @@ namespace Orleans.Transactions
         /// </summary>
         protected void SaveState()
         {
+            var info = TransactionContext.GetTransactionInfo();
+            if (info.IsReadOnly)
+            {
+                // For obvious reasons...
+                throw new OrleansReadOnlyViolatedException(info.TransactionId);
+            }
+
             Restore();
 
-            var info = TransactionContext.GetTransactionInfo();
             var value = this.TransactionCopy[info.TransactionId];
             ITransactionalGrain thisRef = TransactionalGrainFactory.Cast(this.AsReference());
             
             //
             // Validation
             //
-            if (info.IsReadOnly)
-            {
-                // For obvious reasons...
-                throw new OrleansReadOnlyViolatedException(info.TransactionId);
-            }
 
             if (base.State.Version.TransactionId > info.TransactionId)
             {
@@ -356,8 +389,6 @@ namespace Orleans.Transactions
 
             this.TransactionCopy.Remove(info.TransactionId);
         }
-
-        //protected abstract ITransactionalGrain GetGrainReference();
 
         /// <summary>
         /// Undo writes to restore state to pre transaction value.

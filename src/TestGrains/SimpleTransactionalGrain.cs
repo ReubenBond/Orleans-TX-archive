@@ -54,5 +54,10 @@ namespace UnitTests.Grains
             await grain.Add(1000);
             throw new Exception("This should abort the transaction");
         }
+
+        public async Task WriteInReadOnlyTransaction(ISimpleTransactionalGrain grain)
+        {
+            await grain.Add(5);
+        }
     }
 }
