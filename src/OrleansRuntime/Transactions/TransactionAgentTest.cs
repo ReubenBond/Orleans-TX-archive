@@ -10,10 +10,13 @@ namespace Orleans.Transactions
     internal class TransactionAgentTest : SystemTarget, ITransactionAgent, ITransactionAgentSystemTarget /*, ISiloShutdownParticipant*/
     {
 
+        public long ReadOnlyTransactionId { get; private set; }
+
         public TransactionAgentTest(GrainId grain, SiloAddress currentSilo) : base(grain, currentSilo) { }
 
         public Task Start()
         {
+            ReadOnlyTransactionId = 0;
             return TaskDone.Done;
         }
 

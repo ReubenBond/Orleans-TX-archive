@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Orleans;
+using Orleans.Concurrency;
 using Orleans.Transactions;
 
 namespace UnitTests.GrainInterfaces
@@ -11,6 +12,8 @@ namespace UnitTests.GrainInterfaces
     public interface ISimpleTransactionalGrain : ITransactionalGrain
     {
         Task Add(int n);
+
+        [ReadOnly]
         Task<int> Get();
     }
 
@@ -24,5 +27,10 @@ namespace UnitTests.GrainInterfaces
 
         [Transaction(TransactionOption.RequiresNew)]
         Task ExceptionThrowingTransaction(ISimpleTransactionalGrain grain);
+
+        [ReadOnly]
+        [Transaction(TransactionOption.RequiresNew)]
+        Task WriteInReadOnlyTransaction(ISimpleTransactionalGrain grain);
+
     }
 }

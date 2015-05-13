@@ -164,4 +164,19 @@ namespace Orleans.Transactions
         {
         }
     }
+
+    /// <summary>
+    /// Signifies that the transaction aborted because the grain version required has been deleted.
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionVersionDeletedException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionVersionDeletedException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because it required reading an old version of a grain that is no longer available", transactionId)) { }
+
+        public OrleansTransactionVersionDeletedException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+    }
 }

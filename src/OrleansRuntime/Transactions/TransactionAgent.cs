@@ -14,11 +14,11 @@ namespace Orleans.Transactions
     [Reentrant]
     internal class TransactionAgent : SystemTarget, ITransactionAgent, ITransactionAgentSystemTarget /*, ISiloShutdownParticipant*/
     {
+        public long ReadOnlyTransactionId { get; private set; }
+
         private ITransactionManagerProxy tmProxy;
 
         private int directoryGrainId;
-
-        private long readOnlyTransactionId;
 
         //private long abortSequenceNumber;
         private long abortLowerBound;
@@ -36,7 +36,7 @@ namespace Orleans.Transactions
             logger = TraceLogger.GetLogger("TransactionAgent");
             this.config = config;
             tmProxy = null;
-            readOnlyTransactionId = 0;
+            ReadOnlyTransactionId = 0;
             //abortSequenceNumber = 0;
             abortLowerBound = 0;
 
@@ -53,7 +53,7 @@ namespace Orleans.Transactions
         {
             if (readOnly)
             {
-                return new TransactionInfo(readOnlyTransactionId, true);
+                return new TransactionInfo(ReadOnlyTransactionId, true);
             }
 
             TransactionsStatisticsGroup.OnTransactionStartRequest();
@@ -67,6 +67,11 @@ namespace Orleans.Transactions
         public async Task Commit(TransactionInfo transactionInfo)
         {
             TransactionsStatisticsGroup.OnTransactionCommitRequest();
+
+            if (transactionInfo.IsReadOnly)
+            {
+                return;
+            }
 
             var completion = new TaskCompletionSource<bool>();
             bool canCommit = true;
@@ -167,9 +172,9 @@ namespace Orleans.Transactions
                     }
 
                     // Refresh cached values using new values from TM.
-                    readOnlyTransactionId = startResponse.ReadOnlyTransactionId;
+                    ReadOnlyTransactionId = startResponse.ReadOnlyTransactionId;
                     abortLowerBound = startResponse.AbortLowerBound;
-                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, readOnlyTransactionId, abortLowerBound);
+                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
 
                     logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
                     var commitResponse = await tmProxy.CommitTransactions(committingTransactions);
@@ -192,7 +197,7 @@ namespace Orleans.Transactions
                     }
 
                     // Refresh cached values using new values from TM.
-                    readOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
+                    ReadOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
                     abortLowerBound = commitResponse.AbortLowerBound;
 
                 }

@@ -101,5 +101,22 @@ namespace UnitTests.TransactionsTests
 
             Assert.AreEqual(0, await grain.Get());
         }
+
+        [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
+        public async Task AbortReadOnlyTransactionOnWriteTest()
+        {
+            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
+            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            
+            try
+            {
+                await coordinator.WriteInReadOnlyTransaction(grain);
+                Assert.Fail();
+            }
+            catch (AggregateException e)
+            {
+                Assert.IsTrue(e.InnerExceptions[0] is OrleansReadOnlyViolatedException);
+            }
+        }
     }
 }
