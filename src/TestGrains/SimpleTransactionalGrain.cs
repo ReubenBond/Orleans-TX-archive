@@ -31,6 +31,11 @@ namespace UnitTests.Grains
         {
             return Task.FromResult<int>(this.State.Value);
         }
+
+        public Task<int> GetLatest()
+        {
+            return Task.FromResult<int>(this.State.Value);
+        }
     }
 
     public class TransactionCoordinatorGrain : Grain, ITransactionCoordinatorGrain
