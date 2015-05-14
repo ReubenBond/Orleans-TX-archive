@@ -55,6 +55,8 @@ namespace Orleans.Transactions
         private long lastPrepared;
         private long stableVersion;
 
+        private long writeLowerBound;
+
 
         protected TransactionalGrain()
         {
@@ -80,6 +82,8 @@ namespace Orleans.Transactions
             DeserializeLogs();
 
             Debug.Assert(base.State.Version.TransactionId == base.State.LastPrepared);
+
+            writeLowerBound = 0;
 
             // Rollback any known aborted transactions
             Restore();
@@ -281,6 +285,8 @@ namespace Orleans.Transactions
                 }
             }
 
+            writeLowerBound = Math.Max(writeLowerBound, info.TransactionId);
+
             var copy = (TGrainState)SerializationManager.DeepCopy(readState);
 
             if (!info.IsReadOnly)
@@ -312,7 +318,7 @@ namespace Orleans.Transactions
             // Validation
             //
 
-            if (this.version.TransactionId > info.TransactionId)
+            if (this.version.TransactionId > info.TransactionId || this.writeLowerBound > info.TransactionId)
             {
                 // Prevent cycles. Wait-die
                 throw new OrleansTransactionWaitDieException(info.TransactionId);
