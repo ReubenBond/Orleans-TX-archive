@@ -23,9 +23,9 @@ namespace UnitTests.TransactionsTests
         public async Task BasicTransactionTest()
         {
             ISimpleTransactionalGrain grain = SimpleTransactionalGrainFactory.GetGrain(0);
-            var old = await grain.Get();
+            var old = await grain.GetLatest();
             await grain.Add(5);
-            Assert.AreEqual(old + 5, await grain.Get());
+            Assert.AreEqual(old + 5, await grain.GetLatest());
         }
 
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
@@ -44,7 +44,7 @@ namespace UnitTests.TransactionsTests
 
             foreach (var g in grains)
             {
-                Assert.AreEqual(5, await g.Get());
+                Assert.AreEqual(5, await g.GetLatest());
             }
         }
 
@@ -62,7 +62,7 @@ namespace UnitTests.TransactionsTests
 
             await coordinator.MultiGrainTransaction(grains, 5);
 
-            Assert.AreEqual(15, await grains[0].Get());
+            Assert.AreEqual(15, await grains[0].GetLatest());
         }
 
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
@@ -80,7 +80,7 @@ namespace UnitTests.TransactionsTests
             {
             }
 
-            Assert.AreEqual(0, await grain.Get());
+            Assert.AreEqual(0, await grain.GetLatest());
         }
 
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
@@ -99,7 +99,7 @@ namespace UnitTests.TransactionsTests
                 Assert.IsTrue(e.InnerExceptions[0] is OrleansOrphanCallException);
             }
 
-            Assert.AreEqual(0, await grain.Get());
+            Assert.AreEqual(0, await grain.GetLatest());
         }
 
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]

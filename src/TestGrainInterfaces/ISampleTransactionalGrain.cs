@@ -12,9 +12,10 @@ namespace UnitTests.GrainInterfaces
     public interface ISimpleTransactionalGrain : ITransactionalGrain
     {
         Task Add(int n);
-
+        Task<int> GetLatest();
         [ReadOnly]
         Task<int> Get();
+        
     }
 
     public interface ITransactionCoordinatorGrain : IGrain
