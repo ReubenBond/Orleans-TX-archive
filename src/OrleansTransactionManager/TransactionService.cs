@@ -15,6 +15,12 @@ namespace Orleans.Transactions
 
         private Timer proxyPublisher;
         private volatile bool running;
+        private readonly ManualResetEvent serviceTerminatedEvent;
+
+        /// <summary>
+        /// Termination event used to signal shutdown of this service.
+        /// </summary>
+        public WaitHandle ServiceTerminatedEvent { get { return serviceTerminatedEvent; } }
 
         public TransactionService(TransactionsConfiguration config)
         {
@@ -31,6 +37,7 @@ namespace Orleans.Transactions
 
             proxyPublisher = new Timer(PublishProxy);
             running = false;
+            serviceTerminatedEvent = new ManualResetEvent(false);
         }
 
         public void Start()
@@ -43,6 +50,8 @@ namespace Orleans.Transactions
         public void Stop()
         {
             running = false;
+            serviceTerminatedEvent.Set();
+            // TODO: add a Stop method to the TM for graceful shut down?
         }
 
         private async void PublishProxy(object arg)

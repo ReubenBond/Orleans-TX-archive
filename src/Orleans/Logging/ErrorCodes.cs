@@ -1066,7 +1066,11 @@ namespace Orleans
         Transactions_SendingTMRequest = TransactionsBase + 1,
         Transactions_ReceivedTMResponse = TransactionsBase + 2,
         Transactions_TMError = TransactionsBase + 3,
-        Transactions_GetTMProxy = TransactionsBase + 4
+        Transactions_GetTMProxy = TransactionsBase + 4,
+
+        TransactionManagerBase = Runtime + 3700,
+        TransactionManager_TMEndpointConfigError = TransactionManagerBase + 1,
+        TransactionManager_TMFailedToStart = TransactionManagerBase + 2
 
     }
 }
