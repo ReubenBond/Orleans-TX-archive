@@ -34,7 +34,10 @@ namespace Orleans.Transactions
             Task<bool>[] prepareTasks = new Task<bool>[transactionInfo.WriteSet.Count];
             foreach (var g in transactionInfo.WriteSet.Keys)
             {
-                prepareTasks[index++] = g.Prepare(transactionInfo.TransactionId, transactionInfo.WriteSet[g]);
+                GrainVersion write;
+                write.TransactionId = transactionInfo.TransactionId;
+                write.WriteNumber = transactionInfo.WriteSet[g];
+                prepareTasks[index++] = g.Prepare(transactionInfo.TransactionId, write, null);
             }
 
             await Task.WhenAll(prepareTasks);

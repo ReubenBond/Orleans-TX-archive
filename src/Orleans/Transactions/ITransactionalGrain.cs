@@ -21,7 +21,7 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task<bool> Prepare(long transactionId, int writeCount);
+        Task<bool> Prepare(long transactionId, GrainVersion? writeVersion, GrainVersion? readVersion);
 
         /// <summary>
         /// Notification of a transaction abort.

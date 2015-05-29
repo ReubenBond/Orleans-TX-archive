@@ -13,7 +13,6 @@ namespace Orleans.Transactions
     {
         Started = 0,
         PendingDependency,
-        Validating,
         Validated,
         Committed,
         Checkpointed,
@@ -31,11 +30,9 @@ namespace Orleans.Transactions
         // Index of transactions by transactionId.
         private ConcurrentDictionary<long, Transaction> transactionsTable;
 
-        private ConcurrentDictionary<ITransactionalGrain, GrainVersion> grainVersionTable;
-
-        private ConcurrentQueue<Transaction> validatingTransactionsQueue;
-        private Thread validatorThread;
-        private AutoResetEvent validationEvent;
+        private ConcurrentQueue<Transaction> notificationQueue;
+        private Thread notificationThread;
+        private AutoResetEvent notificationEvent;
 
         private ConcurrentQueue<Tuple<CommitRecord, Transaction>> groupCommitQueue;
         private Thread commitThread;
@@ -63,17 +60,17 @@ namespace Orleans.Transactions
 
             activeTransactionsTracker = new ActiveTransactionsTracker(config, log);
 
-            grainVersionTable = new ConcurrentDictionary<ITransactionalGrain, GrainVersion>(2, 1000000);
             transactionsTable = new ConcurrentDictionary<long, Transaction>(2, 1000000);
+
+            notificationQueue = new ConcurrentQueue<Transaction>();
             groupCommitQueue = new ConcurrentQueue<Tuple<CommitRecord, Transaction>>();
-            validatingTransactionsQueue = new ConcurrentQueue<Transaction>();
             checkpointQueue = new ConcurrentQueue<Transaction>();
 
-            validationEvent = new AutoResetEvent(false);
+            notificationEvent = new AutoResetEvent(false);
             commitEvent = new AutoResetEvent(false);
             checkpointEvent = new AutoResetEvent(false);
 
-            validatorThread = new Thread(Validate);
+            notificationThread = new Thread(DependenciesCompleted);
             commitThread = new Thread(GroupCommit);
             checkpointThread = new Thread(Checkpoint);
 
@@ -105,8 +102,8 @@ namespace Orleans.Transactions
             var maxAllocatedTransactionId = log.GetStartRecord();
             activeTransactionsTracker.Start(maxAllocatedTransactionId);
 
+            notificationThread.Start();
             commitThread.Start();
-            validatorThread.Start();
             checkpointThread.Start();
 
             gcTimer.Change(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(-1));
@@ -199,8 +196,7 @@ namespace Orleans.Transactions
                                 }
 
                                 if (dependentTx.State == TransactionState.Started ||
-                                    dependentTx.State == TransactionState.PendingDependency ||
-                                    dependentTx.State == TransactionState.Validating)
+                                    dependentTx.State == TransactionState.PendingDependency)
                                 {
                                     pending = true;
                                     dependentTx.WaitingTransactions.Add(tx);
@@ -219,9 +215,9 @@ namespace Orleans.Transactions
                         }
                         else
                         {
-                            tx.State = TransactionState.Validating;
-                            validatingTransactionsQueue.Enqueue(tx);
-                            validationEvent.Set();
+                            tx.State = TransactionState.Validated;
+                            notificationQueue.Enqueue(tx);
+                            notificationEvent.Set();
                         }
 
                     }
@@ -254,138 +250,26 @@ namespace Orleans.Transactions
 
         #endregion
 
-        private void Validate()
+        private void DependenciesCompleted()
         {
             while (true)
             {
+                notificationEvent.WaitOne();
+
                 Transaction tx = null;
-                while (validatingTransactionsQueue.TryDequeue(out tx))
+                while (notificationQueue.TryDequeue(out tx))
                 {
-                    var transactionInfo = tx.Info;
-                    bool passedValidation = true;
-
-                    foreach (var grain in transactionInfo.ReadSet.Keys)
-                    {
-                        var transactionGrainVersion = transactionInfo.ReadSet[grain];
-                        GrainVersion tableGrainVersion = null;
-                        if (grainVersionTable.TryGetValue(grain, out tableGrainVersion))
-                        {
-                            var grainWriteVersion = tableGrainVersion.Writes.Last;
-                            while (grainWriteVersion != null)
-                            {
-                                if (grainWriteVersion.Value.TransactionId > tx.TransactionId)
-                                {
-                                    grainWriteVersion = grainWriteVersion.Previous;
-                                    continue;
-                                }
-
-                                if (grainWriteVersion.Value.TransactionId != transactionGrainVersion.TransactionId ||
-                                    grainWriteVersion.Value.WriteCount != transactionGrainVersion.WriteCount)
-                                {
-                                    passedValidation = false;
-                                }
-
-                                break;
-                            }
-                        }
-
-                        // NOTE: If we do not find a grain version in the table we can safely assume the version read 
-                        // was the last committed version.
-                    }
-
-                    // Create the commit record here so we can fill it while iterating through the WriteSet
-                    // to avoid having to iterator through the WriteSet twice.
                     CommitRecord commitRecord = new CommitRecord();
-                    commitRecord.TransactionId = tx.TransactionId;
-
-                    // Validate anti-dependencies (write after read).
-                    foreach (var grain in transactionInfo.WriteSet.Keys)
+                    foreach (var grain in tx.Info.WriteSet.Keys)
                     {
-                        GrainVersion tableGrainVersion = null;
-                        if (grainVersionTable.TryGetValue(grain, out tableGrainVersion) &&
-                            tableGrainVersion.Read > transactionInfo.TransactionId)
-                        {
-                            passedValidation = false;
-                            break;
-                        }
                         commitRecord.Grains.Add(grain);
                     }
-
-
-                    if (!passedValidation)
-                    {
-                        // Concurrency control check failed, abort
-                        lock (tx)
-                        {
-                            tx.State = TransactionState.Aborted;
-                        }
-
-                        foreach (var waiting in tx.WaitingTransactions)
-                        {
-                            var cascading = new OrleansCascadingAbortException(waiting.Info.TransactionId, tx.TransactionId);
-                            AbortTransaction(waiting.Info.TransactionId, cascading);
-                        }
-
-                        tx.Completion.SetException(new OrleansValidationFailedException(tx.TransactionId));
-
-                        continue;
-                    }
-
-                    // Treat as committed, apply fast commit
-                    foreach (var grain in transactionInfo.ReadSet.Keys)
-                    {
-                        GrainVersion updatedVersion = null;
-                        if (!grainVersionTable.TryGetValue(grain, out updatedVersion))
-                        {
-                            updatedVersion = new GrainVersion();
-                        }
-
-                        if (updatedVersion.Read < transactionInfo.TransactionId)
-                        {
-                            lock (updatedVersion)
-                            {
-                                // lock is to protect against concurrent read from GC timer
-                                updatedVersion.Read = transactionInfo.TransactionId;
-                            }
-
-                            grainVersionTable[grain] = updatedVersion;
-                        }
-                    }
-
-                    foreach (var grain in transactionInfo.WriteSet.Keys)
-                    {
-                        GrainVersion updatedVersion = null;
-                        if (!grainVersionTable.TryGetValue(grain, out updatedVersion))
-                        {
-                            updatedVersion = new GrainVersion();
-                        }
-
-                        WriteVersion wv;
-                        wv.TransactionId = transactionInfo.TransactionId;
-                        wv.WriteCount = transactionInfo.WriteSet[grain];
-
-                        lock (updatedVersion)
-                        {
-                            // lock is to protect against concurrent read from GC timer
-                            updatedVersion.Writes.AddLast(wv);
-                        }
-
-                        grainVersionTable[grain] = updatedVersion;
-                    }
-
-                    lock (tx)
-                    {
-                        tx.State = TransactionState.Validated;
-                    }
-
                     groupCommitQueue.Enqueue(new Tuple<CommitRecord, Transaction>(commitRecord, tx));
                     commitEvent.Set();
 
                     // We don't need to hold the transaction lock any more to access
                     // the WaitingTransactions queue, since nothing can be added to it
                     // after this point.
-                    // Note: this code can be moved to a separate step in the pipeline
-                    // if/when need be.
                     foreach (var waiting in tx.WaitingTransactions)
                     {
                         lock (waiting)
@@ -399,19 +283,15 @@ namespace Orleans.Transactions
 
                                 if (waiting.PendingCount == 0)
                                 {
-                                    waiting.State = TransactionState.Validating;
-                                    validatingTransactionsQueue.Enqueue(waiting);
-                                    // Don't really need to set the event as the queue won't be empty
-                                    validationEvent.Set();
+                                    waiting.State = TransactionState.Validated;
 
+                                    notificationQueue.Enqueue(waiting);
+                                    notificationEvent.Set();
                                 }
                             }
                         }
                     }
-
                 }
-
-                validationEvent.WaitOne();
             }
         }
 
@@ -539,40 +419,6 @@ namespace Orleans.Transactions
 
                 lowestActiveId++;
                 activeTransactionsTracker.PopSmallestActiveTransactionId();
-            }
-
-            //
-            // Cleanup grain versions that are no longer needed
-            //
-            if (oldestActiveTransaction != null)
-            {
-                var candidateRemovals = new List<ITransactionalGrain>();
-                foreach (var g in grainVersionTable)
-                {
-                    bool writeCondition = (g.Value.Writes.Count == 0) ||
-                                          (g.Value.Writes.Last.Value.TransactionId < oldestActiveTransaction.TransactionId);
-
-                    if (g.Value.Read < oldestActiveTransaction.TransactionId && writeCondition)
-                    {
-                        candidateRemovals.Add(g.Key);
-                    }
-                }
-
-                foreach (var g in candidateRemovals)
-                {
-                    var versionRecord = grainVersionTable[g];
-                    lock (versionRecord)
-                    {
-                        bool writeCondition = (versionRecord.Writes.Count == 0) ||
-                                              (versionRecord.Writes.Last.Value.TransactionId < oldestActiveTransaction.TransactionId);
-
-                        if (versionRecord.Read < oldestActiveTransaction.TransactionId && writeCondition)
-                        {
-                            GrainVersion temp;
-                            grainVersionTable.TryRemove(g, out temp);
-                        }
-                    }
-                }
             }
 
             //
