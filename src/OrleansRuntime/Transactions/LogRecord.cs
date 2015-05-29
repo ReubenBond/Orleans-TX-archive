@@ -10,6 +10,6 @@ namespace Orleans.Transactions
     public class LogRecord<T>
     {
         public T NewVal { get; set; }
-        public WriteVersion Version { get; set; }
+        public GrainVersion Version { get; set; }
     }
 }

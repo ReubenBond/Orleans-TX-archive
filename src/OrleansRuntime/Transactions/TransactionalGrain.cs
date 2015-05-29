@@ -15,13 +15,16 @@ namespace Orleans.Transactions
     public interface ITransactionalGrainState<T> : IGrainState
     {
         // The transactionId of the transaction that wrote the current value
-        WriteVersion Version { get; set; }
+        GrainVersion Version { get; set; }
 
         // The last known committed version
         long StableVersion { get; set; }
 
         // The transactionId of the last transaction prepared
         long LastPrepared { get; set; }
+
+        // Writes of transactions with Id equal or below this will be rejected
+        long WriteLowerBound { get; set; }
 
         // base64 Serialized Log record
         // NOTE: this is more friendly to the persistence framework. Ideally this should just be the log record
@@ -51,7 +54,7 @@ namespace Orleans.Transactions
         // In-memory version of the persistent state.
         private SortedDictionary<long, LogRecord<TGrainState>> log { get; set; }
         private TGrainState value;
-        private WriteVersion version;
+        private GrainVersion version;
         private long lastPrepared;
         private long stableVersion;
 
@@ -77,6 +80,7 @@ namespace Orleans.Transactions
 
             this.lastPrepared = base.State.LastPrepared;
             this.stableVersion = base.State.StableVersion;
+            this.writeLowerBound = base.State.WriteLowerBound;
             this.version = base.State.Version;
             this.value = base.State.Value;
             DeserializeLogs();
@@ -95,26 +99,28 @@ namespace Orleans.Transactions
         /// <summary>
         /// Implementation of ITransactionalGrain Prepare method. See interface documentation for more details.
         /// </summary>
-        public async Task<bool> Prepare(long transactionId, int writeCount)
+        public async Task<bool> Prepare(long transactionId, GrainVersion? writeVersion, GrainVersion? readVersion)
         {
-            if (!this.log.ContainsKey(transactionId))
+            if (this.transactionCopy.ContainsKey(transactionId))
             {
-                // transaction must have aborted
+                this.transactionCopy.Remove(transactionId);
+            }
+
+            long wlb = 0;
+            if (readVersion.HasValue)
+            {
+                this.writeLowerBound = Math.Max(this.writeLowerBound, readVersion.Value.TransactionId - 1);
+                wlb = this.writeLowerBound;
+            }
+
+            if (!ValidateWrite(writeVersion))
+            {
                 return false;
             }
 
-            if (this.log[transactionId].Version.WriteCount != writeCount)
+            if (!ValidateRead(transactionId, readVersion))
             {
-                // some write is missing!
                 return false;
-            }
-
-            this.transactionCopy.Remove(transactionId);
-
-            if (this.lastPrepared >= transactionId)
-            {
-                // Logs already persisted, nothing to do here
-                return true;
             }
 
             bool success = true;
@@ -125,20 +131,18 @@ namespace Orleans.Transactions
             {
                 try
                 {
-                    if (!this.log.ContainsKey(transactionId))
+                    if (!ValidateWrite(writeVersion))
                     {
-                        // transaction must have aborted
                         return false;
                     }
 
-                    if (this.log[transactionId].Version.WriteCount != writeCount)
+                    if (!ValidateRead(transactionId, readVersion))
                     {
-                        // some write is missing!
                         return false;
                     }
 
                     // check if we need to do a log write
-                    if (base.State.LastPrepared >= transactionId)
+                    if (base.State.LastPrepared >= transactionId && base.State.WriteLowerBound >= wlb)
                     {
                         // Logs already persisted, nothing to do here
                         return true;
@@ -146,7 +150,7 @@ namespace Orleans.Transactions
 
                     // For simplicity and (potentially) efficiency we write everyting we have even
                     // though for correctness we just need logs for t and earlier unprepared transactions
-                    await Persist(base.State.StableVersion);
+                    await Persist(base.State.StableVersion, wlb);
                 }
                 catch (Exception)
                 {
@@ -206,7 +210,7 @@ namespace Orleans.Transactions
                         this.log.Remove(tId);
                     }
 
-                    await Persist(transactionId);
+                    await Persist(transactionId, this.writeLowerBound);
                 }
             }
         }
@@ -263,7 +267,7 @@ namespace Orleans.Transactions
             {
                 // Just reading our own write here.
                 // Sanity check to see if there's a lost write.
-                if (info.WriteSet.ContainsKey(thisRef) && info.WriteSet[thisRef] > readVersion.WriteCount)
+                if (info.WriteSet.ContainsKey(thisRef) && info.WriteSet[thisRef] > readVersion.WriteNumber)
                 {
                     // Context has record of more writes than we have, some writes must be lost.
                     throw new OrleansTransactionAbortedException(info.TransactionId, "Lost Write");
@@ -285,7 +289,7 @@ namespace Orleans.Transactions
                 }
             }
 
-            writeLowerBound = Math.Max(writeLowerBound, info.TransactionId);
+            writeLowerBound = Math.Max(writeLowerBound, info.TransactionId - 1);
 
             var copy = (TGrainState)SerializationManager.DeepCopy(readState);
 
@@ -318,18 +322,18 @@ namespace Orleans.Transactions
             // Validation
             //
 
-            if (this.version.TransactionId > info.TransactionId || this.writeLowerBound > info.TransactionId)
+            if (this.version.TransactionId > info.TransactionId || this.writeLowerBound >= info.TransactionId)
             {
                 // Prevent cycles. Wait-die
                 throw new OrleansTransactionWaitDieException(info.TransactionId);
             }
 
-            WriteVersion version;
+            GrainVersion version;
             version.TransactionId = info.TransactionId;
-            version.WriteCount = 1;
+            version.WriteNumber = 1;
             if (this.version.TransactionId == info.TransactionId)
             {
-                version.WriteCount = this.version.WriteCount + 1;
+                version.WriteNumber = this.version.WriteNumber + 1;
             }
 
             //
@@ -386,9 +390,9 @@ namespace Orleans.Transactions
             }
             else
             {
-                WriteVersion initialVersion;
+                GrainVersion initialVersion;
                 initialVersion.TransactionId = 0;
-                initialVersion.WriteCount = 0;
+                initialVersion.WriteNumber = 0;
 
                 this.version = initialVersion;
                 this.value = new TGrainState();
@@ -440,8 +444,10 @@ namespace Orleans.Transactions
             }
         }
 
-        private async Task Persist(long stableVersion)
+        private async Task Persist(long stableVersion, long writeLowerBound)
         {
+            Exception error = null;
+
             try
             {
                 SerializeLogs();
@@ -449,24 +455,79 @@ namespace Orleans.Transactions
                 base.State.Version = this.version;
                 base.State.LastPrepared = base.State.Version.TransactionId;
                 base.State.StableVersion = stableVersion;
+                base.State.WriteLowerBound = writeLowerBound;
 
                 await base.State.WriteStateAsync();
 
                 this.lastPrepared = base.State.LastPrepared;
                 this.stableVersion = stableVersion;
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                // Something went wrong, restore the values.
-                base.State.LastPrepared = this.lastPrepared;
-                base.State.StableVersion = this.stableVersion;
+                error = e;
+                // TODO: Log the error here to capture original stack trace
+            }
 
-                throw;
-                // Note that it's ok to leave the base.State Value, Logs, and Version because they are
-                // never read except on recovery, in which case they will be read from the underlying store anyway.
+            if (error != null)
+            {
+                // TODO: what happens if we also get an exception here? state is not guaranteed to be in sync with storage.
+                await base.State.ReadStateAsync();
+                throw error;
+            }
+        }
 
-                // TODO: What happens if the write was successful but we get an error (e.g. timeout)?
-                // TODO: Log the error
+        private bool ValidateWrite(GrainVersion? version)
+        {
+            if (!version.HasValue)
+                return true;
+
+            // Validate that we still have all of the transaction's writes.
+            var transactionId = version.Value.TransactionId;
+            if (this.log.ContainsKey(transactionId))
+            {
+                return this.log[transactionId].Version == version.Value;
+            }
+
+            return false;
+        }
+
+        private bool ValidateRead(long transactionId, GrainVersion? version)
+        {
+            if (!version.HasValue)
+                return true;
+
+            foreach (var key in this.log.Keys)
+            {
+                if (key >= transactionId)
+                {
+                    break;
+                }
+
+                if (key > version.Value.TransactionId && key < transactionId)
+                {
+                    return false;
+                }
+            }
+
+            if (version.Value.TransactionId == 0)
+            {
+                Debug.Assert(version.Value.WriteNumber == 0);
+                return true;
+            }
+            else if (this.log.ContainsKey(version.Value.TransactionId))
+            {
+                if (this.log[version.Value.TransactionId].Version != version.Value)
+                {
+                    // Version read was overriden by the same transaction that originally wrote it.
+                    return false;
+                }
+
+                return true;
+            }
+            else
+            {
+                // Version read by the transaction is lost.
+                return false;
             }
         }
 
