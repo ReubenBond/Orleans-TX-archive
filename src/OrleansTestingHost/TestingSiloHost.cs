@@ -33,6 +33,7 @@ using System.Threading.Tasks;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost.Extensions;
+using Orleans.Transactions;
 
 namespace Orleans.TestingHost
 {
@@ -56,6 +57,8 @@ namespace Orleans.TestingHost
         protected static SiloHandle Primary = null;
         protected static SiloHandle Secondary = null;
         protected static readonly List<SiloHandle> additionalSilos = new List<SiloHandle>();
+
+        protected static TransactionService TransactionService = null;
 
         protected readonly TestingSiloOptions siloInitOptions;
         protected readonly TestingClientOptions clientInitOptions;
@@ -333,12 +336,22 @@ namespace Orleans.TestingHost
             return null;
         }
 
+        public static void StopTransactionService()
+        {
+            if (TransactionService != null)
+            {
+                TransactionService.Stop();
+                TransactionService = null;
+            }
+        }
+
         #region Private methods
 
         private void Initialize(TestingSiloOptions options, TestingClientOptions clientOptions)
         {
             bool doStartPrimary = false;
             bool doStartSecondary = false;
+            bool doStartTransactionService = false;
 
             if (options.StartFreshOrleans)
             {
@@ -350,6 +363,8 @@ namespace Orleans.TestingHost
 
                 StopAdditionalSilos();
 
+                StopTransactionService();
+
                 if (options.StartPrimary)
                 {
                     doStartPrimary = true;
@@ -357,6 +372,10 @@ namespace Orleans.TestingHost
                 if (options.StartSecondary)
                 {
                     doStartSecondary = true;
+                }
+                if (options.StartTransactionService)
+                {
+                    doStartTransactionService = true;
                 }
             }
             else
@@ -369,6 +388,10 @@ namespace Orleans.TestingHost
                 if (options.StartSecondary && Secondary == null)
                 {
                     doStartSecondary = true;
+                }
+                if (options.StartTransactionService && TransactionService == null)
+                {
+                    doStartTransactionService = true;
                 }
             }
             if (options.PickNewDeploymentId && String.IsNullOrEmpty(DeploymentId))
@@ -452,6 +475,12 @@ namespace Orleans.TestingHost
                 clientConfig.AdjustForTestEnvironment();
 
                 GrainClient.Initialize(clientConfig);
+            }
+
+            if (doStartTransactionService)
+            {
+                TransactionService = new TransactionService(new TransactionsConfiguration());
+                TransactionService.Start();
             }
         }
 
@@ -581,6 +610,33 @@ namespace Orleans.TestingHost
         }
 
         private static void UnloadSiloInAppDomain(AppDomain appDomain)
+        {
+            if (appDomain != null)
+            {
+                appDomain.UnhandledException -= ReportUnobservedException;
+                AppDomain.Unload(appDomain);
+            }
+        }
+
+        private TransactionService LoadTransactionServiceInNewAppDomain(TransactionsConfiguration config, out AppDomain appDomain)
+        {
+            AppDomainSetup setup = GetAppDomainSetupInfo();
+
+            appDomain = AppDomain.CreateDomain("Transaction Manager", null, setup);
+
+            var args = new object[] { config };
+
+            var ts = (TransactionService)appDomain.CreateInstanceFromAndUnwrap(
+                "OrleansTransactionManager.dll", typeof(Silo).FullName, false,
+                BindingFlags.Default, null, args, CultureInfo.CurrentCulture,
+                new object[] { });
+
+            appDomain.UnhandledException += ReportUnobservedException;
+
+            return ts;
+        }
+
+        private static void UnloadTransactionServiceInAppDomain(AppDomain appDomain)
         {
             if (appDomain != null)
             {
