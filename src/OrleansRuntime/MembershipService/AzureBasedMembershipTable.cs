@@ -58,7 +58,8 @@ namespace Orleans.Runtime.MembershipService
             if (tryInitTableVersion)
             {
                 // ignore return value, since we don't care if I inserted it or not, as long as it is in there. 
-                await table.tableManager.TryCreateTableVersionEntryAsync().WithTimeout(AzureTableDefaultPolicies.TableOperationTimeout);
+                bool created = await table.tableManager.TryCreateTableVersionEntryAsync().WithTimeout(AzureTableDefaultPolicies.TableOperationTimeout);
+                if(created) table.logger.Info("Created new table version row.");
             }
             return table;
         }
@@ -214,8 +215,7 @@ namespace Orleans.Runtime.MembershipService
             if (!string.IsNullOrEmpty(tableEntry.ProxyPort))
                 parse.ProxyPort = int.Parse(tableEntry.ProxyPort);
 
-            if (!string.IsNullOrEmpty(tableEntry.Primary))
-                parse.IsPrimary = bool.Parse(tableEntry.Primary);
+            parse.IsPrimary = false; // there are no primaries with in Azure table.
 
             int port = 0;
             if (!string.IsNullOrEmpty(tableEntry.Port))
@@ -280,7 +280,6 @@ namespace Orleans.Runtime.MembershipService
                 HostName = memEntry.HostName,
                 Status = memEntry.Status.ToString(),
                 ProxyPort = memEntry.ProxyPort.ToString(CultureInfo.InvariantCulture),
-                Primary = memEntry.IsPrimary.ToString(),
                 RoleName = memEntry.RoleName,
                 InstanceName = memEntry.InstanceName,
                 UpdateZone = memEntry.UpdateZone.ToString(CultureInfo.InvariantCulture),

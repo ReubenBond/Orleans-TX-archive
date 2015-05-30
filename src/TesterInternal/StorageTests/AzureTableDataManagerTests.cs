@@ -22,19 +22,14 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 */
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.WindowsAzure.Storage;
 using Microsoft.WindowsAzure.Storage.Shared.Protocol;
-using Microsoft.WindowsAzure.Storage.Table;
-using Orleans;
+using Microsoft.WindowsAzure.Storage.Table.Protocol;
 using Orleans.AzureUtils;
-using UnitTests.Tester;
+using Orleans.TestingHost;
 
 namespace UnitTests.StorageTests
 {
@@ -53,7 +48,7 @@ namespace UnitTests.StorageTests
         [TestInitialize]
         public void TestInitialize()
         {
-            UnitTestUtils.ConfigureThreadPoolSettingsForStorageTests();
+            TestingUtils.ConfigureThreadPoolSettingsForStorageTests();
             // Pre-create table, if required
             manager = new UnitTestAzureTableDataManager(StorageTestConstants.DataConnectionString);
             PartitionKey = "PK-AzureTableDataManagerTests-" + Guid.NewGuid();
@@ -146,7 +141,8 @@ namespace UnitTests.StorageTests
                 string restStatus;
                 AzureStorageUtils.EvaluateException(exc, out  httpStatusCode, out restStatus, true);
                 Assert.AreEqual(HttpStatusCode.PreconditionFailed, httpStatusCode);
-                Assert.AreEqual(StorageErrorCodeStrings.ConditionNotMet, restStatus);
+                Assert.IsTrue(restStatus == TableErrorCodeStrings.UpdateConditionNotSatisfied
+                            || restStatus == StorageErrorCodeStrings.ConditionNotMet, restStatus);
             }
         }
 
@@ -227,7 +223,8 @@ namespace UnitTests.StorageTests
                 string restStatus;
                 AzureStorageUtils.EvaluateException(exc, out  httpStatusCode, out restStatus, true);
                 Assert.AreEqual(HttpStatusCode.PreconditionFailed, httpStatusCode);
-                Assert.AreEqual(StorageErrorCodeStrings.ConditionNotMet, restStatus);
+                Assert.IsTrue(restStatus == TableErrorCodeStrings.UpdateConditionNotSatisfied
+                            || restStatus == StorageErrorCodeStrings.ConditionNotMet, restStatus);
             }
 
             var tuple = await manager.ReadSingleTableEntryAsync(data.PartitionKey, data.RowKey);
@@ -329,7 +326,8 @@ namespace UnitTests.StorageTests
                 string restStatus;
                 AzureStorageUtils.EvaluateException(exc, out  httpStatusCode, out restStatus, true);
                 Assert.AreEqual(HttpStatusCode.PreconditionFailed, httpStatusCode);
-                Assert.AreEqual(StorageErrorCodeStrings.ConditionNotMet, restStatus);
+                Assert.IsTrue(restStatus == TableErrorCodeStrings.UpdateConditionNotSatisfied
+                        || restStatus == StorageErrorCodeStrings.ConditionNotMet, restStatus);
             }
         }
     }

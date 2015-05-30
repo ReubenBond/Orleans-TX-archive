@@ -1,4 +1,4 @@
-/*
+﻿/*
 Project Orleans Cloud Service SDK ver. 1.0
  
 Copyright (c) Microsoft Corporation
@@ -445,6 +445,8 @@ namespace Orleans
         Catalog_ShutdownActivations_2                   = CatalogBase + 40,
         Catalog_ShutdownActivations_3                   = CatalogBase + 41,
         Catalog_DeactivateStreamResources_Exception     = CatalogBase + 42,
+        Catalog_FinishDeactivateActivation_Exception    = CatalogBase + 43,
+        Catalog_FinishGrainDeactivateAndCleanupStreams_Exception = CatalogBase + 44,
 
         MembershipBase                         = Runtime + 600,
         MembershipCantWriteLivenessDisabled    = Runtime_Error_100225, // Backward compatability
@@ -858,7 +860,9 @@ namespace Orleans
         Loader_IgnoreNonPublicGrainClass        = LoaderBase + 15,
         Loader_UnexpectedException              = LoaderBase + 16,
         Loader_SkippingBadAssembly              = LoaderBase + 17,
-
+        Loader_TypeLoadError_2                  = LoaderBase + 18,
+        Loader_TypeLoadError_3                  = LoaderBase + 19,
+        Loader_TypeLoadError_4                  = LoaderBase + 20,
 
         PlacementBase                               = Runtime + 1800,
         Placement_RuntimeStatisticsUpdateFailure_1  = PlacementBase + 1,
@@ -1002,6 +1006,8 @@ namespace Orleans
         PersistentStreamPullingAgent_20 = PersistentStreamPullingAgentBase + 20,
         PersistentStreamPullingAgent_21 = PersistentStreamPullingAgentBase + 21,
         PersistentStreamPullingAgent_22 = PersistentStreamPullingAgentBase + 22,
+        PersistentStreamPullingAgent_23 = PersistentStreamPullingAgentBase + 23,
+        PersistentStreamPullingAgent_24 = PersistentStreamPullingAgentBase + 24,
 
         StreamProviderManagerBase = Runtime +3400,
         StreamProvider_FailedToDispose              = StreamProviderManagerBase + 1,
@@ -1026,16 +1032,18 @@ namespace Orleans
         PersistentStreamPullingManager_11 = PersistentStreamPullingManagerBase + 11,
         PersistentStreamPullingManager_12 = PersistentStreamPullingManagerBase + 12,
 
-        TransactionsBase = Runtime + 3600,
+        StreamProviderBase = Runtime + 3600,
+        StreamProvider_FailedToUnsubscribeFromPubSub = StreamProviderBase + 1,
+
+        TransactionsBase = Runtime + 3700,
         Transactions_SendingTMRequest = TransactionsBase + 1,
         Transactions_ReceivedTMResponse = TransactionsBase + 2,
         Transactions_TMError = TransactionsBase + 3,
         Transactions_GetTMProxy = TransactionsBase + 4,
 
-        TransactionManagerBase = Runtime + 3700,
+        TransactionManagerBase = Runtime + 3800,
         TransactionManager_TMEndpointConfigError = TransactionManagerBase + 1,
         TransactionManager_TMFailedToStart = TransactionManagerBase + 2
-
     }
 }
 // ReSharper restore InconsistentNaming

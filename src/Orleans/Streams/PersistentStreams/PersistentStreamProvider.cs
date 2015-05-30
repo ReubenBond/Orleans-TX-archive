@@ -21,11 +21,10 @@ OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHE
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-﻿using System;
+using System;
 using System.Threading.Tasks;
 
 using Orleans.Runtime;
-using Orleans.Concurrency;
 using Orleans.Runtime.Configuration;
 using Orleans.Streams;
 
@@ -35,10 +34,11 @@ namespace Orleans.Providers.Streams.Common
     /// Persistent stream provider that uses an adapter for persistence
     /// </summary>
     /// <typeparam name="TAdapterFactory"></typeparam>
-    public class PersistentStreamProvider<TAdapterFactory> : IStreamProvider, IStreamProviderImpl
+    public class PersistentStreamProvider<TAdapterFactory> : IInternalStreamProvider
         where TAdapterFactory : IQueueAdapterFactory, new()
     {
         private Logger                  logger;
+        private IQueueAdapterFactory    adapterFactory;
         private IStreamProviderRuntime  providerRuntime;
         private IQueueAdapter           queueAdapter;
         private TimeSpan                getQueueMsgsTimerPeriod;
@@ -64,9 +64,9 @@ namespace Orleans.Providers.Streams.Common
             Name = name;
             providerRuntime = (IStreamProviderRuntime)providerUtilitiesManager;
             logger = providerRuntime.GetLogger(this.GetType().Name);
-            IQueueAdapterFactory factory = new TAdapterFactory();
-            factory.Init(config, Name, logger);
-            queueAdapter = await factory.CreateAdapter();
+            adapterFactory = new TAdapterFactory();
+            adapterFactory.Init(config, Name, logger);
+            queueAdapter = await adapterFactory.CreateAdapter();
 
             string timePeriod;
             if (!config.Properties.TryGetValue(GET_QUEUE_MESSAGES_TIMER_PERIOD, out timePeriod))
@@ -99,7 +99,7 @@ namespace Orleans.Providers.Streams.Common
             if (queueAdapter.Direction.Equals(StreamProviderDirection.ReadOnly) ||
                 queueAdapter.Direction.Equals(StreamProviderDirection.ReadWrite))
             {
-                await providerRuntime.StartPullingAgents(Name, balancerType, queueAdapter, getQueueMsgsTimerPeriod, initQueueTimeout);
+                await providerRuntime.StartPullingAgents(Name, balancerType, adapterFactory, queueAdapter, getQueueMsgsTimerPeriod, initQueueTimeout);
             }
         }
 
@@ -115,7 +115,12 @@ namespace Orleans.Providers.Streams.Common
             return new PersistentStreamProducer<T>((StreamImpl<T>)stream, providerRuntime, queueAdapter, IsRewindable);
         }
 
-        public IAsyncObservable<T> GetConsumerInterface<T>(IAsyncStream<T> stream)
+        IInternalAsyncObservable<T> IInternalStreamProvider.GetConsumerInterface<T>(IAsyncStream<T> streamId)
+        {
+            return GetConsumerInterfaceImpl(streamId);
+        }
+
+        private IInternalAsyncObservable<T> GetConsumerInterfaceImpl<T>(IAsyncStream<T> stream)
         {
             return new StreamConsumer<T>((StreamImpl<T>)stream, Name, providerRuntime, providerRuntime.PubSub(StreamPubSubType.GrainBased), IsRewindable);
         }
