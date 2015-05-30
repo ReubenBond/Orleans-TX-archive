@@ -225,7 +225,7 @@ namespace Orleans.Transactions
             Restore();
 
             var info = TransactionContext.GetTransactionInfo();
-            var thisRef = TransactionalGrainFactory.Cast(this.AsReference());
+            var thisRef = TransactionalGrainFactory.Cast(this.AsReference<ITransactionalGrain>());
 
             if (this.transactionCopy.ContainsKey(info.TransactionId))
             {
@@ -316,7 +316,7 @@ namespace Orleans.Transactions
             Restore();
 
             var value = this.transactionCopy[info.TransactionId];
-            ITransactionalGrain thisRef = TransactionalGrainFactory.Cast(this.AsReference());
+            ITransactionalGrain thisRef = TransactionalGrainFactory.Cast(this.AsReference<ITransactionalGrain>());
             
             //
             // Validation

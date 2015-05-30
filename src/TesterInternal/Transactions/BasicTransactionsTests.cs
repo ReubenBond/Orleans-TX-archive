@@ -1,9 +1,8 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Orleans.TestingHost;
 using Orleans.Transactions;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using UnitTests.GrainInterfaces;
 using UnitTests.Tester;
@@ -15,7 +14,7 @@ namespace UnitTests.TransactionsTests
     {
 
         public BasicTransactionsTests()
-            : base(new UnitTestSiloOptions { StartPrimary = true, StartSecondary = false, StartTransactionService = true })
+            : base(new TestingSiloOptions { StartPrimary = true, StartSecondary = false, StartTransactionService = true })
         {
         }
 
