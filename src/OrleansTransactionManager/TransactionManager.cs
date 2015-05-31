@@ -89,8 +89,14 @@ namespace Orleans.Transactions
                 Transaction tx = new Transaction(record.TransactionId) 
                 { 
                     State = TransactionState.Committed,
-                    LSN = record.LSN
+                    LSN = record.LSN,
+                    Info = new TransactionInfo(record.TransactionId)
                 };
+
+                foreach (var grain in record.Grains)
+                {
+                    tx.Info.WriteSet.Add(grain, 1);
+                }
 
                 transactionsTable[record.TransactionId] = tx;
                 checkpointQueue.Enqueue(tx);
