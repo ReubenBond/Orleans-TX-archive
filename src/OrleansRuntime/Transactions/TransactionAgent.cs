@@ -215,6 +215,7 @@ namespace Orleans.Transactions
                     // Refresh cached values using new values from TM.
                     ReadOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
                     abortLowerBound = commitResponse.AbortLowerBound;
+                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
 
                 }
                 catch (Exception e)
