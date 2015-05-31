@@ -323,11 +323,13 @@ namespace Orleans.Transactions
                 // TODO: handle other exceptions more gracefuly
                 log.Append(records).Wait();
 
-                foreach (var transaction in transactions)
+                for (int i = 0; i < transactions.Count; i++)
                 {
+                    var transaction = transactions[i];
                     lock (transaction)
                     {
                         transaction.State = TransactionState.Committed;
+                        transaction.LSN = records[i].LSN;
                     }
                     transaction.Completion.SetResult(true);
                     checkpointQueue.Enqueue(transaction);
