@@ -76,33 +76,38 @@ namespace Orleans.Transactions
         /// <param name="xmlElement"></param>
         public void Load(XmlElement child)
         {
-            foreach (XmlNode node in child.ChildNodes)
+            if (child.HasAttribute("LogType"))
             {
-                switch (node.LocalName)
-                {
-                    case "LogType":
-                        this.LogType = GetLogType(node.Value);
-                        break;
-                    case "ClearLogOnStartup":
-                        this.ClearLogOnStartup = ConfigUtilities.ParseBool(node.Value,
-                            "Invalid boolean value for the ClearLogOnStartup element");
-                        break;
-                    case "TransactionIdAllocationBatchSize":
-                        this.TransactionIdAllocationBatchSize = ConfigUtilities.ParseInt(node.Value,
-                            "Invalid boolean value for the TransactionIdAllocationBatchSize element");
-                        break;
-                    case "AvailableTransactionIdThreshold":
-                        this.AvailableTransactionIdThreshold = ConfigUtilities.ParseInt(node.Value,
-                            "Invalid boolean value for the AvailableTransactionIdThreshold element");
-                        break;
-                    case "TransactionManagerProxyCount":
-                        this.TransactionManagerProxyCount = ConfigUtilities.ParseInt(node.Value,
-                            "Invalid boolean value for the TransactionManagerProxyCount element");
-                        break;
-                    case "DataConnectionString":
-                        this.DataConnectionString = node.Value;
-                        break;
-                }
+                this.LogType = GetLogType(child.GetAttribute("LogType"));
+            }
+
+            if (child.HasAttribute("ClearLogOnStartup"))
+            {
+                this.ClearLogOnStartup = ConfigUtilities.ParseBool(child.GetAttribute("ClearLogOnStartup"),
+                    "Invalid boolean value for the ClearLogOnStartup element");
+            }
+
+            if (child.HasAttribute("TransactionIdAllocationBatchSize"))
+            {
+                this.TransactionIdAllocationBatchSize = ConfigUtilities.ParseInt(child.GetAttribute("TransactionIdAllocationBatchSize"),
+                    "Invalid boolean value for the TransactionIdAllocationBatchSize element");
+            }
+            
+            if (child.HasAttribute("AvailableTransactionIdThreshold"))
+            {
+                this.AvailableTransactionIdThreshold = ConfigUtilities.ParseInt(child.GetAttribute("AvailableTransactionIdThreshold"),
+                    "Invalid boolean value for the AvailableTransactionIdThreshold element");
+            }
+
+            if (child.HasAttribute("TransactionManagerProxyCount"))
+            {
+                this.TransactionManagerProxyCount = ConfigUtilities.ParseInt(child.GetAttribute("TransactionManagerProxyCount"),
+                    "Invalid boolean value for the TransactionManagerProxyCount element");
+            }
+
+            if (child.HasAttribute("DataConnectionString"))
+            {
+                this.DataConnectionString = child.GetAttribute("DataConnectionString");
             }
         }
 
