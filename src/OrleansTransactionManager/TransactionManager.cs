@@ -162,6 +162,8 @@ namespace Orleans.Transactions
 
         public Task CommitTransaction(TransactionInfo transactionInfo)
         {
+            Debug.Assert(transactionInfo != null);
+
             Transaction tx;
             if (transactionsTable.TryGetValue(transactionInfo.TransactionId, out tx))
             {
@@ -234,10 +236,7 @@ namespace Orleans.Transactions
             }
             else
             {
-                if (transactionInfo.TransactionId > activeTransactionsTracker.GetHighestActiveTransactionId())
-                {
-                    // TODO: this should never happen, must alert if this is seen.
-                }
+                Debug.Assert(transactionInfo.TransactionId <= activeTransactionsTracker.GetHighestActiveTransactionId());
 
                 // Don't have a record of the transaction any more so presumably it's aborted.
                 throw new OrleansTransactionAbortedException(transactionInfo.TransactionId, "Transaction presumed to be aborted");
