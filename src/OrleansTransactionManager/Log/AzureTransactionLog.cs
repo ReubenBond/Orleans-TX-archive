@@ -221,19 +221,33 @@ namespace Orleans.Transactions
             var logSegment = await table.ExecuteQuerySegmentedAsync(query, continuationToken);
 
             var batchOperation = new TableBatchOperation();
-            foreach (var row in logSegment)
+
+            while (logSegment.Results.Count > 0)
             {
-                List<CommitRecord> transactions = DeserializeCommitRecords(row.Transactions);
-                if (transactions[transactions.Count - 1].LSN < LSN)
+                foreach (var row in logSegment)
                 {
-                    batchOperation.Delete(row);
-                    if (batchOperation.Count == 100)
+                    List<CommitRecord> transactions = DeserializeCommitRecords(row.Transactions);
+                    if (transactions[transactions.Count - 1].LSN < LSN)
                     {
-                        // Azure has a limit of 100 operations per batch
-                        await table.ExecuteBatchAsync(batchOperation);
-                        batchOperation = new TableBatchOperation();
+                        batchOperation.Delete(row);
+                        if (batchOperation.Count == 100)
+                        {
+                            // Azure has a limit of 100 operations per batch
+                            await table.ExecuteBatchAsync(batchOperation);
+                            batchOperation = new TableBatchOperation();
+                        }
+                    }
+                    else
+                    {
+                        if (batchOperation.Count > 0)
+                        {
+                            await table.ExecuteBatchAsync(batchOperation);
+                        }
+                        return;
                     }
                 }
+
+                logSegment = await table.ExecuteQuerySegmentedAsync(query, continuationToken);
             }
 
             if (batchOperation.Count > 0)
