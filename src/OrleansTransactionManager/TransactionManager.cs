@@ -100,6 +100,7 @@ namespace Orleans.Transactions
 
                 transactionsTable[record.TransactionId] = tx;
                 checkpointQueue.Enqueue(tx);
+                checkpointEvent.Set();
 
                 record = log.GetNextCommitRecord().Result;
             }
