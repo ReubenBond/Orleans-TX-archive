@@ -158,6 +158,11 @@ namespace Orleans.Transactions
                 }
             }
 
+            if (!success)
+            {
+                await Abort(transactionId);
+            }
+
             return success;
         }
 
