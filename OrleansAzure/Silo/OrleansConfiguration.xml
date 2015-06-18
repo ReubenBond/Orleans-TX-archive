@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<OrleansConfiguration xmlns="urn:orleans">
+  <Globals>
+    <StorageProviders>
+      <Provider Type="Orleans.Storage.MemoryStorage" Name="PubSubStore" NumStorageGrains="1"/>
+      <Provider Type="Orleans.Storage.MemoryStorage" Name="MemoryStore" />
+      <!-- To use Azure storage, uncomment one of the following lines: -->
+      <Provider Type="Orleans.Storage.AzureTableStorage" Name="AzureStore" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==;" />
+      <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore1" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore1;AccountKey=q5R7tVAfqCiZwtk+OU8bHb9SDPo52iCjiERzncbDF9tinM2e1UACkOHzGABktkxCFf6uwdGDzB84JDzyo2Uwqg==" />
+      <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore2" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore2;AccountKey=hVoLWMBVgwWtJ6MC66cIwnPT0c3n3TUKRxXmI4I41cDKyU7VKsgbKaHpLnxsOg3RoxjntlDbHL0avoaG+hdXfQ==" />
+      <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore3" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore3;AccountKey=QlpNqtBXGoXjKJXgoPBmqBFcHg+RL4gt6rX6uR3d1EPsP8zpm048YGT+qwXrJ6nYbjqFuUhlx0d7ajtxCJmUZA==" />
+      <Provider Type="Orleans.Storage.ShardedStorageProvider" Name="ShardedAzureStore">
+        <Provider Name="GrainStore1"/>
+        <Provider Name="GrainStore2"/>
+        <Provider Name="GrainStore3"/>
+      </Provider>
+    </StorageProviders>
+    <StreamProviders>
+      <Provider Type="Orleans.Providers.Streams.SimpleMessageStream.SimpleMessageStreamProvider" Name="SMSProvider" FireAndForgetDelivery="false"/>
+      <!--<Provider Type="Orleans.Providers.Streams.Persistent.AzureQueueStreamProvider" Name="AzureQueueProvider" DataConnectionString=""/> -->
+    </StreamProviders>
+    <SeedNode Address="localhost" Port="22222"/>
+    <Messaging ResponseTimeout="30s"/>
+    <Transactions LogType="AzureTable" TransactionManagerProxyCount="500" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==;e"/>
+  </Globals>
+  <Defaults>
+    <Networking Address="localhost" Port="22222"/>
+    <ProxyingGateway Address="localhost" Port="40000" />
+    <Tracing DefaultTraceLevel="Info" TraceToConsole="true" TraceToFile="{0}-{1}.log" PropagateActivityId="false" BulkMessageLimit="1000">
+      <TraceLevelOverride LogPrefix="Application" TraceLevel="Info" />
+      <TraceLevelOverride LogPrefix="TransactionAgent" TraceLevel="Verbose" />
+      <!--
+       <TraceLevelOverride LogPrefix="Runtime.MembershipOracle" TraceLevel="Verbose" />
+       <TraceLevelOverride LogPrefix="Runtime.Dispatcher" TraceLevel="Verbose" />
+       <TraceLevelOverride LogPrefix="AssemblyLoader.Silo" TraceLevel="Warning" />
+       -->
+    </Tracing>
+    <Statistics MetricsTableWriteInterval="30s" PerfCounterWriteInterval="30s" LogWriteInterval="300s" WriteLogStatisticsToTable="true" StatisticsCollectionLevel="Info"/>
+  </Defaults>
+</OrleansConfiguration>
+
+
