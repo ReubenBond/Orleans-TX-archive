@@ -26,10 +26,7 @@ namespace Orleans.Transactions
         // Writes of transactions with Id equal or below this will be rejected
         long WriteLowerBound { get; set; }
 
-        // base64 Serialized Log record
-        // NOTE: this is more friendly to the persistence framework. Ideally this should just be the log record
-        // but seems like generics is giving it trouble.
-        SortedDictionary<long, string> Logs { get; set; }
+        SortedDictionary<long, T> Logs { get; set; }
 
         T Value { get; set; }
     }
@@ -428,10 +425,7 @@ namespace Orleans.Transactions
             foreach (var key in this.log.Keys)
             {
                 var record = this.log[key];
-
-                var sw = new BinaryTokenStreamWriter();
-                SerializationManager.Serialize(record, sw);
-                base.State.Logs[key] = System.Convert.ToBase64String((sw.ToByteArray()));
+                base.State.Logs[key] = record.NewVal;
             }
         }
 
@@ -443,9 +437,14 @@ namespace Orleans.Transactions
             this.log.Clear();
             foreach (var key in base.State.Logs.Keys)
             {
-                var bytes = System.Convert.FromBase64String(base.State.Logs[key]);
-                var sr = new BinaryTokenStreamReader(bytes);
-                this.log[key] = SerializationManager.Deserialize<LogRecord<TGrainState>>(sr);
+                LogRecord<TGrainState> record = new LogRecord<TGrainState>();
+                record.NewVal = base.State.Logs[key];
+
+                GrainVersion version;
+                version.TransactionId = key;
+                version.WriteNumber = 1;
+                record.Version = version;
+                this.log[key] = record;
             }
         }
 
