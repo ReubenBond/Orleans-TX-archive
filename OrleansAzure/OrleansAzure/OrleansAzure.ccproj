@@ -4,8 +4,8 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>2.6</ProductVersion>
-    <ProjectGuid>b79bb978-cb8e-45de-a8e0-8c84259adb64</ProjectGuid>
+    <ProductVersion>2.5</ProductVersion>
+    <ProjectGuid>18db469b-f3a8-44e1-8e70-bd282780d459</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>OrleansAzure</RootNamespace>
@@ -40,7 +40,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Client\Client.csproj">
       <Name>Client</Name>
-      <Project>{6d99106e-8f48-4938-be2e-b6053505c9ff}</Project>
+      <Project>{79395ead-4561-41ea-9563-522292a25de6}</Project>
       <Private>True</Private>
       <RoleType>Worker</RoleType>
       <RoleName>Client</RoleName>
@@ -48,7 +48,7 @@
     </ProjectReference>
     <ProjectReference Include="..\Silo\Silo.csproj">
       <Name>Silo</Name>
-      <Project>{e9d4b60c-1e02-4398-93c4-dd1ec893a790}</Project>
+      <Project>{7a9369ca-2727-4aa3-8bea-270e54dd4bbd}</Project>
       <Private>True</Private>
       <RoleType>Worker</RoleType>
       <RoleName>Silo</RoleName>
@@ -56,7 +56,7 @@
     </ProjectReference>
     <ProjectReference Include="..\TransactionManager\TransactionManager.csproj">
       <Name>TransactionManager</Name>
-      <Project>{7815a858-be78-4b49-ad5c-1bf346f05a36}</Project>
+      <Project>{a6114cf0-3cdf-4166-b2fa-8bb3be7fbc86}</Project>
       <Private>True</Private>
       <RoleType>Worker</RoleType>
       <RoleName>TransactionManager</RoleName>
@@ -65,7 +65,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="ClientContent\" />
-    <Folder Include="Profiles" />
     <Folder Include="SiloContent\" />
     <Folder Include="TransactionManagerContent\" />
   </ItemGroup>
@@ -74,13 +73,10 @@
     <DiagnosticsConfiguration Include="SiloContent\diagnostics.wadcfgx" />
     <DiagnosticsConfiguration Include="TransactionManagerContent\diagnostics.wadcfgx" />
   </ItemGroup>
-  <ItemGroup>
-    <PublishProfile Include="Profiles\tamerorleansProduction.azurePubxml" />
-  </ItemGroup>
   <!-- Import the target files for this project template -->
   <PropertyGroup>
     <VisualStudioVersion Condition=" '$(VisualStudioVersion)' == '' ">10.0</VisualStudioVersion>
-    <CloudExtensionsDir Condition=" '$(CloudExtensionsDir)' == '' ">$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Windows Azure Tools\2.6\</CloudExtensionsDir>
+    <CloudExtensionsDir Condition=" '$(CloudExtensionsDir)' == '' ">$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Windows Azure Tools\2.5\</CloudExtensionsDir>
   </PropertyGroup>
   <Import Project="$(CloudExtensionsDir)Microsoft.WindowsAzure.targets" />
 </Project>

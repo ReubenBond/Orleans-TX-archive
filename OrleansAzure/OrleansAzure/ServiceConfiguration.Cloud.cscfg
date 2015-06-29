@@ -1,20 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ServiceConfiguration serviceName="OrleansAzure" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceConfiguration" osFamily="4" osVersion="*" schemaVersion="2015-04.2.6">
-  <Role name="Silo">
-    <Instances count="3" />
-    <ConfigurationSettings>
-      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
-      <Setting name="DataConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.Enabled" value="true" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountUsername" value="orleans" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEpcgK/7J1mURX7NLiS77UYwDQYJKoZIhvcNAQEBBQAEggEAAhlblOmSIM6l8aViA6pBiDiD/F5gSH26oQC7LXM89uwsyXEgYKxf3xScA9+Sfp/+rATOkQ0mM6GQesg4zpDPtU4NWB2XHS99GapZ88XmlOilB+Ylgedd5V5XI4vgX7CLJDCsUSJKZoWf1QZqXFqlZlv518OtWb4CdurmhAnfBODe9LnVWQUtECV2YVHRD16XKJ42BqIKNVmo5K8e+F9AjsJO/+oMrvpi+evA/xC3l2Ox2sJljthsO0r5HoQ6LQILasrMPmwOLAvjVFoAEk4+uERSCw7CAAcVxgrdHSO5BrR0KX1t2WS13TG8jbfGVwO5SNJFVLChP18XdDouvERrCDAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECM8NVFXTF8tYgBBkFhI3bizUoznVjwKbWZeT" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-05-30T23:59:59.0000000-07:00" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteForwarder.Enabled" value="true" />
-    </ConfigurationSettings>
-    <Certificates>
-      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="53AEBA3581C4C8061B659283814E6847E485A551" thumbprintAlgorithm="sha1" />
-    </Certificates>
-  </Role>
+<ServiceConfiguration serviceName="OrleansAzure" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceConfiguration" osFamily="4" osVersion="*" schemaVersion="2014-06.2.4">
   <Role name="Client">
     <Instances count="1" />
     <ConfigurationSettings>
@@ -22,25 +7,39 @@
       <Setting name="DataConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
       <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.Enabled" value="true" />
       <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountUsername" value="orleans" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEpcgK/7J1mURX7NLiS77UYwDQYJKoZIhvcNAQEBBQAEggEAAhlblOmSIM6l8aViA6pBiDiD/F5gSH26oQC7LXM89uwsyXEgYKxf3xScA9+Sfp/+rATOkQ0mM6GQesg4zpDPtU4NWB2XHS99GapZ88XmlOilB+Ylgedd5V5XI4vgX7CLJDCsUSJKZoWf1QZqXFqlZlv518OtWb4CdurmhAnfBODe9LnVWQUtECV2YVHRD16XKJ42BqIKNVmo5K8e+F9AjsJO/+oMrvpi+evA/xC3l2Ox2sJljthsO0r5HoQ6LQILasrMPmwOLAvjVFoAEk4+uERSCw7CAAcVxgrdHSO5BrR0KX1t2WS13TG8jbfGVwO5SNJFVLChP18XdDouvERrCDAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECM8NVFXTF8tYgBBkFhI3bizUoznVjwKbWZeT" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-05-30T23:59:59.0000000-07:00" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEkAI4sCwh6LRIxKTAIM/V0wDQYJKoZIhvcNAQEBBQAEggEARaAwuK2tGI0eBK7cR4c8cOWf2lZE+/QBH9cDYFN2Tcw0jStOEVISXwFz+2g7NLb0q/f2ia0A9gkwtovcgCj2+CrF9MizIvdPFg3FwiCmuQa+S9WE6jynsitBkdAatrdH5zWK2NfJUlVcvppgUPmhG2JZ4AWFRY0HRONAr7cqRosiqsFQbOJbHiBPSd6JZpY/JoE0Vp82KOftaOQ7KWt8qbpw/5wTP/yJdmukngwGw7QYR2IzxdSR1Po2O/SAFt9GcXtrG6gDnHJB9jgaZ+XyL/TJauLn6EgklSSQ6wjlzTuwJ6ZoJ+xKsffcpAa5q3JbOCsPR/aRrdDGhJAhAc9yDTAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECHbedFvT2VCNgBAszLivmB9fLJinQhu0uEiq" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-06-29T23:59:59.0000000-07:00" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteForwarder.Enabled" value="true" />
     </ConfigurationSettings>
     <Certificates>
-      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="53AEBA3581C4C8061B659283814E6847E485A551" thumbprintAlgorithm="sha1" />
+      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="DBCBB8D1258D76C98CF02EAAE2552F65B28819C7" thumbprintAlgorithm="sha1" />
     </Certificates>
   </Role>
-  <Role name="TransactionManager">
+  <Role name="Silo">
     <Instances count="1" />
     <ConfigurationSettings>
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
       <Setting name="DataConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
       <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.Enabled" value="true" />
       <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountUsername" value="orleans" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEpcgK/7J1mURX7NLiS77UYwDQYJKoZIhvcNAQEBBQAEggEAAhlblOmSIM6l8aViA6pBiDiD/F5gSH26oQC7LXM89uwsyXEgYKxf3xScA9+Sfp/+rATOkQ0mM6GQesg4zpDPtU4NWB2XHS99GapZ88XmlOilB+Ylgedd5V5XI4vgX7CLJDCsUSJKZoWf1QZqXFqlZlv518OtWb4CdurmhAnfBODe9LnVWQUtECV2YVHRD16XKJ42BqIKNVmo5K8e+F9AjsJO/+oMrvpi+evA/xC3l2Ox2sJljthsO0r5HoQ6LQILasrMPmwOLAvjVFoAEk4+uERSCw7CAAcVxgrdHSO5BrR0KX1t2WS13TG8jbfGVwO5SNJFVLChP18XdDouvERrCDAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECM8NVFXTF8tYgBBkFhI3bizUoznVjwKbWZeT" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-05-30T23:59:59.0000000-07:00" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEkAI4sCwh6LRIxKTAIM/V0wDQYJKoZIhvcNAQEBBQAEggEARaAwuK2tGI0eBK7cR4c8cOWf2lZE+/QBH9cDYFN2Tcw0jStOEVISXwFz+2g7NLb0q/f2ia0A9gkwtovcgCj2+CrF9MizIvdPFg3FwiCmuQa+S9WE6jynsitBkdAatrdH5zWK2NfJUlVcvppgUPmhG2JZ4AWFRY0HRONAr7cqRosiqsFQbOJbHiBPSd6JZpY/JoE0Vp82KOftaOQ7KWt8qbpw/5wTP/yJdmukngwGw7QYR2IzxdSR1Po2O/SAFt9GcXtrG6gDnHJB9jgaZ+XyL/TJauLn6EgklSSQ6wjlzTuwJ6ZoJ+xKsffcpAa5q3JbOCsPR/aRrdDGhJAhAc9yDTAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECHbedFvT2VCNgBAszLivmB9fLJinQhu0uEiq" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-06-29T23:59:59.0000000-07:00" />
     </ConfigurationSettings>
     <Certificates>
-      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="53AEBA3581C4C8061B659283814E6847E485A551" thumbprintAlgorithm="sha1" />
+      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="DBCBB8D1258D76C98CF02EAAE2552F65B28819C7" thumbprintAlgorithm="sha1" />
+    </Certificates>
+  </Role>
+  <Role name="TransactionManager">
+    <Instances count="1" />
+    <ConfigurationSettings>
+      <Setting name="DataConnectionString" value="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.Enabled" value="true" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountUsername" value="orleans" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountEncryptedPassword" value="MIIBnQYJKoZIhvcNAQcDoIIBjjCCAYoCAQAxggFOMIIBSgIBADAyMB4xHDAaBgNVBAMME1dpbmRvd3MgQXp1cmUgVG9vbHMCEEkAI4sCwh6LRIxKTAIM/V0wDQYJKoZIhvcNAQEBBQAEggEARaAwuK2tGI0eBK7cR4c8cOWf2lZE+/QBH9cDYFN2Tcw0jStOEVISXwFz+2g7NLb0q/f2ia0A9gkwtovcgCj2+CrF9MizIvdPFg3FwiCmuQa+S9WE6jynsitBkdAatrdH5zWK2NfJUlVcvppgUPmhG2JZ4AWFRY0HRONAr7cqRosiqsFQbOJbHiBPSd6JZpY/JoE0Vp82KOftaOQ7KWt8qbpw/5wTP/yJdmukngwGw7QYR2IzxdSR1Po2O/SAFt9GcXtrG6gDnHJB9jgaZ+XyL/TJauLn6EgklSSQ6wjlzTuwJ6ZoJ+xKsffcpAa5q3JbOCsPR/aRrdDGhJAhAc9yDTAzBgkqhkiG9w0BBwEwFAYIKoZIhvcNAwcECHbedFvT2VCNgBAszLivmB9fLJinQhu0uEiq" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.RemoteAccess.AccountExpiration" value="2016-06-29T23:59:59.0000000-07:00" />
+    </ConfigurationSettings>
+    <Certificates>
+      <Certificate name="Microsoft.WindowsAzure.Plugins.RemoteAccess.PasswordEncryption" thumbprint="DBCBB8D1258D76C98CF02EAAE2552F65B28819C7" thumbprintAlgorithm="sha1" />
     </Certificates>
   </Role>
 </ServiceConfiguration>
