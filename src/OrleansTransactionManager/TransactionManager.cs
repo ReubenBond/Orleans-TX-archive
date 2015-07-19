@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Orleans.Runtime;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -45,6 +46,8 @@ namespace Orleans.Transactions
 
         private Timer gcTimer;
 
+        private readonly TraceLogger logger;
+
         public TransactionManager(TransactionsConfiguration config)
         {
             this.config = config;
@@ -76,6 +79,8 @@ namespace Orleans.Transactions
 
 
             gcTimer = new Timer(GC);
+
+            logger = TraceLogger.GetLogger("TransactionManager");
             
         }
 
@@ -319,10 +324,21 @@ namespace Orleans.Transactions
                     batchSize--;
                 }
 
-                // Failure to get an acknowledgment of the commits from the log (e.g. timeout exception)
-                // will put the transactions in doubt. We crash and let this be handled in recovery.
-                // TODO: handle other exceptions more gracefuly
-                log.Append(records).Wait();
+                try
+                {
+                    logger.Verbose("Group Commit: Writing {0} transactions to log", transactions.Count);
+                    log.Append(records).Wait();
+                    logger.Verbose("Group Commit: Successfully written {0} transactions to log", transactions.Count);
+                }
+                catch (Exception e)
+                {
+                    logger.Error(0, "Group Commit error", e);
+                    // Failure to get an acknowledgment of the commits from the log (e.g. timeout exception)
+                    // will put the transactions in doubt. We crash and let this be handled in recovery.
+                    // TODO: handle other exceptions more gracefuly
+                    throw e;
+
+                }
 
                 for (int i = 0; i < transactions.Count; i++)
                 {
@@ -373,8 +389,18 @@ namespace Orleans.Transactions
                     tasks[i++] = g.Key.Commit(g.Value);
                 }
 
-                // Note: These waits can be moved to a separate step in the pipeline if need be.
-                Task.WaitAll(tasks);
+                try
+                {
+                    logger.Verbose("Checkpoint: Calling Commit on grains for {0} transactions", transactions.Count);
+                    // Note: These waits can be moved to a separate step in the pipeline if need be.
+                    Task.WaitAll(tasks);
+                    logger.Verbose("Checkpoint: Successfully called Commit on grains for {0} transactions", transactions.Count);
+                }
+                catch (Exception e)
+                {
+                    logger.Error(0, "Failure during checkpoint", e);
+                    throw e;
+                }
 
                 foreach (var tx in transactions)
                 {
@@ -385,7 +411,14 @@ namespace Orleans.Transactions
                     }
                 }
 
-                log.TruncateLog(lsn).Wait();
+                try
+                {
+                    log.TruncateLog(lsn).Wait();
+                }
+                catch (Exception e)
+                {
+                    logger.Error(0, string.Format("Failed to truncate log. LSN: {0}", lsn), e);
+                }
             }
         }
 
