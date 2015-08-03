@@ -60,13 +60,13 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 
         internal static void OnTransactionStarted()
         {
-            StartTransactionQueueLength.DecrementBy(-1);
+            StartTransactionQueueLength.DecrementBy(1);
             StartTransactionCompleted.Increment();
         }
 
         internal static void OnTransactionStartFailed()
         {
-            StartTransactionQueueLength.DecrementBy(-1);
+            StartTransactionQueueLength.DecrementBy(1);
         }
 
         internal static void OnTransactionCommitRequest()
@@ -77,19 +77,19 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 
         internal static void OnTransactionCommitted()
         {
-            CommitTransactionQueueLength.DecrementBy(-1);
+            CommitTransactionQueueLength.DecrementBy(1);
             CommitTransactionCompleted.Increment();
         }
 
         internal static void OnTransactionInDoubt()
         {
-            CommitTransactionQueueLength.DecrementBy(-1);
+            CommitTransactionQueueLength.DecrementBy(1);
             TransactionsInDoubt.Increment();
         }
 
         internal static void OnTransactionAborted()
         {
-            CommitTransactionQueueLength.DecrementBy(-1);
+            CommitTransactionQueueLength.DecrementBy(1);
             AbortedTransactionsTotal.Increment();
         }
 
