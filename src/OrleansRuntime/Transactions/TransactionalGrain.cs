@@ -67,27 +67,9 @@ namespace Orleans.Transactions
 
         public override Task OnActivateAsync()
         {
-            // Recovery.
             this.transactionAgent = Silo.CurrentSilo.LocalTransactionAgent;
 
-            if (base.State.Version.TransactionId == 0)
-            {
-                base.State.Value = new TGrainState();
-            }
-
-            this.lastPrepared = base.State.LastPrepared;
-            this.stableVersion = base.State.StableVersion;
-            this.writeLowerBound = base.State.WriteLowerBound;
-            this.version = base.State.Version;
-            this.value = base.State.Value;
-            DeserializeLogs();
-
-            Debug.Assert(base.State.Version.TransactionId == base.State.LastPrepared);
-
-            writeLowerBound = 0;
-
-            // Rollback any known aborted transactions
-            Restore();
+            Recovery();
 
             return TaskDone.Done;
         }
@@ -476,6 +458,7 @@ namespace Orleans.Transactions
             {
                 // TODO: what happens if we also get an exception here? state is not guaranteed to be in sync with storage.
                 await base.State.ReadStateAsync();
+                Recovery();
                 throw error;
             }
         }
@@ -533,6 +516,28 @@ namespace Orleans.Transactions
                 // Version read by the transaction is lost.
                 return false;
             }
+        }
+
+        private void Recovery()
+        {
+            if (base.State.Version.TransactionId == 0)
+            {
+                base.State.Value = new TGrainState();
+            }
+
+            this.lastPrepared = base.State.LastPrepared;
+            this.stableVersion = base.State.StableVersion;
+            this.writeLowerBound = base.State.WriteLowerBound;
+            this.version = base.State.Version;
+            this.value = base.State.Value;
+            DeserializeLogs();
+
+            Debug.Assert(base.State.Version.TransactionId == base.State.LastPrepared);
+
+            writeLowerBound = 0;
+
+            // Rollback any known aborted transactions
+            Restore();
         }
 
     }
