@@ -28,6 +28,8 @@ namespace Orleans.Transactions
 
         private ActiveTransactionsTracker activeTransactionsTracker;
 
+        private long readOnlyTimeStamp;
+
         // Index of transactions by transactionId.
         private ConcurrentDictionary<long, Transaction> transactionsTable;
 
@@ -60,6 +62,8 @@ namespace Orleans.Transactions
             {
                 log = new MemoryTransactionLog();
             }
+
+            readOnlyTimeStamp = 0;
 
             activeTransactionsTracker = new ActiveTransactionsTracker(config, log);
 
@@ -249,16 +253,15 @@ namespace Orleans.Transactions
             }
         }
 
-        public long GetReadOnlyTransactionId()
+        public long GetReadOnlyTimestamp()
         {
-            long readId = activeTransactionsTracker.GetSmallestActiveTransactionId();
-            if (readId > 0)
-            {
-                readId--; 
-            }
-            return readId;
+            return readOnlyTimeStamp;
         }
 
+        public long GetLowerBoundAbortTransactionId()
+        {
+            return this.activeTransactionsTracker.GetSmallestActiveTransactionId();
+        }
         #endregion
 
         private void DependenciesCompleted()
@@ -357,7 +360,7 @@ namespace Orleans.Transactions
 
         private void Checkpoint()
         {
-            Dictionary<ITransactionalGrain, long> grains = new Dictionary<ITransactionalGrain,long>();
+            Dictionary<ITransactionalGrain, CheckpointRequest> grains = new Dictionary<ITransactionalGrain, CheckpointRequest>();
             List<Transaction> transactions = new List<Transaction>();
             while (true)
             {
@@ -369,31 +372,52 @@ namespace Orleans.Transactions
                 grains.Clear();
                 transactions.Clear();
 
+                //
+                // Create checkpoint requests for every grain
+                //
                 while (batchSize > 0)
                 {
                     Transaction tx;
                     checkpointQueue.TryDequeue(out tx);
                     foreach (var grain in tx.Info.WriteSet.Keys)
                     {
-                        grains[grain] = tx.Info.TransactionId;
+                        if (!grains.ContainsKey(grain))
+                        {
+                            grains[grain] = new CheckpointRequest(grain);
+                        }
+
+                        grains[grain].TransactionId.Add(tx.Info.TransactionId);
+                        grains[grain].Timestamp.Add(tx.LSN);
                     }
                     lsn = tx.LSN;
                     transactions.Add(tx);
                     batchSize--;
                 }
 
-                Task[] tasks = new Task[grains.Count];
-                int i = 0;
+                //
+                // Pack requests into batches, one for each checkpoint helper
+                //
+                long requestSize = (long) Math.Ceiling(grains.Count * 1.0 / config.CheckpointHelperGrainCount);
+                List<Task> tasks = new List<Task>(config.CheckpointHelperGrainCount);
+                int helperId = 0;
+                List<CheckpointRequest> currentRequest = new List<CheckpointRequest>();
                 foreach (var g in grains)
                 {
-                    tasks[i++] = g.Key.Commit(g.Value);
+                    if (currentRequest.Count == requestSize || g.Equals(grains.Keys.Last()))
+                    {
+                        ICheckpointHelperGrain helper = CheckpointHelperGrainFactory.GetGrain(helperId);
+                        tasks.Add(helper.Checkpoint(currentRequest));
+
+                        helperId++;
+                        currentRequest = new List<CheckpointRequest>();
+                    }
                 }
 
                 try
                 {
                     logger.Verbose("Checkpoint: Calling Commit on grains for {0} transactions", transactions.Count);
                     // Note: These waits can be moved to a separate step in the pipeline if need be.
-                    Task.WaitAll(tasks);
+                    Task.WaitAll(tasks.ToArray());
                     logger.Verbose("Checkpoint: Successfully called Commit on grains for {0} transactions", transactions.Count);
                 }
                 catch (Exception e)
@@ -410,6 +434,8 @@ namespace Orleans.Transactions
                         tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
                     }
                 }
+
+                readOnlyTimeStamp = lsn;
 
                 try
                 {

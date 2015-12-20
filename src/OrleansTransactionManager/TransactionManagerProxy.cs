@@ -29,8 +29,8 @@ namespace Orleans.Transactions
                 result.TransactionId.Add(tm.StartTransaction(timeout));
             }
 
-            result.ReadOnlyTransactionId = tm.GetReadOnlyTransactionId();
-            result.AbortLowerBound = result.ReadOnlyTransactionId;
+            result.ReadOnlyTransactionId = tm.GetReadOnlyTimestamp();
+            result.AbortLowerBound = tm.GetLowerBoundAbortTransactionId();
 
             return Task.FromResult<StartTransactionsResponse>(result);
         }
@@ -60,7 +60,7 @@ namespace Orleans.Transactions
                 }
             }
 
-            result.ReadOnlyTransactionId = tm.GetReadOnlyTransactionId();
+            result.ReadOnlyTransactionId = tm.GetReadOnlyTimestamp();
             result.AbortLowerBound = result.ReadOnlyTransactionId;
 
             return result;

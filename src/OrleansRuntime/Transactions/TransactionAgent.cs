@@ -53,7 +53,7 @@ namespace Orleans.Transactions
         {
             if (readOnly)
             {
-                return new TransactionInfo(ReadOnlyTransactionId, true);
+                return new TransactionInfo(ReadOnlyTransactionId, true, ReadOnlyTransactionId);
             }
 
             TransactionsStatisticsGroup.OnTransactionStartRequest();
@@ -68,6 +68,11 @@ namespace Orleans.Transactions
         {
             TransactionsStatisticsGroup.OnTransactionCommitRequest();
 
+            if (transactionInfo.IsAborted)
+            {
+                throw new OrleansTransactionAbortedException(transactionInfo.TransactionId, "Transaction is already aborted (probably because a failure caused the lock to be lost)");
+            }
+
             if (transactionInfo.IsReadOnly)
             {
                 return;
@@ -79,23 +84,19 @@ namespace Orleans.Transactions
             List<Task<bool>> prepareTasks = new List<Task<bool>>(transactionInfo.WriteSet.Count);
             foreach (var g in transactionInfo.WriteSet.Keys)
             {
-                GrainVersion write;
-                write.TransactionId = transactionInfo.TransactionId;
-                write.WriteNumber = transactionInfo.WriteSet[g];
-
-                GrainVersion? read = null;
+                long? read = null;
                 if (transactionInfo.ReadSet.ContainsKey(g))
                 {
                     read = transactionInfo.ReadSet[g];
                     transactionInfo.ReadSet.Remove(g);
                 }
-                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, write, read));
+                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, transactionInfo.WriteSet[g], read));
             }
 
             foreach (var g in transactionInfo.ReadSet.Keys)
             {
-                GrainVersion read = transactionInfo.ReadSet[g];
-                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, null, read));
+                long read = transactionInfo.ReadSet[g];
+                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, 0, read));
             }
 
             await Task.WhenAll(prepareTasks);
@@ -111,6 +112,19 @@ namespace Orleans.Transactions
             {
                 TransactionsStatisticsGroup.OnTransactionAborted();
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
+
+                // Tell the grains to abort and release locks
+                List<Task> abortTasks = new List<Task>(transactionInfo.WriteSet.Count);
+                foreach (var g in transactionInfo.WriteSet.Keys)
+                {
+                    abortTasks.Add(g.Abort(transactionInfo.TransactionId));
+                }
+                foreach (var g in transactionInfo.ReadSet.Keys)
+                {
+                    abortTasks.Add(g.Abort(transactionInfo.TransactionId));
+                }
+                await Task.WhenAll(abortTasks);
+
                 throw new OrleansPrepareFailedException(transactionInfo.TransactionId);
             }
             transactionCommitQueue.Enqueue(new Tuple<TransactionInfo, TaskCompletionSource<bool>>(transactionInfo, completion));

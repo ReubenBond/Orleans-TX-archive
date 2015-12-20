@@ -54,6 +54,12 @@ namespace Orleans.Transactions
         public int TransactionManagerProxyCount { get; set; }
 
         /// <summary>
+        /// The number of Checkpoint Helpers. CheckpointHelper is the grain used by the Transaction
+        /// Manager to communicate with the Transactional Grains.
+        /// </summary>
+        public int CheckpointHelperGrainCount { get; set; }
+
+        /// <summary>
         /// Azure DataConnectionString for storage connection.
         /// </summary>
         public string DataConnectionString { get; set; }
@@ -66,6 +72,7 @@ namespace Orleans.Transactions
             LogType = TransactionLogType.Memory;
             ClearLogOnStartup = false;
             TransactionManagerProxyCount = 1;
+            CheckpointHelperGrainCount = 1;
             TransactionIdAllocationBatchSize = 50000;
             AvailableTransactionIdThreshold = 20000;
         }

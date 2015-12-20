@@ -1,5 +1,6 @@
 ﻿using System.Threading.Tasks;
 using Orleans.Concurrency;
+using System.Collections.Generic;
 
 namespace Orleans.Transactions
 {
@@ -21,7 +22,7 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task<bool> Prepare(long transactionId, GrainVersion? writeVersion, GrainVersion? readVersion);
+        Task<bool> Prepare(long transactionId, int writeCount, long? readVersion);
 
         /// <summary>
         /// Notification of a transaction abort.
@@ -34,7 +35,8 @@ namespace Orleans.Transactions
         /// <summary>
         /// Second phase of the commit protocol.
         /// </summary>
-        /// <param name="transactionId">Id of the committed transaction</param>
+        /// <param name="transactionId">Ids of the committed transaction</param>
+        /// <param name="transactionId">timestamps assigned at commit time to the transactions</param>
         /// <remarks>
         /// If this method returns without throwing an exception the manager is
         /// allowed to forget about the transaction. This means that the grain
@@ -43,6 +45,6 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task Commit(long transactionId);
+        Task Commit(List<long> transactionId, List<long> timestamp);
     }
 }

@@ -47,9 +47,15 @@ namespace Orleans.Transactions
         void AbortTransaction(long transactionId, OrleansTransactionAbortedException reason);
 
         /// <summary>
-        /// Return a safe TransactionId for read-only snapshot isolation.
+        /// Return a safe timestamp for read-only snapshot isolation.
         /// </summary>
-        long GetReadOnlyTransactionId();
+        long GetReadOnlyTimestamp();
+
+        /// <summary>
+        /// Return a lower bound such that any active transaction with a TransactionId is guaranteed
+        /// to abort.
+        /// </summary>
+        long GetLowerBoundAbortTransactionId();
 
     }
 }

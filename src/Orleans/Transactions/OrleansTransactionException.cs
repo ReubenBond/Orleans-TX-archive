@@ -179,4 +179,19 @@ namespace Orleans.Transactions
         {
         }
     }
+
+    /// <summary>
+    /// Signifies that the transaction aborted because the grain lock was lost.
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionLockLostException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionLockLostException(long transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because it lost a grain lock it was holding", transactionId)) { }
+
+        public OrleansTransactionLockLostException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+    }
 }

@@ -180,6 +180,7 @@
     <Compile Include="Catalog\Catalog.cs" />
     <Compile Include="Core\Dispatcher.cs" />
     <Compile Include="Core\InsideGrainClient.cs" />
+    <Compile Include="Transactions\CheckpointHelperGrain.cs" />
     <Compile Include="Transactions\TMProxyDirectoryGrain.cs" />
     <Compile Include="Transactions\TransactionAgent.cs" />
     <Compile Include="Transactions\TransactionAgentTest.cs" />

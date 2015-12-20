@@ -61,13 +61,14 @@ namespace Orleans.Transactions
 
     public class TransactionInfo
     {
-        public TransactionInfo(long id, bool readOnly = false)
+        public TransactionInfo(long id, bool readOnly = false, long timestamp = -1)
         {
             TransactionId = id;
             IsReadOnly = readOnly;
+            Timestamp = timestamp;
             IsAborted = false;
             PendingCalls = 0;
-            ReadSet = new Dictionary<ITransactionalGrain, GrainVersion>();
+            ReadSet = new Dictionary<ITransactionalGrain, long>();
             WriteSet = new Dictionary<ITransactionalGrain, int>();
             DependentTransactions = new HashSet<long>();
         }
@@ -82,7 +83,7 @@ namespace Orleans.Transactions
             IsReadOnly = other.IsReadOnly;
             IsAborted = other.IsAborted;
             PendingCalls = 0;
-            ReadSet = new Dictionary<ITransactionalGrain, GrainVersion>();
+            ReadSet = new Dictionary<ITransactionalGrain, long>();
             WriteSet = new Dictionary<ITransactionalGrain, int>();
             DependentTransactions = new HashSet<long>();
             //ReadSet = new Dictionary<ITransactionalGrain, WriteVersion>(other.ReadSet);
@@ -92,13 +93,15 @@ namespace Orleans.Transactions
 
         public long TransactionId { get; private set; }
 
+        public long Timestamp { get; private set; }
+
         public bool IsReadOnly { get; private set; }
 
         public bool IsAborted { get; set; }
 
         public int PendingCalls { get; set; }
 
-        public Dictionary<ITransactionalGrain, GrainVersion> ReadSet { get; private set; }
+        public Dictionary<ITransactionalGrain, long> ReadSet { get; private set; }
         public Dictionary<ITransactionalGrain, int> WriteSet { get; private set; }
         public HashSet<long> DependentTransactions { get; private set; }
 
