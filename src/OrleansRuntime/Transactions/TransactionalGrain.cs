@@ -22,7 +22,7 @@ namespace Orleans.Transactions
     /// <summary>
     /// Orleans Transactional grain implementation class.
     /// </summary>
-    public abstract class TransactionalGrain<TGrainState> : Grain<ITransactionalGrainState<TGrainState>>, ITransactionalGrain  where TGrainState : new()
+    public abstract class TransactionalGrain<TGrainState> : Grain<ITransactionalGrainState<TGrainState>>, ITransactionalGrain where TGrainState : new()
     {
         new protected TGrainState State { get { return GetState(); } }
 
@@ -93,22 +93,15 @@ namespace Orleans.Transactions
                 return true;
             }
 
+            var record = new LogRecord<TGrainState>();
+            record.NewVal = activeState;
+            record.Version = transactionId;
+            this.activeVersions.Add(record);
+            ReleaseGrainLock();
+
             bool success = true;
             using (await this.persistenceLock.LockAsync())
             {
-                if (lockOwner != transactionId)
-                {
-                    // We lost the lock (probably as a result of a Wound-Wait)
-                    return false;
-                }
-                
-                var record = new LogRecord<TGrainState>();
-                record.NewVal = activeState;
-                record.Version = transactionId;
-                this.activeVersions.Add(record);
-
-                ReleaseGrainLock();
-
                 try
                 {
                     foreach (var l in base.State.ActiveVersions)
