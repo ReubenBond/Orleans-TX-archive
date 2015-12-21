@@ -61,7 +61,7 @@ namespace Orleans.Transactions
             }
 
             result.ReadOnlyTransactionId = tm.GetReadOnlyTimestamp();
-            result.AbortLowerBound = result.ReadOnlyTransactionId;
+            result.AbortLowerBound = tm.GetLowerBoundAbortTransactionId();
 
             return result;
         }

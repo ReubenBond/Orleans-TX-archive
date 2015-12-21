@@ -9,7 +9,7 @@ namespace Orleans.Transactions
     internal class MemoryTransactionLog : TransactionLog
     {
         private LogMode mode;
-        //private long logSequenceNumber = 0;
+        private long logSequenceNumber = 0;
         private long startedTransactionsCount = 0;
 
         private List<CommitRecord> log;
@@ -77,6 +77,10 @@ namespace Orleans.Transactions
             lock (this)
             {
                 log.AddRange(transactions);
+                foreach (var rec in transactions)
+                {
+                    rec.LSN = ++logSequenceNumber;
+                }
             }
 
             return TaskDone.Done;
