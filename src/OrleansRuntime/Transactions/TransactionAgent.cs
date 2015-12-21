@@ -31,7 +31,11 @@ namespace Orleans.Transactions
         private readonly TraceLogger logger;
         private readonly TransactionsConfiguration config;
 
-        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName, TransactionsConfiguration config) : base(grain, currentSilo)
+        private Task startTransactionsTask = TaskDone.Done;
+        private Task commitTransactionsTask = TaskDone.Done;
+
+        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName, TransactionsConfiguration config)
+            : base(grain, currentSilo)
         {
             logger = TraceLogger.GetLogger("TransactionAgent");
             this.config = config;
@@ -150,8 +154,9 @@ namespace Orleans.Transactions
 
         private async Task ProcessRequests(object args)
         {
-            // NOTE: grouping start with commit can hurt start latency.
-            // Consider moving Start to a timer of its own. Can a system target be reentrant?
+            // NOTE: This code is a bit complicated because we want to issue both start and commit requests,
+            // but wait for each one separately in its own continuation. This can be significantly simplified
+            // if we can register a separate timer for start and commit.
 
             List<TransactionInfo> committingTransactions = new List<TransactionInfo>();
             List<TaskCompletionSource<bool>> commitCompletions = new List<TaskCompletionSource<bool>>();
@@ -165,19 +170,10 @@ namespace Orleans.Transactions
                     await GetTMProxy();
                 }
 
-                int commitCount = transactionCommitQueue.Count;
-                while (commitCount > 0)
-                {
-                    Tuple<TransactionInfo, TaskCompletionSource<bool>> elem;
-                    transactionCommitQueue.TryDequeue(out elem);
-                    committingTransactions.Add(elem.Item1);
-                    commitCompletions.Add(elem.Item2);
-
-                    commitCount--;
-                }
+                await WaitForWork();
 
                 int startCount = transactionStartQueue.Count;
-                while (startCount > 0)
+                while (startCount > 0 && startTransactionsTask.IsCompleted)
                 {
                     Tuple<TimeSpan, TaskCompletionSource<long>> elem;
                     transactionStartQueue.TryDequeue(out elem);
@@ -187,83 +183,143 @@ namespace Orleans.Transactions
                     startCount--;
                 }
 
-                try
+                int commitCount = transactionCommitQueue.Count;
+                while (commitCount > 0 && commitTransactionsTask.IsCompleted)
+                {
+                    Tuple<TransactionInfo, TaskCompletionSource<bool>> elem;
+                    transactionCommitQueue.TryDequeue(out elem);
+                    committingTransactions.Add(elem.Item1);
+                    commitCompletions.Add(elem.Item2);
+
+                    commitCount--;
+                }
+
+
+                if (startingTransactions.Count > 0 && startTransactionsTask.IsCompleted)
                 {
                     logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to start {0} transactions", startingTransactions.Count);
-                    var startResponse = await tmProxy.StartTransactions(startingTransactions);
-                    var startedIds = startResponse.TransactionId;
-                    Debug.Assert(startedIds.Count == startCompletions.Count);
-
-                    // reply to clients with results
-                    for (int i = 0; i < startCompletions.Count; i++)
-                    {
-                        TransactionsStatisticsGroup.OnTransactionStarted();
-                        startCompletions[i].SetResult(startedIds[i]);
-                    }
-
-                    // Refresh cached values using new values from TM.
-                    ReadOnlyTransactionId = startResponse.ReadOnlyTransactionId;
-                    abortLowerBound = startResponse.AbortLowerBound;
-                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
-
-                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
-                    var commitResponse = await tmProxy.CommitTransactions(committingTransactions);
-                    var commitResults = commitResponse.CommitResult;
-                    Debug.Assert(commitResults.Count == commitCompletions.Count);
-
-                    // reply to clients with results
-                    for (int i = 0; i < commitCompletions.Count; i++)
-                    {
-                        if (commitResults[i].Success)
+                    startTransactionsTask = tmProxy.StartTransactions(startingTransactions).ContinueWith(
+                        async startRequest =>
                         {
-                            TransactionsStatisticsGroup.OnTransactionCommitted();
-                            commitCompletions[i].SetResult(true);
-                        }
-                        else
-                        {
-                            TransactionsStatisticsGroup.OnTransactionAborted();
-                            commitCompletions[i].SetException(commitResults[i].AbortingException);
-                        }
-                    }
+                            try
+                            {
+                                var startResponse = await startRequest;
+                                var startedIds = startResponse.TransactionId;
+                                Debug.Assert(startedIds.Count == startCompletions.Count);
 
-                    // Refresh cached values using new values from TM.
-                    ReadOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
-                    abortLowerBound = commitResponse.AbortLowerBound;
-                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
+                                // reply to clients with results
+                                for (int i = 0; i < startCompletions.Count; i++)
+                                {
+                                    TransactionsStatisticsGroup.OnTransactionStarted();
+                                    startCompletions[i].SetResult(startedIds[i]);
+                                }
 
+                                // Refresh cached values using new values from TM.
+                                ReadOnlyTransactionId = startResponse.ReadOnlyTransactionId;
+                                abortLowerBound = startResponse.AbortLowerBound;
+                                logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
+                            }
+                            catch (Exception e)
+                            {
+                                logger.Error(ErrorCode.Transactions_TMError, "", e);
+
+                                foreach (var completion in startCompletions)
+                                {
+                                    TransactionsStatisticsGroup.OnTransactionStartFailed();
+                                    completion.SetException(new OrleansException("Failed to start transaction. Check InnerException for details", e));
+                                }
+
+                                tmProxy = null; // Force refreshing the reference.
+                            }
+
+                            startingTransactions.Clear();
+                            startCompletions.Clear();
+                        });
                 }
-                catch (Exception e)
+
+                if (committingTransactions.Count > 0 && commitTransactionsTask.IsCompleted)
                 {
-                    logger.Error(ErrorCode.Transactions_TMError, "", e);
+                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
+                    commitTransactionsTask = tmProxy.CommitTransactions(committingTransactions).ContinueWith(
+                        async commitRequest =>
+                        {
+                            try
+                            {
+                                var commitResponse = await commitRequest;
+                                var commitResults = commitResponse.CommitResult;
+                                Debug.Assert(commitResults.Count == commitCompletions.Count);
 
-                    for (int i = 0; i < commitCompletions.Count; i++)
-                    {
-                        TransactionsStatisticsGroup.OnTransactionInDoubt();
-                        commitCompletions[i].SetException(new OrleansTransactionInDoubtException(committingTransactions[i].TransactionId));
-                    }
+                                // reply to clients with results
+                                for (int i = 0; i < commitCompletions.Count; i++)
+                                {
+                                    if (commitResults[i].Success)
+                                    {
+                                        TransactionsStatisticsGroup.OnTransactionCommitted();
+                                        commitCompletions[i].SetResult(true);
+                                    }
+                                    else
+                                    {
+                                        TransactionsStatisticsGroup.OnTransactionAborted();
+                                        commitCompletions[i].SetException(commitResults[i].AbortingException);
+                                    }
+                                }
 
-                    foreach (var completion in startCompletions)
-                    {
-                        TransactionsStatisticsGroup.OnTransactionStartFailed();
-                        completion.SetException(new OrleansException("Failed to start transaction. Check InnerException for details", e));
-                    }
+                                // Refresh cached values using new values from TM.
+                                ReadOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
+                                abortLowerBound = commitResponse.AbortLowerBound;
+                                logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
+                            }
+                            catch (Exception e)
+                            {
+                                logger.Error(ErrorCode.Transactions_TMError, "", e);
 
-                    tmProxy = null; // Force refreshing the reference.
+                                for (int i = 0; i < commitCompletions.Count; i++)
+                                {
+                                    TransactionsStatisticsGroup.OnTransactionInDoubt();
+                                    commitCompletions[i].SetException(new OrleansTransactionInDoubtException(committingTransactions[i].TransactionId));
+                                }
+
+                                tmProxy = null; // Force refreshing the reference.
+                            }
+
+                            committingTransactions.Clear();
+                            commitCompletions.Clear();
+                        });
                 }
-
-                committingTransactions.Clear();
-                commitCompletions.Clear();
-                startingTransactions.Clear();
-                startCompletions.Clear();
             }
 
+        }
+
+        private Task WaitForWork()
+        {
+            // Returns a task that can be waited on until the RequestProcessor has
+            // actionable work. The purpose is to avoid looping indefinitely while waiting
+            // for the outstanding start or commit requests to complete.
+            List<Task> toWait = new List<Task>();
+
+            if (transactionStartQueue.Count > 0)
+            {
+                toWait.Add(startTransactionsTask);
+            }
+
+            if (transactionCommitQueue.Count > 0)
+            {
+                toWait.Add(commitTransactionsTask);
+            }
+
+            if (toWait.Count == 0)
+            {
+                return TaskDone.Done;
+            }
+
+            return Task.WhenAny(toWait);
         }
 
         private async Task GetTMProxy()
         {
             ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(directoryGrainId);
 
-            int waitTimeMs = 1*1000;
+            int waitTimeMs = 1 * 1000;
             int maxWaitTimeMs = 30 * 1000;
             while (true)
             {
