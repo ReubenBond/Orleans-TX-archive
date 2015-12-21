@@ -198,14 +198,14 @@ namespace Orleans.Transactions
                                 break;
                             }
 
-                            // NOTE: the id of dependentTx has to be less than our TransactionId
-                            // so we are acquiring the locks in proper order and there is no risk 
-                            // of deadlock.
+                            // NOTE: our deadlock prevention mechanism ensures that we are acquiring
+                            // the locks in proper order and there is no risk of deadlock.
                             lock (dependentTx)
                             {
                                 if (dependentTx.State == TransactionState.Aborted)
                                 {
                                     abort = true;
+                                    cascadingDependentId = dependentId;
                                     break;
                                 }
 
@@ -424,7 +424,6 @@ namespace Orleans.Transactions
 
         private void GC(object args)
         {
-            Transaction oldestActiveTransaction = null;
 
             //
             // Timeout expired transactions
@@ -442,8 +441,8 @@ namespace Orleans.Transactions
             //
             // Find the oldest active transaction
             //
-            long highestActiveId = activeTransactionsTracker.GetHighestActiveTransactionId();
             long lowestActiveId = activeTransactionsTracker.GetSmallestActiveTransactionId();
+            long highestActiveId = activeTransactionsTracker.GetHighestActiveTransactionId();
             while (lowestActiveId <= highestActiveId)
             {
                 Transaction tx = null;
@@ -453,7 +452,6 @@ namespace Orleans.Transactions
                     if (tx.State != TransactionState.Aborted &&
                         tx.State != TransactionState.Checkpointed)
                     {
-                        oldestActiveTransaction = tx;
                         break;
                     }
                 }
@@ -469,22 +467,25 @@ namespace Orleans.Transactions
             //
             foreach (var txRecord in transactionsTable)
             {
-                if (txRecord.Value.State == TransactionState.Checkpointed)
-                {
-                    if (oldestActiveTransaction == null || txRecord.Value.HighestActiveTransactionIdAtCheckpoint < oldestActiveTransaction.TransactionId)
-                    {
-                        // The oldest active transaction started after this transaction was checkpointed
-                        // so no in progress transaction is going to take a dependency on this transaction
-                        // which means we can safely forget about it.
-                        Transaction temp;
-                        transactionsTable.TryRemove(txRecord.Key, out temp);
-                    }
-                }
-                else if (txRecord.Value.State == TransactionState.Aborted)
+                if (txRecord.Value.State == TransactionState.Aborted)
                 {
                     Transaction temp;
                     transactionsTable.TryRemove(txRecord.Key, out temp);
                 }
+                else if (txRecord.Value.State == TransactionState.Checkpointed)
+                {
+                    lock (txRecord.Value)
+                    {
+                        if (txRecord.Value.HighestActiveTransactionIdAtCheckpoint < activeTransactionsTracker.GetSmallestActiveTransactionId())
+                        {
+                            // The oldest active transaction started after this transaction was checkpointed
+                            // so no in progress transaction is going to take a dependency on this transaction
+                            // which means we can safely forget about it.
+                            Transaction temp;
+                            transactionsTable.TryRemove(txRecord.Key, out temp);
+                        }
+                    }
+                } 
             }
 
             //

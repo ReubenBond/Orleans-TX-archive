@@ -22,7 +22,7 @@ namespace Orleans.Transactions
 
         private LogMode mode;
         private bool clearOnInitialize = false;
-        private long logSequenceNumber = 0;
+        private long logSequenceNumber = 1;
         private long startedTransactionsCount = 0;
 
         // Azure Tables objects for persistent storage
