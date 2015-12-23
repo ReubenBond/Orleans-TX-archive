@@ -16,9 +16,11 @@ namespace Orleans.Transactions
     {
         public long ReadOnlyTransactionId { get; private set; }
 
-        private ITransactionManagerProxy tmProxy;
+        private ITransactionManagerProxy tmStartProxy;
+        private ITransactionManagerProxy tmCommitProxy;
 
-        private int directoryGrainId;
+        private readonly int startDirectoryGrainId;
+        private readonly int commitDirectoryGrainId;
 
         //private long abortSequenceNumber;
         private long abortLowerBound;
@@ -39,12 +41,14 @@ namespace Orleans.Transactions
         {
             logger = TraceLogger.GetLogger("TransactionAgent");
             this.config = config;
-            tmProxy = null;
+            tmStartProxy = null;
+            tmCommitProxy = null;
             ReadOnlyTransactionId = 0;
             //abortSequenceNumber = 0;
             abortLowerBound = 0;
 
-            directoryGrainId = siloName.GetHashCode() % config.TransactionManagerProxyCount;
+            startDirectoryGrainId = siloName.GetHashCode() % config.TransactionManagerProxyCount;
+            commitDirectoryGrainId = (startDirectoryGrainId + 1) % config.TransactionManagerProxyCount;
 
             abortedTransactions = new ConcurrentDictionary<long, long>();
             transactionCommitQueue = new ConcurrentQueue<Tuple<TransactionInfo, TaskCompletionSource<bool>>>();
@@ -151,9 +155,14 @@ namespace Orleans.Transactions
 
             while (transactionCommitQueue.Count > 0 || transactionStartQueue.Count > 0)
             {
-                if (tmProxy == null)
+                if (tmStartProxy == null)
                 {
-                    await GetTMProxy();
+                    tmStartProxy = await GetTMProxy(startDirectoryGrainId);
+                }
+
+                if (tmCommitProxy == null)
+                {
+                    tmCommitProxy = await GetTMProxy(commitDirectoryGrainId);
                 }
 
                 await WaitForWork();
@@ -184,7 +193,7 @@ namespace Orleans.Transactions
                 if (startingTransactions.Count > 0 && startTransactionsTask.IsCompleted)
                 {
                     logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to start {0} transactions", startingTransactions.Count);
-                    startTransactionsTask = tmProxy.StartTransactions(startingTransactions).ContinueWith(
+                    startTransactionsTask = tmStartProxy.StartTransactions(startingTransactions).ContinueWith(
                         async startRequest =>
                         {
                             try
@@ -215,7 +224,7 @@ namespace Orleans.Transactions
                                     completion.SetException(new OrleansException("Failed to start transaction. Check InnerException for details", e));
                                 }
 
-                                tmProxy = null; // Force refreshing the reference.
+                                tmStartProxy = null; // Force refreshing the reference.
                             }
 
                             startingTransactions.Clear();
@@ -226,7 +235,7 @@ namespace Orleans.Transactions
                 if (committingTransactions.Count > 0 && commitTransactionsTask.IsCompleted)
                 {
                     logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
-                    commitTransactionsTask = tmProxy.CommitTransactions(committingTransactions).ContinueWith(
+                    commitTransactionsTask = tmCommitProxy.CommitTransactions(committingTransactions).ContinueWith(
                         async commitRequest =>
                         {
                             try
@@ -265,7 +274,7 @@ namespace Orleans.Transactions
                                     commitCompletions[i].SetException(new OrleansTransactionInDoubtException(committingTransactions[i].TransactionId));
                                 }
 
-                                tmProxy = null; // Force refreshing the reference.
+                                tmCommitProxy = null; // Force refreshing the reference.
                             }
 
                             committingTransactions.Clear();
@@ -301,8 +310,9 @@ namespace Orleans.Transactions
             return Task.WhenAny(toWait);
         }
 
-        private async Task GetTMProxy()
+        private async Task<ITransactionManagerProxy> GetTMProxy(int directoryGrainId)
         {
+            ITransactionManagerProxy tmProxy = null;
             ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(directoryGrainId);
 
             int waitTimeMs = 1 * 1000;
@@ -314,7 +324,7 @@ namespace Orleans.Transactions
 
                 if (tmProxy != null)
                 {
-                    break;
+                    return tmProxy;
                 }
 
                 await Task.Delay(waitTimeMs);
