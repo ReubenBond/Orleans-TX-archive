@@ -18,7 +18,7 @@ namespace UnitTests.GrainInterfaces
         
     }
 
-    public interface ITransactionCoordinatorGrain : IGrain
+    public interface ITransactionCoordinatorGrain : IGrainWithIntegerKey
     {
         [Transaction(TransactionOption.RequiresNew)]
         Task MultiGrainTransaction(List<ISimpleTransactionalGrain> grains, int numberToAdd);

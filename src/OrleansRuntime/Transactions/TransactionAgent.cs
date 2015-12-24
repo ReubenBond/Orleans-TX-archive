@@ -32,15 +32,17 @@ namespace Orleans.Transactions
         private GrainTimer requestProcessor;
         private readonly TraceLogger logger;
         private readonly TransactionsConfiguration config;
+        private readonly GrainFactory grainFactory;
 
         private Task startTransactionsTask = TaskDone.Done;
         private Task commitTransactionsTask = TaskDone.Done;
 
-        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName, TransactionsConfiguration config)
+        public TransactionAgent(GrainId grain, SiloAddress currentSilo, string siloName, GrainFactory grainFactory, TransactionsConfiguration config)
             : base(grain, currentSilo)
         {
             logger = TraceLogger.GetLogger("TransactionAgent");
             this.config = config;
+            this.grainFactory = grainFactory;
             tmStartProxy = null;
             tmCommitProxy = null;
             ReadOnlyTransactionId = 0;
@@ -313,7 +315,7 @@ namespace Orleans.Transactions
         private async Task<ITransactionManagerProxy> GetTMProxy(int directoryGrainId)
         {
             ITransactionManagerProxy tmProxy = null;
-            ITMProxyDirectoryGrain directory = TMProxyDirectoryGrainFactory.GetGrain(directoryGrainId);
+            ITMProxyDirectoryGrain directory = this.grainFactory.GetGrain<ITMProxyDirectoryGrain>(directoryGrainId);
 
             int waitTimeMs = 1 * 1000;
             int maxWaitTimeMs = 30 * 1000;
