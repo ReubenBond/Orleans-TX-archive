@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Orleans.Transactions
 {
-    public interface ITransactionalGrain : IGrain
+    public interface ITransactionalGrain : IGrainWithIntegerKey
     {
         /// <summary>
         /// Perform the prepare phase of the commit protocol. To succeed the grain

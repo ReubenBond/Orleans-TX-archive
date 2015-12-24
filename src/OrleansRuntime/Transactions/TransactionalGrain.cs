@@ -12,17 +12,17 @@ using Orleans.Runtime;
 namespace Orleans.Transactions
 {
 
-    public interface ITransactionalGrainState<T> : IGrainState
+    public class TransactionalGrainState<T> : GrainState
     {
-        List<Tuple<long, T>> ActiveVersions { get; set; }
+        public List<Tuple<long, T>> ActiveVersions { get; set; }
 
-        SortedDictionary<long, Tuple<long, T>> StableVersions { get; set; }
+        public SortedDictionary<long, Tuple<long, T>> StableVersions { get; set; }
     }
 
     /// <summary>
     /// Orleans Transactional grain implementation class.
     /// </summary>
-    public abstract class TransactionalGrain<TGrainState> : Grain<ITransactionalGrainState<TGrainState>>, ITransactionalGrain where TGrainState : new()
+    public abstract class TransactionalGrain<TGrainState> : Grain<TransactionalGrainState<TGrainState>>, ITransactionalGrain where TGrainState : new()
     {
         new protected TGrainState State { get { return GetState(); } }
 
@@ -431,7 +431,7 @@ namespace Orleans.Transactions
             try
             {
                 SerializeLogs();
-                await base.State.WriteStateAsync();
+                await base.WriteStateAsync();
             }
             catch (Exception e)
             {
@@ -442,7 +442,7 @@ namespace Orleans.Transactions
             if (error != null)
             {
                 // TODO: what happens if we also get an exception here? state is not guaranteed to be in sync with storage.
-                await base.State.ReadStateAsync();
+                await base.ReadStateAsync();
                 Recovery();
                 throw error;
             }
@@ -450,6 +450,12 @@ namespace Orleans.Transactions
 
         private void Recovery()
         {
+            if (base.State.StableVersions == null)
+            {
+                base.State.StableVersions = new SortedDictionary<long, Tuple<long, TGrainState>>();
+                base.State.ActiveVersions = new List<Tuple<long, TGrainState>>();
+            }
+
             if (base.State.StableVersions.Count == 0)
             {
                 base.State.StableVersions[0] = Tuple.Create(0L, new TGrainState());

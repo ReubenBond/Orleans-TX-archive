@@ -68,7 +68,7 @@ namespace Orleans.Transactions
 
                 for (int i = 0; i < proxy.Length; i++)
                 {
-                    var directory = TMProxyDirectoryGrainFactory.GetGrain(i);
+                    var directory = GrainClient.GrainFactory.GetGrain <ITMProxyDirectoryGrain>(i);
 
                     await directory.SetReference(proxyRef[i]);
                 }

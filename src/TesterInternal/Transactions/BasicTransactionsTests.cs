@@ -22,7 +22,7 @@ namespace UnitTests.TransactionsTests
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
         public async Task BasicTransactionTest()
         {
-            ISimpleTransactionalGrain grain = SimpleTransactionalGrainFactory.GetGrain(0);
+            ISimpleTransactionalGrain grain = GrainFactory.GetGrain<ISimpleTransactionalGrain>(0);
             var old = await grain.GetLatest();
             await grain.Add(5);
             Assert.AreEqual(old + 5, await grain.GetLatest());
@@ -35,10 +35,10 @@ namespace UnitTests.TransactionsTests
 
             for (int i = 0; i < 5; i++)
             {
-                grains.Add(SimpleTransactionalGrainFactory.GetGrain(i));
+                grains.Add(GrainFactory.GetGrain<ISimpleTransactionalGrain>(i));
             }
 
-            ITransactionCoordinatorGrain coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            ITransactionCoordinatorGrain coordinator = GrainFactory.GetGrain<ITransactionCoordinatorGrain>(0);
 
             await coordinator.MultiGrainTransaction(grains, 5);
 
@@ -55,10 +55,10 @@ namespace UnitTests.TransactionsTests
 
             for (int i = 0; i < 3; i++)
             {
-                grains.Add(SimpleTransactionalGrainFactory.GetGrain(0));
+                grains.Add(GrainFactory.GetGrain<ISimpleTransactionalGrain>(0));
             }
 
-            ITransactionCoordinatorGrain coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            ITransactionCoordinatorGrain coordinator = GrainFactory.GetGrain<ITransactionCoordinatorGrain>(0);
 
             await coordinator.MultiGrainTransaction(grains, 5);
 
@@ -68,8 +68,8 @@ namespace UnitTests.TransactionsTests
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
         public async Task AbortTransactionOnExceptionsTest()
         {
-            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
-            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            var grain = GrainFactory.GetGrain<ISimpleTransactionalGrain>(0);
+            var coordinator = GrainFactory.GetGrain<ITransactionCoordinatorGrain>(0);
 
             try
             {
@@ -86,8 +86,8 @@ namespace UnitTests.TransactionsTests
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
         public async Task AbortTransactionOnOrphanCallsTest()
         {
-            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
-            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            var grain = GrainFactory.GetGrain<ISimpleTransactionalGrain>(0);
+            var coordinator = GrainFactory.GetGrain<ITransactionCoordinatorGrain>(0);
 
             try
             {
@@ -105,8 +105,8 @@ namespace UnitTests.TransactionsTests
         [TestMethod, TestCategory("BVT"), TestCategory("Nightly"), TestCategory("Transactions")]
         public async Task AbortReadOnlyTransactionOnWriteTest()
         {
-            var grain = SimpleTransactionalGrainFactory.GetGrain(0);
-            var coordinator = TransactionCoordinatorGrainFactory.GetGrain(0);
+            var grain = GrainFactory.GetGrain<ISimpleTransactionalGrain>(0);
+            var coordinator = GrainFactory.GetGrain<ITransactionCoordinatorGrain>(0);
             
             try
             {

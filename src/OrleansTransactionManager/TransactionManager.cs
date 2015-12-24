@@ -406,7 +406,7 @@ namespace Orleans.Transactions
                 {
                     if (currentRequest.Count == requestSize)
                     {
-                        helper = CheckpointHelperGrainFactory.GetGrain(helperId);
+                        helper = GrainClient.GrainFactory.GetGrain <ICheckpointHelperGrain>(helperId);
                         tasks.Add(helper.Checkpoint(currentRequest));
 
                         helperId++;
@@ -417,7 +417,7 @@ namespace Orleans.Transactions
 
                 if (currentRequest.Count > 0)
                 {
-                    helper = CheckpointHelperGrainFactory.GetGrain(helperId);
+                    helper = GrainClient.GrainFactory.GetGrain<ICheckpointHelperGrain>(helperId);
                     tasks.Add(helper.Checkpoint(currentRequest));
                 }
 

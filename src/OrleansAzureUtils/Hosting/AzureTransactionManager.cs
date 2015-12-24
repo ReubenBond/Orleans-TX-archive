@@ -24,7 +24,6 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 using System;
 using System.Diagnostics;
 using System.Globalization;
-using Microsoft.WindowsAzure.ServiceRuntime;
 
 using Orleans.AzureUtils;
 using Orleans.Runtime.Configuration;
@@ -49,6 +48,7 @@ namespace Orleans.Transactions.Host
         
         private TransactionManagerHost host;
         private readonly TraceLogger logger;
+        private readonly IServiceRuntimeWrapper serviceRuntimeWrapper = new ServiceRuntimeWrapper();
 
         /// <summary>
         /// Constructor
@@ -68,19 +68,9 @@ namespace Orleans.Transactions.Host
         /// <returns><c>true</c> is the TM startup was successfull</returns>
         public bool Start()
         {
-            return Start(RoleEnvironment.DeploymentId, RoleEnvironment.CurrentRoleInstance, null);
+            return Start(null);
         }
 
-        /// <summary>
-        /// Initialize this Orleans TM for execution with the specified Azure deploymentId and role instance
-        /// </summary>
-        /// <param name="deploymentId">Azure DeploymentId this TM is running under</param>
-        /// <param name="myRoleInstance">Azure role instance info this TM is running under</param>
-        /// <returns><c>true</c> is the TM startup was successfull</returns>
-        public bool Start(string deploymentId, RoleInstance myRoleInstance)
-        {
-            return Start(deploymentId, myRoleInstance, null);
-        }
 
         /// <summary>
         /// Initialize this Orleans TM for execution with the specified Azure deploymentId and role instance
@@ -89,21 +79,20 @@ namespace Orleans.Transactions.Host
         /// <param name="myRoleInstance">Azure role instance info this TM is running under</param>
         /// <param name="config">If null, Config data will be read from TM config file as normal, otherwise use the specified config data.</param>
         /// <returns><c>true</c> is the silo startup was successfull</returns>
-        public bool Start(string deploymentId, RoleInstance myRoleInstance, FileInfo config)
+        public bool Start(FileInfo config, string deploymentId = null)
         {
-            if (string.IsNullOrWhiteSpace(deploymentId))
-                throw new ArgumentException("deploymentId is null or whitespace", "deploymentId");
-            
-            if (myRoleInstance == null)
-                throw new ArgumentException("myRoleInstance is null", "myRoleInstance");
             
             // Program ident
             Trace.TraceInformation("Starting {0} v{1}", this.GetType().FullName, RuntimeVersion.Current);
 
-            // Read endpoint info for this instance from Azure config
-            string instanceName = AzureConfigUtils.GetInstanceName(myRoleInstance);
+            // Check if deployment id was specified
+            if (deploymentId == null)
+                deploymentId = serviceRuntimeWrapper.DeploymentId;
 
-            // Configure this Orleans silo instance
+            // Read endpoint info for this instance from Azure config
+            string instanceName = serviceRuntimeWrapper.InstanceName;
+
+            // Configure this Orleans TM instance
 
             if (config == null)
             {
@@ -115,7 +104,7 @@ namespace Orleans.Transactions.Host
                 host = new TransactionManagerHost(instanceName, config); // Use supplied config file + Initializes logger configurations
             }
 
-            var connectionString = RoleEnvironment.GetConfigurationSettingValue(DataConnectionConfigurationSettingName);
+            var connectionString = serviceRuntimeWrapper.GetConfigurationSettingValue(DataConnectionConfigurationSettingName);
 
             AzureClient.Initialize();
 
@@ -127,22 +116,6 @@ namespace Orleans.Transactions.Host
             return StartTM();
         }
 
-        private RoleInstanceEndpoint GetEndpointInfo(RoleInstance roleInstance, string endpointName)
-        {
-            try
-            {
-                return roleInstance.InstanceEndpoints[endpointName];
-            }
-            catch (Exception exc)
-            {
-                var errorMsg = string.Format("Unable to obtain endpoint info for role {0} from role config parameter {1} -- Endpoints defined = [{2}]",
-                    roleInstance.Role.Name, endpointName, string.Join(", ", roleInstance.InstanceEndpoints)); 
-
-                logger.Error(ErrorCode.TransactionManager_TMEndpointConfigError, errorMsg, exc);
-                throw new OrleansException(errorMsg, exc);
-            }
-        }
-
         /// <summary>
         /// Makes this Orleans TM begin executing and become active.
         /// Note: This method call will only return control back to the caller when the TM is shutdown.
@@ -152,7 +125,7 @@ namespace Orleans.Transactions.Host
             logger.Info("OrleansAzureHost entry point called");
 
             // Hook up to receive notification of Azure role stopping events
-            RoleEnvironment.Stopping += HandleAzureRoleStopping;
+            serviceRuntimeWrapper.SubscribeForStoppingNotifcation(this, HandleAzureRoleStopping);
 
             if (host.IsStarted)
                 host.WaitForOrleansTMShutdown();
@@ -167,7 +140,7 @@ namespace Orleans.Transactions.Host
         public void Stop()
         {
             logger.Info("Stopping {0}", this.GetType().FullName);
-            RoleEnvironment.Stopping -= HandleAzureRoleStopping;
+            serviceRuntimeWrapper.UnsubscribeFromStoppingNotifcation(this, HandleAzureRoleStopping);
             host.StopOrleansTM();
             logger.Info("Orleans TM '{0}' shutdown.", host.Name);
         }
@@ -188,7 +161,7 @@ namespace Orleans.Transactions.Host
             return ok;
         }
 
-        private void HandleAzureRoleStopping(object sender, RoleEnvironmentStoppingEventArgs e)
+        private void HandleAzureRoleStopping(object sender, object e)
         {
             // Try to perform gracefull shutdown of TM when we detect Azure role instance is being stopped
             logger.Info("HandleAzureRoleStopping - starting to shutdown Transaction Manager");

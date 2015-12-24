@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Orleans.Transactions
 {
-    interface ICheckpointHelperGrain : IGrain
+    interface ICheckpointHelperGrain : IGrainWithIntegerKey
     {
         Task Checkpoint(List<CheckpointRequest> reqs);
     }

@@ -119,6 +119,7 @@ namespace Orleans.Runtime.Host
             {
                 host = new SiloHost(instanceName);
                 host.LoadOrleansConfig(); // Load config from file + Initializes logger configurations
+                config = host.Config;
             }
             else
             {
