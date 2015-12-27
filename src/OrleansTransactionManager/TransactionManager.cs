@@ -93,6 +93,7 @@ namespace Orleans.Transactions
         {
             log.Initialize();
             CommitRecord record = log.GetFirstCommitRecord().Result;
+            long prevLSN = 0;
             while (record != null)
             {
                 Transaction tx = new Transaction(record.TransactionId) 
@@ -101,6 +102,17 @@ namespace Orleans.Transactions
                     LSN = record.LSN,
                     Info = new TransactionInfo(record.TransactionId)
                 };
+
+                if (prevLSN == 0)
+                {
+                    readOnlyTimeStamp = record.LSN - 1;
+                } else
+                {
+                    // There should be no gaps in the log
+                    Debug.Assert(prevLSN == record.LSN - 1);
+                }
+                prevLSN = record.LSN;
+
 
                 foreach (var grain in record.Grains)
                 {
@@ -443,15 +455,10 @@ namespace Orleans.Transactions
                     }
                 }
 
-                readOnlyTimeStamp = lsn;
-
-                try
+                if (transactions.Count > 0)
                 {
-                    log.TruncateLog(lsn).Wait();
-                }
-                catch (Exception e)
-                {
-                    logger.Error(0, string.Format("Failed to truncate log. LSN: {0}", lsn), e);
+                    Debug.Assert(lsn > readOnlyTimeStamp);
+                    readOnlyTimeStamp = lsn;
                 }
             }
         }
@@ -469,6 +476,21 @@ namespace Orleans.Transactions
                     txRecord.Value.ExpirationTime < now)
                 {
                     AbortTransaction(txRecord.Key, new OrleansTransactionTimeoutException(txRecord.Key));
+                }
+            }
+
+            //
+            // Truncate log
+            //
+            if (readOnlyTimeStamp > 0)
+            {
+                try
+                {
+                    log.TruncateLog(readOnlyTimeStamp - 1).Wait();
+                }
+                catch (Exception e)
+                {
+                    logger.Error(0, string.Format("Failed to truncate log. LSN: {0}", readOnlyTimeStamp), e);
                 }
             }
 
