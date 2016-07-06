@@ -54,6 +54,10 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="GrainIndex2PL.cs" />
+    <Compile Include="GrainIndexed2PL.cs" />
+    <Compile Include="GrainIndexed.cs" />
+    <Compile Include="GrainIndex.cs" />
     <Compile Include="GrainYCSB.cs" />
     <Compile Include="ControlGrainYCSB.cs" />
     <Compile Include="Properties\orleans.codegen.cs" />

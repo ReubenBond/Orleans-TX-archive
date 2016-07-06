@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System;
 using Orleans.Providers;
 using Orleans.Concurrency;
+using Orleans.Placement;
 
 namespace Grains
 {
@@ -12,23 +13,32 @@ namespace Grains
     public class YCSBState
     {
         public string Name { get; set; }
+
+        public byte[] Payload { get; set; }
+
+        public YCSBState()
+        {
+            Payload = new byte[1024];
+        }
     }
 
 
     [StorageProvider(ProviderName = "ShardedAzureStore")]
+    [ActivationCountBasedPlacement]
     [Reentrant]
     public class GrainYCSB : TransactionalGrain<YCSBState>, IGrainYCSB
     {
-        public Task SetName(string name)
+        public async Task SetName(string name)
         {
-            this.State.Name = name;
-            this.SaveState();
-            return TaskDone.Done;
+            (await this.State).Name = name;
+            await this.SaveState();
+            //return TaskDone.Done;
         }
 
-        public Task<string> GetName()
+        public async Task<string> GetName()
         {
-            return Task.FromResult<string>(this.State.Name);
+            return (await this.State).Name;
+            
         }
     }
 }

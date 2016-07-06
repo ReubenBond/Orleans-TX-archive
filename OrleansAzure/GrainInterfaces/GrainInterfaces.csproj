@@ -45,6 +45,10 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="IGrainIndex2PL.cs" />
+    <Compile Include="IGrainIndex.cs" />
+    <Compile Include="IGrainIndexed2PL.cs" />
+    <Compile Include="IGrainIndexed.cs" />
     <Compile Include="IGrainYCSB .cs" />
     <Compile Include="IControlGrainYCSB.cs" />
     <Compile Include="Properties\orleans.codegen.cs" />

@@ -9,5 +9,5 @@
   </Tracing>
   <Statistics MetricsTableWriteInterval="300s" PerfCounterWriteInterval="30s" LogWriteInterval="300s" WriteLogStatisticsToTable="true" StatisticsCollectionLevel="Info"/>
   <Messaging ResponseTimeout="30s" ClientSenderBuckets="8192" MaxResendCount="0"/>
-  <SystemStore SystemStoreType="AzureTable" DeploymentId="f8e49c6c2dd74306b140775d064531dd" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==;"/>
+  <SystemStore SystemStoreType="AzureTable" DeploymentId="04c16581e9a74aa797e7ae6bfa52dd37" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==;"/>
 </ClientConfiguration>

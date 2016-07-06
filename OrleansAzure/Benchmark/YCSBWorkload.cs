@@ -45,7 +45,7 @@ namespace Benchmark
             List<Task> tasks = new List<Task>();
             for (int i = 0; i < grainCount; i++)
             {
-                IGrainYCSB grain = GrainYCSBFactory.GetGrain(i);
+                IGrainYCSB grain = GrainClient.GrainFactory.GetGrain<IGrainYCSB>(i);
                 await grain.GetName();
             }
         }
@@ -58,14 +58,14 @@ namespace Benchmark
         private async Task read()
         {
             var grainId = grainIds[Interlocked.Increment(ref index) % grainIds.Length];
-            IGrainYCSB grain = GrainYCSBFactory.GetGrain(grainId);
+            IGrainYCSB grain = GrainClient.GrainFactory.GetGrain<IGrainYCSB>(grainId);
             await grain.GetName();
         }
 
         private async Task write()
         {
             var grainId = grainIds[Interlocked.Increment(ref index) % grainIds.Length];
-            IGrainYCSB grain = GrainYCSBFactory.GetGrain(grainId);
+            IGrainYCSB grain = GrainClient.GrainFactory.GetGrain<IGrainYCSB>(grainId);
             await grain.SetName("aaaaaaaaaa " + grainId.ToString());
         }
     }

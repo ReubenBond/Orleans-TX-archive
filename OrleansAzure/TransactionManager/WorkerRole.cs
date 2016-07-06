@@ -27,17 +27,29 @@ namespace TransactionManager
         public override bool OnStart()
         {
             ThreadPool.SetMinThreads(50, 50);
-            ServicePointManager.DefaultConnectionLimit = 100;
+            ServicePointManager.DefaultConnectionLimit = 200;
+            ServicePointManager.UseNagleAlgorithm = false;
             Trace.Listeners.Add(new TextWriterTraceListener("tm_log.txt"));
+
+            AppDomain.CurrentDomain.UnhandledException += MyHandler;
 
             tm = new AzureTransactionManager();
             FileInfo fi = new FileInfo("config.xml");
-            return tm.Start(RoleEnvironment.DeploymentId, RoleEnvironment.CurrentRoleInstance, null); 
+            return tm.Start(); 
         }
 
         public override void OnStop()
         {
             tm.Stop();
+        }
+
+        static void MyHandler(object sender, UnhandledExceptionEventArgs args)
+        {
+            Exception e = (Exception)args.ExceptionObject;
+            Trace.TraceError("Unhandled Exception : " + e.Message);
+            Trace.TraceError(e.ToString());
+            Trace.Flush();
+            Environment.Exit(1);
         }
     }
 }

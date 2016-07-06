@@ -4,7 +4,7 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>2.5</ProductVersion>
+    <ProductVersion>2.8</ProductVersion>
     <ProjectGuid>18db469b-f3a8-44e1-8e70-bd282780d459</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
@@ -65,6 +65,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="ClientContent\" />
+    <Folder Include="Profiles" />
     <Folder Include="SiloContent\" />
     <Folder Include="TransactionManagerContent\" />
   </ItemGroup>
@@ -73,10 +74,13 @@
     <DiagnosticsConfiguration Include="SiloContent\diagnostics.wadcfgx" />
     <DiagnosticsConfiguration Include="TransactionManagerContent\diagnostics.wadcfgx" />
   </ItemGroup>
+  <ItemGroup>
+    <PublishProfile Include="Profiles\tamerorleansProduction.azurePubxml" />
+  </ItemGroup>
   <!-- Import the target files for this project template -->
   <PropertyGroup>
     <VisualStudioVersion Condition=" '$(VisualStudioVersion)' == '' ">10.0</VisualStudioVersion>
-    <CloudExtensionsDir Condition=" '$(CloudExtensionsDir)' == '' ">$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Windows Azure Tools\2.5\</CloudExtensionsDir>
+    <CloudExtensionsDir Condition=" '$(CloudExtensionsDir)' == '' ">$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Windows Azure Tools\2.8\</CloudExtensionsDir>
   </PropertyGroup>
   <Import Project="$(CloudExtensionsDir)Microsoft.WindowsAzure.targets" />
 </Project>

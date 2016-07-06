@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace GrainInterfaces
 {
-    public interface IControlGrainYCSB : IGrain
+    public interface IControlGrainYCSB : IGrainWithIntegerKey
     {
         Task SetName(string name);
 

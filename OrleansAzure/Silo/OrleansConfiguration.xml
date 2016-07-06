@@ -3,16 +3,17 @@
   <Globals>
     <StorageProviders>
       <Provider Type="Orleans.Storage.MemoryStorage" Name="PubSubStore" NumStorageGrains="1"/>
-      <Provider Type="Orleans.Storage.MemoryStorage" Name="MemoryStore" />
+      <Provider Type="Orleans.Storage.MemoryStorageWithLatency" Name="MemoryStore" Latency="00:00:00.015" NumStorageGrains="60"/>
       <!-- To use Azure storage, uncomment one of the following lines: -->
-      <Provider Type="Orleans.Storage.AzureTableStorage" Name="AzureStore" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=tamerorleans;AccountKey=pqGGNPJOqaOg+1M995KfiCmjY6sDUSzVZkrBBiItufcDOUOByigl8EvYl4z3ZjyQVUhnPRfdI1c/PQ8EQsPgHQ==;" />
       <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore1" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore1;AccountKey=q5R7tVAfqCiZwtk+OU8bHb9SDPo52iCjiERzncbDF9tinM2e1UACkOHzGABktkxCFf6uwdGDzB84JDzyo2Uwqg==" />
       <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore2" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore2;AccountKey=hVoLWMBVgwWtJ6MC66cIwnPT0c3n3TUKRxXmI4I41cDKyU7VKsgbKaHpLnxsOg3RoxjntlDbHL0avoaG+hdXfQ==" />
       <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore3" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore3;AccountKey=QlpNqtBXGoXjKJXgoPBmqBFcHg+RL4gt6rX6uR3d1EPsP8zpm048YGT+qwXrJ6nYbjqFuUhlx0d7ajtxCJmUZA==" />
+      <Provider Type="Orleans.Storage.AzureTableStorage" Name="GrainStore4" DataConnectionString="DefaultEndpointsProtocol=https;AccountName=grainstore4;AccountKey=A+Ylx78DhIDItaeipH6OMKGyxfeAtU799QOu0Krv5wtsnR+uw6v5K9cH33vKHwvbZpJ7uZgz2nNZM2MoPbl7Sg==" />
       <Provider Type="Orleans.Storage.ShardedStorageProvider" Name="ShardedAzureStore">
         <Provider Name="GrainStore1"/>
         <Provider Name="GrainStore2"/>
         <Provider Name="GrainStore3"/>
+        <Provider Name="GrainStore4"/>
       </Provider>
     </StorageProviders>
     <StreamProviders>
