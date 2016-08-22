@@ -14,14 +14,13 @@ namespace GeoBenchmarks.Common
 
         private static Lazy<IGeoConfiguration> configuration = new Lazy<IGeoConfiguration>(() =>
         {
-            //var typename = CloudConfigurationManager.GetSetting("GeoConfiguration");
-            var typename = "GeoBenchmarks.Common.LocalSimulation";
-            return (IGeoConfiguration)Activator.CreateInstance("GeoBenchmarks.Common", typename);
+            var confname = CloudConfigurationManager.GetSetting("GeoConfiguration");
+            return GeoConfigurationSelector.Lookup(confname);
         });
 
         private static Lazy<string> clusterid = new Lazy<string>(() =>
         {
-            return CloudConfigurationManager.GetSetting("DataCenter");
+            return CloudConfigurationManager.GetSetting("ClusterId");
         });
 
         public static IGeoConfiguration GetConfiguration()
@@ -46,7 +45,7 @@ namespace GeoBenchmarks.Common
 
         public static bool InCloud()
         {
-            return !(configuration.Value is LocalSimulation);
+            return ! configuration.Value.GetConductorEndpoint().StartsWith("localhost");
         }
 
         /// <summary>

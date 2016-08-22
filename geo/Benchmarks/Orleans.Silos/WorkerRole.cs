@@ -58,6 +58,7 @@ namespace Orleans.Azure.Silos
             SetupEnvironmentChangeHandlers();
 
             clusterid = Config.GetClusterId();
+            geoconfiguration = Config.GetConfiguration();
 
             Trace.WriteLine(string.Format("OrleansAzureSilos-OnStart cluster {0} geo-configuration {1}", clusterid, Config.Print()), "Information");
 

@@ -18,14 +18,9 @@
     </Endpoints>
     
     <ConfigurationSettings>
-
-
+      
       <!-- The full type name of the configuration object-->
       <Setting name="GeoConfiguration" />
-
-      
-      <!-- The storage account used by benchmarks for results, statistics, and the like-->
-      <Setting name="BenchmarkStorage" />
 
       <!-- The storage account for built-in diagnostics, including trace files.-->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />

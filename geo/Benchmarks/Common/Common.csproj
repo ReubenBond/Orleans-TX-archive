@@ -96,8 +96,10 @@
     <Compile Include="Batchworker.cs" />
     <Compile Include="BenchmarkInterfaces.cs" />
     <Compile Include="Client.cs" />
+    <Compile Include="GeoConfigurationSelector.cs" />
     <Compile Include="DirectClient.cs" />
-    <Compile Include="GeoConfiguration.cs" />
+    <Compile Include="IGeoConfiguration.cs" />
+    <Compile Include="GeoConfigurations.cs" />
     <Compile Include="Statistics.cs" />
     <Compile Include="TargetDistribution.cs" />
     <Compile Include="FrontEndServer.cs" />

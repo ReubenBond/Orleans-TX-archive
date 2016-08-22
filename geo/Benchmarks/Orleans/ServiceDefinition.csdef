@@ -10,17 +10,11 @@
     
     <ConfigurationSettings>
 
-      <!-- The endpoint on which the conductor can be reached. -->
-      <Setting name="Conductor" />
-
-      <!-- A comma-separated list of cluster ids that define the multi-cluster. -->
-      <Setting name="MultiCluster" />
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" />
 
       <!-- the clusterId for this data center -->
-      <Setting name="DataCenter" />
-
-      <!-- The storage for benchmark results, statistics, etc. -->
-      <Setting name="BenchmarkStorage" />
+      <Setting name="ClusterId" />
 
       <!-- The datacenter-local storage  -->
       <Setting name="DataConnectionString" />
@@ -48,11 +42,11 @@
     
     <ConfigurationSettings>
 
-      <!-- the clusterId for this data center -->
-      <Setting name="DataCenter" />
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" />
 
-      <!-- The storage for benchmark results, statistics, etc. -->
-      <Setting name="BenchmarkStorage" />
+      <!-- the clusterId for this data center -->
+      <Setting name="ClusterId" />
 
       <!-- The datacenter-local storage  -->
       <Setting name="DataConnectionString" />
