@@ -48,10 +48,10 @@ namespace Size.Grains
         public override bool CacheReads { get { return false; } }
     }
 
- 
 
 
-#if SingleInstanceAvailable
+
+#if OnGeoBranch
 
     [GlobalSingleInstance]
     public class VolatileSingleInstance : VolatileSizeGrain
@@ -65,8 +65,7 @@ namespace Size.Grains
     }
 
 
-#endif
-    
+
 
     public class SizeGrainUsingGlobalOps : ReplicatedSizeGrain, ISizeGrain
     {
@@ -289,6 +288,9 @@ namespace Size.Grains
             return config.Clusters[0];
         }
     }
+
+    #endif
+
 
 }
 

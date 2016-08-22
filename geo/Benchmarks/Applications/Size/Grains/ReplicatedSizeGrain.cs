@@ -1,4 +1,6 @@
-﻿using Orleans;
+﻿#if OnGeoBranch
+
+using Orleans;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -108,3 +110,4 @@ namespace Size.Grains
     }
 }
 
+#endif

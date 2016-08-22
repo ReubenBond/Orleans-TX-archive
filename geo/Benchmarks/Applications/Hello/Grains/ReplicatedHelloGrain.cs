@@ -1,4 +1,6 @@
-﻿using Orleans;
+﻿#if OnGeoBranch
+
+using Orleans;
 using Hello.Interfaces;
 using System.Threading.Tasks;
 using System.Collections.Generic;
@@ -178,3 +180,5 @@ namespace Hello.Grains
      
  
 }
+
+#endif
