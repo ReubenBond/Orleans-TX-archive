@@ -1,0 +1,447 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Scripts for generating test specifications</title>
+</head>
+<body>
+    <p><button onclick="generate()">Generate</button></p>
+
+    <p><input type="text" id="line" style="width:98%" /></p>
+
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+
+    <script>
+        function generate() {
+
+            var testspec =
+                {
+                    "benchmark": "size",
+                    "prototype": {
+                        "readers": 100,
+                        "writers": 100,
+                        "statesize": 9,
+                        "readsize": 5,
+                        "writesize": 5,
+                        "secs": 20,
+                        "warmup": 5,
+                        "hitspermiss": 2147483647,
+                        "tracegrains": true,
+                        "datacenters": [
+                          "uswest.cloudapp.net",
+                          "europewest.cloudapp.net"
+                        ]
+                    }
+                };
+
+
+            testspec.scenarios =
+                 [
+                      {
+                          "graintype": "VolatileBaseline",
+                          "group": "A00-warmup",
+                          "preload": "None",
+                          "secs": 45,
+                          "randomseedoffset": 0,
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A01-miss",
+                          "preload": "None",
+                          "randomseedoffset": 1,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A02-miss-rep",
+                          "preload": "None",
+                          "randomseedoffset": 1,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A03-miss-rep2",
+                          "preload": "None",
+                          "randomseedoffset": 1,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A04-hit-same",
+                          "preload": "SameRobot",
+                          "randomseedoffset": 2,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A05-hit-same-rep",
+                          "preload": "None",
+                          "randomseedoffset": 2,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A06-hit-local",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 3,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "A07-hit-local-rep",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 3,
+                          "graintype": "VolatileBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "graintype": "VolatileSingleInstance",
+                          "group": "B00-warmup",
+                          "preload": "None",
+                          "secs": 45,
+                          "randomseedoffset": 4,
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B01-miss",
+                          "preload": "None",
+                          "randomseedoffset": 5,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B02-miss-rep",
+                          "preload": "None",
+                          "randomseedoffset": 5,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B03-miss-rep2",
+                          "preload": "None",
+                          "randomseedoffset": 5,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B04-hit-same",
+                          "preload": "SameRobot",
+                          "randomseedoffset": 6,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B05-hit-same-rep",
+                          "preload": "None",
+                          "randomseedoffset": 6,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B06-hit-local",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 7,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B07-hit-local-rep",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 7,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B08-hit-remote",
+                          "preload": "RemoteDataCenter",
+                          "randomseedoffset": 8,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "B09-hit-remote-rep",
+                          "preload": "None",
+                          "randomseedoffset": 8,
+                          "graintype": "VolatileSingleInstance",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "C00-warmup",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 12,
+                          "graintype": "VolatileOpLeaderLocalOps",
+                          "secs": 45
+                      },
+                      {
+                          "group": "C01-miss-leader",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 13,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C02-miss-leader-rep",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 13,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C03-miss-nonleader",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 14,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C04-miss-nonleader-rep",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 14,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C05-hitr-leader",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 15,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C06-hitr-leader-rep",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 15,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C07-hitr-nonleader",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 16,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C08-hitr-nonleader-rep",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 16,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C09-hitl-leader",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 17,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C10-hitl-leader-rep",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 17,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C11-hitl-nonleader",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 18,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "C12-hitl-nonleader-rep",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 18,
+                          "graintype": "VolatileOpLeaderLocalOps"
+                      },
+                      {
+                          "group": "D00-warmup",
+                          "preload": "None",
+                          "randomseedoffset": -1,
+                          "targetdistribution": "FullRandom",
+                          "graintype": "VolatileOpLeaderGlobalOps",
+                          "secs": 45
+                      },
+                      {
+                          "group": "D01-miss-leader",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 20,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D02-miss-leader-rep",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 20,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D03-miss-nonleader-read",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 21,
+                          "graintype": "VolatileOpLeaderGlobalOps",
+                          "readers": 200,
+                          "writers": 0
+                      },
+                      {
+                          "group": "D04-miss-nonleader-read-rep",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 21,
+                          "graintype": "VolatileOpLeaderGlobalOps",
+                          "readers": 200,
+                          "writers": 0
+                      },
+                      {
+                          "group": "D05-miss-nonleader-write",
+                          "preload": "None",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 22,
+                          "graintype": "VolatileOpLeaderGlobalOps",
+                          "writers": 200,
+                          "readers": 0
+                      },
+                      {
+                          "group": "D06-miss-nonleader-write-rep",
+                          "preload": "None",
+                          "randomseedoffset": 22,
+                          "graintype": "VolatileOpLeaderGlobalOps",
+                          "readers": 0,
+                          "targetdistribution": "FullRandomOther",
+                          "writers": 200
+                      },
+                      {
+                          "group": "D07-hitr-leader",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 23,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D08-hitr-leader-rep",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 23,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D09-hitr-nonleader",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 24,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D10-hitr-nonleader-rep",
+                          "preload": "RemoteDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 24,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D11-hitl-leader",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 25,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D12-hitl-leader-rep",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomSame",
+                          "randomseedoffset": 25,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D13-hitl-nonleader",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 26,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      },
+                      {
+                          "group": "D14-hitl-nonleader-rep",
+                          "preload": "SameDataCenter",
+                          "targetdistribution": "FullRandomOther",
+                          "randomseedoffset": 26,
+                          "graintype": "VolatileOpLeaderGlobalOps"
+                      }
+                 ];
+
+            
+            testspec.scenarios = [
+                      {
+                          "graintype": "PersistentBaseline",
+                          "group": "E00-warmup",
+                          "preload": "None",
+                          "secs": 45,
+                          "randomseedoffset": 30,
+                          "targetdistribution": "FullRandom",
+                          "datacenters": [ "uswest.cloudapp.net" ]
+                      },
+                      {
+                          "group": "E01-miss",
+                          "preload": "None",
+                          "randomseedoffset": 31,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E02-miss-rep",
+                          "preload": "None",
+                          "randomseedoffset": 31,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E03-miss-rep2",
+                          "preload": "None",
+                          "randomseedoffset": 31,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E04-hit-same",
+                          "preload": "SameRobot",
+                          "randomseedoffset": 32,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E05-hit-same-rep",
+                          "preload": "None",
+                          "randomseedoffset": 32,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E06-hit-local",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 33,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+                      {
+                          "group": "E07-hit-local-rep",
+                          "preload": "SameDataCenter",
+                          "randomseedoffset": 33,
+                          "graintype": "PersistentBaseline",
+                          "targetdistribution": "FullRandom"
+                      },
+            ];
+
+            // output result both using multiple lines and
+            document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
+            document.getElementById("line").value = JSON.stringify(testspec);
+        }
+    </script>
+
+
+</body>
+</html>

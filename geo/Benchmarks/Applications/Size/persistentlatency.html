@@ -1,0 +1,144 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Scripts for generating test specifications</title>
+</head>
+<body>
+    <p><button onclick="generate()">Generate</button></p>
+
+    <p><input type="text" id="line" style="width:98%" /></p>
+
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+
+    <script>
+        function generate() {
+
+          
+            var testspec =
+                {
+                    "benchmark": "size",
+                    "prototype": {
+                        "statesize": 9,
+                        "readsize": 5,
+                        "writesize": 5,
+                        "secs": 20,
+                        "warmup": 5,
+                        "hitspermiss": 2147483647,
+                        "tracegrains": true,
+                     },
+                    "datacenters": [
+                       "uswest.cloudapp.net",
+                       "europewest.cloudapp.net"
+                    ],
+                    "scenarios": []
+                };
+
+            var selectedseries = null;
+            //var selectedseries = [60,70,80,90];
+            var selectedtests = null;
+            //var selectedtests = [0];
+
+            var triple = function (obj) {
+                v1 = JSON.parse(JSON.stringify(obj))
+                v2 = JSON.parse(JSON.stringify(obj))
+                v3 = JSON.parse(JSON.stringify(obj))
+                v1.group = obj.group + "-miss";
+                v2.group = obj.group + "-hit1";
+                v3.group = obj.group + "-hit2";
+                testspec.scenarios.push(v1);
+                testspec.scenarios.push(v2);
+                testspec.scenarios.push(v3);
+            }
+
+            var suite = function (dc, star, obj) {
+                // use this to run only a specified subset of series
+                if (selectedtests && selectedtests.indexOf(obj.randomseedoffset) == -1) return;
+
+                obj.selectdcs = [dc];
+                triple(obj);
+                if (star) {
+                    obj.selectdcs = [1 - dc];
+                    obj.group = obj.group + "-star";
+                    triple(obj);
+                }
+            }
+
+            var makeseries = function (offsetbase, name, type, star) {
+
+                if (selectedseries && selectedseries.indexOf(offsetbase) == -1) return;
+
+                testspec.scenarios.push({
+                    randomseedoffset: offsetbase,
+                    group: "warmup",
+                    "warmup": 0,
+                    "readers": 100,
+                    "writers": 100,
+                    graintype: type,
+                    preload: "None",
+                    targetdistribution: "FullRandom",
+                    secs: 15
+                });
+
+                suite(0, star, {
+                    randomseedoffset: offsetbase + 1,
+                    group: name + "-close-wr",
+                    readers: 0,
+                    writers: 200,
+                    graintype: type,
+                    preload: "None",
+                    targetdistribution: "FullRandom",
+                });
+                suite(0, star, {
+                    randomseedoffset: offsetbase + 2,
+                    group: name + "-close-rd",
+                    readers: 200,
+                    writers: 0,
+                    graintype: type,
+                    preload: "None",
+                    targetdistribution: "FullRandom",
+                });
+                suite(1, star, {
+                    randomseedoffset: offsetbase + 3,
+                    group: name + "-far-wr",
+                    readers: 0,
+                    writers: 200,
+                    graintype: type,
+                    preload: "None",
+                    targetdistribution: "FullRandom",
+                });
+                suite(1, star, {
+                    randomseedoffset: offsetbase + 4,
+                    group: name + "-far-rd",
+                    readers: 200,
+                    writers: 0,
+                    graintype: type,
+                    preload: "None",
+                    targetdistribution: "FullRandom",
+                });
+            };
+
+
+            makeseries(0, "basic-sd", "PersistentBaseline", false);
+            makeseries(10, "basic-si", "PersistentSingleInstance", true);
+            makeseries(20, "vlin-si", "PersistentSingleInstanceGlobalOps", true);
+            makeseries(30, "vlin-mi", "PersistentReplicatedGlobalOps", false);
+            makeseries(40, "vlocal-si", "PersistentSingleInstanceLocalOps", true);
+            makeseries(50, "vlocal-mi", "PersistentReplicatedLocalOps", false);
+
+            makeseries(60, "basic-sd-V", "VolatileBaseline", false);
+            makeseries(70, "basic-si-V", "VolatileSingleInstance", true);
+            makeseries(80, "vlin-mi-V", "VolatileReplicatedGlobalOps", false);
+            makeseries(90, "vlocal-mi-V", "VolatileReplicatedLocalOps", false);
+
+
+            // output result both using multiple lines and
+            document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
+            document.getElementById("line").value = JSON.stringify(testspec);
+        }
+    </script>
+
+
+</body>
+</html>

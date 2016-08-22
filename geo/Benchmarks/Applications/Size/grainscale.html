@@ -1,0 +1,251 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Scripts for generating test specifications</title>
+</head>
+<body>
+    <p><button onclick="generate()">Generate</button></p>
+
+    <p><input type="text" id="line" style="width:98%"/></p>
+
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+ 
+<script>
+    function generate() {
+
+        var testspec =
+            {
+                benchmark: "size",
+                prototype: {
+                    targetdistribution: "FixedRandomRange",
+                    preload: "None",
+                    grains: 1,
+                    traceGrains: true,
+                    noUnload: true,
+                    secs: 20,
+                    statesize: 9,
+                    readsize: 5,
+                    writesize: 5,
+                    hitspermiss: 2147483647,
+                    sendbackdelay: 4000,
+                    latencythreshold: 1500
+                },
+                scenarios: []
+            };
+
+        var warmup = {
+            group: "warmup",
+            preload: "SameRobot",
+            readers: 1000,
+            writers: 1000,
+            grains: 24,
+            secs: 5
+        };
+
+
+        function makeseries(offset, name, type, dcs, min, max, step, percentwrites, remote) {
+
+            // use this to run only a specified subset of series
+            if ([26].indexOf(offset) == -1) return;
+
+            if (percentwrites === undefined)
+                percentwrites = 10;
+
+            testspec.scenarios.push({
+                group: "warmup",
+                randomseedoffset: offset,
+                graintype: type,
+                preload: remote ? "RemoteDataCenter" : "SameDataCenter",
+                readers: 1000,
+                writers: 1000,
+                grains: 24,
+                secs: 5,
+            });
+
+            for (i = min; i <= max; i += step) {
+                testspec.scenarios.push({
+                    group: name,
+                    randomseedoffset: offset,
+                    graintype: type,
+                    readers: Math.round(10 * i * (100 - percentwrites)),
+                    writers: Math.round(10 * i * percentwrites),
+                    selectdcs: dcs
+                });
+            }
+        }
+
+        ///------------- CONTROL SECTION edit these parameters to control conf and tests
+
+        // I uncomment one of the following lines to indicate the conf
+
+        //testspec.datacenters = ["uswest.cloudapp.net", "europewest.cloudapp.net"];
+        testspec.datacenters = ["europewest.cloudapp.net"];
+        //testspec.datacenters = ["uswest.cloudapp.net"];
+
+        var storageloc = "uswest.cloudapp.net";
+
+        // these are determined from given conf above
+        var onedc = (testspec.datacenters.length == 1);
+        var onedc_close = (onedc && testspec.datacenters[0] === storageloc);
+        var onedc_far = (onedc && testspec.datacenters[0] !== storageloc);
+        var twodc = (testspec.datacenters.length == 2);
+
+
+        var run_volatile = true;
+        var run_persistent = true;
+
+        var run_singleinstance = true; // use single instance conf
+        var run_replicated = true; // use replicated conf
+
+        var run_normal = true; // run with traditional grain API
+        var run_queued = true; // run with queued API
+         
+
+        //// ----------- VOLATILE ----------------
+
+        if (run_volatile) {
+
+            //// --- baselines, should all behave about the same
+            if (onedc) {
+
+                makeseries(1, "onedc", "VolatileBaseline", [0], 17, 21, 1);
+                //makeseries(83, "onedc", "VolatileSingleInstance", [0], 17, 21, 1);
+                //makeseries(84, "onedc", "VolatileOpLeaderLocalOps", [0], 17, 21, 1);
+            }
+
+            if (twodc) {
+
+                makeseries(2, "twodc", "VolatileSingleInstance", [0, 1], 16, 21, 1);
+                //makeseries(3, "onedc-remote", "VolatileSingleInstance", [1], 16, 21, 1);
+                //makeseries(4, "onedc-local", "VolatileSingleInstance", [0], 17, 22, 1);
+
+                makeseries(5, "twodc", "VolatileOpLeaderLocalOps", [0, 1], 30, 40, 1);
+                //makeseries(6, "twodc-leader", "VolatileOpLeaderLocalOps", [0], 16, 22, 1);
+                //makeseries(7, "twodc-nonleader", "VolatileOpLeaderLocalOps", [1], 16, 22, 1);
+
+                makeseries(8, "twodc", "VolatileOpLeaderGlobalOps", [0, 1], 14, 20, 1);
+                //makeseries(9, "twodc-leader", "VolatileOpLeaderGlobalOps", [0], 10, 20, 1);
+                //makeseries(10, "twodc-nonleader", "VolatileOpLeaderGlobalOps", [1], 6, 13, 1);
+            }
+        }
+
+        ////----------- PERSISTENT  ----------------  
+
+        if (run_persistent) {
+
+            //// --- single data center 
+
+            if (onedc_close && run_normal) {
+                makeseries(11, "onedc-close", "PersistentSingleInstance", [0], 14, 20, 1, 0);
+                makeseries(12, "onedc-close", "PersistentSingleInstance", [0], 1, 10, 1, 1);
+                makeseries(13, "onedc-close", "PersistentSingleInstance", [0], .25, 3.25, .25, 10);
+                makeseries(14, "onedc-close", "PersistentSingleInstance", [0], .02, .2, .02, 100);
+            }
+            if (onedc_far && run_normal) {
+                makeseries(15, "onedc-far", "PersistentSingleInstance", [0], 14, 21, 1, 0);
+                makeseries(16, "onedc-far", "PersistentSingleInstance", [0], .1, 1.1, .2, 1);
+                makeseries(17, "onedc-far", "PersistentSingleInstance", [0], .01, .21, .02, 10);
+                makeseries(18, "onedc-far", "PersistentSingleInstance", [0], .004, .014, .001, 100);
+            }
+            if (onedc_close && run_queued) {
+                makeseries(19, "onedc-close", "PersistentReplicatedGlobalOps", [0], 10, 19, 1, 0);
+                makeseries(20, "onedc-close", "PersistentReplicatedGlobalOps", [0], 10, 17, 1, 1);
+                makeseries(21, "onedc-close", "PersistentReplicatedGlobalOps", [0], 10, 17, 1, 10);
+                makeseries(22, "onedc-close", "PersistentReplicatedGlobalOps", [0], 10, 17, 1, 100);
+                makeseries(23, "onedc-close", "PersistentReplicatedLocalOps", [0], 17, 25, 1, 0);
+                makeseries(24, "onedc-close", "PersistentReplicatedLocalOps", [0], 17, 25, 1, 1);
+                makeseries(25, "onedc-close", "PersistentReplicatedLocalOps", [0], 17, 25, 1, 10);
+                makeseries(26, "onedc-close", "PersistentReplicatedLocalOps", [0], 20, 30, 1, 100);
+            }
+            if (onedc_far && run_queued) {
+                makeseries(27, "onedc-far", "PersistentReplicatedGlobalOps", [0], 9, 19, 1, 0);
+                makeseries(28, "onedc-far", "PersistentReplicatedGlobalOps", [0], 9, 19, 1, 1);
+                makeseries(29, "onedc-far", "PersistentReplicatedGlobalOps", [0], 9, 19, 1, 10);
+                makeseries(30, "onedc-far", "PersistentReplicatedGlobalOps", [0], 12, 22, 1, 100);
+                makeseries(31, "onedc-far", "PersistentReplicatedLocalOps", [0], 19, 28, 1, 0);
+                makeseries(32, "onedc-far", "PersistentReplicatedLocalOps", [0], 19, 28, 1, 1);
+                makeseries(33, "onedc-far", "PersistentReplicatedLocalOps", [0], 19, 28, 1, 10);
+                makeseries(34, "onedc-far", "PersistentReplicatedLocalOps", [0], 20, 30, 1, 100);
+            }
+
+            //// --- global-single-instance
+
+            if (twodc && run_singleinstance) {
+
+                if (run_normal) {
+                    makeseries(35, "twodc-close", "PersistentSingleInstance", [0,1], 5, 15, 1, 0);
+                    makeseries(36, "twodc-close", "PersistentSingleInstance", [0,1], 3, 10, 1, 1);
+                    makeseries(37, "twodc-close", "PersistentSingleInstance", [0,1], .25, 3, .25, 10);
+                    makeseries(38, "twodc-close", "PersistentSingleInstance", [0,1], .02, .2, .02, 100);
+
+                    makeseries(39, "twodc-far", "PersistentSingleInstance", [0,1], 12, 20, 1, 0, true);
+                    makeseries(40, "twodc-far", "PersistentSingleInstance", [0,1], 1, 10, 1, 1, true);
+                    makeseries(41, "twodc-far", "PersistentSingleInstance", [0,1], .5, 3.5, .25, 10, true);
+                    makeseries(42, "twodc-far", "PersistentSingleInstance", [0,1], .01, .01, .07, 100, true);
+                }
+
+                if (run_queued) {
+                    makeseries(43, "twodc-close", "PersistentSingleInstanceGlobalOps", [0,1], 10, 17, 1, 0);
+                    makeseries(44, "twodc-close", "PersistentSingleInstanceGlobalOps", [0,1], 10, 17, 1, 1);
+                    makeseries(45, "twodc-close", "PersistentSingleInstanceGlobalOps", [0,1], 8, 15, 1, 10);
+                    makeseries(46, "twodc-close", "PersistentSingleInstanceGlobalOps", [0,1], 7, 13, 1, 100);
+                    makeseries(47, "twodc-close", "PersistentSingleInstanceLocalOps", [0,1], 15, 25, 1, 0);
+                    makeseries(48, "twodc-close", "PersistentSingleInstanceLocalOps", [0,1], 17, 25, 1, 1);
+                    makeseries(49, "twodc-close", "PersistentSingleInstanceLocalOps", [0,1], 13, 20, 1, 10);
+                    makeseries(50, "twodc-close", "PersistentSingleInstanceLocalOps", [0,1], 18, 28, 1, 100);
+
+                    makeseries(51, "twodc-far", "PersistentSingleInstanceGlobalOps", [0,1], 10, 18, 1, 0, true);
+                    makeseries(52, "twodc-far", "PersistentSingleInstanceGlobalOps", [0,1], 8, 15, 1, 1, true);
+                    makeseries(53, "twodc-far", "PersistentSingleInstanceGlobalOps", [0,1], 7, 14, 1, 10, true);
+                    makeseries(54, "twodc-far", "PersistentSingleInstanceGlobalOps", [0,1], 5, 12, 1, 100, true);
+                    makeseries(55, "twodc-far", "PersistentSingleInstanceLocalOps", [0,1], 18, 25, 1, 0, true);
+                    makeseries(56, "twodc-far", "PersistentSingleInstanceLocalOps", [0,1], 18, 25, 1, 1, true);
+                    makeseries(57, "twodc-far", "PersistentSingleInstanceLocalOps", [0,1], 13, 20, 1, 10, true);
+                    makeseries(58, "twodc-far", "PersistentSingleInstanceLocalOps", [0,1], 15, 25, 1, 100, true);
+                }
+            }
+
+            //// --- replicated (direct storage access)
+
+
+            if (twodc && run_replicated) {
+
+                makeseries(59, "twodc-both", "PersistentReplicatedGlobalOps", [0, 1], 18, 28, 1, 0);
+                //makeseries(60, "twodc-close", "PersistentReplicatedGlobalOps", [0], 10, 15, 1, 0);
+                //makeseries(61, "twodc-far", "PersistentReplicatedGlobalOps", [1], 10, 15, 1, 0);
+                makeseries(62, "twodc-both", "PersistentReplicatedGlobalOps", [0, 1], 4, 14, 1, 1);
+                //makeseries(63, "twodc-close", "PersistentReplicatedGlobalOps", [0], 10, 15, 1, 1);
+                //makeseries(64, "twodc-far", "PersistentReplicatedGlobalOps", [1], 10, 15, 1, 1);
+                makeseries(65, "twodc-both", "PersistentReplicatedGlobalOps", [0, 1], 4, 14, 1, 10);
+                //makeseries(66, "twodc-close", "PersistentReplicatedGlobalOps", [0], 9, 15, 1, 10);
+                //makeseries(67, "twodc-far", "PersistentReplicatedGlobalOps", [1], 9, 15, 1, 10);
+                makeseries(68, "twodc-both", "PersistentReplicatedGlobalOps", [0, 1], 4, 14, 1, 100);
+                //makeseries(69, "twodc-close", "PersistentReplicatedGlobalOps", [0], 5, 15, 1, 100);
+                //makeseries(70, "twodc-far", "PersistentReplicatedGlobalOps", [1], 5, 15, 1, 100);
+
+                makeseries(71, "twodc-both", "PersistentReplicatedLocalOps", [0, 1], 25, 35, 1, 0);
+                //makeseries(72, "twodc-close", "PersistentReplicatedLocalOps", [0], 10, 20, 1, 0);
+                //makeseries(73, "twodc-far", "PersistentReplicatedLocalOps", [1], 10, 20, 1, 0);
+                makeseries(74, "twodc-both", "PersistentReplicatedLocalOps", [0, 1], 25, 35, 1, 1);
+                //makeseries(75, "twodc-close", "PersistentReplicatedLocalOps", [0], 10, 20, 1, 1);
+                //makeseries(76, "twodc-far", "PersistentReplicatedLocalOps", [1], 10, 20, 1, 1);
+                makeseries(77, "twodc-both", "PersistentReplicatedLocalOps", [0, 1], 18, 28, 1, 10);
+                //makeseries(78, "twodc-close", "PersistentReplicatedLocalOps", [0], 18, 28, 1, 10);
+                //makeseries(79, "twodc-far", "PersistentReplicatedLocalOps", [1], 18, 28, 1, 10);
+                makeseries(80, "twodc-both", "PersistentReplicatedLocalOps", [0, 1], 10, 16, 1, 100);
+                //makeseries(81, "twodc-close", "PersistentReplicatedLocalOps", [0], 10, 16, 1, 100);
+                //makeseries(82, "twodc-far", "PersistentReplicatedLocalOps", [1], 10, 16, 1, 100);
+            }
+        }
+
+        // output result both using multiple lines and 
+        document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
+        document.getElementById("line").value = JSON.stringify(testspec);
+    }
+</script>
+
+
+</body>
+</html>
