@@ -946,11 +946,5 @@ namespace Size.Benchmarks
            return JsonConvert.SerializeObject(result);
         }
 
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            throw new NotImplementedException();
-        }
-
-     
     }
 }

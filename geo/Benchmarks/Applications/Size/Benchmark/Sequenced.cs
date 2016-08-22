@@ -61,10 +61,6 @@ namespace Size.Benchmarks
             WRITE_ASYNC
         };
 
-        public String RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
 
         public string Name { get { return string.Format("rep-robots{0}xnr{1}xsreads{2}xasreads{3}xswrites{4}xaswrites{5}xsize{6}", numRobots, runTime, percentSyncRead, percentAsyncRead, percentSyncWrite, percentAsyncWrite, payloadSize); } }
 

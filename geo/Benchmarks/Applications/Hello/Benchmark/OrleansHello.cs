@@ -58,10 +58,6 @@ namespace Hello.Benchmarks
         }
 
 
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
     }
 
     public class OrleansHelloRequest : ISimpleRequest

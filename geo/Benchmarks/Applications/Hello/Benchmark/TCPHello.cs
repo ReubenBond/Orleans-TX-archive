@@ -78,13 +78,7 @@ namespace Hello.Benchmarks
             return response;
         }
 
-
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
-  
-
+      
        private int getNearestRankForPercentile(int size, float percentile)
         {
             if (percentile > 100)

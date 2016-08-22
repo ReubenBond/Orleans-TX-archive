@@ -69,10 +69,6 @@ namespace Hello.Benchmarks
             return parameters;
         }
 
-
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
+        
     }
 }

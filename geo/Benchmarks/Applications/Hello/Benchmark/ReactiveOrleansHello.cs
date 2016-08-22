@@ -69,11 +69,6 @@ namespace Hello.Benchmarks
         }
 
 
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
-
         public static async Task<string> RobotScriptInternal(int grainnr, int robotnumber, int numrobots, bool poll, Action<string> tracer)
         {
             tracer("robot " + robotnumber + " started.");

@@ -35,7 +35,6 @@ namespace Hello.Benchmarks
             }
         }
 
-
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
             var workerrequests = new Task<string>[numworkers];
@@ -69,12 +68,6 @@ namespace Hello.Benchmarks
             var responses = string.Join(",", requests.Select((t) => t.Result));
 
             return "ok:" + workernumber + ":" + responses;
-        }
-
-
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
         }
     }
 

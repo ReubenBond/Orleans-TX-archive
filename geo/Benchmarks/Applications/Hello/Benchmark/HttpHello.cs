@@ -51,12 +51,6 @@ namespace Hello.Benchmarks
                 return "{ }";
             }
         }
-
-
-        public string RobotServiceEndpoint(int workernumber)
-        {
-            return Config.GetDataCenter();
-        }
     }
 
     public class GetRequest : ISimpleRequest
