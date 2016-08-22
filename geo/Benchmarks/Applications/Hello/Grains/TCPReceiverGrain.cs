@@ -114,7 +114,7 @@ namespace Hello.Grains
                 }
             }
             RoutingEntity grain = new RoutingEntity(localIp, port);
-            CloudTableClient tableClient = Config.getBenchmarkStorage().CreateCloudTableClient();
+            CloudTableClient tableClient = Config.GetConductorStorage().CreateCloudTableClient();
             AzureUtils.createTable(tableClient, TCP_GRAIN_TABLE);
             await AzureUtils.updateEntity<RoutingEntity>(tableClient, TCP_GRAIN_TABLE, grain);
         }
@@ -124,7 +124,7 @@ namespace Hello.Grains
             int grainPort = 0;
             RoutingEntity registerEntity = null;
 
-            var account = Config.getBenchmarkStorage();
+            var account = Config.GetConductorStorage();
             CloudTableClient tableClient = AzureUtils.getTableClient(account);
             CloudTable table = tableClient.GetTableReference(TCPReceiverGrain.TCP_GRAIN_TABLE);
 

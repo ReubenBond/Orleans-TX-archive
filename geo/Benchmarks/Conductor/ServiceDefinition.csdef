@@ -1,6 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ServiceDefinition name="Conductor" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceDefinition" schemaVersion="2015-04.2.6">
+
+  <!-- The conductor runs in a single webrole-->
   <WebRole name="Conductor.WebRole" vmsize="ExtraLarge">
+    
     <Sites>
       <Site name="Web">
         <Bindings>
@@ -8,13 +11,26 @@
         </Bindings>
       </Site>
     </Sites>
+    
     <Endpoints>
+      <!-- The conductor exposes a web interface to the user who is conducting tests-->
       <InputEndpoint name="Endpoint1" protocol="http" port="80" />
     </Endpoints>
+    
     <ConfigurationSettings>
+
+
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" />
+
+      
+      <!-- The storage account used by benchmarks for results, statistics, and the like-->
       <Setting name="BenchmarkStorage" />
-      <Setting name="DataConnectionString" />
+
+      <!-- The storage account for built-in diagnostics, including trace files.-->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />
+      
     </ConfigurationSettings>
+  
   </WebRole>
 </ServiceDefinition>
