@@ -1,5 +1,6 @@
 ﻿using GeoBenchmarks.Common;
 using Hello.Interfaces;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Orleans;
 using System;
@@ -31,9 +32,10 @@ namespace Hello.Benchmarks
         {
             get
             {
-                return "{}";
+                return JsonConvert.SerializeObject(new { select = Name });
             }
         }
+
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
@@ -51,8 +53,13 @@ namespace Hello.Benchmarks
             Task<string>[] requests = new Task<string>[numreqs];
 
             for (int i = 0; i < numreqs; i++)
-                requests[i] = context.ServiceRequest(new ReplicatedOrleansHelloRequest(numreqs * workernumber + i));
-
+            {    
+                //send to some grain.
+                var nr = numreqs * workernumber + i;
+                var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0);
+                await replicatedGrain.Hello(nr.ToString());
+                requests[i] = CallAndConcat(replicatedGrain);
+            }
             Task.WaitAll(requests);
 
             //verify that all responses are same. this wont work with current implementation. 
@@ -69,49 +76,13 @@ namespace Hello.Benchmarks
 
             return "ok:" + workernumber + ":" + responses;
         }
-    }
 
-    public class ReplicatedOrleansHelloRequest : ISimpleRequest
-    {
-        public ReplicatedOrleansHelloRequest(int nr)
+        private async Task<string> CallAndConcat(IMultipleHelloGrain g)
         {
-            this.nr = nr;
-        }
-
-        private int nr;
-
-        public string Signature
-        {
-            get { return string.Format("GET hello?nr={0}&command={1}", nr, "replicatedorleans"); }
-        }
-
-        public string Body
-        {
-            get { return null; }
-        }
-
-        public async Task<string> ProcessRequestOnServer()
-        {
-            //send to some grain.
-            var replicatedGrain = GrainClient.GrainFactory.GetGrain<IReplicatedHelloGrain>(0);
-            await replicatedGrain.Hello(nr.ToString());
-            return string.Join("", await replicatedGrain.GetTopMessagesAsync(true));
-
-            /*var helloGrain = HelloGrainFactory.GetGrain(0);
-            return await helloGrain.Hello(nr.ToString());*/
-        }
-
-        public async Task<string> ProcessResponseOnClient(string response)
-        {
-            //This is a temporary check due to the potential duplicate write bug.
-            //Util.Assert(response.StartsWith("U1"), "incorrect response");
-            return response;
-        }
-
-        public async Task ProcessErrorResponseOnClient(int statuscode, string response)
-        {
-            Util.Fail("Unexpected error message");
+            return string.Join("", await g.GetTopMessagesAsync(true));
         }
     }
+
+    
 
 }

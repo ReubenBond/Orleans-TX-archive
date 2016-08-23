@@ -1,5 +1,4 @@
 ﻿using Newtonsoft.Json.Linq;
-using Orleans;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -10,8 +9,9 @@ using System.Runtime.Serialization.Formatters.Binary;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GeoBenchmarks.Common;
 
-namespace GeoBenchmarks.Common
+namespace Orleans.FrontEnd
 {
     public class LoadGenerator
     {
@@ -26,7 +26,7 @@ namespace GeoBenchmarks.Common
 
         private ClientWebSocket ws = null;
         public CancellationTokenSource ws_cancel;
-        public BatchWorker sendworker;
+        public GeoBenchmarks.Common.BatchWorker sendworker;
         public List<string> responsequeue = new List<string>();
         public Object responsequeuelock = new Object();
 
@@ -189,7 +189,6 @@ namespace GeoBenchmarks.Common
                 var testdir = await TestResultStorage.GetOrCreateTestDirectory(newscenario.testname);
                 var scenariodir = testdir.GetDirectoryReference(newscenario.scenarioname);
                 var blob = scenariodir.GetBlockBlobReference(SecUtility.Escape(newscenario.lgname));
-
 
                 // CloudStorageAccount account = Config.getBenchmarkStorage();
                 // CloudBlobClient blobclient = account.CreateCloudBlobClient();

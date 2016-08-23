@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks
 {
-    public class BenchmarkList : IRequestDispatcher
+    public class BenchmarkList  
     {
 
         public BenchmarkList()
@@ -53,11 +53,6 @@ namespace GeoBenchmarks
         }
 
 
-        public IRequest     ParseRequest(string verb, IEnumerable<string> urlpath, NameValueCollection arguments, string body = null)
-        {
-            var benchmark = benchmarks[urlpath.ElementAt(0)];
-            return benchmark.ParseRequest(verb, urlpath, arguments, body);
-
-        }
+        
     }
 }

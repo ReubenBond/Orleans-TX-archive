@@ -8,12 +8,7 @@ using System.Threading.Tasks;
 namespace GeoBenchmarks.Common
 {
   
-    public interface IRequestDispatcher
-    {
-        // factory methods for creating request objects that can handle a given request on a server
-        IRequest ParseRequest(string verb, IEnumerable<string> urlpath, NameValueCollection arguments, string body = null);
-    }
-
+   
     public interface IRequest
     {
 
@@ -37,20 +32,6 @@ namespace GeoBenchmarks.Common
 
     }
 
-    public interface ISocketRequest : IRequest
-    {
-        Task ProcessConnectionOnServer(ISocket socket);
-
-        Task ProcessMessageOnServer(ISocket socket, string message);
-
-        Task ProcessCloseOnServer(ISocket socket, string message);
-
-        Task<string> ProcessConnectionOnClient(ISocket socket);
-
-        Task<string> ProcessMessageOnClient(ISocket socket, string message);
-
-        Task<string> ProcessCloseOnClient(ISocket socket, string message);
-
-    }
+ 
  
 }

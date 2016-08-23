@@ -57,9 +57,6 @@ namespace Size.Benchmarks
             public int randomseed { get; set; }
             public int randomseedoffset { get; set; }
 
-            // threshold on (Iglewicz and Hoaglin)-adjusted zscore for outlier removal, or zero if none
-            public double outlierthreshold { get; set; }
-
             // get statistics for replicated grains
             public bool collectGrainStats { get; set; }
 
@@ -536,36 +533,7 @@ namespace Size.Benchmarks
             context.Trace(string.Format("Latency:              min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} ",
                 min, median, mean, max, mad, stddev, variance, stderr));
 
-            if (parameters.outlierthreshold > 0)
-            {
-                var outliers = Statistics.removeoutliers(latenciesbysecond, warmup, parameters.readers + parameters.writers, parameters.secs, parameters.outlierthreshold, mean, stddev);
-
-                if (outliers.Count > 0)
-                {
-                    // rerun stats
-                    Statistics.computestats(latenciesbysecond, warmup, parameters.readers + parameters.writers, parameters.secs, out totalcount, out mean, out q1, out q3, out min, out max, out stddev, out variance, out stderr, out median, out mad);
-
-                    context.Trace(string.Format("            outliers: [{0}]",
-                        string.Join(",", outliers.Select(d => d.ToString("G3")))));
-
-                    // report stats without outliers
-                    context.Trace(string.Format("Latency w/o outliers: min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} ",
-                       min, median, mean, max, mad, stddev, variance, stderr));
-
-                }
-
-                results["latency_outliers"] = outliers.Count;
-                results["latency_wo_median"] = median;
-                results["latency_wo_mean"] = mean;
-                results["latency_wo_stddev"] = stddev;
-                results["latency_wo_stderr"] = stderr;
-                results["latency_wo_mad"] = mad;
-                results["latency_wo_q1"] = q1;
-                results["latency_wo_q3"] = q3;
-                results["latency_wo_min"] = min;
-                results["latency_wo_max"] = max;
-                results["latency_wo_count"] = totalcount;
-            }
+           
 
             return suggested_warmup;
         }

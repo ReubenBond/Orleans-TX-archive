@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Hello.Interfaces
 {   
-    public interface IReplicatedHelloGrain : IGrainWithIntegerKey
+    public interface IMultipleHelloGrain : IGrainWithIntegerKey
     {
         Task Hello(String msg);
 
@@ -16,11 +16,11 @@ namespace Hello.Interfaces
 
         //Task<IViewStream<String[]>> GetTopMessagesStreamAsync();
 
-        Task Subscribe(IReplicatedHelloGrainObserver observer);
+        Task Subscribe(IMultipleHelloGrainObserver observer);
 
     }
 
-    public interface IReplicatedHelloGrainObserver : IGrainObserver
+    public interface IMultipleHelloGrainObserver : IGrainObserver
     {
         void OnChange();
     }

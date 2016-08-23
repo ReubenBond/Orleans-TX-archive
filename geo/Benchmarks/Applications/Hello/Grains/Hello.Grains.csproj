@@ -77,6 +77,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ReactiveHelloGrain.cs" />
     <Compile Include="TCPSenderGrain.cs" />
     <Compile Include="TCPReceiverGrain.cs" />
     <Compile Include="ReplicatedHelloGrain.cs" />

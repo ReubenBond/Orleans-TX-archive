@@ -11,16 +11,10 @@ using Orleans.MultiCluster;
 
 namespace Hello.Grains
 {
-    /// <summary>
-    /// Grain implementation class Grain1.
-    /// </summary>
-    /// 
+   
     [OneInstancePerCluster]
     public class TCPReceiverGrain : Grain, ITCPReceiverGrain
     {
-
-      
-
         public override Task OnActivateAsync()
         {
 

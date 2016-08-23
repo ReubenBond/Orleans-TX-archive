@@ -1,5 +1,6 @@
 ﻿using GeoBenchmarks.Common;
 using Hello.Interfaces;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Orleans;
 using System;
@@ -43,7 +44,7 @@ namespace Hello.Benchmarks
         {
                 Task[] tasks = new Task[numreqs];
                 for (int i = 0; i < numreqs; i++)
-                    tasks[i] = context.ServiceRequest(new OrleansHelloRequest(numreqs * workernumber + i));
+                    tasks[i] = ProcessRequest(numreqs * workernumber + i);
 
                 await Task.WhenAll(tasks);
                 return "ok";
@@ -53,41 +54,23 @@ namespace Hello.Benchmarks
         {
             get
             {
-                return "{}";
+                return JsonConvert.SerializeObject(new { select = Name });
             }
         }
 
-
-    }
-
-    public class OrleansHelloRequest : ISimpleRequest
-    {
-        public OrleansHelloRequest(int nr)
-        {
-            this.nr = nr;
-        }
-
-        private int nr;
-
-        public async Task<string> ProcessRequestOnServer()
+        public async Task<string> ProcessRequest(int nr)
         {
             IHelloGrain helloGrain;
-            
-            //send to some grain.
-                helloGrain = GrainClient.GrainFactory.GetGrain<IHelloGrain>(0);
-                return await helloGrain.Hello(nr.ToString());
-        }
 
-        public async Task<string> ProcessResponseOnClient(string response)
-        {
+            //send to some grain.
+            helloGrain = GrainClient.GrainFactory.GetGrain<IHelloGrain>(0);
+            var response = await helloGrain.Hello(nr.ToString());
+         
             Util.Assert(response == "Hello From Orleans #" + nr, "incorrect response");
             return response;
         }
-
-        public async Task ProcessErrorResponseOnClient(int statuscode, string response)
-        {
-            Util.Fail("Unexpected error message");
-        }
     }
+
+   
 
 }

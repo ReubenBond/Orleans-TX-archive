@@ -32,7 +32,7 @@ namespace Hello.Benchmarks
         {
             get
             {
-                return "{}";
+                return JsonConvert.SerializeObject(new { select = Name });
             }
         }
 
@@ -73,13 +73,29 @@ namespace Hello.Benchmarks
 
         public async Task<string> RobotScript(IRobotContext context, int workernumber, string parameters)
         {
-            var response = await context.ServiceRequest(new HelloTcpRequest(workernumber, reps));
+            var response = await ProcessRequest(workernumber, reps);
 
             return response;
         }
 
-      
-       private int getNearestRankForPercentile(int size, float percentile)
+        public async Task<string> ProcessRequest(int nr, int reps)
+        {
+            if (nr == 1)
+            {
+                Thread.Sleep(100);
+                var senderGrain = GrainClient.GrainFactory.GetGrain<ITCPSenderGrain>(0);
+                Console.Write("Say Hello");
+                return await senderGrain.SayHello(reps);
+            }
+            else
+            {
+                Console.Write("ListenMessages");
+                var receiverGrain = GrainClient.GrainFactory.GetGrain<ITCPReceiverGrain>(0);
+                return await receiverGrain.listenMessages();
+            }
+        }
+
+        private int getNearestRankForPercentile(int size, float percentile)
         {
             if (percentile > 100)
             {
@@ -99,54 +115,5 @@ namespace Hello.Benchmarks
   }
    
 
-    public class HelloTcpRequest : ISimpleRequest
-    {
-        public HelloTcpRequest(int nr, int reps)
-        {
-            this.nr = nr;
-            this.reps = reps;
-        }
-
-        private int nr;
-        private int reps;
-
-        public string Signature
-        {
-            get { return string.Format("GET hello?nr={0}&command={1}&reps={2}", nr, "tcp", reps); }
-        }
-
-        public string Body
-        {
-            get { return null; }
-        }
-
-        public async Task<string> ProcessRequestOnServer()
-        {
-            if (nr == 1)
-            {
-                Thread.Sleep(100);
-                var senderGrain = GrainClient.GrainFactory.GetGrain<ITCPSenderGrain>(0);
-                Console.Write("Say Hello");
-                return await senderGrain.SayHello(reps);
-            }
-            else
-            {
-                Console.Write("ListenMessages");
-                var receiverGrain = GrainClient.GrainFactory.GetGrain<ITCPReceiverGrain>(0);
-                return await receiverGrain.listenMessages();
-            }
-        }
-
-        public async Task<string> ProcessResponseOnClient(string response)
-        {
-
-            return response;
-        }
-
-        public async Task ProcessErrorResponseOnClient(int statuscode, string response)
-        {
-            Util.Fail("Unexpected error message");
-        }
-    }
 
 }

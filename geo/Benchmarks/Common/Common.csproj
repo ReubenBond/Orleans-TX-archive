@@ -98,11 +98,9 @@
     <Compile Include="GeoConfigurations.cs" />
     <Compile Include="Statistics.cs" />
     <Compile Include="TargetDistribution.cs" />
-    <Compile Include="FrontEndServer.cs" />
     <Compile Include="Config.cs" />
     <Compile Include="IntegerEntity.cs" />
     <Compile Include="LatencyDistribution.cs" />
-    <Compile Include="LoadGenerator.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SecUtility.cs" />
     <Compile Include="StatEntity.cs" />

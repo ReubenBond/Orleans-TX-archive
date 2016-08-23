@@ -48,7 +48,7 @@ namespace Hello.Grains
 
     
     [LogViewProvider(ProviderName = "SharedGlobalStore")]
-    public class ReplicatedHelloGrain : QueuedGrainWithApplicableDeltas<HelloGrainState>, IReplicatedHelloGrain
+    public class ReplicatedHelloGrain : QueuedGrainWithApplicableDeltas<HelloGrainState>, IMultipleHelloGrain
     {
         public Task Hello(string arg)
         {
@@ -80,14 +80,14 @@ namespace Hello.Grains
             return rval;
         }
 
-        private ObserverSubscriptionManager<IReplicatedHelloGrainObserver> subscribers;
+        private ObserverSubscriptionManager<IMultipleHelloGrainObserver> subscribers;
 
-        public async Task Subscribe(IReplicatedHelloGrainObserver observer)
+        public async Task Subscribe(IMultipleHelloGrainObserver observer)
         {
             Log.Info("Subscribe");
             subscribers.Subscribe(observer);
         }
-        public async Task Unsubscribe(IReplicatedHelloGrainObserver observer)
+        public async Task Unsubscribe(IMultipleHelloGrainObserver observer)
         {
             Log.Info("Unsubscribe");
             subscribers.Unsubscribe(observer);
@@ -97,7 +97,7 @@ namespace Hello.Grains
 
         public override async Task OnActivateAsync()
         {
-            subscribers = new ObserverSubscriptionManager<IReplicatedHelloGrainObserver>();
+            subscribers = new ObserverSubscriptionManager<IMultipleHelloGrainObserver>();
             Log = GetLogger();
             Log.Info("OnActivateAsync");
         }
@@ -151,7 +151,7 @@ namespace Hello.Grains
         [Serializable]
         public class TopMessagesStream : IViewStream<String[]>
         {
-            public IReplicatedHelloGrain Grain { get; set; }
+            public IMultipleHelloGrain Grain { get; set; }
             public IAsyncStream<String[]> Stream { get; set; }
 
 

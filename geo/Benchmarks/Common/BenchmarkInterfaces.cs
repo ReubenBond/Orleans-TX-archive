@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace GeoBenchmarks.Common
 {
    
-    public interface IBenchmark : IRequestDispatcher
+    public interface IBenchmark  
     {
         // the name of this benchmark
         string Name { get; }
@@ -54,18 +54,18 @@ namespace GeoBenchmarks.Common
 
     public interface IRobotContext
     {
-       //send an http request to the service. The task finishes after the response has been processed.
-        //each robot can optionally return a string encoded result back to the conductor.
-        Task<string> ServiceRequest(ISimpleRequest request);
-
-        //send an socket request to the service. The task finishes after the socket close has been processed.
-        Task<string> ServiceConnection(ISocketRequest request);
+    
 
         // the number of this robot
         int RobotNumber { get; }
 
         // trace an event
         void Trace(string info);
+
+        //DEPRECATED - from a time when lg was physically separate from front end
+        //send an http request to the service. The task finishes after the response has been processed.
+        //each robot can optionally return a string encoded result back to the conductor.
+        Task<string> ServiceRequest(ISimpleRequest request);
     }
  
  

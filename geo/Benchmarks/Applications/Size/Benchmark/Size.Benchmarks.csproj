@@ -85,11 +85,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Benchmark.cs" />
-    <Compile Include="NoReplication.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RobotResult.cs" />
     <Compile Include="SizeScenario.cs" />
-    <Compile Include="Sequenced.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Common\Common.csproj">

@@ -38,12 +38,7 @@ namespace GeoBenchmarks.Common
               return await request.ProcessResponseOnClient(response);
         }
 
-        public Task<string> ServiceConnection(ISocketRequest request)
-        {
-            throw new NotImplementedException();
-        }
-
-
+    
         public IBenchmark Benchmark
         {
             get { return Benchmark; }

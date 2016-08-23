@@ -16,12 +16,19 @@ namespace GeoBenchmarks
 
         private void PrintUsage(Action<string> wl)
         {
-            wl("Usage:");
+            wl("--------------Usage (run arbitrary scenarios)");
+            wl("- wait until all load generators are connected");
+            wl("- enter a json test specification to execute one or more scenarios. ");
+            wl("entering specs while previous scenarios are executing queues them. ");
+            wl("--------------Usage (commands)");
+            wl("- enter 'quit' to exit console (can reload in browser afterwards)");
+            wl("- enter 'cancel' to stop after the current scenario is finished");
+            wl("- enter 'kill' to forcefully stop the current scenario (may leave in bad state)");
+            wl("--------------Usage (built-in named scenarios)");
+            wl("To find and run built-in named scenarios: ");
             wl("'list'                    to list all benchmarks");
             wl("'list <bmark>'            to list all scenarios for <bmark>");
-            wl("'run <bmark>.<scenario>'  to run a scenario");
-            wl("'quit'  to exit");
-            wl("");
+            wl("'run <bmark>.<scenario>'  to run a scenario (supports basic wildcards)");
         }
 
         Action<string> wl;
