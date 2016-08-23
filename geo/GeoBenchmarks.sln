@@ -21,6 +21,13 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hello", "Hello", "{7CA38A0B-4CDC-48D1-AE26-279877B99BE9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Size", "Size", "{BB7CD01F-7684-487D-AB28-C7480CB721DF}"
+	ProjectSection(SolutionItems) = preProject
+		Benchmarks\Applications\Size\grainscale.html = Benchmarks\Applications\Size\grainscale.html
+		Benchmarks\Applications\Size\grainscale5XL.html = Benchmarks\Applications\Size\grainscale5XL.html
+		Benchmarks\Applications\Size\persistentlatency.html = Benchmarks\Applications\Size\persistentlatency.html
+		Benchmarks\Applications\Size\tests.txt = Benchmarks\Applications\Size\tests.txt
+		Benchmarks\Applications\Size\volatilelatency.html = Benchmarks\Applications\Size\volatilelatency.html
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenchmarkList", "Benchmarks\Framework\BenchmarkList.csproj", "{666FCF4A-A67F-4409-AFDE-8D8B869A804C}"
 EndProject

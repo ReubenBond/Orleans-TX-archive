@@ -79,6 +79,9 @@ namespace Orleans.Azure.Silos
 
             config.LoadFromFile("OrleansConfiguration.xml");
 
+            var localstorageaccount = Config.GetLocalStorageConnectionString();
+            config.Globals.DataConnectionString = localstorageaccount;
+
             // configure multi-cluster network
             config.Globals.ClusterId = clusterid;
             config.Globals.ServiceId = geoconfiguration.GetServiceId();
@@ -93,12 +96,12 @@ namespace Orleans.Azure.Silos
             // configure storage providers
             config.AddMemoryStorageProvider();
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
-            config.AddAzureTableStorageProvider("LocalStore", Config.GetLocalStorageConnectionString());
+            config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
 
             // It is IMPORTANT to start the silo not in OnStart but in Run.
             // Azure may not have the firewalls open yet (on the remote silos) at the OnStart phase.
             orleansAzureSilo = new AzureSilo();
-            bool ok = orleansAzureSilo.Start(config);
+            bool ok = orleansAzureSilo.Start(config, null, localstorageaccount);
 
             Trace.WriteLine("OrleansAzureSilos-Run Orleans silo started ok=" + ok, "Information");
 

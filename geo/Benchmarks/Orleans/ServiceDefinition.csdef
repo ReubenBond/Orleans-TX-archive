@@ -16,9 +16,6 @@
       <!-- the clusterId for this data center -->
       <Setting name="ClusterId" />
 
-      <!-- The datacenter-local storage  -->
-      <Setting name="DataConnectionString" />
-
       <!-- The storage used for Azure diagnostics. Typically the same as DataConnectionString.  -->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />
       
@@ -47,9 +44,6 @@
 
       <!-- the clusterId for this data center -->
       <Setting name="ClusterId" />
-
-      <!-- The datacenter-local storage  -->
-      <Setting name="DataConnectionString" />
 
       <!-- The storage used for Azure diagnostics. Typically the same as DataConnectionString.  -->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />

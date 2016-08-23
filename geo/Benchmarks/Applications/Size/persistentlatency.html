@@ -3,10 +3,12 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Scripts for generating test specifications</title>
+    <title>Persistent Latency Experiments</title>
 </head>
 <body>
-    <p><button onclick="generate()">Generate</button></p>
+    <h3>These tests measure latency of various persistent grains under low load.</h3>
+
+   <p><button onclick="generate()">Generate</button></p>
 
     <p><input type="text" id="line" style="width:98%" /></p>
 
@@ -29,8 +31,8 @@
                         "tracegrains": true,
                      },
                     "datacenters": [
-                       "uswest.cloudapp.net",
-                       "europewest.cloudapp.net"
+                       "uswest",
+                       "europewest"
                     ],
                     "scenarios": []
                 };
