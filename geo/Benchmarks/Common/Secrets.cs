@@ -10,15 +10,10 @@ namespace GeoBenchmarks.Common
     {
         // fill in the missing information before deploying
 
-        // clusters
+        // storage accounts for each cluster
 
-        public const string UsWestCluster = "orleanstpcwuswest.cloudapp.net";
         public const string UsWestClusterStorage = "DefaultEndpointsProtocol=https;AccountName=orleanstpcwuswest;AccountKey=l03HqxRuWbtbxFr85d5Tx+uOjxf8vpHRt5IVe80UKmZnHS5kdQrSMmElzSyb/Ue6S2uFi4Z886Txg4GGm500pA==";
-
-        public const string UsEastCluster = "orleanstpcwuseast.cloudapp.net";
         public const string UsEastClusterStorage = "DefaultEndpointsProtocol=https;AccountName=orleanstpcwuseast;AccountKey=dqH9svsdQRX81/BgHyS6Z+8evN1QtWtDn1W+ROMDJZvUKI4lmC9HTR0XYY7Bt2bcbB4aEQr3B3GBqUFDtaCTPQ==";
-
-        public const string EuropeWestCluster = "orleanstpcweuropewest.cloudapp.net";
         public const string EuropeWestClusterStorage = "DefaultEndpointsProtocol=https;AccountName=orleanstpcweuropewest;AccountKey=hpAE4tuN9ceseoFEplnqe+cbRUSUECBeZoWM6cXozTZddKg6WsGv6R7GBfWlVfFuJv45cJGtu+oVJ1aY1qOnCg==";
 
         // conductors

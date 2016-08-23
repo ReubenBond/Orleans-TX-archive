@@ -41,7 +41,7 @@ namespace GeoBenchmarks.Common.GeoConfigurations
     {
         public IEnumerable<KeyValuePair<string, string>> GetClusters()
         {
-            yield return new KeyValuePair<string, string>(Secrets.UsEastCluster, Secrets.UsEastClusterStorage);
+            yield return new KeyValuePair<string, string>("useast", Secrets.UsEastClusterStorage);
         }
 
         public string GetConductorEndpoint()
@@ -67,7 +67,7 @@ namespace GeoBenchmarks.Common.GeoConfigurations
     {
         public IEnumerable<KeyValuePair<string, string>> GetClusters()
         {
-            yield return new KeyValuePair<string, string>(Secrets.UsWestCluster, Secrets.UsWestClusterStorage);
+            yield return new KeyValuePair<string, string>("uswest", Secrets.UsWestClusterStorage);
         }
 
         public string GetConductorEndpoint()
@@ -93,8 +93,8 @@ namespace GeoBenchmarks.Common.GeoConfigurations
     {
         public IEnumerable<KeyValuePair<string, string>> GetClusters()
         {
-            yield return new KeyValuePair<string, string>(Secrets.UsWestCluster, Secrets.UsWestClusterStorage);
-            yield return new KeyValuePair<string, string>(Secrets.EuropeWestCluster, Secrets.EuropeWestClusterStorage);
+            yield return new KeyValuePair<string, string>("uswest", Secrets.UsWestClusterStorage);
+            yield return new KeyValuePair<string, string>("europewest", Secrets.EuropeWestClusterStorage);
         }
 
         public string GetConductorEndpoint()
@@ -120,9 +120,9 @@ namespace GeoBenchmarks.Common.GeoConfigurations
     {
         public IEnumerable<KeyValuePair<string, string>> GetClusters()
         {
-            yield return new KeyValuePair<string, string>(Secrets.UsWestCluster, Secrets.UsWestClusterStorage);
-            yield return new KeyValuePair<string, string>(Secrets.UsEastCluster, Secrets.UsEastClusterStorage);
-            yield return new KeyValuePair<string, string>(Secrets.EuropeWestCluster, Secrets.EuropeWestClusterStorage);
+            yield return new KeyValuePair<string, string>("uswest", Secrets.UsWestClusterStorage);
+            yield return new KeyValuePair<string, string>("useast", Secrets.UsEastClusterStorage);
+            yield return new KeyValuePair<string, string>("europewest", Secrets.EuropeWestClusterStorage);
         }
 
         public string GetConductorEndpoint()
