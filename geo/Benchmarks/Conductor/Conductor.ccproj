@@ -33,8 +33,9 @@
   </PropertyGroup>
   <!-- Items for the project -->
   <ItemGroup>
-    <ServiceDefinition Include="ServiceDefinition.csdef" />
+    <ServiceConfiguration Include="ServiceConfiguration.UsWest.cscfg" />
     <ServiceConfiguration Include="ServiceConfiguration.Local.cscfg" />
+    <ServiceDefinition Include="ServiceDefinition.csdef" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Conductor.WebRoleContent" />
@@ -52,6 +53,9 @@
   </ItemGroup>
   <ItemGroup>
     <DiagnosticsConfiguration Include="Conductor.WebRoleContent\diagnostics.wadcfgx" />
+  </ItemGroup>
+  <ItemGroup>
+    <PublishProfile Include="Profiles\UsWest.azurePubxml" />
   </ItemGroup>
   <!-- Import the target files for this project template -->
   <PropertyGroup>
