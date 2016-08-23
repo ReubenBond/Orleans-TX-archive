@@ -10,15 +10,10 @@ namespace GeoBenchmarks.Common
     {
         // fill in the missing information before deploying
 
-        // clusters
+        // storage accounts for each cluster
 
-        public const string UsWestCluster = "[*].cloudapp.net";
         public const string UsWestClusterStorage = "DefaultEndpointsProtocol=https;AccountName=[*];AccountKey=[...]";
-
-        public const string UsEastCluster = "[*].cloudapp.net";
         public const string UsEastClusterStorage = "DefaultEndpointsProtocol=https;AccountName=[*];AccountKey=[...]";
-
-        public const string EuropeWestCluster = "[*].cloudapp.net";
         public const string EuropeWestClusterStorage = "DefaultEndpointsProtocol=https;AccountName=[*];AccountKey=[...]";
 
         // conductors
