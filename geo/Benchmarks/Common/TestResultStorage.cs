@@ -21,7 +21,7 @@ namespace GeoBenchmarks.Common
 
         public static async Task<CloudBlobDirectory> GetOrCreateTestDirectory(string testname)
         {
-            CloudStorageAccount account = Config.getBenchmarkStorage();
+            CloudStorageAccount account = Config.GetConductorStorage();
             CloudBlobClient blobclient = account.CreateCloudBlobClient();
             CloudBlobContainer container = blobclient.GetContainerReference(TEST_CONTAINER);
             await container.CreateIfNotExistsAsync();
@@ -32,7 +32,7 @@ namespace GeoBenchmarks.Common
 
         public static async Task<CloudBlobDirectory> GetOrCreateResultFileDirectory(string testname)
         {
-            CloudStorageAccount account = Config.getBenchmarkStorage();
+            CloudStorageAccount account = Config.GetConductorStorage();
             CloudBlobClient blobclient = account.CreateCloudBlobClient();
             CloudBlobContainer container = blobclient.GetContainerReference(RESULTFILE_CONTAINER);
             await container.CreateIfNotExistsAsync();

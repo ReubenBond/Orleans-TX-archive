@@ -1,0 +1,32 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace GeoBenchmarks.Common
+{
+    /// <summary>
+    ///  This class defines a mapping from configuration names to IGeoConfiguration objects.
+    /// </summary>
+    public static class GeoConfigurationSelector
+    {
+        public static IGeoConfiguration Lookup(string confname)
+        {
+            switch(confname)
+            {
+                case "LocalSimulation":
+                    return new GeoConfigurations.LocalSimulation();
+
+                case "UsEast":
+                    return new GeoConfigurations.UsEast();
+
+                case "UsWestAndEuropeWest":
+                    return new GeoConfigurations.UsWestAndEuropeWest();
+
+                default:
+                    throw new Exception(string.Format("unknown name {0} for geo-configuration", confname));
+            }
+        }
+    }
+}

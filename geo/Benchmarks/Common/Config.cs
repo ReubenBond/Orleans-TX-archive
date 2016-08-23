@@ -10,71 +10,42 @@ namespace GeoBenchmarks.Common
 {
     public static class Config
     {
-        public static string GetConductor()
+
+
+        private static Lazy<IGeoConfiguration> configuration = new Lazy<IGeoConfiguration>(() =>
         {
-            var dc = CloudConfigurationManager.GetSetting("Conductor");
+            var confname = CloudConfigurationManager.GetSetting("GeoConfiguration");
+            return GeoConfigurationSelector.Lookup(confname);
+        });
 
-            if (string.IsNullOrEmpty(dc))
-                throw new Exception("invalid configuration: missing DataCenter");
+        private static Lazy<string> clusterid = new Lazy<string>(() =>
+        {
+            return CloudConfigurationManager.GetSetting("ClusterId");
+        });
 
-            return dc;
+        public static IGeoConfiguration GetConfiguration()
+        {
+            return configuration.Value;
         }
 
-
-        public static string GetDataCenter()
+        public static string GetConductor()
         {
-            try
-            {
-                var dc = CloudConfigurationManager.GetSetting("DataCenter");
+            return configuration.Value.GetConductorEndpoint();
+        }
 
-                if (string.IsNullOrEmpty(dc))
-                    throw new Exception("invalid configuration: missing DataCenter");
-
-                return dc;
-            }
-            catch(Exception)
-            {
-                // we are in the single-process LocalDebuggingDeployment.
-                return "localhost:847";
-            }
+        public static string GetClusterId()
+        {
+            return clusterid.Value;
         }
 
         public static string GetMultiCluster()
         {
-            try
-            {
-                var mc = CloudConfigurationManager.GetSetting("MultiCluster");
-
-                if (string.IsNullOrEmpty(mc))
-                    throw new Exception("invalid configuration: missing MultiCluster");
-
-                return mc;
-            }
-            catch (Exception)
-            {
-                // we are in the single-process LocalDebuggingDeployment.
-                return "local";
-            }
+            return string.Join(",", configuration.Value.GetClusters().Select(kvp => kvp.Key));
         }
 
         public static bool InCloud()
         {
-            string dc = null;
-
-            try
-            {
-                dc = CloudConfigurationManager.GetSetting("DataCenter");
-            }
-            catch (Exception)
-            {
-                // we are in the single-process LocalDebuggingDeployment.
-                return false;
-            }
-
-               if (string.IsNullOrEmpty(dc))
-                    throw new Exception("invalid configuration: missing DataCenter");
-
-             return ! (dc.ToLowerInvariant().Contains("localhost") || dc.Contains("127.0.0.1"));
+            return ! configuration.Value.GetConductorEndpoint().StartsWith("localhost");
         }
 
         /// <summary>
@@ -82,38 +53,62 @@ namespace GeoBenchmarks.Common
         /// such as statistics, results, validation
         /// </summary>
         /// <returns></returns>
-        public static CloudStorageAccount getBenchmarkStorage()
+        public static CloudStorageAccount GetConductorStorage()
         {
-            string connectionKey = null;
+            return CloudStorageAccount.Parse(configuration.Value.GetConductorStorage());
+        }
 
-            connectionKey = CloudConfigurationManager.GetSetting("BenchmarkStorage");
 
-            if (string.IsNullOrEmpty(connectionKey))
-            {
-               connectionKey = "UseDevelopmentStorage=true";
-            }
-
-            return CloudStorageAccount.Parse(connectionKey);
+        public static string GetConductorStorageConnectionString()
+        {
+            return configuration.Value.GetConductorStorage();
         }
 
         /// <summary>
         /// Returns Storage account for datacenter-local storage
         /// </summary>
         /// <returns></returns>
-        public static CloudStorageAccount getLocalStorage()
+        public static CloudStorageAccount GetLocalStorage()
         {
-            string connectionKey = null;
-
-            connectionKey = CloudConfigurationManager.GetSetting("DataConnectionString");
-
-            if (string.IsNullOrEmpty(connectionKey))
-            {
-                connectionKey = "UseDevelopmentStorage=true";
-            }
-
-            return CloudStorageAccount.Parse(connectionKey);
+            return CloudStorageAccount.Parse(GetLocalStorageConnectionString());
         }
 
+        /// <summary>
+        /// Returns Storage account for datacenter-local storage
+        /// </summary>
+        /// <returns></returns>
+        public static string GetLocalStorageConnectionString()
+        {
+            foreach (var cluster in configuration.Value.GetClusters())
+                if (cluster.Key == clusterid.Value)
+                    return cluster.Value;
 
+            throw new Exception(string.Format("no storage account for cluster {0}", clusterid.Value));
+        }
+
+        public static string Print()
+        {
+            StringBuilder b = new StringBuilder();
+            b.Append(" clusterid=");
+            b.Append(clusterid.Value);
+            var conf = configuration.Value;
+            b.Append(" service=");
+            b.Append(configuration.Value.GetServiceId());
+            b.Append(" conductor=");
+            b.Append(conf.GetConductorEndpoint());
+            b.Append(" conductorstorage=");
+            var a = CloudStorageAccount.Parse(conf.GetConductorStorage());
+            b.Append(a.ToString());
+            b.Append(" clusters:");
+            foreach (var kvp in conf.GetClusters())
+            {
+                b.Append(' ');
+                b.Append(kvp.Key);
+                b.Append('=');
+                var account = CloudStorageAccount.Parse(kvp.Value);
+                b.Append(account.ToString());
+            }
+            return b.ToString();
+        }
     }
 }

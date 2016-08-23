@@ -2,15 +2,8 @@
 <OrleansConfiguration xmlns="urn:orleans">
   <Globals>
     <Liveness LivenessType="AzureTable" />
-    <StorageProviders>      
-      <Provider Type="Orleans.Storage.AzureTableStorage" Name="GlobalStore" DataConnectionString="UseDevelopmentStorage=true" />
-      <Provider Type="Orleans.Storage.AzureTableStorage" Name="LocalStore" DataConnectionString="UseDevelopmentStorage=true" />
-      <Provider Type="Orleans.Storage.MemoryStorage" Name="MemoryStore" />
-    </StorageProviders>
-    <SystemStore ServiceId="adf59abc-4778-4ca6-b3c6-aa3e89f908e3"/>
-    <MultiClusterNetwork ClusterId="local">
-      <GossipChannel Type="AzureTable" ConnectionString="UseDevelopmentStorage=true" />
-    </MultiClusterNetwork>
+    <!--NOTE: We configure storage providers, log view providers, 
+      and multi-cluster network programmatically, in WorkerRole.cs-->
   </Globals>
   <Defaults>
     <Tracing DefaultTraceLevel="Info" TraceToConsole="false" TraceToFile="{0}-{1}.log" PropagateActivityId="false" WriteMessagingTraces="false" BulkMessageLimit="1000">

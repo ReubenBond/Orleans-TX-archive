@@ -413,7 +413,7 @@ namespace GeoBenchmarks.Common
                             {
                                 type = "READY",
                                 loadgenerator = lgid,
-                                datacenter = Config.GetDataCenter()
+                                datacenter = Config.GetClusterId()
                             });
 
                             lock (responsequeuelock)

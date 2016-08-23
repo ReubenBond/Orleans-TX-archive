@@ -3,10 +3,8 @@
   <Role name="Orleans.Frontend">
     <Instances count="1" />
     <ConfigurationSettings>
-      <Setting name="Conductor" value="localhost:20474" />
-      <Setting name="MultiCluster" value="local" />
-      <Setting name="DataCenter" value="localhost:81" />
-      <Setting name="BenchmarkStorage" value="UseDevelopmentStorage=true" />
+      <Setting name="GeoConfiguration" value="LocalSimulation" />
+      <Setting name="ClusterId" value="main" />
       <Setting name="DataConnectionString" value="UseDevelopmentStorage=true" />
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="UseDevelopmentStorage=true" />
     </ConfigurationSettings>
@@ -14,8 +12,8 @@
   <Role name="Orleans.Silos">
     <Instances count="1" />
     <ConfigurationSettings>
-      <Setting name="DataCenter" value="localhost:81" />
-      <Setting name="BenchmarkStorage" value="UseDevelopmentStorage=true" />
+      <Setting name="GeoConfiguration" value="LocalSimulation" />
+      <Setting name="ClusterId" value="main" />
       <Setting name="DataConnectionString" value="UseDevelopmentStorage=true" />
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="UseDevelopmentStorage=true" />
     </ConfigurationSettings>

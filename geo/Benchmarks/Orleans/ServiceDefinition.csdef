@@ -1,21 +1,36 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ServiceDefinition name="Orleans" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceDefinition" schemaVersion="2015-04.2.6">
+  
+  <!-- Orleans Front Ends generate the load. -->
   <WorkerRole name="Orleans.Frontend" vmsize="Large">
     <Runtime executionContext="elevated" />
+    
     <Endpoints>
-      <InputEndpoint name="frontend" protocol="http" port="80" />
-      <InputEndpoint name="clustermgt" protocol="http" port="12121" />
     </Endpoints>
+    
     <ConfigurationSettings>
-      <Setting name="Conductor" />
-      <Setting name="MultiCluster" />
-      <Setting name="DataCenter" />
-      <Setting name="BenchmarkStorage" />
+
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" />
+
+      <!-- the clusterId for this data center -->
+      <Setting name="ClusterId" />
+
+      <!-- The datacenter-local storage  -->
       <Setting name="DataConnectionString" />
+
+      <!-- The storage used for Azure diagnostics. Typically the same as DataConnectionString.  -->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />
+      
     </ConfigurationSettings>
+    
   </WorkerRole>
+
+
+  <!-- Orleans Silos -->
   <WorkerRole name="Orleans.Silos" vmsize="ExtraLarge">
+
+    <!-- On startup, modify settings for garbage collection -->
     <Startup>
       <Task commandLine="ServerGC.cmd" executionContext="elevated" taskType="simple">
         <Environment>
@@ -24,16 +39,28 @@
         </Environment>
       </Task>
     </Startup>
+    
     <ConfigurationSettings>
-      <Setting name="DataCenter" />
-      <Setting name="BenchmarkStorage" />
+
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" />
+
+      <!-- the clusterId for this data center -->
+      <Setting name="ClusterId" />
+
+      <!-- The datacenter-local storage  -->
       <Setting name="DataConnectionString" />
+
+      <!-- The storage used for Azure diagnostics. Typically the same as DataConnectionString.  -->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />
+      
     </ConfigurationSettings>
+
+    <!-- Frontends connect to these endpoints -->
     <Endpoints>
       <InternalEndpoint name="OrleansSiloEndpoint" protocol="tcp" port="11111" />
       <InternalEndpoint name="OrleansProxyEndpoint" protocol="tcp" port="30000" />
-      <InternalEndpoint name="TestEndpoint" protocol="tcp" port="15001" />
     </Endpoints>
+  
   </WorkerRole>
 </ServiceDefinition>

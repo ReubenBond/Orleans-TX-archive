@@ -82,7 +82,7 @@ namespace GeoOrleans.Benchmarks.Orleans.Frontend
 
                 for (int i = 0; i < num_lgs; i++)
                 {
-                    var lgid = Config.GetDataCenter() + "-" + RoleEnvironment.CurrentRoleInstance.Id + "-" + i;
+                    var lgid = Config.GetClusterId() + "-" + RoleEnvironment.CurrentRoleInstance.Id + "-" + i;
 
                     var lg = new GeoBenchmarks.Common.LoadGenerator(lgid, benchmarklist.ByName);
 

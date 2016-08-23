@@ -77,7 +77,7 @@ namespace Size.Grains
         public override async Task OnActivateAsync()
         {
             var basetask = base.OnActivateAsync();
-            var x = Config.getLocalStorage();
+            var x = Config.GetConductorStorage();
             tableref = x.CreateCloudTableClient().GetTableReference(SIZEGRAINTABLE);
             await ReadFromStorageAsync();
             await basetask;

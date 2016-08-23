@@ -178,7 +178,7 @@
     <Content Include="Applications\appdir-placeholder.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Include="OrleansConfiguration.local.xml">
+    <Content Include="OrleansConfiguration.xml">
       <SubType>Designer</SubType>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

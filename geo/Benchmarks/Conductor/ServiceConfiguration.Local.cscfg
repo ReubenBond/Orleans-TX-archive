@@ -3,9 +3,13 @@
   <Role name="Conductor.WebRole">
     <Instances count="1" />
     <ConfigurationSettings>
-      <Setting name="BenchmarkStorage" value="UseDevelopmentStorage=true" />
-      <Setting name="DataConnectionString" value="UseDevelopmentStorage=true" />
+
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" value="LocalSimulation" /> 
+  
+      <!-- The storage account for built-in diagnostics, including trace files.-->
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="UseDevelopmentStorage=true" />
+
     </ConfigurationSettings>
   </Role>
 </ServiceConfiguration>

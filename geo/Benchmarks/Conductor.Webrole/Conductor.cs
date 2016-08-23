@@ -179,7 +179,7 @@ namespace Conductor.Webrole
                 var testdirectory = TestResultStorage.GetOrCreateTestDirectory(testname).Result;
                 var resultfiledirectory = TestResultStorage.GetOrCreateResultFileDirectory(testname).Result;
 
-                CloudTableClient tableClient = Config.getBenchmarkStorage().CreateCloudTableClient();
+                CloudTableClient tableClient = Config.GetConductorStorage().CreateCloudTableClient();
 
                 //var resultstable = new ResultsTable();
 
