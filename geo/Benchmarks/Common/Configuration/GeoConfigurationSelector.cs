@@ -18,11 +18,17 @@ namespace GeoBenchmarks.Common
                 case "LocalSimulation":
                     return new GeoConfigurations.LocalSimulation();
 
+                case "UsWest":
+                    return new GeoConfigurations.UsWest();
+
                 case "UsEast":
                     return new GeoConfigurations.UsEast();
 
                 case "UsWestAndEuropeWest":
                     return new GeoConfigurations.UsWestAndEuropeWest();
+
+                case "TwoUsOneEurope":
+                    return new GeoConfigurations.TwoUsOneEurope();
 
                 default:
                     throw new Exception(string.Format("unknown name {0} for geo-configuration", confname));
