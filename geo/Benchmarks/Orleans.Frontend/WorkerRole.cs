@@ -16,6 +16,7 @@ using Orleans.Runtime.Host;
 using GeoBenchmarks.Common;
 using Orleans.Runtime;
 using GeoBenchmarks;
+using Orleans.Runtime.Configuration;
 
 namespace Orleans.Frontend
 {
@@ -63,16 +64,27 @@ namespace Orleans.Frontend
 
         public async Task RunAsync(CancellationToken cancellationToken)
         {
+            var clusterid = Config.GetClusterId();
+            var geoconf = Config.GetConfiguration();
+            Trace.WriteLine(string.Format("Portal: ClusterId={0} Configuration={1}", clusterid, geoconf));
+
             // start orleans client
             Trace.WriteLine("Portal: Starting Orleans Client");
             if (!AzureClient.IsInitialized)
             {
-                FileInfo clientConfigFile = AzureConfigUtils.ClientConfigFileLocation;
-                if (!clientConfigFile.Exists)
+                // start with default azure settings
+                var clientconfig = new ClientConfiguration()
                 {
-                    throw new FileNotFoundException(string.Format("Cannot find Orleans client config file for initialization at {0}", clientConfigFile.FullName), clientConfigFile.FullName);
-                }
-                AzureClient.Initialize(clientConfigFile);
+                    GatewayProvider = ClientConfiguration.GatewayProviderType.AzureTable,
+                    DeploymentId = RoleEnvironment.DeploymentId,
+                    DataConnectionString = Config.GetLocalStorageConnectionString(),
+                };
+
+#if OnGeoBranch
+                clientconfig.ClusterId = clusterid;
+#endif
+
+                AzureClient.Initialize(clientconfig);
             }
             Trace.WriteLine("Portal: Orleans Client Started.");
 
@@ -83,9 +95,6 @@ namespace Orleans.Frontend
 
             Trace.WriteLine("Portal: Running");
 
-            var conductor = Config.GetConductor();
-
-            var desiredconf = Config.GetMultiCluster();
 
             // set mc configuration if necessary
             while (true)
@@ -94,18 +103,20 @@ namespace Orleans.Frontend
                 {
                     Trace.WriteLine("Portal: contacting mgt grain");
 
+                    var requestedconf = Config.GetMultiCluster();
+
                     var systemManagement = GrainClient.GrainFactory.GetGrain<IManagementGrain>(0);
 
                     var conf = systemManagement.GetMultiClusterConfiguration().Result;
 
                     Trace.WriteLine("Portal: current mc conf is " + (conf == null ? "null" : conf.ToString()));
 
-                    if (conf != null && string.Join(",", conf.Clusters) == desiredconf)
+                    if (conf != null && string.Join(",", conf.Clusters) == requestedconf)
                         break;
 
-                    Trace.WriteLine("Portal: injecting new mc conf: " + desiredconf);
+                    Trace.WriteLine("Portal: injecting new mc conf: " + requestedconf);
 
-                    var cfg = await systemManagement.InjectMultiClusterConfiguration(desiredconf.Split(','), "by lg " + RoleEnvironment.CurrentRoleInstance.Id);
+                    var cfg = await systemManagement.InjectMultiClusterConfiguration(requestedconf.Split(','), "by lg " + RoleEnvironment.CurrentRoleInstance.Id);
 
                     Trace.WriteLine("Portal: inject mc conf successful: " + cfg);
 

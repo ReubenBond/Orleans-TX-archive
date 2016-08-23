@@ -3,9 +3,12 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Scripts for generating test specifications</title>
+    <title>Grainscale</title>
 </head>
 <body>
+
+    <h3>These tests generate load on a single grain, in a single XL silo.</h3>
+
     <p><button onclick="generate()">Generate</button></p>
 
     <p><input type="text" id="line" style="width:98%"/></p>
@@ -48,7 +51,7 @@
         function makeseries(offset, name, type, dcs, min, max, step, percentwrites, remote) {
 
             // use this to run only a specified subset of series
-            if ([26].indexOf(offset) == -1) return;
+            //if ([26].indexOf(offset) == -1) return;
 
             if (percentwrites === undefined)
                 percentwrites = 10;
@@ -76,22 +79,24 @@
             }
         }
 
-        ///------------- CONTROL SECTION edit these parameters to control conf and tests
+        ///------------- CONF SECTION edit these parameters to control conf
 
         // I uncomment one of the following lines to indicate the conf
 
-        //testspec.datacenters = ["uswest.cloudapp.net", "europewest.cloudapp.net"];
-        testspec.datacenters = ["europewest.cloudapp.net"];
-        //testspec.datacenters = ["uswest.cloudapp.net"];
+        //testspec.datacenters = ["uswest", "europewest"];
+        //testspec.datacenters = ["europewest"];
+        testspec.datacenters = ["uswest"];
 
-        var storageloc = "uswest.cloudapp.net";
+        var storageloc = "uswest"; // which datacenter is close to storage
 
-        // these are determined from given conf above
+        // these configuration predicates are determined from given conf above
         var onedc = (testspec.datacenters.length == 1);
         var onedc_close = (onedc && testspec.datacenters[0] === storageloc);
         var onedc_far = (onedc && testspec.datacenters[0] !== storageloc);
         var twodc = (testspec.datacenters.length == 2);
 
+
+        ///------------- CONTROL SECTION edit these parameters to determine which tests to include
 
         var run_volatile = true;
         var run_persistent = true;

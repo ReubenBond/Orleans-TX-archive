@@ -3,9 +3,11 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Scripts for generating test specifications</title>
+    <title>Volatile Latency Experiments</title>
 </head>
 <body>
+    <h3>These tests measure latency of various volatile grains under low load.</h3>
+
     <p><button onclick="generate()">Generate</button></p>
 
     <p><input type="text" id="line" style="width:98%" /></p>
@@ -29,8 +31,8 @@
                         "hitspermiss": 2147483647,
                         "tracegrains": true,
                         "datacenters": [
-                          "uswest.cloudapp.net",
-                          "europewest.cloudapp.net"
+                          "uswest",
+                          "europewest"
                         ]
                     }
                 };
@@ -383,7 +385,7 @@
                           "secs": 45,
                           "randomseedoffset": 30,
                           "targetdistribution": "FullRandom",
-                          "datacenters": [ "uswest.cloudapp.net" ]
+                          "datacenters": [ "uswest" ]
                       },
                       {
                           "group": "E01-miss",

@@ -3,9 +3,11 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Scripts for generating test specifications</title>
+    <title>GrainScale 5XL</title>
 </head>
 <body>
+    <h3>These tests measure throughput on a single grain, in five XL silos.</h3>
+
     <p><button onclick="generate()">Generate</button></p>
 
     <p><input type="text" id="line" style="width:98%"/></p>
@@ -81,11 +83,11 @@
 
         // I uncomment one of the following lines to indicate the conf
 
-        testspec.datacenters = ["uswest.cloudapp.net", "europewest.cloudapp.net"];
-        //testspec.datacenters = ["europewest.cloudapp.net"];
-        //testspec.datacenters = ["uswest.cloudapp.net"];
+        testspec.datacenters = ["uswest", "europewest"];
+        //testspec.datacenters = ["europewest"];
+        //testspec.datacenters = ["uswest"];
 
-        var storageloc = "uswest.cloudapp.net";
+        var storageloc = "uswest";
 
         // these are determined from given conf above
         var onedc = (testspec.datacenters.length == 1);
