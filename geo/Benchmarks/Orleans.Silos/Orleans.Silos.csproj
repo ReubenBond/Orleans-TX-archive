@@ -206,6 +206,14 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Applications\Comp\Grains\Comp.Grains.csproj">
+      <Project>{bde1be7e-7f87-45af-8ea1-110ac89fbe9e}</Project>
+      <Name>Comp.Grains</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Applications\Comp\Interfaces\Comp.Interfaces.csproj">
+      <Project>{6784180f-5944-4eb4-8bfa-902d04af9636}</Project>
+      <Name>Comp.Interfaces</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Applications\Hello\Grains\Hello.Grains.csproj">
       <Project>{c0b03590-d395-47d0-b3fc-7fc6213c566b}</Project>
       <Name>Hello.Grains</Name>

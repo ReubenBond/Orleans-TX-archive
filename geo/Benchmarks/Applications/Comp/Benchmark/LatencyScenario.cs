@@ -1,0 +1,199 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using GeoBenchmarks.Common;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
+using System.Collections.Concurrent;
+using Orleans;
+using Comp.Interfaces;
+using System.Diagnostics;
+using System.Threading;
+using Newtonsoft.Json.Converters;
+
+namespace Comp.Benchmarks
+{
+    class LatencyScenario : IScenario
+    {
+        public LatencyParameters parameters;
+
+        public string JsonParameters
+        {
+            get { return JsonConvert.SerializeObject(parameters); }
+        }
+
+        public LatencyScenario(LatencyParameters parameters, int? seed = null)
+        {
+            // randomize if no seed explicitly specified
+            if (parameters.randomseed == 0)
+            {
+                if (!seed.HasValue)
+                    seed = new Random().Next();
+
+                parameters.randomseed = new Random(seed.Value + parameters.randomseedoffset).Next();
+            }
+
+            this.parameters = parameters;
+        }
+
+        public string Name
+        {
+            get { return parameters.ToString(); }
+        }
+
+        public int NumRobots
+        {
+            get { return parameters.clients; }
+        }
+
+        public class ClientResult
+        {
+            public List<float> mutationlatencies;
+            public List<float> propagationlatencies;
+        }
+
+
+        public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
+        {
+            try
+            {
+                // run reader and writer robots
+                context.Trace("Starting " + parameters.clients + " Clients...");
+                var readertasks = new Task<string>[parameters.clients];
+                for (int i = 0; i < readertasks.Length; i++)
+                    readertasks[i] = context.RunRobot(i);
+
+                await Task.WhenAll(readertasks);
+
+                context.Trace("Clients are Done.");
+
+                // organize latency results into arrays by rounds
+                var mutationlatencies = new double[parameters.rounds, parameters.clients];
+                var propagationlatencies = new double[parameters.rounds, parameters.clients];
+
+                for (int i = 0; i < readertasks.Length; i++)
+                {
+                    var json = readertasks[i].Result;
+                    ClientResult response;
+                    try
+                    {
+                        response = JsonConvert.DeserializeObject<ClientResult>(json);
+                    }
+                    catch (Exception)
+                    {
+                        throw new Exception("Invalid response by client " + i + ": " + readertasks[i].Result);
+                    }
+
+                    Util.Assert(response.mutationlatencies.Count == parameters.rounds, "wrong updatelatency vector size by client " + i);
+                    Util.Assert(response.propagationlatencies.Count == parameters.rounds, "wrong extralatency vector size by client " + i);
+
+                    for (int j = 0; j < parameters.rounds; j++)
+                    {
+                        mutationlatencies[j, i] = response.mutationlatencies[j];
+                        propagationlatencies[j, i] = response.propagationlatencies[j];
+                    }
+                }
+
+                // include parameters in results
+                JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+
+                // we iterate to find a warmup within up to twice the specified warmup
+                int curwarmup = parameters.warmup;
+
+                while (true)
+                {
+                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
+                    if (suggested <= curwarmup)
+                        break;
+                    curwarmup = suggested;
+                }
+                while (true)
+                {
+                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
+                    if (suggested <= curwarmup)
+                        break;
+                    curwarmup = suggested;
+                }
+
+                return results.ToString();
+            }
+            catch (Exception e)
+            {
+                context.Trace("Exception in conductor: " + e);
+                return "error";
+            }
+        }
+
+
+        public async Task<string> RobotScript(IRobotContext context, int number, string args)
+        {
+            var result = new ClientResult()
+            {
+                mutationlatencies = new List<float>(),
+                propagationlatencies = new List<float>(),
+            };
+
+            var ratetimer = new Stopwatch();
+            var requesttimer = new Stopwatch();
+            var random = new Random(number ^ parameters.randomseed);
+
+            // delay each robot by a random delay so we don't have unrealistic request rate spike
+            await Task.Delay(random.Next(parameters.period));
+
+            // do the first (initial) computation
+            var deps = Computation.GetDependencies(parameters, random).ToArray();
+
+            IClient client = new PollingClient();
+            await client.Initialize(
+                number,
+                () => Computation.Execute(parameters, deps),
+                TimeSpan.FromMilliseconds(parameters.pollinterval),
+                CancellationToken.None);
+
+            // wait one period before starting 
+            await Task.Delay(parameters.period);
+
+            ratetimer.Start();
+            var numrequests = 0;
+
+            while (numrequests < parameters.rounds &&
+                   ratetimer.ElapsedMilliseconds < parameters.rounds * parameters.period)
+            {
+                try
+                {
+                    var randomitem = deps[random.Next(deps.Length)];
+                    var pair = await client.Mutate(randomitem);
+                    var mutation_time = pair.Key;
+                    var propagation_time = pair.Value;
+
+                    result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
+                    result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
+                }
+                catch (Exception e)
+                {
+                    context.Trace("Exception in request: " + e);
+                    throw e;
+                }
+
+                numrequests++;
+
+                if (numrequests < parameters.rounds)
+                {
+                    // rate control: do not issue more than 1 request per period
+                    var aheadofrate = (int)(numrequests * parameters.period - ratetimer.ElapsedMilliseconds);
+                    if (aheadofrate > 0)
+                    {
+                        // randomize to avoid convoying
+                        aheadofrate = aheadofrate - random.Next(Math.Min(aheadofrate - 1, 100));
+                        await Task.Delay(aheadofrate);
+                    }
+                }
+            }
+
+            return JsonConvert.SerializeObject(result);
+        }
+
+    }
+}

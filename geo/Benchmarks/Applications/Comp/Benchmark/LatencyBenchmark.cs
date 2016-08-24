@@ -1,0 +1,73 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Threading.Tasks;
+using GeoBenchmarks.Common;
+using Comp.Interfaces;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
+
+
+#pragma warning disable 1998
+
+namespace Comp.Benchmarks
+{
+    public class LatencyBenchmark : IBenchmark
+    {
+        // name of this benchmark
+        public string Name { get { return "compl"; } }
+
+        // list of built-in scenarios for this benchmark
+        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
+
+        private IScenario[] scenarios = new IScenario[]
+        {
+             new LatencyScenario(new LatencyParameters()
+             {
+                 label = "dbg",
+                 clients = 5,
+                 items = 5,
+                 deps = 3,
+                 depmode = DepMode.Sequential,
+                 rounds = 20,
+                 period = 500, 
+                 warmup = 3,
+                 randomseedoffset = 1,
+             }),
+             new LatencyScenario(new LatencyParameters()
+             {
+                 label = "dbg",
+                 clients = 5,
+                 items = 5,
+                 deps = 3,
+                 depmode = DepMode.Parallel,
+                 rounds = 20,
+                 period = 500,
+                 warmup = 3,
+                 randomseedoffset = 2
+             })
+
+        };
+
+        public IScenario CreateScenarioFromJson(JObject json, int seed)
+        {
+
+            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json.ToString());
+
+            return new LatencyScenario(parameters, seed);
+        }
+
+
+        // parsing of http requests - not necessary, we do not separate lg from front end
+        public IRequest ParseRequest(string verb, IEnumerable<string> urlpath, NameValueCollection arguments, string body)
+        {
+            throw new NotImplementedException();
+        }
+
+    }
+
+
+}

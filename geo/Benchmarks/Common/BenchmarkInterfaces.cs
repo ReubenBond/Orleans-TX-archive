@@ -17,7 +17,7 @@ namespace GeoBenchmarks.Common
         string Name { get; }
 
         // built-in named scenarios
-        IEnumerable<IScenario> Scenarios { get; }
+        IEnumerable<IScenario> BuiltinScenarios { get; }
 
         // constructor for making a scenario based on json parameters
         IScenario CreateScenarioFromJson(JObject json, int seed);

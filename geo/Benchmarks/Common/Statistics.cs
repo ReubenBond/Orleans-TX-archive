@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -101,6 +102,125 @@ namespace GeoBenchmarks.Common
                     };
                 }
             return outliers;
+        }
+
+
+        /// <summary>
+        /// Computes latency statistics and adds them to the specified json results object, using the specified string prefix.
+        /// </summary>
+        /// <returns>the suggested number of rounds for warmup</returns>
+        public static int SummarizeLatencyAndComputeSuggestedWarmup(JObject results, string prefix, IConductorContext context, double[,] latenciesbysecond, int clients, int rounds, int requestedwarmup, int maxwarmup)
+        {
+            int totalcount;
+            double mean;
+            double q1;
+            double q3;
+            double stddev;
+            double variance;
+            double stderr;
+            double median;
+            double mad;
+            double min;
+            double max;
+
+            Statistics.computestats(latenciesbysecond, requestedwarmup, clients, rounds, out totalcount, out mean, out q1, out q3, out min, out max, out stddev, out variance, out stderr, out median, out mad);
+
+            // compute segments
+            var diff_overtime = new List<double>();
+            int suggested_warmup = 0;
+            int till_steady = 3;
+            {
+                double sum5 = 0;
+                int count5 = 0;
+                double var5 = 0;
+
+                for (int j = 0; j < rounds; j++)
+                {
+                    {
+                        double sum = 0;
+                        int count = 0;
+                        double var = 0;
+
+                        for (int i = 0; i < clients; i++)
+                        {
+                            var x = latenciesbysecond[j, i];
+                            if (x >= 0)
+                            {
+                                sum += x;
+                                count++;
+                                var delta = mean - x;
+                                var += delta * delta;
+                            }
+                        }
+
+                        if (till_steady > 0)
+                        {
+                            var diff = Math.Abs((sum / count) - mean);
+                            if (diff < stddev / Math.Sqrt(clients))
+                                till_steady--;
+                            if (till_steady == 0)
+                                suggested_warmup = j;
+                        }
+
+                        sum5 += sum;
+                        count5 += count;
+                        var5 += var;
+                    }
+
+                    // determine segment stats
+                    if (j % 5 == 4 && count5 > 0)
+                    {
+                        diff_overtime.Add((sum5 / count5) - mean);
+                        sum5 = 0;
+                        count5 = 0;
+                        var5 = 0;
+                    }
+                }
+            }
+
+
+            if (suggested_warmup > requestedwarmup)
+            {
+                // limit to at most double initially specified warmup
+                if (suggested_warmup > maxwarmup)
+                    suggested_warmup = maxwarmup;
+
+                if (suggested_warmup > requestedwarmup)
+                {
+                    context.Trace(string.Format("{2} auto-adjust warmup {0} -> {1}", requestedwarmup, suggested_warmup, prefix));
+                    return suggested_warmup; // return here since we will rerun the whole thing
+                }
+            }
+
+            // record results
+            results[prefix + "_warmup"] = requestedwarmup;
+            results[prefix + "_suggestedwarmup"] = suggested_warmup;
+
+            results[prefix + "_median"] = median;
+            results[prefix + "_mean"] = mean;
+            results[prefix + "_stddev"] = stddev;
+            results[prefix + "_stderr"] = stderr;
+            results[prefix + "_mad"] = mad;
+            results[prefix + "_q1"] = q1;
+            results[prefix + "_q3"] = q3;
+            results[prefix + "_min"] = min;
+            results[prefix + "_max"] = max;
+            results[prefix + "_count"] = totalcount;
+
+
+            // report temporal evolution stats
+            context.Trace(string.Format("{3,-22}5-round-diffs=[{0}], stderr={1:G3}, suggestedwarmup={2}",
+                string.Join(",", diff_overtime.Select(d => d.ToString("G3"))),
+                stddev / Math.Sqrt(clients * 5),
+                suggested_warmup,
+                prefix));
+
+            // report stats
+            context.Trace(string.Format("{8,-22}min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} ",
+                min, median, mean, max, mad, stddev, variance, stderr,
+                prefix));
+
+            return suggested_warmup;
         }
 
     }

@@ -57,10 +57,6 @@
       <HintPath>..\..\packages\Newtonsoft.Json.7.0.1\lib\net45\Newtonsoft.Json.dll</HintPath>
       <Private>True</Private>
     </Reference>
-    <Reference Include="OrleansDependencyInjection, Version=1.3.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\..\packages\Microsoft.Orleans.OrleansRuntime.1.3.0\lib\net451\OrleansDependencyInjection.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Spatial">
@@ -86,6 +82,10 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Applications\Comp\Benchmark\Comp.Benchmarks.csproj">
+      <Project>{58333ea8-174f-4032-9f7f-80d193f7c174}</Project>
+      <Name>Comp.Benchmarks</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Applications\Hello\Benchmark\Hello.Benchmarks.csproj">
       <Project>{139e86e5-0fd6-4ab2-855a-fd30ea5c1021}</Project>
       <Name>Hello.Benchmarks</Name>

@@ -18,11 +18,11 @@ namespace GeoBenchmarks
             // To add a new benchmark:
             // - add it to this list
             // - add a reference for the benchmark dll to this project
-            // - add a reference for the grain dll to the LocalDeployment project
             // - add a reference for both interface and grain dll to the Orleans.Silos project
 
             Register(new Hello.Benchmarks.Benchmark());
             Register(new Size.Benchmarks.Benchmark());
+            Register(new Comp.Benchmarks.LatencyBenchmark());
 
 
             //----------------------------------------------------------------------------------

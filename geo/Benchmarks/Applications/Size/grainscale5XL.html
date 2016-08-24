@@ -38,7 +38,7 @@
             };
 
         var warmup = {
-            group: "warmup",
+            label: "warmup",
             preload: "SameRobot",
             readers: 1000,
             writers: 1000,
@@ -57,7 +57,7 @@
                 percentwrites = 10;
 
             testspec.scenarios.push({
-                group: "warmup",
+                label: "warmup",
                 randomseedoffset: offset,
                 graintype: type,
                 preload: remote ? "RemoteDataCenter" : "SameDataCenter",
@@ -69,7 +69,7 @@
 
             for (i = min; i <= max; i += step) {
                 testspec.scenarios.push({
-                    group: name,
+                    label: name,
                     randomseedoffset: offset,
                     graintype: type,
                     readers: Math.round(10 * i * (100 - percentwrites)),

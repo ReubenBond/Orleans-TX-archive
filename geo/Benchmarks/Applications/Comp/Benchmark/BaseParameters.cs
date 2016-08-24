@@ -1,0 +1,38 @@
+﻿using GeoBenchmarks.Common;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Comp.Benchmarks
+{
+    // common parameters for all comp benchmark scenarios
+    public class BaseParameters : ScenarioParameters
+    {
+        // number of clients observing the items
+        public int clients { get; set; }
+
+        // number of item grains
+        public int items { get; set; }
+
+        // number of dependencies that each item has
+        public int deps { get; set; }
+
+        // how the dependencies are combined in the computation
+        [JsonConverter(typeof(StringEnumConverter))]
+        public DepMode depmode { get; set; }
+
+        // the polling interval, for polling clients
+        public int pollinterval { get; set; }
+
+    }
+
+    public enum DepMode
+    {
+        Sequential,
+        Parallel
+    }
+}

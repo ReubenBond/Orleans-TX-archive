@@ -20,7 +20,7 @@ namespace Size.Benchmarks
         public string Name { get { return "size"; } }
 
         // list of scenarios for this benchmark
-        public IEnumerable<IScenario> Scenarios { get { return scenarios; } }
+        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
 
         private IScenario[] scenarios = new IScenario[] 
         {

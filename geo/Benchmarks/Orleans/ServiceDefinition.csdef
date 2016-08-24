@@ -10,7 +10,7 @@
     
     <ConfigurationSettings>
 
-      <!-- The full type name of the configuration object-->
+      <!-- The name of the geo configuration, see GeoConfigurationSelector.cs-->
       <Setting name="GeoConfiguration" />
 
       <!-- the clusterId for this data center -->
@@ -39,7 +39,7 @@
     
     <ConfigurationSettings>
 
-      <!-- The full type name of the configuration object-->
+      <!-- The name of the geo configuration, see GeoConfigurationSelector.cs-->
       <Setting name="GeoConfiguration" />
 
       <!-- the clusterId for this data center -->
