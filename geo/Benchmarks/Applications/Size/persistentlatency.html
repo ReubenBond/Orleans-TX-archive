@@ -46,9 +46,9 @@
                 v1 = JSON.parse(JSON.stringify(obj))
                 v2 = JSON.parse(JSON.stringify(obj))
                 v3 = JSON.parse(JSON.stringify(obj))
-                v1.group = obj.group + "-miss";
-                v2.group = obj.group + "-hit1";
-                v3.group = obj.group + "-hit2";
+                v1.label = obj.label + "-miss";
+                v2.label = obj.label + "-hit1";
+                v3.label = obj.label + "-hit2";
                 testspec.scenarios.push(v1);
                 testspec.scenarios.push(v2);
                 testspec.scenarios.push(v3);
@@ -62,7 +62,7 @@
                 triple(obj);
                 if (star) {
                     obj.selectdcs = [1 - dc];
-                    obj.group = obj.group + "-star";
+                    obj.label = obj.label + "-star";
                     triple(obj);
                 }
             }
@@ -73,7 +73,7 @@
 
                 testspec.scenarios.push({
                     randomseedoffset: offsetbase,
-                    group: "warmup",
+                    label: "warmup",
                     "warmup": 0,
                     "readers": 100,
                     "writers": 100,
@@ -85,7 +85,7 @@
 
                 suite(0, star, {
                     randomseedoffset: offsetbase + 1,
-                    group: name + "-close-wr",
+                    label: name + "-close-wr",
                     readers: 0,
                     writers: 200,
                     graintype: type,
@@ -94,7 +94,7 @@
                 });
                 suite(0, star, {
                     randomseedoffset: offsetbase + 2,
-                    group: name + "-close-rd",
+                    label: name + "-close-rd",
                     readers: 200,
                     writers: 0,
                     graintype: type,
@@ -103,7 +103,7 @@
                 });
                 suite(1, star, {
                     randomseedoffset: offsetbase + 3,
-                    group: name + "-far-wr",
+                    label: name + "-far-wr",
                     readers: 0,
                     writers: 200,
                     graintype: type,
@@ -112,7 +112,7 @@
                 });
                 suite(1, star, {
                     randomseedoffset: offsetbase + 4,
-                    group: name + "-far-rd",
+                    label: name + "-far-rd",
                     readers: 200,
                     writers: 0,
                     graintype: type,

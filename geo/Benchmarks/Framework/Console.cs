@@ -158,7 +158,7 @@ namespace GeoBenchmarks
                         {
                             if (command.StartsWith("list"))
                             {
-                                foreach (var s in bm.Scenarios)
+                                foreach (var s in bm.BuiltinScenarios)
                                     wl(s.Name);
                                 wl("");
                             }
@@ -176,7 +176,7 @@ namespace GeoBenchmarks
                                     //supports * and ? operators
                                     string pattern = string.Format("^{0}$", Regex.Escape(scenarioname).Replace(@"\*", ".*").Replace(@"\?", "."));
                                     Regex scenarioRegex = new Regex(pattern);
-                                    var scenarios = bm.Scenarios.Where((s) => scenarioRegex.IsMatch(s.Name)).ToList();
+                                    var scenarios = bm.BuiltinScenarios.Where((s) => scenarioRegex.IsMatch(s.Name)).ToList();
 
                                     if (scenarios == null || !scenarios.Any())
                                     {

@@ -43,8 +43,8 @@ namespace Size.Benchmarks
             // grain type to use 
             public string graintype { get; set; }
 
-            // group prefix
-            public string group { get; set; }
+            // label
+            public string label { get; set; }
 
             // skip unloading phase
             public bool noUnload { get; set; }
@@ -84,7 +84,7 @@ namespace Size.Benchmarks
             {
                 return string.Format("{9}{0}readers-{1}writers-{2}grains-{3}secs-size={4},{5},{6}-{10}-{8}",
                    readers, writers, grains, secs, statesize, readsize, writesize, hitspermiss, graintype,
-                   string.IsNullOrEmpty(group) ? "" : (group + "-"),
+                   string.IsNullOrEmpty(label) ? "" : (label + "-"),
                    targetdistribution);
             }
         };
@@ -108,7 +108,7 @@ namespace Size.Benchmarks
 
 
 
-        public SizeScenario(string group, int readers, int writers, int grains, int secs, int statesize, int readsize, int writesize, int hitspermiss, string graintype)
+        public SizeScenario(string label, int readers, int writers, int grains, int secs, int statesize, int readsize, int writesize, int hitspermiss, string graintype)
         {
             this.parameters = new Params()
             {
@@ -121,7 +121,7 @@ namespace Size.Benchmarks
                 writesize = writesize,
                 hitspermiss = hitspermiss, 
                 graintype = graintype,
-                group = group,
+                label = label,
             };
             FixParameters(0);
         }

@@ -96,6 +96,7 @@
     <Compile Include="DirectClient.cs" />
     <Compile Include="Configuration\IGeoConfiguration.cs" />
     <Compile Include="Configuration\GeoConfigurations.cs" />
+    <Compile Include="ScenarioParameters.cs" />
     <Compile Include="Secrets.cs" />
     <Compile Include="Statistics.cs" />
     <Compile Include="TargetDistribution.cs" />
