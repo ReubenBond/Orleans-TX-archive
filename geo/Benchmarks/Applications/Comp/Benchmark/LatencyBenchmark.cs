@@ -34,7 +34,7 @@ namespace Comp.Benchmarks
                  depmode = DepMode.Sequential,
                  rounds = 20,
                  period = 500, 
-                 warmup = 3,
+                 skip = 3,
                  randomseedoffset = 1,
                  trace = true
              }),
@@ -47,7 +47,7 @@ namespace Comp.Benchmarks
                  depmode = DepMode.Parallel,
                  rounds = 20,
                  period = 500,
-                 warmup = 3,
+                 skip = 3,
                  randomseedoffset = 2,
                  trace = true
              })

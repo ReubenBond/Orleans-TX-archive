@@ -99,23 +99,11 @@ namespace Comp.Benchmarks
                 // include parameters in results
                 JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
 
-                // we iterate to find a warmup within up to twice the specified warmup
-                int curwarmup = parameters.warmup;
+                // we iterate to find a skip within up to twice the specified skip
+                int curskip = parameters.skip;
 
-                while (true)
-                {
-                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
-                    if (suggested <= curwarmup)
-                        break;
-                    curwarmup = suggested;
-                }
-                while (true)
-                {
-                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
-                    if (suggested <= curwarmup)
-                        break;
-                    curwarmup = suggested;
-                }
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
 
                 return results.ToString();
             }
