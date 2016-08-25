@@ -14,8 +14,11 @@ namespace Comp.Benchmarks
         // number of milliseconds between rounds
         public int period { get; set; }
 
-        // how many rounds to exclude for warmup
-        public int warmup { get; set; }
+        // how many rounds to skip at beginning (to account for warming effects)
+        public int skip { get; set; }
+
+        // how many rounds to chop at end (to account for robots finishing non-simultaneously)
+        public int chop { get; set; }
 
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()

@@ -59,13 +59,13 @@ namespace Comp.Benchmarks
         {
             try
             {
-                // run reader and writer robots
                 context.Trace("Starting " + parameters.clients + " Clients...");
-                var readertasks = new Task<string>[parameters.clients];
-                for (int i = 0; i < readertasks.Length; i++)
-                    readertasks[i] = context.RunRobot(i);
 
-                await Task.WhenAll(readertasks);
+                var clienttasks = new Task<string>[parameters.clients];
+                for (int i = 0; i < clienttasks.Length; i++)
+                    clienttasks[i] = context.RunRobot(i);
+
+                await Task.WhenAll(clienttasks);
 
                 context.Trace("Clients are Done.");
 
@@ -73,9 +73,9 @@ namespace Comp.Benchmarks
                 var mutationlatencies = new double[parameters.rounds, parameters.clients];
                 var propagationlatencies = new double[parameters.rounds, parameters.clients];
 
-                for (int i = 0; i < readertasks.Length; i++)
+                for (int i = 0; i < clienttasks.Length; i++)
                 {
-                    var json = readertasks[i].Result;
+                    var json = clienttasks[i].Result;
                     ClientResult response;
                     try
                     {
@@ -83,7 +83,7 @@ namespace Comp.Benchmarks
                     }
                     catch (Exception)
                     {
-                        throw new Exception("Invalid response by client " + i + ": " + readertasks[i].Result);
+                        throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result);
                     }
 
                     Util.Assert(response.mutationlatencies.Count == parameters.rounds, "wrong updatelatency vector size by client " + i);
@@ -99,23 +99,11 @@ namespace Comp.Benchmarks
                 // include parameters in results
                 JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
 
-                // we iterate to find a warmup within up to twice the specified warmup
-                int curwarmup = parameters.warmup;
+                // we iterate to find a skip within up to twice the specified skip
+                int curskip = parameters.skip;
 
-                while (true)
-                {
-                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
-                    if (suggested <= curwarmup)
-                        break;
-                    curwarmup = suggested;
-                }
-                while (true)
-                {
-                    int suggested = Statistics.SummarizeLatencyAndComputeSuggestedWarmup(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, curwarmup, parameters.warmup * 2);
-                    if (suggested <= curwarmup)
-                        break;
-                    curwarmup = suggested;
-                }
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
 
                 return results.ToString();
             }
@@ -161,8 +149,7 @@ namespace Comp.Benchmarks
             ratetimer.Start();
             var numrequests = 0;
 
-            while (numrequests < parameters.rounds &&
-                   ratetimer.ElapsedMilliseconds < parameters.rounds * parameters.period)
+            while (numrequests < parameters.rounds)
             {
                 try
                 {

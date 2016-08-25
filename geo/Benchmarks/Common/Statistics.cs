@@ -9,13 +9,13 @@ namespace GeoBenchmarks.Common
 {
     public static class Statistics
     {
-        public static void computestats(double[,] latenciesbysecond, int warmup, int robots, int rounds, out int count, out double mean, out double q1, out double q3, out double min, out double max, out double stddev, out double variance, out double stderr, out double median, out double mad)
+        public static void computestats(double[,] latenciesbysecond, int skip, int robots, int rounds, out int count, out double mean, out double q1, out double q3, out double min, out double max, out double stddev, out double variance, out double stderr, out double median, out double mad)
         {
             // compute mean, median, min, max
             double sum = 0;
             count = 0;
             var vals = new List<double>();
-            for (int j = warmup; j < rounds; j++)
+            for (int j = skip; j < rounds; j++)
                 for (int i = 0; i < robots; i++)
                 {
                     var x = latenciesbysecond[j, i];
@@ -65,10 +65,10 @@ namespace GeoBenchmarks.Common
                 q3 = .25 * vals[3 * n + 2] + .75 * vals[3 * n + 3];
             }
 
-            //compute stddev and mad (excluding warmup)
+            //compute stddev and mad (excluding skip)
             double var = 0.0;
             var absdev = new List<double>();
-            for (int j = warmup; j < rounds; j++)
+            for (int j = skip; j < rounds; j++)
                 for (int i = 0; i < robots; i++)
                 {
                     var x = latenciesbysecond[j, i];
@@ -86,12 +86,12 @@ namespace GeoBenchmarks.Common
             mad = (absdev[(absdev.Count - 1) / 2] + absdev[absdev.Count / 2]) / 2;
         }
 
-        public static List<double> removeoutliers(double[,] latenciesbysecond, int warmup, int robots, int rounds, double threshold, double mean, double mad)
+        public static List<double> removeoutliers(double[,] latenciesbysecond, int skip, int robots, int rounds, double threshold, double mean, double mad)
         {
             // http://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm
 
             var outliers = new List<double>();
-            for (int j = warmup; j < rounds; j++)
+            for (int j = skip; j < rounds; j++)
                 for (int i = 0; i < robots; i++)
                 {
                     var x = latenciesbysecond[j, i];
@@ -108,8 +108,8 @@ namespace GeoBenchmarks.Common
         /// <summary>
         /// Computes latency statistics and adds them to the specified json results object, using the specified string prefix.
         /// </summary>
-        /// <returns>the suggested number of rounds for warmup</returns>
-        public static int SummarizeLatencyAndComputeSuggestedWarmup(JObject results, string prefix, IConductorContext context, double[,] latenciesbysecond, int clients, int rounds, int requestedwarmup, int maxwarmup)
+        /// <returns>the suggested number of rounds for skip</returns>
+        public static int SummarizeLatencyAndComputeSuggestedSkip(JObject results, string prefix, IConductorContext context, double[,] latenciesbysecond, int clients, int rounds, int requested_skip, int max_skip, int chop)
         {
             int totalcount;
             double mean;
@@ -123,11 +123,13 @@ namespace GeoBenchmarks.Common
             double min;
             double max;
 
-            Statistics.computestats(latenciesbysecond, requestedwarmup, clients, rounds, out totalcount, out mean, out q1, out q3, out min, out max, out stddev, out variance, out stderr, out median, out mad);
+            Statistics.computestats(latenciesbysecond, requested_skip, clients, rounds-chop, 
+                out totalcount, out mean, out q1, out q3, out min, out max, out stddev,
+                out variance, out stderr, out median, out mad);
 
             // compute segments
             var diff_overtime = new List<double>();
-            int suggested_warmup = 0;
+            int suggested_skip = 0;
             int till_steady = 3;
             {
                 double sum5 = 0;
@@ -159,7 +161,7 @@ namespace GeoBenchmarks.Common
                             if (diff < stddev / Math.Sqrt(clients))
                                 till_steady--;
                             if (till_steady == 0)
-                                suggested_warmup = j;
+                                suggested_skip = j;
                         }
 
                         sum5 += sum;
@@ -179,22 +181,22 @@ namespace GeoBenchmarks.Common
             }
 
 
-            if (suggested_warmup > requestedwarmup)
+            if (suggested_skip > requested_skip)
             {
                 // limit to at most double initially specified warmup
-                if (suggested_warmup > maxwarmup)
-                    suggested_warmup = maxwarmup;
+                if (suggested_skip > max_skip)
+                    suggested_skip = max_skip;
 
-                if (suggested_warmup > requestedwarmup)
+                if (suggested_skip > requested_skip)
                 {
-                    context.Trace(string.Format("{2} auto-adjust warmup {0} -> {1}", requestedwarmup, suggested_warmup, prefix));
-                    return suggested_warmup; // return here since we will rerun the whole thing
+                    context.Trace(string.Format("{2} auto-adjust warmup {0} -> {1}", requested_skip, suggested_skip, prefix));
+                    return suggested_skip; // return here since we will rerun the whole thing
                 }
             }
 
             // record results
-            results[prefix + "_warmup"] = requestedwarmup;
-            results[prefix + "_suggestedwarmup"] = suggested_warmup;
+            results[prefix + "_skip"] = requested_skip;
+            results[prefix + "_suggestedskip"] = suggested_skip;
 
             results[prefix + "_median"] = median;
             results[prefix + "_mean"] = mean;
@@ -209,10 +211,10 @@ namespace GeoBenchmarks.Common
 
 
             // report temporal evolution stats
-            context.Trace(string.Format("{3,-22}5-round-diffs=[{0}], stderr={1:G3}, suggestedwarmup={2}",
+            context.Trace(string.Format("{3,-22}5-round-distance-from-mean=[{0}], stderr={1:G3}, suggestedskip={2}",
                 string.Join(",", diff_overtime.Select(d => d.ToString("G3"))),
                 stddev / Math.Sqrt(clients * 5),
-                suggested_warmup,
+                suggested_skip,
                 prefix));
 
             // report stats
@@ -220,7 +222,7 @@ namespace GeoBenchmarks.Common
                 min, median, mean, max, mad, stddev, variance, stderr,
                 prefix));
 
-            return suggested_warmup;
+            return suggested_skip;
         }
 
     }
