@@ -59,7 +59,7 @@ namespace GeoBenchmarks.Common
         // the number of this robot
         int RobotNumber { get; }
 
-        // trace an event
+        // trace an event to the loadgenerator trace file
         void Trace(string info);
 
         //DEPRECATED - from a time when lg was physically separate from front end

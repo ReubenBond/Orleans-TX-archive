@@ -139,21 +139,24 @@ namespace Comp.Benchmarks
             var requesttimer = new Stopwatch();
             var random = new Random(number ^ parameters.randomseed);
 
-            // delay each robot by a random delay so we don't have unrealistic request rate spike
-            await Task.Delay(random.Next(parameters.period));
-
             // do the first (initial) computation
             var deps = Computation.GetDependencies(parameters, random).ToArray();
 
             IClient client = new PollingClient();
-            await client.Initialize(
+            var initresult = await client.Initialize(
                 number,
                 () => Computation.Execute(parameters, deps),
                 TimeSpan.FromMilliseconds(parameters.pollinterval),
                 CancellationToken.None);
 
-            // wait one period before starting 
-            await Task.Delay(parameters.period);
+            if (parameters.trace)
+                context.Trace(string.Format("initialized result={0} deps={1}", 
+                    string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
+                    string.Join(",", deps.Select(d => d.ToString()))));
+
+
+            // delay each robot by a random delay so they run staggered
+            await Task.Delay(parameters.period + random.Next(parameters.period));
 
             ratetimer.Start();
             var numrequests = 0;
@@ -164,6 +167,11 @@ namespace Comp.Benchmarks
                 try
                 {
                     var randomitem = deps[random.Next(deps.Length)];
+
+                    if (parameters.trace)
+                        context.Trace(string.Format("mutating {0}:{1} on {2}", number, client.Count+1, randomitem));
+
+
                     var pair = await client.Mutate(randomitem);
                     var mutation_time = pair.Key;
                     var propagation_time = pair.Value;

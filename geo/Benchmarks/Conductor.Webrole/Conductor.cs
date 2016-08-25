@@ -404,7 +404,7 @@ namespace Conductor.Webrole
         {
             var robot = robots[robotnumber];
 
-            Util.Assert(robot.promise == null);
+            Util.Assert(robot.promise == null, "promise not null");
             robot.promise = new TaskCompletionSource<string>();
 
             //var message = "START " + testname + " " + robotnumber + " " + parameters;
@@ -427,7 +427,7 @@ namespace Conductor.Webrole
             robot.promise = null;
             robot.stats = stats;
 
-            // for debugging, simulate a failure
+           // for debugging, simulate a failure
            // if (!hit && robotnumber == 40)
            // {
            //     hit = true;

@@ -267,6 +267,8 @@ namespace Orleans.FrontEnd
                             ex = ex.InnerException;
 
                         success = false;
+
+                        if (ex is Util.AssertionException)
                         retval = ex.Message + "\n" + ex.StackTrace;
                     }
 
@@ -320,11 +322,10 @@ namespace Orleans.FrontEnd
 
             if (rmsg != null) // first time we send this
             {
-                var delay = (int)(robotnr * (rmsg.Length / 500d));
+                // insert a delay that staggers robots, to throttle load if robots send LOTS of info
+                var delay = (int)(robotnr * (rmsg.Length / 50000d));
 
                 await Task.Delay(delay);
-
-              
 
                 robottracer("Delayed " + delay);
             }

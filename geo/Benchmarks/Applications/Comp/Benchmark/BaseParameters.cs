@@ -28,6 +28,8 @@ namespace Comp.Benchmarks
         // the polling interval, for polling clients
         public int pollinterval { get; set; }
 
+        // whether or not to trace details
+        public bool trace { get; set;  }
     }
 
     public enum DepMode

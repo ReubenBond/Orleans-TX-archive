@@ -11,7 +11,7 @@ namespace Comp.Benchmarks
     public interface IClient
     {
 
-        Task Initialize(
+        Task<Dictionary<int, int>> Initialize(
             int clientnumber,
             Func<Task<Dictionary<int, int>>> computation,
             TimeSpan pollperiod,
@@ -19,6 +19,6 @@ namespace Comp.Benchmarks
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
 
-
+        int Count { get; }
     }
 }
