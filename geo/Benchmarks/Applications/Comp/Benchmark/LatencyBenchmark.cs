@@ -36,6 +36,7 @@ namespace Comp.Benchmarks
                  period = 500, 
                  warmup = 3,
                  randomseedoffset = 1,
+                 trace = true
              }),
              new LatencyScenario(new LatencyParameters()
              {
@@ -47,7 +48,8 @@ namespace Comp.Benchmarks
                  rounds = 20,
                  period = 500,
                  warmup = 3,
-                 randomseedoffset = 2
+                 randomseedoffset = 2,
+                 trace = true
              })
 
         };

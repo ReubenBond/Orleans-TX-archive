@@ -13,7 +13,7 @@ namespace Comp.Benchmarks
     public class PollingClient : IClient
     {
 
-        public async Task Initialize(
+        public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
             Func<Task<Dictionary<int,int>>> computation, 
             TimeSpan pollperiod, 
@@ -24,10 +24,10 @@ namespace Comp.Benchmarks
             stopwatch = new Stopwatch();
 
             var result = await computation();
-            Util.Assert(result.Count() == 0);
 
             var bg = PeriodicTask(pollperiod, ctoken); // don't await - it runs in background
 
+            return result;
         }
 
         public async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
@@ -54,6 +54,8 @@ namespace Comp.Benchmarks
 
         TaskCompletionSource<TimeSpan> promise;
         private Stopwatch stopwatch;
+
+        public int Count {  get { return count; } }
 
         public async Task<Dictionary<int, int>> Poll()
         {
