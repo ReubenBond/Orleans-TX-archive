@@ -35,7 +35,7 @@
                 };
 
             var offsetbase = 0;
-            var makeseries = function (mode, min, max, step) {
+            var makeseries = function (depmode, min, max, step) {
 
                 // use this to include only certain individual scenarios
                 //if ([4,5].indexOf(offsetbase) == -1) return;
@@ -45,15 +45,13 @@
                     testspec.scenarios.push({
                         randomseedoffset: offsetbase++,
                         pollinterval: i,
-                        depMode: mode
+                        depmode: depmode
                     });
                 };
             };
 
-            // sequential
-            makeseries(0, 500, 2000, 500);
-            // parallel
-            makeseries(1, 500, 2000, 500);
+            makeseries("Sequential", 500, 2000, 500);
+            makeseries("Parallel", 500, 2000, 500);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
