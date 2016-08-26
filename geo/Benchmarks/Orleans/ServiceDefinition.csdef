@@ -2,7 +2,7 @@
 <ServiceDefinition name="Orleans" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceDefinition" schemaVersion="2015-04.2.6">
   
   <!-- Orleans Front Ends generate the load. -->
-  <WorkerRole name="Orleans.Frontend" vmsize="Medium">
+  <WorkerRole name="Orleans.Frontend" vmsize="ExtraLarge">
     
     <Runtime executionContext="elevated" />
     
@@ -26,7 +26,7 @@
 
 
   <!-- Orleans Silos -->
-  <WorkerRole name="Orleans.Silos" vmsize="Medium">
+  <WorkerRole name="Orleans.Silos" vmsize="ExtraLarge">
 
     <!-- On startup, modify settings for garbage collection -->
     <Startup>
