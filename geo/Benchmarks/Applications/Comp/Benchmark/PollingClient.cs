@@ -15,6 +15,7 @@ namespace Comp.Benchmarks
 
         public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
+            IEnumerable<IItemGrain> deps,
             Func<Task<Dictionary<int,int>>> computation, 
             TimeSpan pollperiod, 
             CancellationToken ctoken)

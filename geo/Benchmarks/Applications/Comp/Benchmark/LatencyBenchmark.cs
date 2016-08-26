@@ -25,7 +25,7 @@ namespace Comp.Benchmarks
 
         private IScenario[] scenarios = new IScenario[]
         {
-             new LatencyScenario(new LatencyParameters()
+             new LatencyScenario<PollingClient>(new LatencyParameters()
              {
                  label = "dbg",
                  clients = 5,
@@ -38,7 +38,7 @@ namespace Comp.Benchmarks
                  randomseedoffset = 1,
                  trace = true
              }),
-             new LatencyScenario(new LatencyParameters()
+             new LatencyScenario<PollingClient>(new LatencyParameters()
              {
                  label = "dbg",
                  clients = 5,
@@ -59,7 +59,19 @@ namespace Comp.Benchmarks
 
             var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json.ToString());
 
-            return new LatencyScenario(parameters, seed);
+            switch (parameters.client) {
+                case "Reactive":
+                    throw new Exception("Not Implemented Yet");
+
+                case "Pushing":
+                    return new LatencyScenario<PushingClient>(parameters, seed);
+
+                case "Polling":
+                default:
+                    return new LatencyScenario<PollingClient>(parameters, seed);
+            }
+
+            
         }
 
 

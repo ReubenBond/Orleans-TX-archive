@@ -15,7 +15,7 @@ using Newtonsoft.Json.Converters;
 
 namespace Comp.Benchmarks
 {
-    class LatencyScenario : IScenario
+    class LatencyScenario<Client> : IScenario where Client : IClient, new()
     {
         public LatencyParameters parameters;
 
@@ -130,9 +130,10 @@ namespace Comp.Benchmarks
             // do the first (initial) computation
             var deps = Computation.GetDependencies(parameters, random).ToArray();
 
-            IClient client = new PollingClient();
+            IClient client = new Client();
             var initresult = await client.Initialize(
                 number,
+                deps,
                 () => Computation.Execute(parameters, deps),
                 TimeSpan.FromMilliseconds(parameters.pollinterval),
                 CancellationToken.None);

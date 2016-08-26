@@ -23,7 +23,7 @@
                     "benchmark": "compl",
                     "prototype": {
                         label: "polls",
-                        clients: 50,
+                        clients: 5,
                         items: 300,
                         deps: 3,
                         rounds: 50,
@@ -35,7 +35,7 @@
                 };
 
             var offsetbase = 0;
-            var makeseries = function (depmode, min, max, step) {
+            var makeseries = function (client, depmode, min, max, step) {
 
                 // use this to include only certain individual scenarios
                 //if ([4,5].indexOf(offsetbase) == -1) return;
@@ -45,13 +45,17 @@
                     testspec.scenarios.push({
                         randomseedoffset: offsetbase++,
                         pollinterval: i,
-                        depmode: depmode
+                        depmode: depmode,
+                        client: client
                     });
                 };
             };
 
-            makeseries("Sequential", 500, 2000, 500);
-            makeseries("Parallel", 500, 2000, 500);
+            makeseries("Polling", "Sequential", 10, 100, 40);
+            makeseries("Polling", "Parallel", 10, 100, 40);
+
+            makeseries("Pushing", "Sequential", 10, 100, 40);
+            makeseries("Pushing", "Parallel", 10, 100, 40);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);

@@ -16,6 +16,7 @@ namespace Comp.Grains
     public class ItemGrain : Orleans.Grain, IItemGrain
     {
         Dictionary<int, int> tags = new Dictionary<int, int>();
+        List<IItemListener> listeners = new List<IItemListener>();
 
         public Task<Dictionary<int, int>> Read()
         {
@@ -27,8 +28,19 @@ namespace Comp.Grains
             int current;
             if (!tags.TryGetValue(client, out current) || current < count)
                 tags[client] = count;
+            foreach (var listener in listeners)
+            {
+                listener.ReceiveResult(tags);
+            }
             return TaskDone.Done;
         }
+
+        public Task<Dictionary<int,int>> Subscribe(IItemListener listener)
+        {
+            listeners.Add(listener);
+            return Task.FromResult(tags);
+        }
+
     }
 
 

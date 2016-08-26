@@ -20,6 +20,9 @@ namespace Comp.Benchmarks
         // how many rounds to chop at end (to account for robots finishing non-simultaneously)
         public int chop { get; set; }
 
+        // what kind of client to use : "Polling" | "Pushing" | "Reactive"
+        public string client { get; set; }
+
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {

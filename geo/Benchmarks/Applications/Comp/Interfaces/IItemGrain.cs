@@ -8,9 +8,10 @@ namespace Comp.Interfaces
 
     public interface IItemGrain : Orleans.IGrainWithIntegerKey
     {
-        Task<Dictionary<int,int>> Read();
+        Task <Dictionary<int,int>> Read();
 
-        Task Update(int client, int count);        
+        Task Update(int client, int count);
+        Task<Dictionary<int, int>> Subscribe(IItemListener listener);  
     }
 
    

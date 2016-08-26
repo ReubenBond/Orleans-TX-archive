@@ -23,7 +23,7 @@ namespace Comp.Benchmarks
             }
         }
 
-        private static void Merge(this Dictionary<int,int> a, Dictionary<int,int> b)
+        public static void Merge(this Dictionary<int,int> a, Dictionary<int,int> b)
         {
             foreach (var kvp in b)
             {
@@ -67,6 +67,5 @@ namespace Comp.Benchmarks
 
         }
 
-     
     }
 }
