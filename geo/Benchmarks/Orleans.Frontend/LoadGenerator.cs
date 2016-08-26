@@ -20,6 +20,9 @@ namespace Orleans.FrontEnd
         {
             this.lgid = lgid;
             this.benchmarkfactory = benchmarkfactory;
+
+            var procs = Environment.ProcessorCount;
+            ThreadPool.SetMaxThreads(procs * 2, procs * 2);
         }
         private string lgid;
         Func<string, IBenchmark> benchmarkfactory;
@@ -259,7 +262,8 @@ namespace Orleans.FrontEnd
                         {
                             robottracer("Run");
                             return scenariotracker.scenario.RobotScript(client, robotnr, args);
-                        });
+
+                        }).ConfigureAwait(false);
                     }
                     catch (Exception ex)
                     {
@@ -291,7 +295,7 @@ namespace Orleans.FrontEnd
 
                 var rmsg = ResponseMsg(robotnr, success, statsBase64, retval, scenariotracker.lgname);
 
-                return await SendRobotResponse(scenariotracker, robotnr, rmsg);
+                return await SendRobotResponse(scenariotracker, robotnr, rmsg).ConfigureAwait(false);
             }
             finally
             {

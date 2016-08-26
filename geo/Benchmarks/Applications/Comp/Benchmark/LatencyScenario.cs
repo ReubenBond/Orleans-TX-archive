@@ -134,8 +134,7 @@ namespace Comp.Benchmarks
             var initresult = await client.Initialize(
                 number,
                 () => Computation.Execute(parameters, deps),
-                TimeSpan.FromMilliseconds(parameters.pollinterval),
-                CancellationToken.None);
+                TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
 
             if (parameters.trace)
                 context.Trace(string.Format("initialized result={0} deps={1}", 
@@ -144,7 +143,7 @@ namespace Comp.Benchmarks
 
 
             // delay each robot by a random delay so they run staggered
-            await Task.Delay(parameters.period + random.Next(parameters.period));
+            await Task.Delay(parameters.period + random.Next(parameters.period)).ConfigureAwait(false);
 
             ratetimer.Start();
             var numrequests = 0;
@@ -159,7 +158,7 @@ namespace Comp.Benchmarks
                         context.Trace(string.Format("mutating {0}:{1} on {2}", number, client.Count+1, randomitem));
 
 
-                    var pair = await client.Mutate(randomitem);
+                    var pair = await client.Mutate(randomitem).ConfigureAwait(false);
                     var mutation_time = pair.Key;
                     var propagation_time = pair.Value;
 
@@ -182,10 +181,12 @@ namespace Comp.Benchmarks
                     {
                         // randomize to avoid convoying
                         aheadofrate = aheadofrate - random.Next(Math.Min(aheadofrate - 1, 100));
-                        await Task.Delay(aheadofrate);
+                        await Task.Delay(aheadofrate).ConfigureAwait(false);
                     }
                 }
             }
+
+            await client.ShutDown().ConfigureAwait(false);
 
             return JsonConvert.SerializeObject(result);
         }

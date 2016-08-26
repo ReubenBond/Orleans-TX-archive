@@ -1,5 +1,6 @@
 ﻿using Comp.Interfaces;
 using GeoBenchmarks.Common;
+using Orleans;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -15,17 +16,17 @@ namespace Comp.Benchmarks
 
         public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
-            Func<Task<Dictionary<int,int>>> computation, 
-            TimeSpan pollperiod, 
-            CancellationToken ctoken)
+            Func<Task<Dictionary<int, int>>> computation,
+            TimeSpan pollperiod)
         {
             this.clientnumber = clientnumber;
             this.computation = computation;
+       
             stopwatch = new Stopwatch();
 
-            var result = await computation();
+            var result = await computation().ConfigureAwait(false);
 
-            var bg = PeriodicTask(pollperiod, ctoken); // don't await - it runs in background
+            var bg = PeriodicTask(pollperiod); // don't await - it runs in background
 
             return result;
         }
@@ -37,10 +38,10 @@ namespace Comp.Benchmarks
 
             stopwatch.Restart();
 
-            await item.Update(clientnumber, count);
+            await item.Update(clientnumber, count).ConfigureAwait(false); ;
 
             var time1 = stopwatch.Elapsed;
-            var time2 = await promise.Task;
+            var time2 = await promise.Task.ConfigureAwait(false); ;
 
             stopwatch.Stop();
 
@@ -52,14 +53,17 @@ namespace Comp.Benchmarks
         private int count;
         private Func<Task<Dictionary<int, int>>> computation;
 
+        private CancellationTokenSource ctokensource = new CancellationTokenSource();
+        private TaskCompletionSource<Exception> completed = new TaskCompletionSource<Exception>();
+
         TaskCompletionSource<TimeSpan> promise;
         private Stopwatch stopwatch;
 
-        public int Count {  get { return count; } }
+        public int Count { get { return count; } }
 
         public async Task<Dictionary<int, int>> Poll()
         {
-            var result = await computation();
+            var result = await computation().ConfigureAwait(false);
 
             int c;
             if (result.TryGetValue(clientnumber, out c) && c == count)
@@ -71,16 +75,15 @@ namespace Comp.Benchmarks
             return result;
         }
 
-        public async Task PeriodicTask(TimeSpan pollperiod, CancellationToken ctoken)
+        public async Task PeriodicTask(TimeSpan pollperiod)
         {
             try
             {
-                while (!ctoken.IsCancellationRequested)
+                while (!ctokensource.Token.IsCancellationRequested)
                 {
-                    await Task.Delay(pollperiod, ctoken);
+                    await Task.Delay(pollperiod, ctokensource.Token).ConfigureAwait(false); ;
 
-                    var result = await computation();
-
+                    var result = await computation().ConfigureAwait(false); ;
                     int c;
                     if (result.TryGetValue(clientnumber, out c) && c == count)
                     {
@@ -88,10 +91,24 @@ namespace Comp.Benchmarks
                         promise.TrySetResult(stopwatch.Elapsed);
                     }
                 }
+
+                completed.SetResult(null);
             }
             catch (TaskCanceledException)
             {
+                // counts as normal termination
+                completed.SetResult(null);
             }
+            catch (Exception e)
+            {
+                completed.SetException(e);
+            }
+        }
+
+        public Task ShutDown()
+        {
+            ctokensource.Cancel();
+            return completed.Task;
         }
 
     }
