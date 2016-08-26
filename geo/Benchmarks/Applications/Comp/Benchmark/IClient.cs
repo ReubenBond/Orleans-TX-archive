@@ -15,10 +15,11 @@ namespace Comp.Benchmarks
             int clientnumber,
             IEnumerable<IItemGrain> deps,
             Func<Task<Dictionary<int, int>>> computation,
-            TimeSpan pollperiod,
-            CancellationToken ctoken);
+            TimeSpan pollperiod);
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
+
+        Task ShutDown();
 
         int Count { get; }
     }

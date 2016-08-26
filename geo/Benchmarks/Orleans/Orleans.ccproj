@@ -34,6 +34,7 @@
   <!-- Items for the project -->
   <ItemGroup>
     <ServiceConfiguration Include="ServiceConfiguration.UsWest.cscfg" />
+    <ServiceConfiguration Include="ServiceConfiguration.UsEast.cscfg" />
     <ServiceDefinition Include="ServiceDefinition.csdef" />
     <ServiceConfiguration Include="ServiceConfiguration.Local.cscfg" />
   </ItemGroup>
@@ -66,6 +67,7 @@
   </ItemGroup>
   <ItemGroup>
     <PublishProfile Include="Profiles\UsWest.azurePubxml" />
+    <PublishProfile Include="Profiles\UsEast.azurePubxml" />
   </ItemGroup>
   <!-- Import the target files for this project template -->
   <PropertyGroup>
