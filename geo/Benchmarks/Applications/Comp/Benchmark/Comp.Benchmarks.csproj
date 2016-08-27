@@ -84,6 +84,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BaseClient.cs" />
     <Compile Include="Computation.cs" />
     <Compile Include="IClient.cs" />
     <Compile Include="LatencyBenchmark.cs" />

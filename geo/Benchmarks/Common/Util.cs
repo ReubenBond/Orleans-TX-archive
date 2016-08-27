@@ -9,16 +9,24 @@ using Microsoft.WindowsAzure.Storage.Auth;
 using Microsoft.WindowsAzure.Storage.Table;
 using Microsoft.WindowsAzure;
 using System.Net;
-
+using System.Threading;
 
 namespace GeoBenchmarks.Common
 {
     public static class Util
     {
 
-  
-  
-      
+        public static async Task<T> WithCancellation<T>(this Task<T> task, CancellationToken cancellationToken)
+        {
+            var tcs = new TaskCompletionSource<bool>();
+            using (cancellationToken.Register(
+                        s => ((TaskCompletionSource<bool>)s).TrySetResult(true), tcs))
+                if (task != await Task.WhenAny(task, tcs.Task))
+                    throw new OperationCanceledException(cancellationToken);
+            return await task;
+        }
+
+
         public static string PrintStats(Dictionary<string, LatencyDistribution> stats)
         {
             var b = new StringBuilder();

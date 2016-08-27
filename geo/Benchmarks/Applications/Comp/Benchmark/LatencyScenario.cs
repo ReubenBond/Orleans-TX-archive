@@ -81,7 +81,7 @@ namespace Comp.Benchmarks
                     {
                         response = JsonConvert.DeserializeObject<ClientResult>(json);
                     }
-                    catch (Exception)
+                    catch (Exception e)
                     {
                         throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result);
                     }

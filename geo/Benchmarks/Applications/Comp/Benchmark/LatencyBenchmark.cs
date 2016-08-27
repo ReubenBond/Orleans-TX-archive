@@ -28,6 +28,7 @@ namespace Comp.Benchmarks
              new LatencyScenario<PollingClient>(new LatencyParameters()
              {
                  label = "dbg",
+                 client = "Polling",
                  clients = 5,
                  items = 5,
                  deps = 3,
@@ -41,6 +42,21 @@ namespace Comp.Benchmarks
              new LatencyScenario<PollingClient>(new LatencyParameters()
              {
                  label = "dbg",
+                 client = "Polling",
+                 clients = 5,
+                 items = 5,
+                 deps = 3,
+                 depmode = DepMode.Parallel,
+                 rounds = 20,
+                 period = 500,
+                 skip = 3,
+                 randomseedoffset = 2,
+                 trace = true
+             }),
+             new LatencyScenario<ReactiveClient>(new LatencyParameters()
+             {
+                 label = "debg-Reactive",
+                 client = "Reactive",
                  clients = 5,
                  items = 5,
                  deps = 3,
@@ -61,7 +77,7 @@ namespace Comp.Benchmarks
 
             switch (parameters.client) {
                 case "Reactive":
-                    throw new Exception("Not Implemented Yet");
+                    return new LatencyScenario<ReactiveClient>(parameters, seed);
 
                 case "Pushing":
                     return new LatencyScenario<PushingClient>(parameters, seed);

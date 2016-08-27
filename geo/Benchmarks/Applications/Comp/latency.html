@@ -23,7 +23,7 @@
                     "benchmark": "compl",
                     "prototype": {
                         label: "polls",
-                        clients: 5,
+                        clients: 50,
                         items: 300,
                         deps: 3,
                         rounds: 50,
@@ -56,6 +56,9 @@
 
             makeseries("Pushing", "Sequential", 10, 100, 40);
             makeseries("Pushing", "Parallel", 10, 100, 40);
+
+            makeseries("Reactive", "Sequential", 10, 100, 40);
+            makeseries("Reactive", "Parallel", 10, 100, 40);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
