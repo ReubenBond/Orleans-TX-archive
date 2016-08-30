@@ -26,9 +26,9 @@ namespace Comp.Benchmarks
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format("{0}{1}clients-{2}x{3}-{4}items-{5}{6}",
+            return string.Format("{0}{1}-{2}clients-{3}x{4}rounds-{5}items-{6}dep-{7}",
                string.IsNullOrEmpty(label) ? "" : (label + "-"),
-               clients, rounds, period, items, deps, depmode.ToString().Substring(0,3));
+               client, clients, rounds, period, items, deps, depmode.ToString().Substring(0,3));
         }
     }
 }

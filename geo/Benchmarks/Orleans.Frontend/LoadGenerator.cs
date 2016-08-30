@@ -267,8 +267,8 @@ namespace Orleans.FrontEnd
                     }
                     catch (Exception ex)
                     {
-                        while (ex is AggregateException)
-                            ex = ex.InnerException;
+                        //while (ex is AggregateException)
+                        //    ex = ex.InnerException;
 
                         success = false;
 

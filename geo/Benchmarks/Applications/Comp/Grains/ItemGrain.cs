@@ -27,11 +27,16 @@ namespace Comp.Grains
         {
             int current;
             if (!tags.TryGetValue(client, out current) || current < count)
-                tags[client] = count;
-            foreach (var listener in listeners)
             {
-                listener.ReceiveResult(tags);
+                tags[client] = count;
             }
+            Task.Factory.StartNew(() =>
+            {
+                foreach (var listener in listeners)
+                {
+                    listener.ReceiveResult(tags);
+                }
+            });
             return TaskDone.Done;
         }
 

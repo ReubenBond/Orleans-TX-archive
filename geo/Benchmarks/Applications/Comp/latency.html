@@ -17,52 +17,97 @@
     <script>
         function generate() {
 
+            var offsetbase = 0;
 
-            var testspec =
+            
+
+            function makescenarioall(config) {
+
+                var spec =
                 {
                     "benchmark": "compl",
                     "prototype": {
-                        label: "polls",
-                        clients: 50,
-                        items: 300,
-                        deps: 3,
-                        rounds: 50,
-                        period: 500,
-                        skip: 15,
-                        chop: 10
+                        label: config.label,
+                        clients: config.clients,
+                        items: config.items,
+                        deps: config.deps,
+                        rounds: config.rounds,
+                        period: config.period,
+                        skip: 15, //15
+                        chop: 10  // 10
                     },
                     "scenarios": []
                 };
 
-            var offsetbase = 0;
-            var makeseries = function (client, depmode, min, max, step) {
+                var makeseries = function (client, depmode, min, max, step) {
 
-                // use this to include only certain individual scenarios
-                //if ([4,5].indexOf(offsetbase) == -1) return;
+                    // use this to include only certain individual scenarios
+                    //if ([4,5].indexOf(offsetbase) == -1) return
+                    if (typeof min == "undefined") {
+                        min = 0;
+                        max = 0;
+                        step = 1;
+                    }
 
-                for (i = min; i <= max; i += step) {
+                    for (i = min; i <= max; i += step) {
 
-                    testspec.scenarios.push({
-                        randomseedoffset: offsetbase++,
-                        pollinterval: i,
-                        depmode: depmode,
-                        client: client
-                    });
+                        spec.scenarios.push({
+                            randomseedoffset: offsetbase++,
+                            pollinterval: i,
+                            depmode: depmode,
+                            client: client
+                        });
+                    };
+
+                    
                 };
-            };
 
-            makeseries("Polling", "Sequential", 10, 100, 40);
-            makeseries("Polling", "Parallel", 10, 100, 40);
+                makeseries("Polling", "Sequential", 10, 70, 30);
+                makeseries("Polling", "Parallel", 10, 70, 30);
 
-            makeseries("Pushing", "Sequential", 10, 100, 40);
-            makeseries("Pushing", "Parallel", 10, 100, 40);
 
-            makeseries("Reactive", "Sequential", 10, 100, 40);
-            makeseries("Reactive", "Parallel", 10, 100, 40);
+                makeseries("Pushing", "Sequential");
+                makeseries("Pushing", "Parallel");
+
+                makeseries("Reactive", "Sequential");
+                makeseries("Reactive", "Parallel");
+
+                makeseries("Query", "Sequential");
+                makeseries("Query", "Parallel");
+
+                makeseries("QueryReactive", "Sequential");
+                makeseries("QueryReactive", "Parallel");
+
+                makeseries("QueryReactiveDisposed", "Sequential");
+                makeseries("QueryReactiveDisposed", "Parallel");
+
+                makeseries("Mutation", "Sequential");
+                makeseries("Mutation", "Parallel");
+
+                return spec;
+            }
+
+
+            //makescenarioall("normal", 100, 300, 8);
+            var spec = makescenarioall({
+                label: "latency", clients: 2, items: 300, deps: 3, rounds: 50, period: 500
+            });
+
+            //var spec = makescenarioall({
+            //    label: "latency", clients: 30, items: 300, deps: 3, rounds: 50, period: 750
+            //});
+            //makescenarioall("contention", 50, 20, 3);
+
+
+            
+
+
+
+
 
             // output result both using multiple lines and
-            document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
-            document.getElementById("line").value = JSON.stringify(testspec);
+            document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
+            document.getElementById("line").value = JSON.stringify(spec);
 
         }
     </script>

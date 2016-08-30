@@ -76,6 +76,20 @@ namespace Comp.Benchmarks
             var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json.ToString());
 
             switch (parameters.client) {
+                case "Query":
+                    return new LatencyScenario<QueryClient>(parameters, seed);
+
+                case "QueryReactive":
+                    return new LatencyScenario<QueryReactiveClient>(parameters, seed);
+
+                case "QueryReactiveDisposed":
+                    return new LatencyScenario<QueryReactiveDisposedClient>(parameters, seed);
+
+
+                case "Mutation":
+                    return new LatencyScenario<MutationClient>(parameters, seed);
+
+
                 case "Reactive":
                     return new LatencyScenario<ReactiveClient>(parameters, seed);
 

@@ -57,14 +57,12 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            try
-            {
                 context.Trace("Starting " + parameters.clients + " Clients...");
 
                 var clienttasks = new Task<string>[parameters.clients];
                 for (int i = 0; i < clienttasks.Length; i++)
                     clienttasks[i] = context.RunRobot(i);
-
+                
                 await Task.WhenAll(clienttasks);
 
                 context.Trace("Clients are Done.");
@@ -83,7 +81,7 @@ namespace Comp.Benchmarks
                     }
                     catch (Exception e)
                     {
-                        throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result);
+                        throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
                     }
 
                     Util.Assert(response.mutationlatencies.Count == parameters.rounds, "wrong updatelatency vector size by client " + i);
@@ -106,91 +104,98 @@ namespace Comp.Benchmarks
                 Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
 
                 return results.ToString();
-            }
-            catch (Exception e)
-            {
-                context.Trace("Exception in conductor: " + e);
-                return "error";
-            }
         }
 
 
         public async Task<string> RobotScript(IRobotContext context, int number, string args)
         {
-            var result = new ClientResult()
+            try
             {
-                mutationlatencies = new List<float>(),
-                propagationlatencies = new List<float>(),
-            };
-
-            var ratetimer = new Stopwatch();
-            var requesttimer = new Stopwatch();
-            var random = new Random(number ^ parameters.randomseed);
-
-            // do the first (initial) computation
-            var deps = Computation.GetDependencies(parameters, random).ToArray();
-
-            IClient client = new Client();
-            var initresult = await client.Initialize(
-                number,
-                deps,
-                () => Computation.Execute(parameters, deps),
-                TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
-
-            if (parameters.trace)
-                context.Trace(string.Format("initialized result={0} deps={1}", 
-                    string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
-                    string.Join(",", deps.Select(d => d.ToString()))));
-
-
-            // delay each robot by a random delay so they run staggered
-            await Task.Delay(parameters.period + random.Next(parameters.period)).ConfigureAwait(false);
-
-            ratetimer.Start();
-            var numrequests = 0;
-
-            while (numrequests < parameters.rounds)
-            {
-                try
+                var result = new ClientResult()
                 {
-                    var randomitem = deps[random.Next(deps.Length)];
+                    mutationlatencies = new List<float>(),
+                    propagationlatencies = new List<float>(),
+                };
 
-                    if (parameters.trace)
-                        context.Trace(string.Format("mutating {0}:{1} on {2}", number, client.Count+1, randomitem));
+                var ratetimer = new Stopwatch();
+                var requesttimer = new Stopwatch();
+                var random = new Random(number ^ parameters.randomseed);
+
+                // do the first (initial) computation
+                var deps = Computation.GetDependencies(parameters, random).ToArray();
+
+                IClient client = new Client();
+                var initresult = await client.Initialize(
+                    number,
+                    deps,
+                    () => Computation.Execute(parameters, deps),
+                    TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
+
+                if (parameters.trace)
+                    context.Trace(string.Format("initialized result={0} deps={1}",
+                        string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
+                        string.Join(",", deps.Select(d => d.ToString()))));
 
 
-                    var pair = await client.Mutate(randomitem).ConfigureAwait(false);
-                    var mutation_time = pair.Key;
-                    var propagation_time = pair.Value;
+                // delay each robot by a random delay so they run staggered
+                await Task.Delay(parameters.period + random.Next(parameters.period)).ConfigureAwait(false);
 
-                    result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
-                    result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
-                }
-                catch (Exception e)
+                ratetimer.Start();
+                var numrequests = 0;
+
+                while (numrequests < parameters.rounds)
                 {
-                    context.Trace("Exception in request: " + e);
-                    throw e;
-                }
-
-                numrequests++;
-
-                if (numrequests < parameters.rounds)
-                {
-                    // rate control: do not issue more than 1 request per period
-                    var aheadofrate = (int)(numrequests * parameters.period - ratetimer.ElapsedMilliseconds);
-                    if (aheadofrate > 0)
+                    try
                     {
-                        // randomize to avoid convoying
-                        aheadofrate = aheadofrate - random.Next(Math.Min(aheadofrate - 1, 100));
-                        await Task.Delay(aheadofrate).ConfigureAwait(false);
+                        var randomitem = deps[random.Next(deps.Length)];
+
+                        if (parameters.trace)
+                            context.Trace(string.Format("mutating {0}:{1} on {2}", number, client.Count + 1, randomitem));
+
+
+                        var pair = await client.Mutate(randomitem).ConfigureAwait(false);
+                        var mutation_time = pair.Key;
+                        var propagation_time = pair.Value;
+
+                        result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
+                        result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
+                    }
+                    catch (Exception e)
+                    {
+                        context.Trace("Exception in request: " + e);
+                        throw e;
+                    }
+
+                    numrequests++;
+
+                    if (numrequests < parameters.rounds)
+                    {
+                        // rate control: do not issue more than 1 request per period
+                        var aheadofrate = (int)(numrequests * parameters.period - ratetimer.ElapsedMilliseconds);
+                        if (aheadofrate > 0)
+                        {
+                            // randomize to avoid convoying
+                            aheadofrate = aheadofrate - random.Next(Math.Min(aheadofrate - 1, 100));
+                            await Task.Delay(aheadofrate).ConfigureAwait(false);
+                        }
+                        //else
+                        //{
+                        //    context.Trace("Robot could not keep up with the rounds");
+                        //    throw new Exception("Robot could not keep up with the rounds");
+                        //}
                     }
                 }
+
+                await client.ShutDown().ConfigureAwait(false);
+
+                return JsonConvert.SerializeObject(result);
             }
-
-            await client.ShutDown().ConfigureAwait(false);
-
-            return JsonConvert.SerializeObject(result);
+            catch (Exception e)
+            {
+                throw e;
+            }
         }
+
 
     }
 }

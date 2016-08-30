@@ -90,10 +90,14 @@
     <Compile Include="LatencyBenchmark.cs" />
     <Compile Include="BaseParameters.cs" />
     <Compile Include="LatencyParameters.cs" />
+    <Compile Include="MutationClient.cs" />
     <Compile Include="PollingClient.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="LatencyScenario.cs" />
     <Compile Include="PushingClient.cs" />
+    <Compile Include="QueryClient.cs" />
+    <Compile Include="QueryReactiveClient.cs" />
+    <Compile Include="QueryReactiveDisposedClient.cs" />
     <Compile Include="ReactiveClient.cs" />
   </ItemGroup>
   <ItemGroup>

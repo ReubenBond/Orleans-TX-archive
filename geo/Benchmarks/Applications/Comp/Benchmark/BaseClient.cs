@@ -34,7 +34,7 @@ namespace Comp.Benchmarks
             return result;
         }
 
-        public async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
+        public virtual async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
         {
             count++;
             promise = new TaskCompletionSource<TimeSpan>();
