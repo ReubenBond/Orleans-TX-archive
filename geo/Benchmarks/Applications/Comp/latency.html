@@ -21,22 +21,12 @@
 
             
 
-            function makescenarioall(config) {
+            function makescenarioall(prototype) {
 
                 var spec =
                 {
                     "benchmark": "compl",
-                    "prototype": {
-                        label: config.label,
-                        clients: config.clients,
-                        items: config.items,
-                        deps: config.deps,
-                        rounds: config.rounds,
-                        period: config.period,
-                        trace: config.trace,
-                        skip: 15, //15
-                        chop: 10  // 10
-                    },
+                    "prototype": prototype,
                     "scenarios": []
                 };
 
@@ -90,8 +80,10 @@
 
 
             //makescenarioall("normal", 100, 300, 8);
+
+
             var spec = makescenarioall({
-                label: "latency", clients: 30, items: 300, deps: 4, rounds: 75, period: 500
+                label: "latency", clients: 1, items: 300, deps: 5, rounds: 100, period: 500, skip: 15, chop: 10
             });
 
             //var spec = makescenarioall({
