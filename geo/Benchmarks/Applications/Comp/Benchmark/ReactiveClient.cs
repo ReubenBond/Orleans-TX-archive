@@ -34,22 +34,22 @@ namespace Comp.Benchmarks
         {
 
             Rc = GrainClient.GrainFactory.StartReactiveComputation(computation);
-            var it = Rc.GetResultEnumerator();
-            var result = await it.NextResultAsync();
+            var it = Rc.GetResultTracker();
+            var result = await it.NextAsync();
             var task = ListenForResults(it);
             return result;
         }
 
-        private async Task ListenForResults(IResultEnumerator<Dictionary<int, int>> it)
+        private async Task ListenForResults(IResultTracker<Dictionary<int, int>> it)
         {
             try { 
                 while (!ctokensource.IsCancellationRequested)
                 {
-                    var result = await it.NextResultAsync().WithCancellation(ctokensource.Token);
+                    var result = await it.NextAsync().WithCancellation(ctokensource.Token);
                     HandleResult(result);
                 }
                 //completed.SetResult(null);
-            } catch (ComputationStopped)
+            } catch (ComputationDisposedException)
             {
                 // counts as normal termination
                 //completed.SetResult(null);

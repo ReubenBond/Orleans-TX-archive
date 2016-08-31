@@ -62,8 +62,8 @@
                     
                 };
 
-                makeseries("Polling", "Sequential", 10, 70, 30);
-                makeseries("Polling", "Parallel", 10, 70, 30);
+                //makeseries("Polling", "Sequential", 10, 60, 30);
+                //makeseries("Polling", "Parallel", 10, 60, 30);
 
 
                 makeseries("Pushing", "Sequential");
@@ -90,7 +90,7 @@
 
             //makescenarioall("normal", 100, 300, 8);
             var spec = makescenarioall({
-                label: "latency", clients: 2, items: 300, deps: 3, rounds: 50, period: 500
+                label: "latency", clients: 10, items: 300, deps: 3, rounds: 30, period: 500
             });
 
             //var spec = makescenarioall({

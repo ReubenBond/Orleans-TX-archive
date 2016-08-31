@@ -9,7 +9,7 @@
     </ConfigurationSettings>
   </Role>
   <Role name="Orleans.Silos">
-    <Instances count="5" />
+    <Instances count="1" />
     <ConfigurationSettings>
       <Setting name="GeoConfiguration" value="UsWest" />
       <Setting name="ClusterId" value="uswest" />
