@@ -157,8 +157,12 @@ namespace Comp.Benchmarks
                         var mutation_time = pair.Key;
                         var propagation_time = pair.Value;
 
-                        result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
-                        result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
+                        // filter out failed results
+                        if (propagation_time != TimeSpan.FromSeconds(0))
+                        {
+                            result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
+                            result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
+                        }
                     }
                     catch (Exception e)
                     {

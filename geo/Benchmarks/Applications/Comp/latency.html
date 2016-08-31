@@ -33,6 +33,7 @@
                         deps: config.deps,
                         rounds: config.rounds,
                         period: config.period,
+                        trace: config.trace,
                         skip: 15, //15
                         chop: 10  // 10
                     },
@@ -62,27 +63,27 @@
                     
                 };
 
-                //makeseries("Polling", "Sequential", 10, 60, 30);
-                //makeseries("Polling", "Parallel", 10, 60, 30);
+                makeseries("Polling", "Sequential", 10, 50, 20);
+                makeseries("Polling", "Parallel", 10, 50, 20);
 
 
                 makeseries("Pushing", "Sequential");
                 makeseries("Pushing", "Parallel");
 
-                //makeseries("Reactive", "Sequential");
-                //makeseries("Reactive", "Parallel");
+                makeseries("Reactive", "Sequential");
+                makeseries("Reactive", "Parallel");
 
-                //makeseries("Query", "Sequential");
-                //makeseries("Query", "Parallel");
+                makeseries("Query", "Sequential");
+                makeseries("Query", "Parallel");
 
-                //makeseries("QueryReactive", "Sequential");
-                //makeseries("QueryReactive", "Parallel");
+                makeseries("QueryReactive", "Sequential");
+                makeseries("QueryReactive", "Parallel");
 
-                //makeseries("QueryReactiveDisposed", "Sequential");
-                //makeseries("QueryReactiveDisposed", "Parallel");
+                makeseries("QueryReactiveDisposed", "Sequential");
+                makeseries("QueryReactiveDisposed", "Parallel");
 
-                //makeseries("Mutation", "Sequential");
-                //makeseries("Mutation", "Parallel");
+                makeseries("Mutation", "Sequential");
+                makeseries("Mutation", "Parallel");
 
                 return spec;
             }
@@ -90,7 +91,7 @@
 
             //makescenarioall("normal", 100, 300, 8);
             var spec = makescenarioall({
-                label: "latency", clients: 10, items: 300, deps: 3, rounds: 30, period: 500
+                label: "latency", clients: 30, items: 300, deps: 4, rounds: 75, period: 500
             });
 
             //var spec = makescenarioall({

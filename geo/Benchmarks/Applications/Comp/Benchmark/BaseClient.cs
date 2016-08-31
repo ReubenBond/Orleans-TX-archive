@@ -39,12 +39,23 @@ namespace Comp.Benchmarks
             count++;
             promise = new TaskCompletionSource<TimeSpan>();
 
+            var cts = new CancellationTokenSource();
+            cts.CancelAfter(2000);
+
             stopwatch.Restart();
 
             await item.Update(clientnumber, count).ConfigureAwait(false); ;
 
             var time1 = stopwatch.Elapsed;
-            var time2 = await promise.Task.ConfigureAwait(false); ;
+            TimeSpan time2;
+            try
+            {
+                time2 = await promise.Task.WithCancellation(cts.Token).ConfigureAwait(false);
+            } catch (System.OperationCanceledException e)
+            {
+                time2 = TimeSpan.FromSeconds(0);
+            }
+            
 
             stopwatch.Stop();
 
@@ -70,7 +81,7 @@ namespace Comp.Benchmarks
         public void HandleResult(Dictionary<int, int> result)
         {
             int c;
-            if (result.TryGetValue(clientnumber, out c) && c == count)
+            if (result.TryGetValue(clientnumber, out c) && c >= count)
             {
                 // we have received our own tag
                 promise.TrySetResult(stopwatch.Elapsed);

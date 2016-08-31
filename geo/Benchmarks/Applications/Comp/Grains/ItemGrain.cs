@@ -30,14 +30,16 @@ namespace Comp.Grains
             {
                 tags[client] = count;
             }
-            Task.Factory.StartNew(() =>
-            {
-                foreach (var listener in listeners)
-                {
-                    listener.ReceiveResult(tags);
-                }
-            });
+            var task = NotifyListeners();
             return TaskDone.Done;
+        }
+
+        public async Task NotifyListeners()
+        {
+            foreach (var listener in listeners)
+            {
+                listener.ReceiveResult(tags);
+            }
         }
 
         public Task<Dictionary<int,int>> Subscribe(IItemListener listener)
