@@ -19,8 +19,8 @@
       <TraceLevelOverride LogPrefix="Runtime.Orleans.GrainDirectory.LocalGrainDirectory" TraceLevel="Verbose" />
       -->
       <TraceLevelOverride LogPrefix="GrainReference" TraceLevel="Verbose3" />
-      <TraceLevelOverride LogPrefix="Reactive.RcManager" TraceLevel="Verbose3" />
-      <TraceLevelOverride LogPrefix="Reactive.RcSummaryWorker" TraceLevel="Verbose3" />
+      <TraceLevelOverride LogPrefix="RcManager" TraceLevel="Verbose3" />
+      <TraceLevelOverride LogPrefix="RcSummaryWorker" TraceLevel="Verbose3" />
       <TraceLevelOverride LogPrefix="LogViews" TraceLevel="Verbose2" />
     </Tracing>
   </Defaults>
