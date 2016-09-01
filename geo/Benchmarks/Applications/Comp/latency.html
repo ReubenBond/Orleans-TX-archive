@@ -62,20 +62,20 @@
                     makeseries("Pushing", "Sequential", runsInSilo);
                     makeseries("Pushing", "Parallel", runsInSilo);
 
-                    makeseries("Reactive", "Sequential", runsInSilo);
-                    makeseries("Reactive", "Parallel", runsInSilo);
+                        makeseries("Reactive", "Sequential", runsInSilo);
+                        makeseries("Reactive", "Parallel", runsInSilo);
 
-                    makeseries("Query", "Sequential", runsInSilo);
-                    makeseries("Query", "Parallel", runsInSilo);
+                        makeseries("Query", "Sequential", runsInSilo);
+                        makeseries("Query", "Parallel", runsInSilo);
 
-                    makeseries("QueryReactive", "Sequential", runsInSilo);
-                    makeseries("QueryReactive", "Parallel", runsInSilo);
+                        makeseries("QueryReactive", "Sequential", runsInSilo);
+                        makeseries("QueryReactive", "Parallel", runsInSilo);
 
-                    makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
-                    makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
+                        makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
+                        makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
 
-                    makeseries("Mutation", "Sequential", runsInSilo);
-                    makeseries("Mutation", "Parallel", runsInSilo);
+                        makeseries("Mutation", "Sequential", runsInSilo);
+                        makeseries("Mutation", "Parallel", runsInSilo);
                 }
 
                 makeall(true);
@@ -89,7 +89,7 @@
 
 
             var spec = makescenarioall({
-                label: "latency", clients: 1, items: 300, deps: 5, rounds: 50, period: 500, skip: 15, chop: 10, runRobotsInSilo: true
+                label: "latency", clients: 1, items: 300, deps: 4, rounds: 100, period: 500, skip: 15, chop: 10
             });
 
             //var spec = makescenarioall({
