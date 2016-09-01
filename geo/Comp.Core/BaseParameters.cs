@@ -1,4 +1,5 @@
-﻿using GeoBenchmarks.Common;
+﻿using Comp.Interfaces;
+using GeoBenchmarks.Common;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using System;
@@ -30,11 +31,5 @@ namespace Comp.Benchmarks
 
         // whether or not to trace details
         public bool trace { get; set;  }
-    }
-
-    public enum DepMode
-    {
-        Sequential,
-        Parallel
     }
 }

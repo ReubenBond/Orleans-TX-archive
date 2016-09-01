@@ -7,9 +7,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     public class PushingClient : BaseClient, IItemListener
     {
    
@@ -22,7 +24,7 @@ namespace Comp.Benchmarks
         {
             try
             {
-                var o = await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
+                var o = runsInSilo ? this : await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
                 var tasks = deps.Select((item) => item.Subscribe(o));
                 var items = await Task.WhenAll(tasks);
                 var results = new Dictionary<int, int>();

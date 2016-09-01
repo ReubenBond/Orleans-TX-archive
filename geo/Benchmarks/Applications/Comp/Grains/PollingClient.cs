@@ -11,11 +11,12 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     public class PollingClient : BaseClient
     {
         public override Task<Dictionary<int, int>> Initialize()
         {
-            var resultTask = computation();
+            var resultTask = Execute();
             var bg = PeriodicTask(this.pollperiod); // don't await - it runs in background
             return resultTask;
         }
@@ -27,9 +28,9 @@ namespace Comp.Benchmarks
             {
                 while (!ctokensource.Token.IsCancellationRequested)
                 {
-                    await Task.Delay(pollperiod, ctokensource.Token).ConfigureAwait(false); ;
+                    await Task.Delay(pollperiod, ctokensource.Token); ;
 
-                    var result = await computation().ConfigureAwait(false); ;
+                    var result = await Execute(); ;
                     HandleResult(result);
                 }
 

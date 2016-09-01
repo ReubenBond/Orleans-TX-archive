@@ -81,7 +81,9 @@ namespace Comp.Benchmarks
                     }
                     catch (Exception e)
                     {
-                        throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
+                    //throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
+                        context.Trace("robot failed with " + json);
+                        break;
                     }
 
                     Util.Assert(response.mutationlatencies.Count == parameters.rounds, "wrong updatelatency vector size by client " + i);
@@ -121,15 +123,23 @@ namespace Comp.Benchmarks
                 var requesttimer = new Stopwatch();
                 var random = new Random(number ^ parameters.randomseed);
 
-                // do the first (initial) computation
-                var deps = Computation.GetDependencies(parameters, random).ToArray();
+                var deps = GetDependencies(parameters, random).ToArray();
 
-                IClient client = new Client();
+                IClient client;
+                if (parameters.runRobotsInSilo)
+                {
+                    client = GrainClient.GrainFactory.GetGrain<IClient>(random.Next() + number, "Comp.Benchmarks." + parameters.client + "Client");
+                } else
+                {
+                    client = new Client();
+                }
                 var initresult = await client.Initialize(
-                    number,
-                    deps,
-                    () => Computation.Execute(parameters, deps),
-                    TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
+                       number,
+                       parameters.runRobotsInSilo,
+                       parameters.depmode,
+                       deps,
+                       TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
+
 
                 if (parameters.trace)
                     context.Trace(string.Format("initialized result={0} deps={1}",
@@ -150,19 +160,15 @@ namespace Comp.Benchmarks
                         var randomitem = deps[random.Next(deps.Length)];
 
                         if (parameters.trace)
-                            context.Trace(string.Format("mutating {0}:{1} on {2}", number, client.Count + 1, randomitem));
+                            context.Trace(string.Format("mutating {0}: on {1}", number, randomitem));
 
 
                         var pair = await client.Mutate(randomitem).ConfigureAwait(false);
                         var mutation_time = pair.Key;
                         var propagation_time = pair.Value;
 
-                        // filter out failed results
-                        if (propagation_time != TimeSpan.FromSeconds(0))
-                        {
-                            result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
-                            result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
-                        }
+                        result.mutationlatencies.Add((float)mutation_time.TotalMilliseconds);
+                        result.propagationlatencies.Add((float)propagation_time.TotalMilliseconds);
                     }
                     catch (Exception e)
                     {
@@ -198,6 +204,18 @@ namespace Comp.Benchmarks
             {
                 throw e;
             }
+        }
+
+
+        public static List<IItemGrain> GetDependencies(BaseParameters parameters, Random random)
+        {
+            var deps = new List<IItemGrain>();
+            for (int i = 0; i < parameters.deps; i++)
+            {
+                var depkey = random.Next(parameters.items);
+                deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>(parameters.randomseed + depkey));
+            }
+            return deps;
         }
 
 

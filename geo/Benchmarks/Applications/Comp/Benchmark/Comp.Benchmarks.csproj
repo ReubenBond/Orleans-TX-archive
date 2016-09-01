@@ -68,11 +68,11 @@
       <Private>True</Private>
     </Reference>
     <Reference Include="Orleans, Version=1.3.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\..\..\..\packages\Microsoft.Orleans.Core.1.3.0\lib\net451\Orleans.dll</HintPath>
+      <HintPath>..\..\..\..\packages\Microsoft.Orleans.Core.1.3.0-Dev201608301505\lib\net451\Orleans.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="OrleansRuntime, Version=1.3.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\..\..\..\packages\Microsoft.Orleans.OrleansRuntime.1.3.0\lib\net451\OrleansRuntime.dll</HintPath>
+      <HintPath>..\..\..\..\packages\Microsoft.Orleans.OrleansRuntime.1.3.0-Dev201608301505\lib\net451\OrleansRuntime.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="System" />
@@ -92,23 +92,15 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="BaseClient.cs" />
-    <Compile Include="Computation.cs" />
-    <Compile Include="IClient.cs" />
     <Compile Include="LatencyBenchmark.cs" />
-    <Compile Include="BaseParameters.cs" />
-    <Compile Include="LatencyParameters.cs" />
-    <Compile Include="MutationClient.cs" />
-    <Compile Include="PollingClient.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="LatencyScenario.cs" />
-    <Compile Include="PushingClient.cs" />
-    <Compile Include="QueryClient.cs" />
-    <Compile Include="QueryReactiveClient.cs" />
-    <Compile Include="QueryReactiveDisposedClient.cs" />
-    <Compile Include="ReactiveClient.cs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Comp.Core\Comp.Core.csproj">
+      <Project>{0a628ee8-848a-4f66-9a4b-0e291eb7b243}</Project>
+      <Name>Comp.Core</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Common\Common.csproj">
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>

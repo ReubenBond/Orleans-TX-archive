@@ -8,11 +8,12 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
-    class QueryReactiveDisposedClient : BaseClient
+    [Serializable]
+    public class QueryReactiveDisposedClient : BaseClient
     {
         public override async Task<Dictionary<int, int>> Initialize()
         {
-            var Rc = GrainClient.GrainFactory.StartReactiveComputation(computation);
+            var Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
             return result;
@@ -23,7 +24,7 @@ namespace Comp.Benchmarks
             count++;
             stopwatch.Restart();
 
-            using (var Rc = GrainClient.GrainFactory.StartReactiveComputation(computation))
+            using (var Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute))
             {
                 var it = Rc.GetResultTracker();
                 using (var task = it.NextAsync())

@@ -8,14 +8,12 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
-    class QueryReactiveClient : BaseClient
+    [Serializable]
+    public class QueryClient : BaseClient
     {
-        public override async Task<Dictionary<int, int>> Initialize()
+        public override Task<Dictionary<int, int>> Initialize()
         {
-            var Rc = GrainClient.GrainFactory.StartReactiveComputation(computation);
-            var it = Rc.GetResultTracker();
-            var result = await it.NextAsync();
-            return result;
+            return Execute();
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
@@ -23,9 +21,7 @@ namespace Comp.Benchmarks
             count++;
             stopwatch.Restart();
 
-            var Rc = GrainClient.GrainFactory.StartReactiveComputation(computation);
-            var it = Rc.GetResultTracker();
-            var result = await it.NextAsync();
+            await Execute().ConfigureAwait(false);
 
             var time1 = stopwatch.Elapsed;
             stopwatch.Stop();

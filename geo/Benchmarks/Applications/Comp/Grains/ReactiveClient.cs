@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     public class ReactiveClient : BaseClient
     {
 
@@ -33,7 +34,7 @@ namespace Comp.Benchmarks
         public async Task<Dictionary<int, int>> Subscribe()
         {
 
-            Rc = GrainClient.GrainFactory.StartReactiveComputation(computation);
+            Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
             var task = ListenForResults(it);

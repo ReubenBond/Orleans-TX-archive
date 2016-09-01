@@ -11,11 +11,12 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     public class MutationClient : BaseClient
     {
         public override Task<Dictionary<int, int>> Initialize()
         {
-            return computation();
+            return Execute();
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)

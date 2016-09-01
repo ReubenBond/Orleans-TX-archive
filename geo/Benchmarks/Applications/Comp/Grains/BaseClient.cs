@@ -11,21 +11,24 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
-    public abstract class BaseClient : IClient
+    [Serializable]
+    public abstract class BaseClient : Grain, IClient
     {
 
         public abstract Task<Dictionary<int, int>> Initialize();
 
         public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
-            IEnumerable<IItemGrain> deps,
-            Func<Task<Dictionary<int, int>>> computation,
+            bool runsInSilo,
+            DepMode depmode,
+            IItemGrain[] deps,
             TimeSpan pollperiod)
         {
             this.clientnumber = clientnumber;
-            this.computation = computation;
-            this.deps = deps;
             this.pollperiod = pollperiod;
+            this.runsInSilo = runsInSilo;
+            this.depmode = depmode;
+            this.deps = deps;
 
             stopwatch = new Stopwatch();
 
@@ -64,10 +67,12 @@ namespace Comp.Benchmarks
 
         // number and count are used to tag item updates
         protected int clientnumber;
+        protected int randomseed;
         protected int count;
-        protected Func<Task<Dictionary<int, int>>> computation;
-        protected IEnumerable<IItemGrain> deps;
+        protected DepMode depmode;
+        protected IItemGrain[] deps;
         protected TimeSpan pollperiod;
+        protected bool runsInSilo;
 
         protected CancellationTokenSource ctokensource = new CancellationTokenSource();
         protected TaskCompletionSource<Exception> completed = new TaskCompletionSource<Exception>();
@@ -94,6 +99,40 @@ namespace Comp.Benchmarks
             ctokensource.Cancel();
             return TaskDone.Done;
             //return completed.Task;
+        }
+
+        private async Task<Dictionary<int, int>> ExecuteSequential()
+        {
+            var results = new Dictionary<int, int>();
+            foreach (var item in deps)
+                results.Merge(await item.Read());
+            return results;
+        }
+
+        private async Task<Dictionary<int, int>> ExecuteParallel()
+        {
+            var tasks = new List<Task<Dictionary<int, int>>>();
+            foreach (var item in deps)
+                tasks.Add(item.Read());
+            await Task.WhenAll(tasks);
+            var results = new Dictionary<int, int>();
+            foreach (var t in tasks)
+                results.Merge(t.Result);
+            return results;
+        }
+
+        public Task<Dictionary<int, int>> Execute()
+        {
+            switch (this.depmode)
+            {
+                case DepMode.Sequential:
+                    return ExecuteSequential();
+                case DepMode.Parallel:
+                    return ExecuteParallel();
+                default:
+                    throw new Util.AssertionException("unhandled dependency mode");
+            }
+
         }
 
     }

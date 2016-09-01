@@ -272,7 +272,7 @@ namespace Orleans.FrontEnd
 
                         success = false;
 
-                        if (ex is Util.AssertionException)
+                        //if (ex is Util.AssertionException)
                         retval = ex.Message + "\n" + ex.StackTrace;
                     }
 

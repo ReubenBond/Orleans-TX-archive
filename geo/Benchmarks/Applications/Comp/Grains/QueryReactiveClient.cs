@@ -1,0 +1,38 @@
+﻿using Comp.Interfaces;
+using Orleans;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Comp.Benchmarks
+{
+    [Serializable]
+    public class QueryReactiveClient : BaseClient
+    {
+        public override async Task<Dictionary<int, int>> Initialize()
+        {
+            var Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            var it = Rc.GetResultTracker();
+            var result = await it.NextAsync();
+            return result;
+        }
+
+        public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
+        {
+            count++;
+
+            stopwatch.Restart();
+
+            var Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            var it = Rc.GetResultTracker();
+            var result = await it.NextAsync();
+
+            var time1 = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
+        }
+    }
+}

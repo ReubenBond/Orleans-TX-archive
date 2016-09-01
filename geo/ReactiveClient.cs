@@ -33,9 +33,8 @@ namespace Comp.Benchmarks
 
         public async Task<Dictionary<int, int>> Subscribe()
         {
-            
-            Orleans.GrainClient.
-            var o = await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
+
+            var o = runsInSilo ? this : await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
             var tasks = Deps.Select((item) => item.Subscribe(o));
             var items = await Task.WhenAll(tasks);
             var results = new Dictionary<int, int>();

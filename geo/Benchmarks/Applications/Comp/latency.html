@@ -30,7 +30,7 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, depmode, min, max, step) {
+                var makeseries = function (client, depmode, runsInSilo, min, max, step) {
 
                     // use this to include only certain individual scenarios
                     //if ([4,5].indexOf(offsetbase) == -1) return
@@ -44,6 +44,7 @@
 
                         spec.scenarios.push({
                             randomseedoffset: offsetbase++,
+                            runsInSilo: runsInSilo,
                             pollinterval: i,
                             depmode: depmode,
                             client: client
@@ -53,27 +54,32 @@
                     
                 };
 
-                makeseries("Polling", "Sequential", 10, 50, 20);
-                makeseries("Polling", "Parallel", 10, 50, 20);
+                function makeall(runsInSilo) {
+                    makeseries("Polling", "Sequential", runsInSilo, 10, 50, 20);
+                    makeseries("Polling", "Parallel", runsInSilo, 10, 50, 20);
 
 
-                makeseries("Pushing", "Sequential");
-                makeseries("Pushing", "Parallel");
+                    makeseries("Pushing", "Sequential", runsInSilo);
+                    makeseries("Pushing", "Parallel", runsInSilo);
 
-                makeseries("Reactive", "Sequential");
-                makeseries("Reactive", "Parallel");
+                    makeseries("Reactive", "Sequential", runsInSilo);
+                    makeseries("Reactive", "Parallel", runsInSilo);
 
-                makeseries("Query", "Sequential");
-                makeseries("Query", "Parallel");
+                    makeseries("Query", "Sequential", runsInSilo);
+                    makeseries("Query", "Parallel", runsInSilo);
 
-                makeseries("QueryReactive", "Sequential");
-                makeseries("QueryReactive", "Parallel");
+                    makeseries("QueryReactive", "Sequential", runsInSilo);
+                    makeseries("QueryReactive", "Parallel", runsInSilo);
 
-                makeseries("QueryReactiveDisposed", "Sequential");
-                makeseries("QueryReactiveDisposed", "Parallel");
+                    makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
+                    makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
 
-                makeseries("Mutation", "Sequential");
-                makeseries("Mutation", "Parallel");
+                    makeseries("Mutation", "Sequential", runsInSilo);
+                    makeseries("Mutation", "Parallel", runsInSilo);
+                }
+
+                makeall(true);
+                makeall(false);
 
                 return spec;
             }
@@ -83,7 +89,7 @@
 
 
             var spec = makescenarioall({
-                label: "latency", clients: 1, items: 300, deps: 5, rounds: 100, period: 500, skip: 15, chop: 10
+                label: "latency", clients: 1, items: 300, deps: 5, rounds: 50, period: 500, skip: 15, chop: 10, runRobotsInSilo: true
             });
 
             //var spec = makescenarioall({
