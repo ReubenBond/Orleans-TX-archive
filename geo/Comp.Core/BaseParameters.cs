@@ -13,6 +13,9 @@ namespace Comp.Benchmarks
     // common parameters for all comp benchmark scenarios
     public class BaseParameters : ScenarioParameters
     {
+        // what kind of client to use : "Polling" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation"
+        public string client { get; set; }
+
         // number of clients observing the items
         public int clients { get; set; }
 

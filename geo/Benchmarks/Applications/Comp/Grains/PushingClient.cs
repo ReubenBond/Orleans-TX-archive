@@ -8,10 +8,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Comp.Benchmarks;
+using Orleans.Concurrency;
 
 namespace Comp.Benchmarks
 {
     [Serializable]
+    [Reentrant]
     public class PushingClient : BaseClient, IItemListener
     {
    

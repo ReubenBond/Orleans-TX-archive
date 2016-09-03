@@ -420,6 +420,18 @@ namespace Conductor.Webrole
             return await robot.promise.Task;
         }
 
+        public void StopRobots()
+        {
+            JObject message = JObject.FromObject(new
+            {
+                type = "STOP"
+            });
+            foreach (var lg in LoadGenerators)
+            {
+                SendToLoadGenerator(lg.Value, message.ToString());
+            }
+        }
+
         public void OnRobotMessage(int robotnumber, string message, Dictionary<string, LatencyDistribution> stats)
         {
             var robot = robots[robotnumber];

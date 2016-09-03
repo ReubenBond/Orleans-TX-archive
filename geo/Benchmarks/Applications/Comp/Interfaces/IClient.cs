@@ -14,14 +14,20 @@ namespace Comp.Benchmarks
 
         Task<Dictionary<int, int>> Initialize(
             int clientnumber,
-            bool runsInSilo,
-            DepMode depmode,
-            IItemGrain[] deps,
-            TimeSpan pollperiod);
+            BaseParameters parameters,
+            LatencyParameters lparameters,
+            ThroughputParameters tparameters,
+            IItemGrain[] deps
+            );
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
 
+        Task ContinuousMutation();
+
         Task ShutDown();
+
+        int GetReqStarted();
+        int GetReqFinished();
 
         //int Count { get; }
     }

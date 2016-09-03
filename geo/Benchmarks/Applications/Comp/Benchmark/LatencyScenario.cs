@@ -59,6 +59,9 @@ namespace Comp.Benchmarks
         {
                 context.Trace("Starting " + parameters.clients + " Clients...");
 
+
+
+
                 var clienttasks = new Task<string>[parameters.clients];
                 for (int i = 0; i < clienttasks.Length; i++)
                     clienttasks[i] = context.RunRobot(i);
@@ -135,10 +138,10 @@ namespace Comp.Benchmarks
                 }
                 var initresult = await client.Initialize(
                        number,
-                       parameters.runRobotsInSilo,
-                       parameters.depmode,
-                       deps,
-                       TimeSpan.FromMilliseconds(parameters.pollinterval)).ConfigureAwait(false);
+                       parameters,
+                       parameters,
+                       null,
+                       deps).ConfigureAwait(false);
 
 
                 if (parameters.trace)

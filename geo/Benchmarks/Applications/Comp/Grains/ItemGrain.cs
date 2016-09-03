@@ -30,7 +30,7 @@ namespace Comp.Grains
             {
                 tags[client] = count;
             }
-            var task = NotifyListeners();
+            Task.Factory.StartNew(NotifyListeners);
             return TaskDone.Done;
         }
 
