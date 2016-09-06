@@ -23,6 +23,7 @@ namespace GeoBenchmarks
             Register(new Hello.Benchmarks.Benchmark());
             Register(new Size.Benchmarks.Benchmark());
             Register(new Comp.Benchmarks.LatencyBenchmark());
+            Register(new Comp.Benchmarks.ThroughputBenchmark());
 
 
             //----------------------------------------------------------------------------------

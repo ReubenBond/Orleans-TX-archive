@@ -49,12 +49,6 @@ namespace Comp.Benchmarks
             get { return parameters.clients; }
         }
 
-        public class ClientResult
-        {
-            public List<float> mutationlatencies;
-            public List<float> propagationlatencies;
-        }
-
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
@@ -104,39 +98,36 @@ namespace Comp.Benchmarks
                 }
                 else
                 {
-                    for (int j = 0; j < response.finished.Count; j++)
+                    for (int j = 0; j < finished.Length; j++)
                     {
                         finishedall[j] += finished[j];
                         startedall[j] += started[j];
                         clientall[j] += response.numclients[j];
-                    }   
-                }
-
-               
-                
-
-               
-
-
-                
+                    }
+                } 
             }
 
 
-           
-
-            var prev = 0;
-
             // calculate the sliding windows
-            var windows = new int[finishedall.Length];
-            for (int j = parameters.throughputwindow; j < finishedall.Length; j++)
+            var start = 0;
+            var windows = new int[finishedall.Length - parameters.throughputwindow];
+            var clients = new int[finishedall.Length - parameters.throughputwindow];
+            for (int end = parameters.throughputwindow; end < finishedall.Length; end++)
             {
-                windows[j] = finishedall[j] - startedall[prev];
-                prev++;
+                var idx = end - parameters.throughputwindow;
+                windows[idx] = finishedall[end] - startedall[start];
+                clients[idx] = 0;
+                for (var t = start; t < end; t++) {
+                    clients[idx] += clientall[t];
+                }
+                clients[idx] = clients[idx] / parameters.throughputwindow;
+                start++;
             }
 
             // include parameters in results
             JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
-            results["throughput"] = windows;
+            results["throughput"] = JToken.FromObject(windows);
+            results["clients"] = JToken.FromObject(clients);
 
             // we iterate to find a skip within up to twice the specified skip
             //int curskip = parameters.skip;
@@ -148,7 +139,7 @@ namespace Comp.Benchmarks
         }
 
 
-        public async Task<string> RobotScript(IRobotContext context, int number, string args)
+        public Task<string> RobotScript(IRobotContext context, int number, string args)
         {
             try
             {
@@ -156,11 +147,13 @@ namespace Comp.Benchmarks
                 var clients = new List<IClient>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
-                var timer = new System.Timers.Timer(parameters.stepduration.TotalMilliseconds);
+                var timer = new System.Timers.Timer(parameters.stepduration);
 
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
                 var numclients = new List<int>();
+
+                var tcs = new TaskCompletionSource<string>();
 
                 timer.Elapsed += async (sender, e) =>
                 {
@@ -168,43 +161,58 @@ namespace Comp.Benchmarks
 
                     // get results
                     var c = clients.Count;
-                    var finished = new int[c];
-                    var started = new int[c];
+
+                    var ftasks = new Task<int>[c];
+                    var stasks = new Task<int>[c];
+
                     for (var i=0; i<clients.Count; i++)
                     {
-                        finished[i] = clients[i].GetReqFinished();
-                        started[i] = clients[i].GetReqStarted();
+                        ftasks[i] = clients[i].GetReqFinished();
+                        stasks[i] = clients[i].GetReqStarted();
                     }
+
+                    var finished = await Task.WhenAll(ftasks);
+                    var started = await Task.WhenAll(stasks);
 
                     reqstarted.Add(started);
                     reqfinished.Add(finished);
                     numclients.Add(c);
 
                     // start new clients if necessary
-                    if (ticks > 100)
+                    if (ticks > parameters.clientticks)
                     {
+
                         if (runningclients >= parameters.maxclients)
                         {
+                            context.Trace("Finished");
                             timer.Dispose();
+                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult { numclients = numclients, finished = reqfinished, started = reqstarted }));
+                            foreach(var cc in clients)
+                            {
+                                var t = cc.ShutDown();
+                            }
                             return;
                         }
-
+                        context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
                         ticks = 0;
-                        runningclients++;
-                        var deps = GetDependencies(parameters, random).ToArray();
-                        var client = new Client();
-                        var initresult = await client.Initialize(
-                               number,
-                               parameters,
-                               null,
-                               parameters,
-                               deps).ConfigureAwait(false);
-                        clients.Add(client);
-                        runningclients++;
+                        for (var i = 0; i < parameters.stepclients; i++)
+                        {
+                            runningclients++;
+                            var deps = GetDependencies(parameters, random).ToArray();
+                            var client = new Client();
+                            var initresult = await client.Initialize(
+                                   number,
+                                   parameters,
+                                   null,
+                                   parameters,
+                                   deps).ConfigureAwait(false);
+                            clients.Add(client);
+                            var task = client.ContinuousMutation();
+                        }
                     }
                 };
-
-                return JsonConvert.SerializeObject(new ThroughputResult { numclients = numclients, finished = reqfinished, started = reqstarted });
+                timer.Start();
+                return tcs.Task;
             }
             catch (Exception e)
             {

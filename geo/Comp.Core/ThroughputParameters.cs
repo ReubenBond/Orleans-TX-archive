@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     public class ThroughputParameters : BaseParameters
     {
         // number of clients per robot to start with
@@ -17,11 +18,13 @@ namespace Comp.Benchmarks
         // number of clients per robot increased per step
         public int stepclients { get; set; }
 
-        // the duration of a step
-        public TimeSpan stepduration { get; set; }
+        // the duration of a step (ms)
+        public int stepduration { get; set; }
 
         // the window (= number of steps) to count the number of requests in
         public int throughputwindow { get; set; }
 
+        // the number of steps in between client creation
+        public int clientticks { get; set; }
     }
 }

@@ -109,9 +109,9 @@ namespace Comp.Benchmarks
         protected int clientnumber;
         protected int count;
         protected IItemGrain[] deps;
-        ThroughputParameters tparameters;
-        LatencyParameters lparameters;
-        BaseParameters parameters;
+        protected ThroughputParameters tparameters;
+        protected LatencyParameters lparameters;
+        protected BaseParameters parameters;
         Random random;
 
         public int reqfinished { get; private set; }
@@ -127,8 +127,8 @@ namespace Comp.Benchmarks
 
         public int Count { get { return count; } }
 
-        public int GetReqFinished() { return reqfinished; }
-        public int GetReqStarted() { return reqstarted; }
+        public Task<int> GetReqFinished() { return Task.FromResult(reqfinished); }
+        public Task<int> GetReqStarted() { return Task.FromResult(reqstarted); }
 
 
         public void HandleResult(Dictionary<int, int> result)
@@ -175,7 +175,7 @@ namespace Comp.Benchmarks
 
         public Task<Dictionary<int, int>> Execute()
         {
-            switch (this.depmode)
+            switch (this.parameters.depmode)
             {
                 case DepMode.Sequential:
                     return ExecuteSequential();

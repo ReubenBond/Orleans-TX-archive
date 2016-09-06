@@ -26,7 +26,7 @@ namespace Comp.Benchmarks
         {
             try
             {
-                var o = runsInSilo ? this : await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
+                var o = this.parameters.runRobotsInSilo ? this : await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
                 var tasks = deps.Select((item) => item.Subscribe(o));
                 var items = await Task.WhenAll(tasks);
                 var results = new Dictionary<int, int>();

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    [Serializable]
     // common parameters for all comp benchmark scenarios
     public class BaseParameters : ScenarioParameters
     {
@@ -34,5 +35,8 @@ namespace Comp.Benchmarks
 
         // whether or not to trace details
         public bool trace { get; set;  }
+
+        // whether to run the robots as clients or grains
+        public bool runRobotsInSilo { get; set; }
     }
 }

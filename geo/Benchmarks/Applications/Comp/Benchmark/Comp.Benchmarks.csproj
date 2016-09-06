@@ -95,6 +95,7 @@
     <Compile Include="LatencyBenchmark.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="LatencyScenario.cs" />
+    <Compile Include="ThroughputBenchmark.cs" />
     <Compile Include="ThroughputScenario.cs" />
   </ItemGroup>
   <ItemGroup>

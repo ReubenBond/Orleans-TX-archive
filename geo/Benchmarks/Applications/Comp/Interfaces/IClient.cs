@@ -26,8 +26,8 @@ namespace Comp.Benchmarks
 
         Task ShutDown();
 
-        int GetReqStarted();
-        int GetReqFinished();
+        Task<int> GetReqStarted();
+        Task<int> GetReqFinished();
 
         //int Count { get; }
     }
