@@ -34,7 +34,7 @@ namespace Comp.Benchmarks
         public async Task<Dictionary<int, int>> Subscribe()
         {
 
-            Rc = this.runsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            Rc = this.lparameters.runRobotsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
             var task = ListenForResults(it);

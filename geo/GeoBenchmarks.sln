@@ -59,6 +59,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Comp", "Comp", "{2BB806D1-62A4-4C4D-B89A-D0AFC3F3DF34}"
 	ProjectSection(SolutionItems) = preProject
 		Benchmarks\Applications\Comp\latency.html = Benchmarks\Applications\Comp\latency.html
+		throughput.html = throughput.html
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Interfaces", "Benchmarks\Applications\Comp\Interfaces\Comp.Interfaces.csproj", "{6784180F-5944-4EB4-8BFA-902D04AF9636}"

@@ -17,58 +17,53 @@ namespace Comp.Benchmarks
 {
     public class LatencyBenchmark : IBenchmark
     {
+        private static int randomseedoffset = 0;
+
+        private static int clients = 30;
+        private static int items = 300;
+        private static int deps = 4;
+        private static int rounds = 100;
+        private static int period = 500;
+        private static int skip = 12;
+        private static int chop = 10;
+
+
+        public LatencyBenchmark()
+        {
+            this.scenarios = createscenarios(false, DepMode.Sequential).Concat(
+            createscenarios(false, DepMode.Parallel)).Concat(
+            createscenarios(true, DepMode.Sequential)).Concat(
+            createscenarios(true, DepMode.Parallel)).ToArray();
+        }
+
         // name of this benchmark
         public string Name { get { return "compl"; } }
 
         // list of built-in scenarios for this benchmark
         public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
 
-        private IScenario[] scenarios = new IScenario[]
+        private IScenario[] createscenarios(bool runrobotsinsilo, DepMode depmode)
         {
-             new LatencyScenario<PollingClient>(new LatencyParameters()
-             {
-                 label = "dbg",
-                 client = "Polling",
-                 clients = 5,
-                 items = 5,
-                 deps = 3,
-                 depmode = DepMode.Sequential,
-                 rounds = 20,
-                 period = 500, 
-                 skip = 3,
-                 randomseedoffset = 1,
-                 trace = true
-             }),
-             new LatencyScenario<PollingClient>(new LatencyParameters()
-             {
-                 label = "dbg",
-                 client = "Polling",
-                 clients = 5,
-                 items = 5,
-                 deps = 3,
-                 depmode = DepMode.Parallel,
-                 rounds = 20,
-                 period = 500,
-                 skip = 3,
-                 randomseedoffset = 2,
-                 trace = true
-             }),
-             new LatencyScenario<ReactiveClient>(new LatencyParameters()
-             {
-                 label = "debg-Reactive",
-                 client = "Reactive",
-                 clients = 5,
-                 items = 5,
-                 deps = 3,
-                 depmode = DepMode.Parallel,
-                 rounds = 20,
-                 period = 500,
-                 skip = 3,
-                 randomseedoffset = 2,
-                 trace = true
-             })
+            return new IScenario[]
+            {
+                // robots in clients - sequential
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 10, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 30, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 50, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 50, skip, chop, false)),
 
-        };
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", clients, items, deps, rounds, period, DepMode.Sequential, true, randomseedoffset++, 0, skip, chop, false)),
+            };
+        }
+
+        private IScenario[] scenarios;
 
         public IScenario CreateScenarioFromJson(JObject json, int seed)
         {

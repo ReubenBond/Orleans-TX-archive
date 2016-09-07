@@ -112,6 +112,7 @@
     <Compile Include="QueryReactiveClient.cs" />
     <Compile Include="QueryReactiveDisposedClient.cs" />
     <Compile Include="ReactiveClient.cs" />
+    <Compile Include="ThroughputGrain.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Comp.Core\Comp.Core.csproj">
