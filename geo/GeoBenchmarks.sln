@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 14
-VisualStudioVersion = 14.0.25420.1
+VisualStudioVersion = 14.0.25123.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{4FFD5CB8-CA2D-4785-8F3A-C48FAEC3CF5A}"
 EndProject
@@ -68,6 +68,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Benchmarks", "Benchmarks\Applications\Comp\Benchmark\Comp.Benchmarks.csproj", "{58333EA8-174F-4032-9F7F-80D193F7C174}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Core", "Comp.Core\Comp.Core.csproj", "{0A628EE8-848A-4F66-9A4B-0E291EB7B243}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TraceDownloader", "TraceDownloader\TraceDownloader.csproj", "{9CED27EA-445F-40F6-8A1B-3C6E49B1934D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -143,6 +145,10 @@ Global
 		{0A628EE8-848A-4F66-9A4B-0E291EB7B243}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0A628EE8-848A-4F66-9A4B-0E291EB7B243}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0A628EE8-848A-4F66-9A4B-0E291EB7B243}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9CED27EA-445F-40F6-8A1B-3C6E49B1934D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9CED27EA-445F-40F6-8A1B-3C6E49B1934D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9CED27EA-445F-40F6-8A1B-3C6E49B1934D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9CED27EA-445F-40F6-8A1B-3C6E49B1934D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
