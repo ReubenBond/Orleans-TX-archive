@@ -8,8 +8,9 @@ namespace Comp.Interfaces
 {
     public class ThroughputResult
     {
-        public List<int> numclients { get; set; }
-        public List<int[]> started { get; set; }
-        public List<int[]> finished { get; set; }
+        public int[] numclients { get; set; }
+        public int[] started { get; set; }
+        public int[] finished { get; set; }
+        public int[] failed { get; set; }
     }
 }

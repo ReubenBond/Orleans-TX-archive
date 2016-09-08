@@ -72,32 +72,35 @@ namespace Comp.Benchmarks
             //var completed = new TaskCompletionSource<List<int>>();
             reqfinished = 0;
             reqstarted = 0;
+            reqfailed = 0;
             var tasktask = Task.Factory.StartNew(async () =>
             {
                 while (!ctokensource.IsCancellationRequested)
                 {
+                    // mutate a random item from the dependencies and time it
+                    var item = deps[random.Next(deps.Length)];
+                    stopwatch.Restart();
                     try
                     {
-                        // mutate a random item from the dependencies and time it
-                        var item = deps[random.Next(deps.Length)];
-
-                        stopwatch.Restart();
                         var task = item.Update(clientnumber, count).ConfigureAwait(false);
-                        reqstarted++;
+                        Interlocked.Increment(ref reqstarted);
                         await task;
                         var time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
-                        // throw away requests that took longer than 2000ms
-                        if (time.TotalMilliseconds < 2000)
+                        // throw away requests that took longer than the size of the sliding window
+                        if (time.TotalMilliseconds < (tparameters.throughputwindow * tparameters.stepduration))
                         {
-                            reqfinished++;
+                            Interlocked.Increment(ref reqfinished);
+                        }
+                        else
+                        {
+                            Interlocked.Increment(ref reqfailed);
                         }
                     }
-                    catch (System.OperationCanceledException e)
+                    catch (Exception e)
                     {
-                        stopwatch.Stop();
-                        Trace.TraceWarning("mutation timed out");
+                        Interlocked.Increment(ref reqfailed);
                     }
                 }
             });
@@ -114,8 +117,9 @@ namespace Comp.Benchmarks
         protected BaseParameters parameters;
         Random random;
 
-        public int reqfinished { get; private set; }
-        public int reqstarted { get; private set; }
+        protected volatile int reqfinished;
+        protected volatile int reqstarted;
+        protected volatile int reqfailed;
 
         protected CancellationTokenSource ctokensource = new CancellationTokenSource();
         protected TaskCompletionSource<Exception> completed = new TaskCompletionSource<Exception>();
@@ -127,14 +131,21 @@ namespace Comp.Benchmarks
 
         public int Count { get { return count; } }
 
-        public Task<int> GetReqFinished() { return Task.FromResult(reqfinished); }
-        public Task<int> GetReqStarted() { return Task.FromResult(reqstarted); }
+        public Task<int> GetReqFinished() {
+            return Task.FromResult(reqfinished);
+        }
+        public Task<int> GetReqStarted() {
+            return Task.FromResult(reqstarted);
+        }
+        public Task<int> GetReqFailed() {
+            return Task.FromResult(reqfailed);
+        }
 
 
         public void HandleResult(Dictionary<int, int> result)
         {
             int c;
-            if (result.TryGetValue(clientnumber, out c) && c >= count)
+            if (promise != null && result.TryGetValue(clientnumber, out c) && c >= count)
             {
                 // we have received our own tag
                 promise.TrySetResult(stopwatch.Elapsed);

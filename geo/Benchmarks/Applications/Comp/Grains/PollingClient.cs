@@ -17,7 +17,7 @@ namespace Comp.Benchmarks
         public override Task<Dictionary<int, int>> Initialize()
         {
             var resultTask = Execute();
-            var bg = PeriodicTask(TimeSpan.FromMilliseconds(this.lparameters.pollinterval)); // don't await - it runs in background
+            var bg = PeriodicTask(TimeSpan.FromMilliseconds(this.parameters.pollinterval)); // don't await - it runs in background
             return resultTask;
         }
 

@@ -28,6 +28,7 @@ namespace Comp.Benchmarks
 
         Task<int> GetReqStarted();
         Task<int> GetReqFinished();
+        Task<int> GetReqFailed();
 
         //int Count { get; }
     }

@@ -33,8 +33,7 @@ namespace Comp.Benchmarks
 
         public async Task<Dictionary<int, int>> Subscribe()
         {
-
-            Rc = this.lparameters.runRobotsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            Rc = this.parameters.runRobotsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
             var task = ListenForResults(it);
@@ -54,7 +53,7 @@ namespace Comp.Benchmarks
             {
                 // counts as normal termination
                 //completed.SetResult(null);
-            } catch (TaskCanceledException)
+            } catch (OperationCanceledException)
             {
                 // counts as normal termination
                 //completed.SetResult(null);

@@ -63,14 +63,12 @@ namespace Comp.Benchmarks
 
             context.Trace("Clients are Done.");
 
-            int[] finishedall = new int[10];
-            int[] startedall = new int[10];
-            int[] clientall = new int[10];
-            
-
-            
-
-
+            // to make compiler happy
+            int[] finishedall = new int[0];
+            int[] startedall = new int[0];
+            int[] failedall = new int[0];
+            int[] clientall = new int[0];
+           
             for (int i = 0; i < clienttasks.Length; i++)
             {
                 var json = clienttasks[i].Result;
@@ -86,25 +84,32 @@ namespace Comp.Benchmarks
                     break;
                 }
 
-                // aggregate the robots their results per turn
-                var finished = response.finished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
-                var started = response.started.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
-
                 if (i == 0)
                 {
-                    finishedall = finished;
-                    startedall = started;
-                    clientall = response.numclients.ToArray();
+                    finishedall = response.finished;
+                    startedall = response.started;
+                    failedall = response.failed;
+                    clientall = response.numclients;
                 }
                 else
                 {
-                    for (int j = 0; j < finished.Length; j++)
+                    for (int j = 0; j < response.finished.Length; j++)
                     {
-                        finishedall[j] += finished[j];
-                        startedall[j] += started[j];
+                        finishedall[j] += response.finished[j];
+                    }
+                    for (int j = 0; j < response.started.Length; j++)
+                    {
+                        startedall[j] += response.started[j];
+                    }
+                    for (int j = 0; j < response.failed.Length; j++)
+                    {
+                        failedall[j] += response.failed[j];
+                    }
+                    for (int j = 0; j < response.numclients.Length; j++)
+                    {
                         clientall[j] += response.numclients[j];
                     }
-                } 
+                }
             }
 
 
@@ -128,6 +133,7 @@ namespace Comp.Benchmarks
             JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
             results["throughput"] = JToken.FromObject(windows);
             results["clients"] = JToken.FromObject(clients);
+            results["failed"] = JToken.FromObject(failedall);
 
             // we iterate to find a skip within up to twice the specified skip
             //int curskip = parameters.skip;
@@ -143,7 +149,8 @@ namespace Comp.Benchmarks
         {
             try
             {
-                var random = new Random(parameters.randomseed ^ parameters.randomseedoffset);
+                var running = true;
+                var random = new Random(number ^ parameters.randomseed);
                 var clients = new List<IClient>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
@@ -151,63 +158,84 @@ namespace Comp.Benchmarks
 
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
+                var reqfailed = new List<int[]>();
                 var numclients = new List<int>();
 
                 var tcs = new TaskCompletionSource<string>();
 
-                timer.Elapsed += async (sender, e) =>
+                timer.Elapsed += (sender, e) =>
                 {
                     ticks++;
 
                     // get results
                     var c = clients.Count;
 
-                    var ftasks = new Task<int>[c];
-                    var stasks = new Task<int>[c];
+                    var started = new int[c];
+                    var finished = new int[c];
+                    var failed = new int[c];
 
-                    for (var i=0; i<clients.Count; i++)
+                    for (var i=0; i < c; i++)
                     {
-                        ftasks[i] = clients[i].GetReqFinished();
-                        stasks[i] = clients[i].GetReqStarted();
+                        started[i] = clients[i].GetReqFinished().Result;
+                        finished[i] = clients[i].GetReqStarted().Result;
+                        failed[i] = clients[i].GetReqFailed().Result;
                     }
-
-                    var finished = await Task.WhenAll(ftasks);
-                    var started = await Task.WhenAll(stasks);
 
                     reqstarted.Add(started);
                     reqfinished.Add(finished);
+                    reqfailed.Add(failed);
                     numclients.Add(c);
 
                     // start new clients if necessary
                     if (ticks > parameters.clientticks)
                     {
 
+                        // End of scenario
                         if (runningclients >= parameters.maxclients)
                         {
                             context.Trace("Finished");
                             timer.Dispose();
-                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult { numclients = numclients, finished = reqfinished, started = reqstarted }));
-                            foreach(var cc in clients)
+
+                            // aggregate results for each round
+                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult {
+                                numclients = numclients.ToArray(),
+                                finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
+                                failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
+                                started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()}));
+
+                            // shutdown the clients
+                            foreach (var cc in clients)
                             {
                                 var t = cc.ShutDown();
                             }
                             return;
                         }
+
+                        // add and start the new clients
                         context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
                         ticks = 0;
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
                             runningclients++;
+                            var depkey = random.Next(parameters.items);
                             var deps = GetDependencies(parameters, random).ToArray();
+                            var item = deps[random.Next(deps.Length)];
                             var client = new Client();
-                            var initresult = await client.Initialize(
+                            Task.Factory.StartNew(async () => {
+                                var count = 0;
+                                 var res = await client.Initialize(
                                    number,
                                    parameters,
                                    null,
                                    parameters,
                                    deps).ConfigureAwait(false);
+
+                                while (running) {
+                                    await item.Update(number, count++);
+                                }
+                                var task = client.ContinuousMutation();
+                            });
                             clients.Add(client);
-                            var task = client.ContinuousMutation();
                         }
                     }
                 };

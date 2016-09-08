@@ -6,7 +6,6 @@
       <!-- The full type name of the configuration object-->
       <Setting name="GeoConfiguration" value="UsEast" />
       <!-- The storage account for built-in diagnostics. Gets overridden by account specified in publish settings.-->
-      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwconductor1;AccountKey=V4CQuBv4dtfJAJCs/75JplrAUZK98BtuGu3x6ElgvU+CFbgbG3p8VPDKm5BzHwt/6Cxu+00Bq4PRWURaylMz/w==" />
     </ConfigurationSettings>
   </Role>
 </ServiceConfiguration>

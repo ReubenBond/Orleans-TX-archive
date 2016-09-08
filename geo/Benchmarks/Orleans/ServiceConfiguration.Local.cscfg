@@ -13,7 +13,6 @@
     <ConfigurationSettings>
       <Setting name="GeoConfiguration" value="LocalSimulation" />
       <Setting name="ClusterId" value="main" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="UseDevelopmentStorage=true" />
     </ConfigurationSettings>
   </Role>
 </ServiceConfiguration>
