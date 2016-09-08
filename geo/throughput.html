@@ -25,7 +25,7 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, depmode, runRobotsInSilo, min, max, step) {
+                var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
 
                     // use this to include only certain individual scenarios
                     //if ([4,5].indexOf(offsetbase) == -1) return
@@ -39,10 +39,11 @@
 
                         spec.scenarios.push({
                             randomseedoffset: offsetbase++,
-                            runRobotsInSilo: runRobotsInSilo,
+                            runClientsInSilo: runClientsInSilo,
                             pollinterval: i,
                             depmode: depmode,
-                            client: client
+                            client: client,
+                            delay: 30000
                         });
                     };
 
@@ -50,17 +51,17 @@
                 };
 
                 function makeall(runsInSilo) {
-                    //makeseries("Mutation", "Sequential", runsInSilo);
+                    makeseries("Mutation", "Sequential", runsInSilo);
                     //makeseries("Mutation", "Parallel", runsInSilo);
 
                     //makeseries("Polling", "Sequential", runsInSilo, 10, 10, 10);
                     //makeseries("Polling", "Sequential", runsInSilo, 200, 200, 200);
                     //makeseries("Polling", "Sequential", runsInSilo, 1000, 1000, 1000);
 
-                    //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
-                    //makeseries("Polling", "Parallel", runsInSilo, 50, 50, 50);
-                    //makeseries("Polling", "Parallel", runsInSilo, 200, 200, 200);
-                    //makeseries("Polling", "Parallel", runsInSilo, 1000, 1000, 1000);
+                    makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
+                    makeseries("Polling", "Parallel", runsInSilo, 50, 50, 50);
+                    makeseries("Polling", "Parallel", runsInSilo, 200, 200, 200);
+                    makeseries("Polling", "Parallel", runsInSilo, 1000, 1000, 1000);
 
                     makeseries("Pushing", "Sequential", runsInSilo);
                     //makeseries("Pushing", "Parallel", runsInSilo);
@@ -87,24 +88,24 @@
             //makescenarioall("normal", 100, 300, 8);
 
             // local
-            var spec = makescenarioall({
-                label: "throughput", clients: 1, items: 300, deps: 4, skip: 15, chop: 10, clientticks: 5, runRobotsInSilo: true,
-                startclients: 1, maxclients: 10, stepclients: 1, stepduration: 500, throughputwindow: 1, trace: true
-            });
+            //var spec = makescenarioall({
+            //    label: "throughput", robots: 2, items: 300, deps: 4, skip: 15, chop: 10, clientticks: 5, runClientsInSilo: true,
+            //    startclients: 1, maxclients: 10, stepclients: 1, stepduration: 500, throughputwindow: 1, trace: true
+            //});
 
             // cloud
-            //var spec = makescenarioall({
-            //    label: "throughput", clients: 10, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runRobotsInSilo: true,
-            //    startclients: 100, maxclients: 5000, stepclients: 10, stepduration: 500, throughputwindow: 3, trace: false
-            //});
+            var spec = makescenarioall({
+                label: "throughput", robots: 10, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: true,
+                startclients: 100, maxclients: 5000, stepclients: 10, stepduration: 500, throughputwindow: 30, trace: false
+            });
             // local
             //var spec = makescenarioall({
-            //    label: "throughput", clients: 1, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runRobotsInSilo: false,
+            //    label: "throughput", robots: 1, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
             //    startclients: 1, maxclients: 400, stepclients: 1, stepduration: 500, throughputwindow: 5, trace: true
             //});
 
             //var spec = makescenarioall({
-            //    label: "latency", clients: 30, items: 300, deps: 3, rounds: 50, period: 750
+            //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
             //});
             //makescenarioall("contention", 50, 20, 3);
 

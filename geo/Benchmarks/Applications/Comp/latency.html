@@ -30,7 +30,7 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, depmode, runRobotsInSilo, min, max, step) {
+                var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
 
                     // use this to include only certain individual scenarios
                     //if ([4,5].indexOf(offsetbase) == -1) return
@@ -44,10 +44,11 @@
 
                         spec.scenarios.push({
                             randomseedoffset: offsetbase++,
-                            runRobotsInSilo: runRobotsInSilo,
+                            runClientsInSilo: runClientsInSilo,
                             pollinterval: i,
                             depmode: depmode,
-                            client: client
+                            client: client,
+                            delay: 30000
                         });
                     };
 
@@ -89,11 +90,11 @@
 
 
             var spec = makescenarioall({
-                label: "latency", clients: 20, items: 300, deps: 4, rounds: 100, period: 500, skip: 15, chop: 10
+                label: "latency", robots: 20, items: 300, deps: 4, rounds: 100, period: 500, skip: 15, chop: 10
             });
 
             //var spec = makescenarioall({
-            //    label: "latency", clients: 30, items: 300, deps: 3, rounds: 50, period: 750
+            //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
             //});
             //makescenarioall("contention", 50, 20, 3);
 

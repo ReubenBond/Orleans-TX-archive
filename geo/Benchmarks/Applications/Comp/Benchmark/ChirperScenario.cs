@@ -46,16 +46,21 @@ namespace Comp.Benchmarks
 
         public int NumRobots
         {
-            get { return parameters.clients; }
+            get { return parameters.robots; }
+        }
+
+        public int Delay
+        {
+            get { return parameters.delay; }
         }
 
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
 
-            context.Trace("Starting " + parameters.clients + " Clients...");
+            context.Trace("Starting " + parameters.robots + " Clients...");
 
-            var clienttasks = new Task<string>[parameters.clients];
+            var clienttasks = new Task<string>[parameters.robots];
             for (int i = 0; i < clienttasks.Length; i++)
                 clienttasks[i] = context.RunRobot(i);
 

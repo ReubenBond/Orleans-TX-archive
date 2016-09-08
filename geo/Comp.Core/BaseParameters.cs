@@ -17,8 +17,8 @@ namespace Comp.Benchmarks
         // what kind of client to use : "Polling" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation"
         public string client { get; set; }
 
-        // number of clients observing the items
-        public int clients { get; set; }
+        // number of robots used
+        public int robots { get; set; }
 
         // number of item grains
         public int items { get; set; }
@@ -37,6 +37,6 @@ namespace Comp.Benchmarks
         public bool trace { get; set;  }
 
         // whether to run the robots as clients or grains
-        public bool runRobotsInSilo { get; set; }
+        public bool runClientsInSilo { get; set; }
     }
 }

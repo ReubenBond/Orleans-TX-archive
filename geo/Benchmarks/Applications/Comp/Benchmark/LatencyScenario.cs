@@ -45,7 +45,12 @@ namespace Comp.Benchmarks
 
         public int NumRobots
         {
-            get { return parameters.clients; }
+            get { return parameters.robots; }
+        }
+
+        public int Delay
+        {
+            get { return parameters.delay; }
         }
 
         public class ClientResult
@@ -57,12 +62,12 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-                context.Trace("Starting " + parameters.clients + " Clients...");
+                context.Trace("Starting " + parameters.robots + " Clients...");
 
 
 
 
-                var clienttasks = new Task<string>[parameters.clients];
+                var clienttasks = new Task<string>[parameters.robots];
                 for (int i = 0; i < clienttasks.Length; i++)
                     clienttasks[i] = context.RunRobot(i);
                 
@@ -71,8 +76,8 @@ namespace Comp.Benchmarks
                 context.Trace("Clients are Done.");
 
                 // organize latency results into arrays by rounds
-                var mutationlatencies = new double[parameters.rounds, parameters.clients];
-                var propagationlatencies = new double[parameters.rounds, parameters.clients];
+                var mutationlatencies = new double[parameters.rounds, parameters.robots];
+                var propagationlatencies = new double[parameters.rounds, parameters.robots];
 
                 for (int i = 0; i < clienttasks.Length; i++)
                 {
@@ -105,8 +110,8 @@ namespace Comp.Benchmarks
                 // we iterate to find a skip within up to twice the specified skip
                 int curskip = parameters.skip;
 
-                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
-                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.robots, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
+                Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.robots, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
 
                 return results.ToString();
         }
@@ -129,7 +134,7 @@ namespace Comp.Benchmarks
                 var deps = GetDependencies(parameters, random).ToArray();
 
                 IClient client;
-                if (parameters.runRobotsInSilo)
+                if (parameters.runClientsInSilo)
                 {
                     client = GrainClient.GrainFactory.GetGrain<IClient>(random.Next() + number, "Comp.Benchmarks." + parameters.client + "Client");
                 } else

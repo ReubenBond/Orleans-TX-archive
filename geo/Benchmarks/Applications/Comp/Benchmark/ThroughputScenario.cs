@@ -46,16 +46,21 @@ namespace Comp.Benchmarks
 
         public int NumRobots
         {
-            get { return parameters.clients; }
+            get { return parameters.robots; }
+        }
+
+        public int Delay
+        {
+            get { return parameters.delay; }
         }
 
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
 
-            context.Trace("Starting " + parameters.clients + " Clients...");
+            context.Trace("Starting " + parameters.robots + " Clients...");
 
-            var clienttasks = new Task<string>[parameters.clients];
+            var clienttasks = new Task<string>[parameters.robots];
             for (int i = 0; i < clienttasks.Length; i++)
                 clienttasks[i] = context.RunRobot(i);
 
@@ -135,6 +140,9 @@ namespace Comp.Benchmarks
             results["clients"] = JToken.FromObject(clients);
             results["failed"] = JToken.FromObject(failedall);
 
+            // wait before starting the next scenario
+            await Task.Delay(parameters.delay);
+
             // we iterate to find a skip within up to twice the specified skip
             //int curskip = parameters.skip;
 
@@ -149,14 +157,11 @@ namespace Comp.Benchmarks
         {
             try
             {
-                var running = true;
                 var random = new Random(number ^ parameters.randomseed);
                 var clients = new List<IClient>(parameters.maxclients);
                 var mutators = new List<MutationGenerator>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
-                var timer = new System.Timers.Timer(parameters.stepduration);
-
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
                 var reqfailed = new List<int[]>();
@@ -164,28 +169,36 @@ namespace Comp.Benchmarks
 
                 var tcs = new TaskCompletionSource<string>();
 
-                timer.Elapsed += (sender, e) =>
+                // not threadsafe
+                var timer = new System.Threading.Timer((object ot) =>
                 {
-                    ticks++;
+                    Timer t = (Timer)ot;
 
-                    // get results
-                    var c = mutators.Count;
-
-                    var started = new int[c];
-                    var finished = new int[c];
-                    var failed = new int[c];
-
-                    for (var i=0; i < c; i++)
+                    // Get the intermediate results from the mutators
+                    lock (reqstarted)
                     {
-                        started[i] = mutators[i].reqfinished;
-                        finished[i] = mutators[i].reqstarted;
-                        failed[i] = mutators[i].reqfailed;
+                        ticks++;
+
+                        // get results
+                        var c = mutators.Count;
+
+                        var started = new int[c];
+                        var finished = new int[c];
+                        var failed = new int[c];
+
+                        for (var i = 0; i < c; i++)
+                        {
+                            started[i] = mutators[i].reqfinished;
+                            finished[i] = mutators[i].reqstarted;
+                            failed[i] = mutators[i].reqfailed;
+                        }
+
+                        reqstarted.Add(started);
+                        reqfinished.Add(finished);
+                        reqfailed.Add(failed);
+                        numclients.Add(c);
                     }
 
-                    reqstarted.Add(started);
-                    reqfinished.Add(finished);
-                    reqfailed.Add(failed);
-                    numclients.Add(c);
 
                     // start new clients if necessary
                     if (ticks > parameters.clientticks)
@@ -195,19 +208,21 @@ namespace Comp.Benchmarks
                         if (runningclients >= parameters.maxclients)
                         {
                             context.Trace("Finished");
-                            timer.Dispose();
+                            t.Dispose();
 
                             // aggregate results for each round
-                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult {
+                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
+                            {
                                 numclients = numclients.ToArray(),
                                 finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
                                 failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                                started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()}));
+                                started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
+                            }));
 
                             // shutdown the clients and mutators
                             foreach (var cc in clients)
                             {
-                                var t = cc.ShutDown();
+                                var task = cc.ShutDown();
                             }
                             foreach (var mm in mutators)
                             {
@@ -225,7 +240,8 @@ namespace Comp.Benchmarks
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
                             runningclients++;
-                            Task.Factory.StartNew(async () => {
+                            Task.Factory.StartNew(async () =>
+                            {
                                 var depkey = random.Next(parameters.items);
                                 var deps = GetDependencies(parameters, random).ToArray();
                                 var item = deps[random.Next(deps.Length)];
@@ -249,9 +265,13 @@ namespace Comp.Benchmarks
                             });
                         }
                     }
-                };
-                timer.Start();
-                return tcs.Task;
+
+                });
+                timer.Change(0, parameters.stepduration);
+
+           
+            return tcs.Task;
+
             }
             catch (Exception e)
             {

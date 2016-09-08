@@ -42,7 +42,7 @@ namespace Comp.Benchmarks
         // list of built-in scenarios for this benchmark
         public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
 
-        private IScenario[] createscenarios(bool runrobotsinsilo, DepMode depmode)
+        private IScenario[] createscenarios(bool runClientsInSilo, DepMode depmode)
         {
             return new IScenario[]
             {

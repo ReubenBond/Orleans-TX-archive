@@ -27,13 +27,13 @@ namespace Comp.Benchmarks
         {
             return string.Format("{0}{1}-{2}clients-{3}x{4}rounds-{5}items-{6}dep-{7}",
                string.IsNullOrEmpty(label) ? "" : (label + "-"),
-               client, clients, rounds, period, items, deps, depmode.ToString().Substring(0,3));
+               client, robots, rounds, period, items, deps, depmode.ToString().Substring(0,3));
         }
 
         public LatencyParameters() { }
-        public LatencyParameters(string label, string client, int clients, int items, int deps, int rounds, int period, DepMode depmode, bool runRobotsInSilo, int randomseedoffset, int pollinterval, int skip = 12, int chop = 5, bool trace = false)
+        public LatencyParameters(string label, string client, int clients, int items, int deps, int rounds, int period, DepMode depmode, bool runClientsInSilo, int randomseedoffset, int pollinterval, int skip = 12, int chop = 5, bool trace = false)
         {
-            this.label = label; this.client = client; this.items = items; this.deps = deps; this.rounds = rounds; this.period = period; this.depmode = depmode; this.runRobotsInSilo = runRobotsInSilo; this.skip = skip; this.chop = chop; this.trace = trace; this.randomseedoffset = randomseedoffset; this.pollinterval = pollinterval;
+            this.label = label; this.client = client; this.items = items; this.deps = deps; this.rounds = rounds; this.period = period; this.depmode = depmode; this.runClientsInSilo = runClientsInSilo; this.skip = skip; this.chop = chop; this.trace = trace; this.randomseedoffset = randomseedoffset; this.pollinterval = pollinterval;
         }
     }
 }

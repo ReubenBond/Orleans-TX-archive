@@ -345,7 +345,6 @@ namespace Conductor.Webrole
 
                         if (overallstats.Count > 0)
                             System.Console.WriteLine("Stats", GeoBenchmarks.Common.Util.PrintStats(overallstats));
-
                     }
                     catch (Exception e)
                     {

@@ -13,7 +13,7 @@ namespace Comp.Benchmarks
     {
         public override async Task<Dictionary<int, int>> Initialize()
         {
-            var Rc = this.lparameters.runRobotsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            var Rc = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
             return result;
@@ -25,7 +25,7 @@ namespace Comp.Benchmarks
 
             stopwatch.Restart();
 
-            var Rc = this.lparameters.runRobotsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            var Rc = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             var it = Rc.GetResultTracker();
             var result = await it.NextAsync();
 
