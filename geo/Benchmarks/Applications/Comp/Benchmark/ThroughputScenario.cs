@@ -152,6 +152,7 @@ namespace Comp.Benchmarks
                 var running = true;
                 var random = new Random(number ^ parameters.randomseed);
                 var clients = new List<IClient>(parameters.maxclients);
+                var mutators = new List<MutationGenerator>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
                 var timer = new System.Timers.Timer(parameters.stepduration);
@@ -168,7 +169,7 @@ namespace Comp.Benchmarks
                     ticks++;
 
                     // get results
-                    var c = clients.Count;
+                    var c = mutators.Count;
 
                     var started = new int[c];
                     var finished = new int[c];
@@ -176,9 +177,9 @@ namespace Comp.Benchmarks
 
                     for (var i=0; i < c; i++)
                     {
-                        started[i] = clients[i].GetReqFinished().Result;
-                        finished[i] = clients[i].GetReqStarted().Result;
-                        failed[i] = clients[i].GetReqFailed().Result;
+                        started[i] = mutators[i].reqfinished;
+                        finished[i] = mutators[i].reqstarted;
+                        failed[i] = mutators[i].reqfailed;
                     }
 
                     reqstarted.Add(started);
@@ -203,39 +204,49 @@ namespace Comp.Benchmarks
                                 failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
                                 started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()}));
 
-                            // shutdown the clients
+                            // shutdown the clients and mutators
                             foreach (var cc in clients)
                             {
                                 var t = cc.ShutDown();
+                            }
+                            foreach (var mm in mutators)
+                            {
+                                mm.Stop();
                             }
                             return;
                         }
 
                         // add and start the new clients
-                        context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
+                        if (parameters.trace)
+                        {
+                            context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
+                        }
                         ticks = 0;
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
                             runningclients++;
-                            var depkey = random.Next(parameters.items);
-                            var deps = GetDependencies(parameters, random).ToArray();
-                            var item = deps[random.Next(deps.Length)];
-                            var client = new Client();
                             Task.Factory.StartNew(async () => {
-                                var count = 0;
-                                 var res = await client.Initialize(
+                                var depkey = random.Next(parameters.items);
+                                var deps = GetDependencies(parameters, random).ToArray();
+                                var item = deps[random.Next(deps.Length)];
+
+                                // Add a client, that will determine the propagation protocol (silo)
+                                var client = GrainClient.GrainFactory.GetGrain<IClient>(random.Next() + number, "Comp.Benchmarks." + parameters.client + "Client");
+                                clients.Add(client);
+
+                                var res = await client.Initialize(
                                    number,
                                    parameters,
                                    null,
                                    parameters,
                                    deps).ConfigureAwait(false);
 
-                                while (running) {
-                                    await item.Update(number, count++);
-                                }
-                                var task = client.ContinuousMutation();
+                                // Add a generator, that will generate mutations (client)
+                                var generator = new MutationGenerator(item, number, parameters.throughputwindow * parameters.stepduration, context);
+                                mutators.Add(generator);
+
+                                var task = generator.Start();
                             });
-                            clients.Add(client);
                         }
                     }
                 };
