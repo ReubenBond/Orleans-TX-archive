@@ -527,7 +527,7 @@ namespace Orleans.FrontEnd
                                     else
                                         foreach (var x in robotnrs)
                                         {
-                                            var rmsg = ResponseMsg(x, false, "", "robot has disappeared", currentscenario.lgname);
+                                            var rmsg = ResponseMsg(x, false, "", "robot has disappeared", currentscenario?.lgname ?? lgid);
                                             lock (responsequeuelock)
                                             {
                                                 responsequeue.Add(rmsg);
