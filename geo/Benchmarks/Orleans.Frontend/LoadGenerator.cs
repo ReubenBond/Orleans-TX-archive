@@ -389,7 +389,7 @@ namespace Orleans.FrontEnd
                 ws = new ClientWebSocket();
 
                 ws_cancel = new CancellationTokenSource();
-                sendworker = new BatchWorkerFromDelegate(() => SendQueuedResponses());
+                sendworker = new GeoBenchmarks.Common.BatchWorkerFromDelegate(() => SendQueuedResponses());
                 responsequeue = new List<string>();
                 responsequeuelock = new Object();
 

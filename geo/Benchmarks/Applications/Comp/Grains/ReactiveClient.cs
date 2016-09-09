@@ -1,4 +1,6 @@
-﻿using Comp.Interfaces;
+﻿#if OnReactiveBranch
+
+using Comp.Interfaces;
 using GeoBenchmarks.Common;
 using Orleans;
 using Orleans.Reactive;
@@ -66,3 +68,5 @@ namespace Comp.Benchmarks
         }
     }
 }
+
+#endif
