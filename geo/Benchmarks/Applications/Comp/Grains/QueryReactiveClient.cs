@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    #if OnReactiveBranch
+
     [Serializable]
     public class QueryReactiveClient : BaseClient
     {
@@ -37,4 +39,6 @@ namespace Comp.Benchmarks
             return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
         }
     }
+
+    #endif
 }

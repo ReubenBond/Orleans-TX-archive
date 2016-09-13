@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+#if OnReactiveBranch
+
     [Serializable]
     public class QueryReactiveDisposedClient : BaseClient
     {
@@ -40,4 +42,6 @@ namespace Comp.Benchmarks
             }
         }
     }
+
+#endif
 }

@@ -74,19 +74,19 @@ namespace Comp.Benchmarks
                 case "Query":
                     return new LatencyScenario<QueryClient>(parameters, seed);
 
+#if OnReactiveBranch
                 case "QueryReactive":
                     return new LatencyScenario<QueryReactiveClient>(parameters, seed);
 
                 case "QueryReactiveDisposed":
                     return new LatencyScenario<QueryReactiveDisposedClient>(parameters, seed);
 
+                case "Reactive":
+                    return new LatencyScenario<ReactiveClient>(parameters, seed);
+#endif
 
                 case "Mutation":
                     return new LatencyScenario<MutationClient>(parameters, seed);
-
-
-                case "Reactive":
-                    return new LatencyScenario<ReactiveClient>(parameters, seed);
 
                 case "Pushing":
                     return new LatencyScenario<PushingClient>(parameters, seed);

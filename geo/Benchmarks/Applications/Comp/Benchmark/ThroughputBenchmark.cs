@@ -75,19 +75,20 @@ namespace Comp.Benchmarks
                 case "Query":
                     return new ThroughputScenario<QueryClient>(parameters, seed);
 
+#if OnReactiveBranch
                 case "QueryReactive":
                     return new ThroughputScenario<QueryReactiveClient>(parameters, seed);
 
                 case "QueryReactiveDisposed":
                     return new ThroughputScenario<QueryReactiveDisposedClient>(parameters, seed);
 
+                case "Reactive":
+                    return new ThroughputScenario<ReactiveClient>(parameters, seed);
+#endif
 
                 case "Mutation":
                     return new ThroughputScenario<MutationClient>(parameters, seed);
 
-
-                case "Reactive":
-                    return new ThroughputScenario<ReactiveClient>(parameters, seed);
 
                 case "Pushing":
                     return new ThroughputScenario<PushingClient>(parameters, seed);

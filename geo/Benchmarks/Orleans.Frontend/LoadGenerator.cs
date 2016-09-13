@@ -389,7 +389,7 @@ namespace Orleans.FrontEnd
                 ws = new ClientWebSocket();
 
                 ws_cancel = new CancellationTokenSource();
-                sendworker = new BatchWorkerFromDelegate(() => SendQueuedResponses());
+                sendworker = new GeoBenchmarks.Common.BatchWorkerFromDelegate(() => SendQueuedResponses());
                 responsequeue = new List<string>();
                 responsequeuelock = new Object();
 
@@ -527,7 +527,7 @@ namespace Orleans.FrontEnd
                                     else
                                         foreach (var x in robotnrs)
                                         {
-                                            var rmsg = ResponseMsg(x, false, "", "robot has disappeared", currentscenario.lgname);
+                                            var rmsg = ResponseMsg(x, false, "", "robot has disappeared", currentscenario?.lgname ?? lgid);
                                             lock (responsequeuelock)
                                             {
                                                 responsequeue.Add(rmsg);
