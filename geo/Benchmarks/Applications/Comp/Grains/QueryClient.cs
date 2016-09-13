@@ -21,10 +21,12 @@ namespace Comp.Benchmarks
             count++;
             stopwatch.Restart();
 
-            await Execute().ConfigureAwait(false);
+            var res = await Execute().ConfigureAwait(false);
 
             var time1 = stopwatch.Elapsed;
             stopwatch.Stop();
+
+            this.tags = res;
 
             return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
         }

@@ -27,7 +27,10 @@ namespace Comp.Benchmarks
         public async override Task ShutDown()
         {
             await base.ShutDown();
-            Rc.Dispose();
+            if (Rc != null)
+            {
+                Rc.Dispose();
+            }
         }
 
 
@@ -46,6 +49,7 @@ namespace Comp.Benchmarks
                 while (!ctokensource.IsCancellationRequested)
                 {
                     var result = await it.NextAsync().WithCancellation(ctokensource.Token);
+                    this.tags = result;
                     HandleResult(result);
                 }
                 //completed.SetResult(null);

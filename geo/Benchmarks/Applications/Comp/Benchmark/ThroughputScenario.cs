@@ -73,7 +73,7 @@ namespace Comp.Benchmarks
             int[] startedall = new int[0];
             int[] failedall = new int[0];
             int[] clientall = new int[0];
-           
+
             for (int i = 0; i < clienttasks.Length; i++)
             {
                 var json = clienttasks[i].Result;
@@ -125,9 +125,10 @@ namespace Comp.Benchmarks
             for (int end = parameters.throughputwindow; end < finishedall.Length; end++)
             {
                 var idx = end - parameters.throughputwindow;
-                windows[idx] = finishedall[end] - startedall[start];
+                windows[idx] = finishedall[end] - finishedall[start];
                 clients[idx] = 0;
-                for (var t = start; t < end; t++) {
+                for (var t = start; t < end; t++)
+                {
                     clients[idx] += clientall[t];
                 }
                 clients[idx] = clients[idx] / parameters.throughputwindow;
@@ -137,6 +138,7 @@ namespace Comp.Benchmarks
             // include parameters in results
             JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
             results["throughput"] = JToken.FromObject(windows);
+            results["started"] = JToken.FromObject(startedall);
             results["clients"] = JToken.FromObject(clients);
             results["failed"] = JToken.FromObject(failedall);
 
@@ -153,14 +155,15 @@ namespace Comp.Benchmarks
         }
 
 
-        public Task<string> RobotScript(IRobotContext context, int number, string args)
+        public async Task<string> RobotScript(IRobotContext context, int number, string args)
         {
             try
             {
                 var random = new Random(number ^ parameters.randomseed);
-                var clients = new List<IClient>(parameters.maxclients);
-                var mutators = new List<MutationGenerator>(parameters.maxclients);
-                var runningclients = 0;
+                var views = new List<IClient>(parameters.maxclients);
+                var minirobots = new List<MiniRobot>(parameters.maxclients);
+                var robotscreated = 0;
+                var viewdependencies = new List<IItemGrain[]>();
                 var ticks = 0;
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
@@ -169,18 +172,60 @@ namespace Comp.Benchmarks
 
                 var tcs = new TaskCompletionSource<string>();
 
-                // not threadsafe
+                // generate the views
+                var task = Task.Run(async () =>
+                {
+                    context.Trace("creating " + parameters.views + " views");
+                    for (var i = 0; i < parameters.views; i++)
+                    {
+
+                        var deps = GetDependencies(parameters, random).ToArray();
+                        viewdependencies.Add(deps);
+                        var item = deps[random.Next(deps.Length)];
+
+                        try
+                        {
+                            var client = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + i.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
+                            views.Add(client);
+
+                            var res = await client.Initialize(
+                               number,
+                               parameters,
+                               null,
+                               parameters,
+                               deps).ConfigureAwait(false);
+                        }
+                        catch (Exception e)
+                        {
+                            if (parameters.trace)
+                            {
+                                context.Trace("error creating client: " + e.ToString());
+                            }
+                        }
+                        if (parameters.trace)
+                        {
+                            context.Trace(parameters.randomseed + "#" + number.ToString() + "." + i.ToString() + "  created (" + i + ")");
+                        }
+                        //await Task.Delay(100);
+                    }
+                    context.Trace("views created!!");
+                });
+
+
+                await Task.Delay(240000);
+
+                // Timer that gets results from the mini-robots and starts new mini-robots
                 var timer = new System.Threading.Timer((object ot) =>
                 {
                     Timer t = (Timer)ot;
 
-                    // Get the intermediate results from the mutators
+                    // Get the intermediate results from the mini-robots
                     lock (reqstarted)
                     {
                         ticks++;
 
                         // get results
-                        var c = mutators.Count;
+                        var c = minirobots.Count;
 
                         var started = new int[c];
                         var finished = new int[c];
@@ -188,24 +233,24 @@ namespace Comp.Benchmarks
 
                         for (var i = 0; i < c; i++)
                         {
-                            started[i] = mutators[i].reqfinished;
-                            finished[i] = mutators[i].reqstarted;
-                            failed[i] = mutators[i].reqfailed;
+                            started[i] = minirobots[i].reqstarted;
+                            finished[i] = minirobots[i].reqfinished;
+                            failed[i] = minirobots[i].reqfailed;
                         }
 
                         reqstarted.Add(started);
                         reqfinished.Add(finished);
                         reqfailed.Add(failed);
-                        numclients.Add(c);
+                        numclients.Add(robotscreated);
                     }
 
 
-                    // start new clients if necessary
+                    // start new mini-robots if necessary
                     if (ticks > parameters.clientticks)
                     {
 
                         // End of scenario
-                        if (runningclients >= parameters.maxclients)
+                        if (robotscreated > parameters.maxclients)
                         {
                             context.Trace("Finished");
                             t.Dispose();
@@ -219,58 +264,57 @@ namespace Comp.Benchmarks
                                 started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
                             }));
 
-                            // shutdown the clients and mutators
-                            foreach (var cc in clients)
+                            // shutdown the views and minirobots
+                            foreach (var cc in views)
                             {
-                                var task = cc.ShutDown();
+                                task = cc.ShutDown();
                             }
-                            foreach (var mm in mutators)
+                            foreach (var mm in minirobots)
                             {
                                 mm.Stop();
                             }
                             return;
                         }
 
-                        // add and start the new clients
+                        // add and start the new mini-robots
                         if (parameters.trace)
                         {
-                            context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
+                            context.Trace("Adding new " + parameters.stepclients + " clients (" + robotscreated + ")");
                         }
                         ticks = 0;
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
-                            runningclients++;
-                            Task.Factory.StartNew(async () =>
+                            robotscreated++;
+                            try
                             {
-                                var depkey = random.Next(parameters.items);
-                                var deps = GetDependencies(parameters, random).ToArray();
-                                var item = deps[random.Next(deps.Length)];
+                                var viewid = random.Next(parameters.views);
 
-                                // Add a client, that will determine the propagation protocol (silo)
-                                var client = GrainClient.GrainFactory.GetGrain<IClient>(random.Next() + number, "Comp.Benchmarks." + parameters.client + "Client");
-                                clients.Add(client);
+                                var view = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + viewid.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
+                                var deps = viewdependencies[viewid];
+                                // Add a mini-robot, that will generate read/updates
+                                var robot = new MiniRobot(i, view, deps, parameters, 1500, context);
+                                minirobots.Add(robot);
 
-                                var res = await client.Initialize(
-                                   number,
-                                   parameters,
-                                   null,
-                                   parameters,
-                                   deps).ConfigureAwait(false);
-
-                                // Add a generator, that will generate mutations (client)
-                                var generator = new MutationGenerator(item, number, parameters.throughputwindow * parameters.stepduration, context);
-                                mutators.Add(generator);
-
-                                var task = generator.Start();
-                            });
+                                var tt = Task.Factory.StartNew(() =>
+                                {
+                                    task = robot.Start();
+                                });
+                            }
+                            catch (Exception e)
+                            {
+                                if (parameters.trace)
+                                {
+                                    context.Trace("Error while creating new client: " + e.ToString());
+                                }
+                            }
                         }
                     }
 
                 });
                 timer.Change(0, parameters.stepduration);
 
-           
-            return tcs.Task;
+
+                return await tcs.Task;
 
             }
             catch (Exception e)

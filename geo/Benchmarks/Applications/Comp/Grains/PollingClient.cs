@@ -14,27 +14,31 @@ namespace Comp.Benchmarks
     [Serializable]
     public class PollingClient : BaseClient
     {
+        IDisposable periodictimer;
+        Random random;
+        int offset;
+
         public override Task<Dictionary<int, int>> Initialize()
         {
+            random = new Random();
+            offset = parameters.pollinterval / 2;
             var resultTask = Execute();
-            var bg = PeriodicTask(TimeSpan.FromMilliseconds(this.parameters.pollinterval)); // don't await - it runs in background
+            var task = PeriodicTask(this.parameters.pollinterval); // don't await - it runs in background
             return resultTask;
         }
 
 
-        public async Task PeriodicTask(TimeSpan pollperiod)
+        public void TimerTask(int pollperiod)
         {
             try
             {
-                while (!ctokensource.Token.IsCancellationRequested)
-                {
-                    await Task.Delay(pollperiod, ctokensource.Token); ;
+                periodictimer = RegisterTimer(async _ =>
+               {
+                   var result = await Execute();
+                   HandleResult(result);
+                   this.tags = result;
+               }, null, TimeSpan.FromSeconds(0), TimeSpan.FromMilliseconds(pollperiod - offset + random.Next(2 * offset)));
 
-                    var result = await Execute(); ;
-                    HandleResult(result);
-                }
-
-                //completed.SetResult(null);
             }
             catch (TaskCanceledException)
             {
@@ -43,8 +47,44 @@ namespace Comp.Benchmarks
             }
             catch (Exception e)
             {
-                completed.SetException(e);
+                //completed.SetException(e);
             }
+        }
+
+
+        public async Task PeriodicTask(int pollperiod)
+        {
+          
+            while (!ctokensource.Token.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(pollperiod - offset + random.Next(2 * offset), ctokensource.Token);
+
+                    var result = await Execute();
+                    HandleResult(result);
+                    this.tags = result;
+                }
+                catch (TaskCanceledException)
+                {
+                    // counts as normal termination
+                    //completed.SetResult(null);
+                }
+                catch (Exception e)
+                {
+                    completed.SetException(e);
+                }
+            }
+           
+        }
+
+        public override Task ShutDown()
+        {
+            if (periodictimer != null)
+            {
+                periodictimer.Dispose();
+            }
+            return base.ShutDown();
         }
 
     }

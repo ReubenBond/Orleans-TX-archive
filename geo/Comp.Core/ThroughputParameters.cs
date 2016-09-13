@@ -26,5 +26,10 @@ namespace Comp.Benchmarks
 
         // the number of steps in between client creation
         public int clientticks { get; set; }
+
+        // the number of views
+        public int views { get; set; }
+        // percentage of updates vs reads in percent : [0..100]
+        public int updateratio { get; set; }
     }
 }

@@ -9,7 +9,7 @@ using Orleans;
 
 namespace Comp.Benchmarks
 {
-    public interface IClient: IGrainWithIntegerKey
+    public interface IClient: IGrainWithStringKey
     {
 
         Task<Dictionary<int, int>> Initialize(
@@ -19,6 +19,9 @@ namespace Comp.Benchmarks
             ThroughputParameters tparameters,
             IItemGrain[] deps
             );
+
+
+        Task<Dictionary<int, int>> Read();
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
 
@@ -30,6 +33,5 @@ namespace Comp.Benchmarks
         Task<int> GetReqFinished();
         Task<int> GetReqFailed();
 
-        //int Count { get; }
     }
 }

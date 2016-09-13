@@ -33,6 +33,8 @@ namespace Comp.Benchmarks
                     var time1 = stopwatch.Elapsed;
                     stopwatch.Stop();
 
+                    this.tags = result;
+
                     return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
                 }
             }

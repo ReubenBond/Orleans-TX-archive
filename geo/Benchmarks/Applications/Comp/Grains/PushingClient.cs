@@ -13,7 +13,6 @@ using Orleans.Concurrency;
 namespace Comp.Benchmarks
 {
     [Serializable]
-    [Reentrant]
     public class PushingClient : BaseClient, IItemListener
     {
    
@@ -42,6 +41,7 @@ namespace Comp.Benchmarks
         // called by a dependency item when it has been mutated
         public void ReceiveResult(Dictionary<int, int> result)
         {
+            Computation.Merge(this.tags, result);
             HandleResult(result);
         }
     }

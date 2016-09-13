@@ -33,8 +33,14 @@ namespace Comp.Benchmarks
             this.stopwatch = new Stopwatch();
 
             var result = await Initialize().ConfigureAwait(false);
+            this.tags = result;
 
             return result;
+        }
+
+        public Task<Dictionary<int, int>> Read()
+        {
+            return Task.FromResult(tags); 
         }
 
         public virtual async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
@@ -115,6 +121,8 @@ namespace Comp.Benchmarks
         protected ThroughputParameters tparameters;
         protected LatencyParameters lparameters;
         protected BaseParameters parameters;
+        protected Dictionary<int, int> tags = new Dictionary<int, int>();
+
         Random random;
 
         protected volatile int reqfinished;

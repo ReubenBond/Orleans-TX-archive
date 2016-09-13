@@ -16,7 +16,7 @@ using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
-    class ChirperScenario<Client> : IScenario where Client : IClient, new()
+    class ChirperScenario<Client> : IScenario where Client : IChirperGrain, new()
     {
         public ChirperParameters parameters;
 
@@ -49,11 +49,6 @@ namespace Comp.Benchmarks
             get { return parameters.robots; }
         }
 
-        public int Delay
-        {
-            get { return parameters.delay; }
-        }
-
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
@@ -83,10 +78,9 @@ namespace Comp.Benchmarks
                     response = JsonConvert.DeserializeObject<ThroughputResult>(json);
                 }
                 catch (Exception e)
-                {
-                    //throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
+                {                    
                     context.Trace("robot failed with " + json);
-                    break;
+                    throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
                 }
 
                 if (i == 0)
@@ -118,27 +112,31 @@ namespace Comp.Benchmarks
             }
 
 
-            // calculate the throughput
+            // calculate the sliding windows
             var start = 0;
-            var throughput = new int[finishedall.Length - 1];
-            var clients = new int[finishedall.Length - 1];
-            for (int end = 1; end < finishedall.Length; end++)
+            var windows = new int[finishedall.Length - parameters.throughputwindow];
+            var clients = new int[finishedall.Length - parameters.throughputwindow];
+            for (int end = parameters.throughputwindow; end < finishedall.Length; end++)
             {
-                throughput[start] = finishedall[end] - startedall[start];
-                clients[start] = clientall[start] ;
-                //for (var t = start; t < end; t++)
-                //{
-                //    clients[start] += clientall[t];
-                //}
-                //clients[start] = clients[start] / parameters.throughputwindow;
+                var idx = end - parameters.throughputwindow;
+                windows[idx] = finishedall[end] - startedall[start];
+                clients[idx] = 0;
+                for (var t = start; t < end; t++)
+                {
+                    clients[idx] += clientall[t];
+                }
+                clients[idx] = clients[idx] / parameters.throughputwindow;
                 start++;
             }
 
             // include parameters in results
             JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
-            results["throughput"] = JToken.FromObject(throughput);
+            results["throughput"] = JToken.FromObject(windows);
             results["clients"] = JToken.FromObject(clients);
             results["failed"] = JToken.FromObject(failedall);
+
+            // wait before starting the next scenario
+            await Task.Delay(parameters.delay);
 
             // we iterate to find a skip within up to twice the specified skip
             //int curskip = parameters.skip;
@@ -154,12 +152,11 @@ namespace Comp.Benchmarks
         {
             try
             {
+                var users = new List<string>();
                 var random = new Random(number ^ parameters.randomseed);
-                var clients = new List<IClient>(parameters.maxclients);
+                var clients = new List<IChirperGrain>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
-                var timer = new System.Timers.Timer(parameters.stepduration);
-
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
                 var reqfailed = new List<int[]>();
@@ -167,28 +164,36 @@ namespace Comp.Benchmarks
 
                 var tcs = new TaskCompletionSource<string>();
 
-                timer.Elapsed += (sender, e) =>
+                // not threadsafe
+                var timer = new System.Threading.Timer(async (object ot) =>
                 {
-                    ticks++;
+                    Timer t = (Timer)ot;
 
-                    // get results
-                    var c = clients.Count;
-
-                    var started = new int[c];
-                    var finished = new int[c];
-                    var failed = new int[c];
-
-                    for (var i = 0; i < c; i++)
+                    // Get the intermediate results from the mutators
+                    lock (reqstarted)
                     {
-                        started[i] = clients[i].GetReqFinished().Result;
-                        finished[i] = clients[i].GetReqStarted().Result;
-                        failed[i] = clients[i].GetReqFailed().Result;
+                        ticks++;
+
+                        // get results
+                        var c = clients.Count;
+
+                        var started = new int[c];
+                        var finished = new int[c];
+                        var failed = new int[c];
+
+                        for (var i = 0; i < c; i++)
+                        {
+                            started[i] = clients[i].GetActionStarted();
+                            finished[i] = clients[i].GetActionFinished();
+                            failed[i] = clients[i].GetActionFailed();
+                        }
+
+                        reqstarted.Add(started);
+                        reqfinished.Add(finished);
+                        reqfailed.Add(failed);
+                        numclients.Add(c);
                     }
 
-                    reqstarted.Add(started);
-                    reqfinished.Add(finished);
-                    reqfailed.Add(failed);
-                    numclients.Add(c);
 
                     // start new clients if necessary
                     if (ticks > parameters.clientticks)
@@ -198,7 +203,7 @@ namespace Comp.Benchmarks
                         if (runningclients >= parameters.maxclients)
                         {
                             context.Trace("Finished");
-                            timer.Dispose();
+                            t.Dispose();
 
                             // aggregate results for each round
                             tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
@@ -212,35 +217,49 @@ namespace Comp.Benchmarks
                             // shutdown the clients
                             foreach (var cc in clients)
                             {
-                                var t = cc.ShutDown();
+                                cc.Stop();
                             }
                             return;
                         }
 
                         // add and start the new clients
-                        //context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
-                        //ticks = 0;
-                        //for (var i = 0; i < parameters.stepclients; i++)
-                        //{
-                        //    runningclients++;
-                        //    var deps = GetDependencies(parameters, random).ToArray();
-                        //    var client = new Client();
-                        //    Task.Factory.StartNew(async () => {
-                        //        var res = await client.Initialize(
-                        //          number,
-                        //          parameters,
-                        //          null,
-                        //          parameters,
-                        //          deps).ConfigureAwait(false);
+                        if (parameters.trace)
+                        {
+                            context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
+                        }
+                        ticks = 0;
+                        for (var i = 0; i < parameters.stepclients; i++)
+                        {
+                            runningclients++;
+                           
+                                var depkey = random.Next(parameters.items);
+                                var deps = GetDependencies(parameters, random).ToArray();
+                                var item = deps[random.Next(deps.Length)];
 
-                        //        var task = client.ContinuousMutation();
-                        //    });
-                        //    clients.Add(client);
-                        //}
+                                // Add a client, that will determine the propagation protocol (silo)
+                                var client = new Client();
+                                clients.Add(client);
+
+                                var r = new Random((number ^ parameters.randomseed) + runningclients);
+                                await client.Initialize(
+                                   runningclients.ToString(),
+                                   users.ToArray(),
+                                   r,
+                                   parameters).ConfigureAwait(false);
+
+                                await Task.Factory.StartNew(() =>
+                                {
+                                    var task = client.Start();
+                                });
+                        }
                     }
-                };
-                timer.Start();
+
+                });
+                timer.Change(0, parameters.stepduration);
+
+
                 return tcs.Task;
+
             }
             catch (Exception e)
             {

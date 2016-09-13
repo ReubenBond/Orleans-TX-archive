@@ -9,6 +9,7 @@ using GeoBenchmarks.Common;
 using Comp.Interfaces;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
+using Comp.Grains;
 
 
 #pragma warning disable 1998
@@ -44,7 +45,7 @@ namespace Comp.Benchmarks
             var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json.ToString());
 
 
-            return new ChirperScenario<MutationClient>(parameters, seed);
+            return new ChirperScenario<ChirperGrainPolling>(parameters, seed);
         }
 
 
