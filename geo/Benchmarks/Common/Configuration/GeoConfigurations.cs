@@ -61,6 +61,32 @@ namespace GeoBenchmarks.Common.GeoConfigurations
     }
 
     /// <summary>
+    /// Configuration for a single cluster in (uscentral) with conductor in (uscentral)
+    /// </summary>
+    public class UsCentral : IGeoConfiguration
+    {
+        public IEnumerable<KeyValuePair<string, string>> GetClusters()
+        {
+            yield return new KeyValuePair<string, string>("uscen", Secrets.UsCentralClusterStorage);
+        }
+
+        public string GetConductorEndpoint()
+        {
+            return Secrets.UsCenConductor;
+        }
+
+        public string GetConductorStorage()
+        {
+            return Secrets.UsCenConductorStorage;
+        }
+
+        public Guid GetServiceId()
+        {
+            return new Guid("33d1b937-18ed-4e1c-9d2e-ed37a8b5a466");
+        }
+    }
+
+    /// <summary>
     /// Configuration for a single cluster in (uswest) with conductor in (uswest)
     /// </summary>
     public class UsWest : IGeoConfiguration

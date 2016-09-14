@@ -61,18 +61,14 @@
 
                     //makeseries("Polling", "Parallel", runsInSilo, 0, 0, 1);
                     //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
+
+
                     makeseries("Polling", "Parallel", runsInSilo, 100, 100, 100);
-                    //makeseries("Polling", "Parallel", runsInSilo, 500, 500, 500);
                     //makeseries("Polling", "Parallel", runsInSilo, 1000, 1000, 1000);
-                    //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
-                    //makeseries("Polling", "Parallel", runsInSilo, 2000, 2000, 2000);
-                    //makeseries("Polling", "Parallel", runsInSilo, 5000, 5000, 5000);
                     //makeseries("Polling", "Parallel", runsInSilo, 10000, 10000, 10000);
 
                     //makeseries("Pushing", "Sequential", runsInSilo);
-                    //makeseries("Pushing", "Sequential", runsInSilo);
-                    //makeseries("Pushing", "Sequential", runsInSilo);
-                    //makeseries("Pushing", "Parallel", runsInSilo);
+                    ////makeseries("Pushing", "Parallel", runsInSilo);
 
                     //makeseries("Reactive", "Sequential", runsInSilo);
                     //makeseries("Reactive", "Parallel", runsInSilo);
@@ -102,11 +98,16 @@
             //    views: 500, updateratio: 1
             //});
 
+            var manyitems = 1000000;
+            var manydeps = 100;
+
+            var fewitems = 1000;
+            var fewdeps = 10;
             // cloud
             var spec = makescenarioall({
-                label: "throughput", robots: 10, items: 1000000, deps: 10, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: true,
+                label: "throughput", robots: 10, items: manyitems, deps: fewdeps, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: true,
                 startclients: 0, maxclients: 200, stepclients: 1, stepduration: 500, throughputwindow: 30, trace: false, delay: 0,
-                views: 2000, updateratio: 1
+                views: 2000, updateratio: 10
             });
 
             // local

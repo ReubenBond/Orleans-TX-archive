@@ -36,6 +36,7 @@
     <ServiceConfiguration Include="ServiceConfiguration.UsWest.cscfg" />
     <ServiceConfiguration Include="ServiceConfiguration.Local.cscfg" />
     <ServiceConfiguration Include="ServiceConfiguration.UsEast.cscfg" />
+    <ServiceConfiguration Include="ServiceConfiguration.UsCen.cscfg" />
     <ServiceDefinition Include="ServiceDefinition.csdef" />
   </ItemGroup>
   <ItemGroup>
@@ -56,6 +57,7 @@
     <DiagnosticsConfiguration Include="Conductor.WebRoleContent\diagnostics.wadcfgx" />
   </ItemGroup>
   <ItemGroup>
+    <PublishProfile Include="Profiles\UsCen.azurePubxml" />
     <PublishProfile Include="Profiles\UsWest.azurePubxml" />
     <PublishProfile Include="Profiles\UsEast.azurePubxml" />
   </ItemGroup>

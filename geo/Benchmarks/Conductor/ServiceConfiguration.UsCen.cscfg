@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ServiceConfiguration serviceName="Conductor" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceConfiguration" osFamily="4" osVersion="*" schemaVersion="2015-04.2.6">
+  <Role name="Conductor.WebRole">
+    <Instances count="1" />
+    <ConfigurationSettings>
+      <!-- The full type name of the configuration object-->
+      <Setting name="GeoConfiguration" value="UsCen" />
+      <!-- The storage account for built-in diagnostics, including trace files.-->
+    </ConfigurationSettings>
+  </Role>
+</ServiceConfiguration>

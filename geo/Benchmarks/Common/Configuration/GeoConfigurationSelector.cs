@@ -21,6 +21,9 @@ namespace GeoBenchmarks.Common
                 case "UsWest":
                     return new GeoConfigurations.UsWest();
 
+                case "UsCen":
+                    return new GeoConfigurations.UsCentral();
+
                 case "UsEast":
                     return new GeoConfigurations.UsEast();
 
