@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using static GeoBenchmarks.Common.Util;
 
 namespace Comp.Benchmarks
 {
@@ -20,16 +21,18 @@ namespace Comp.Benchmarks
         public volatile int reqstarted;
         public volatile int reqfinished;
         public volatile int reqfailed;
-        bool running;
         int maxduration;
         int number;
         IClient view;
         IItemGrain[] items;
         ThroughputParameters parameters;
         Random random;
+        CancellationToken ctoken;
+
+        public Task Task { get; private set;  }
 
 
-        public MiniRobot(int number, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration, IRobotContext context)
+        public MiniRobot(int number, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration, IRobotContext context, CancellationToken ct)
         {
             this.items = items;
             this.view = view;
@@ -38,16 +41,21 @@ namespace Comp.Benchmarks
 
             this.random = new Random(number ^ parameters.randomseed);
             this.stopwatch = new Stopwatch();
-            this.running = true;
             this.maxduration = maxduration;
             this.context = context;
+            this.ctoken = ct;
         }
 
-        public async Task Start()
+        public void Start()
+        {
+            Task = StartInternal();
+        }
+
+        public async Task StartInternal()
         {
             var stopwatch = new Stopwatch();
 
-            while (running)
+            while (!ctoken.IsCancellationRequested)
             {
                 stopwatch.Restart();
                 TimeSpan time;
@@ -59,19 +67,20 @@ namespace Comp.Benchmarks
                     if (r < parameters.updateratio)
                     {
                         var item = items[random.Next(items.Length)];
-                        var task = item.Update(number, reqstarted).ConfigureAwait(false);
+                        var task = item.Update(number, reqstarted);
                         Interlocked.Increment(ref reqstarted);
-                        await task;
+                        await task.WithCancellation(ctoken).ConfigureAwait(false);
 
-                    // read
-                    } else
+                        // read
+                    }
+                    else
                     {
-                        var task = view.Read().ConfigureAwait(false);
+                        var task = view.Read();
                         Interlocked.Increment(ref reqstarted);
-                        await task;
+                        await task.WithCancellation(ctoken).ConfigureAwait(false);
                     }
 
-                    
+
                     time = stopwatch.Elapsed;
                     stopwatch.Stop();
 
@@ -97,10 +106,6 @@ namespace Comp.Benchmarks
             }
         }
 
-        public void Stop()
-        {
-            this.running = false;
-        }
 
     }
 

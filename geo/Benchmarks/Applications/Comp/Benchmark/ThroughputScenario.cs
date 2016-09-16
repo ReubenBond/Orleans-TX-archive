@@ -57,16 +57,31 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
+            context.Trace("Initialization Started (" + parameters.views + " views from " + parameters.robots + " robots)...");
 
-            context.Trace("Starting " + parameters.robots + " Clients...");
+            var robottasks = new Task<string>[parameters.robots];
+            for (int i = 0; i < robottasks.Length; i++)
+                robottasks[i] = context.RunRobot(i, "init");
 
-            var clienttasks = new Task<string>[parameters.robots];
-            for (int i = 0; i < clienttasks.Length; i++)
-                clienttasks[i] = context.RunRobot(i);
+            await Task.WhenAll(robottasks);
 
-            await Task.WhenAll(clienttasks);
+            for (int i = 0; i < robottasks.Length; i++)
+                if (robottasks[i].Result != "ok")
+                {
+                    context.Trace("robot " + i + " erroneous result: " + robottasks[i].Result);
+                    throw new Exception("initialization failed");
+                }
 
-            context.Trace("Clients are Done.");
+            context.Trace("Initialization Done.");
+            context.Trace("Starting load ramp up...");
+
+            for (int i = 0; i < robottasks.Length; i++)
+                robottasks[i] = context.RunRobot(i, "load");
+
+            await Task.WhenAll(robottasks);
+
+
+            context.Trace("All Robots Done.");
 
             // to make compiler happy
             int[] finishedall = new int[0];
@@ -74,9 +89,9 @@ namespace Comp.Benchmarks
             int[] failedall = new int[0];
             int[] clientall = new int[0];
 
-            for (int i = 0; i < clienttasks.Length; i++)
+            for (int i = 0; i < robottasks.Length; i++)
             {
-                var json = clienttasks[i].Result;
+                var json = robottasks[i].Result;
                 ThroughputResult response;
                 try
                 {
@@ -153,70 +168,86 @@ namespace Comp.Benchmarks
 
             return results.ToString();
         }
-
-
-        public async Task<string> RobotScript(IRobotContext context, int number, string args)
+        public Task<string> RobotScript(IRobotContext context, int number, string args)
         {
-            try
-            {
-                var random = new Random(number ^ parameters.randomseed);
-                var views = new List<IClient>(parameters.maxclients);
-                var minirobots = new List<MiniRobot>(parameters.maxclients);
-                var robotscreated = 0;
-                var viewdependencies = new List<IItemGrain[]>();
-                var ticks = 0;
-                var endticks = 0;
-                var reqstarted = new List<int[]>();
-                var reqfinished = new List<int[]>();
-                var reqfailed = new List<int[]>();
-                var numclients = new List<int>();
+            var random = new Random(number ^ parameters.randomseed);
 
-                var tcs = new TaskCompletionSource<string>();
+            if (args == "init")
+                return InitializeViews(context, number);
+            else
+                return RunRobot(context, number);
+        }
 
-                // generate the views
-                var task = Task.Run(async () =>
+        private void CreateLocalViewAndItemReferences(int number, List<IClient> views, List<IItemGrain[]> viewdeps)
+        {
+            var random = new Random(number ^ parameters.randomseed);
+            for (var i = 0; i < parameters.views; i++)
+                if (i % parameters.robots == number)
                 {
-                    context.Trace("creating " + parameters.views + " views");
-                    for (var i = 0; i < parameters.views; i++)
-                    {
+                    var deps = GetDependencies(parameters, random).ToArray();
+                    var item = deps[random.Next(deps.Length)];
+                    var key = parameters.randomseed + "#" + i.ToString();
+                    var client = GrainClient.GrainFactory.GetGrain<IClient>(key, "Comp.Benchmarks." + parameters.client + "Client");
+                    views.Add(client);
+                    viewdeps.Add(deps);
+                }
+        }
 
-                        var deps = GetDependencies(parameters, random).ToArray();
-                        viewdependencies.Add(deps);
-                        var item = deps[random.Next(deps.Length)];
+        private async Task<string> InitializeViews(IRobotContext context, int number)
+        {
+            var views = new List<IClient>();
+            var viewdeps = new List<IItemGrain[]>();
+            CreateLocalViewAndItemReferences(number, views, viewdeps);
+         
+            var creationtasks = new List<Task>();
 
-                        try
-                        {
-                            var client = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + i.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
-                            views.Add(client);
+            context.Trace("creating " + parameters.views + " views and their items");
 
-                            var res = await client.Initialize(
-                               number,
-                               parameters,
-                               null,
-                               parameters,
-                               deps).ConfigureAwait(false);
-                        }
-                        catch (Exception e)
-                        {
-                            if (parameters.trace)
-                            {
-                                context.Trace("error creating client: " + e.ToString());
-                            }
-                        }
-                        if (parameters.trace)
-                        {
-                            context.Trace(parameters.randomseed + "#" + number.ToString() + "." + i.ToString() + "  created (" + i + ")");
-                        }
-                        //await Task.Delay(100);
-                    }
-                    context.Trace("views created!!");
-                });
+            for (int i = 0; i < views.Count(); i++)
+            {
+                creationtasks.Add(views[i].Initialize(
+                   number,
+                   parameters,
+                   null,
+                   parameters,
+                   viewdeps[i]));
+
+                if (parameters.trace)
+                    context.Trace(views[i].ToString() + " created (" + i + ")");
+            }
+
+            // this may take a sizeable time because many grains are being activated
+            await Task.WhenAll(creationtasks);
+
+            return "ok";
+        }
+    
 
 
-                await Task.Delay(240000);
+        public async Task<string> RunRobot(IRobotContext context, int number)
+        {
+            var views = new List<IClient>();
+            var viewdeps = new List<IItemGrain[]>();
+            CreateLocalViewAndItemReferences(number, views, viewdeps);
 
-                // Timer that gets results from the mini-robots and starts new mini-robots
-                var timer = new System.Threading.Timer((object ot) =>
+            var minirobots = new List<MiniRobot>(parameters.maxclients);
+            var robotscreated = 0;
+            var ticks = 0;
+            var endticks = 0;
+            var reqstarted = new List<int[]>();
+            var reqfinished = new List<int[]>();
+            var reqfailed = new List<int[]>();
+            var numclients = new List<int>();
+            var cts = new CancellationTokenSource();
+            var tcs = new TaskCompletionSource<string>();
+           
+            // Timer that gets results from the mini-robots and starts new mini-robots
+            using (var timer = new System.Threading.Timer((object ot) =>
+            {
+                if (tcs.Task.IsCompleted)
+                    return;   // just in case we get an extra invocation after having finished already
+
+                try
                 {
                     Timer t = (Timer)ot;
 
@@ -256,7 +287,6 @@ namespace Comp.Benchmarks
                             if (endticks++ > 100)
                             {
                                 context.Trace("Finished");
-                                t.Dispose();
 
                                 // aggregate results for each round
                                 tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
@@ -267,21 +297,13 @@ namespace Comp.Benchmarks
                                     started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
                                 }));
 
-                                // shutdown the views and minirobots
-                                foreach (var cc in views)
-                                {
-                                    task = cc.ShutDown();
-                                }
-                                foreach (var mm in minirobots)
-                                {
-                                    mm.Stop();
-                                }
                                 return;
-                            } else
+                            }
+                            else
                             {
                                 return;
                             }
-                            
+
                         }
 
                         // add and start the new mini-robots
@@ -295,18 +317,15 @@ namespace Comp.Benchmarks
                             robotscreated++;
                             try
                             {
-                                var viewid = random.Next(parameters.views);
+                                var viewid = robotscreated % views.Count;
+                                var view = views[viewid];
+                                var deps = viewdeps[viewid];
 
-                                var view = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + viewid.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
-                                var deps = viewdependencies[viewid];
                                 // Add a mini-robot, that will generate read/updates
-                                var robot = new MiniRobot(i, view, deps, parameters, 1500, context);
+                                var robot = new MiniRobot(i, view, deps, parameters, 1500, context, cts.Token);
                                 minirobots.Add(robot);
 
-                                var tt = Task.Factory.StartNew(() =>
-                                {
-                                    task = robot.Start();
-                                });
+                                var tt = Task.Factory.StartNew(() => robot.Start());
                             }
                             catch (Exception e)
                             {
@@ -317,19 +336,32 @@ namespace Comp.Benchmarks
                             }
                         }
                     }
-
-                });
+                }
+                catch (Exception e)
+                {
+                    context.Trace("Caught exception in robot timer: " + e.ToString());
+                    tcs.TrySetException(e);
+                }
+            }))
+            {
                 timer.Change(0, parameters.stepduration);
 
+                var result = await tcs.Task;
 
-                return await tcs.Task;
+                // initiate shutdown of the views and the minirobots
+                var shutdowntasks = new List<Task>();
+                foreach (var cc in views)
+                    shutdowntasks.Add(cc.ShutDown());
+                cts.Cancel();
 
-            }
-            catch (Exception e)
-            {
-                throw e;
+                // wait for all robots and clients to be shut down
+                await Task.WhenAll(minirobots.Select(mr => mr.Task));
+                await Task.WhenAll(shutdowntasks);
+
+                return result;
             }
         }
+    
 
 
         public static List<IItemGrain> GetDependencies(BaseParameters parameters, Random random)

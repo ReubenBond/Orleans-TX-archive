@@ -31,5 +31,15 @@ namespace Comp.Benchmarks
         public int views { get; set; }
         // percentage of updates vs reads in percent : [0..100]
         public int updateratio { get; set; }
+
+
+        // a short human-readable string describing the test, used for filenames and in display
+        public override string ToString()
+        {
+            return string.Format("{0}{1}-{2}clients-{3}in{4}-{5}items-{6}dep-{7}",
+               string.IsNullOrEmpty(label) ? "" : (label + "-"),
+               client, maxclients, stepclients, clientticks*stepduration, items, deps, depmode.ToString().Substring(0, 3));
+        }
+
     }
 }
