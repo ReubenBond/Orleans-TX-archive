@@ -59,13 +59,12 @@ namespace Comp.Grains
             return TaskDone.Done;
         }
 
-        public Task Start()
+        public async Task Start()
         {
             while (!ctokenscource.IsCancellationRequested)
             {
-                var bgtask = PerformAction();
+                await PerformAction();
             }
-            return TaskDone.Done;
         }
 
         public void Stop()

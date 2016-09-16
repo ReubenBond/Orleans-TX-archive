@@ -23,12 +23,8 @@ namespace Comp.Grains
             using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(1000000)))
             {
 
-                using (var rfollowers = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetFollowersList()))
-                {
                     using (var ttimeline = rtimeline.GetResultTracker())
                     {
-                        using (var tfollowers = rfollowers.GetResultTracker())
-                        {
 
                             var ctss = new CancellationTokenSource();
                             ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
@@ -36,26 +32,25 @@ namespace Comp.Grains
 
                             while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
                             {
-                                
-                                    stopwatch.Restart();
-                                    var timeline = await ttimeline.NextAsync();
-                                    var followers = await tfollowers.NextAsync();
-                                    stopwatch.Stop();
-                                    var endstamp = DateTime.UtcNow;
-                                    var time = stopwatch.Elapsed;
+                                stopwatch.Restart();
+                                var timeline = await ttimeline.NextAsync(ctss.Token);
+                                stopwatch.Stop();
+                                var endstamp = DateTime.UtcNow;
+                                var time = stopwatch.Elapsed;
 
-                                    foreach (var msg in timeline.Posts)
+                                if (ctss.IsCancellationRequested)
+                                {
+                                    return;
+                                }
+
+                                foreach (var msg in timeline.Posts)
+                                {
+                                    if (msg.Timestamp > startstamp)
                                     {
-                                        if (msg.Timestamp > startstamp)
-                                        {
-                                            TestMessageFreshness(endstamp, msg);
-                                        }
+                                        TestMessageFreshness(endstamp, msg);
                                     }
                                 }
-                               
                             }
-
-                        }
                     }
                 }
             }
