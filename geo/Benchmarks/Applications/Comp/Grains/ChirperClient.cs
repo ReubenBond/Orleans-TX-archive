@@ -12,7 +12,7 @@ using System.Threading;
 namespace Comp.Grains
 {
 
-    public abstract class ChirperGrain : IChirperGrain
+    public abstract class ChirperClient : IChirperClient
     {
         protected IChirperUserGrain user;
         string[] users;
@@ -26,10 +26,10 @@ namespace Comp.Grains
         protected volatile int actionStarted;
         protected volatile int actionFinished;
         protected volatile int actionFailed;
-        protected GrainCancellationTokenSource ctokenscource;
+        protected CancellationTokenSource ctokenscource;
         protected int number;
 
-        ChirperParameters parameters;
+        protected ChirperParameters parameters;
 
 
         public int GetActionStarted()
@@ -55,6 +55,7 @@ namespace Comp.Grains
             this.users = users;
             this.stopwatch = new Stopwatch();
             this.parameters = parameters;
+            this.ctokenscource = new CancellationTokenSource();
             return TaskDone.Done;
         }
 
@@ -71,6 +72,7 @@ namespace Comp.Grains
         {
             ctokenscource.Cancel();
         }
+
 
 
         public Task PerformAction()
@@ -104,10 +106,12 @@ namespace Comp.Grains
             {
                 var idx = random.Next(users.Length);
                 var toFollow = users[idx];
+
+                Interlocked.Increment(ref actionStarted);
                 stopwatch.Restart();
                 await user.Follow(toFollow);
-                following.Add(toFollow);
                 stopwatch.Stop();
+                following.Add(toFollow);
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
@@ -130,13 +134,21 @@ namespace Comp.Grains
         {
             try
             {
+                // if we don't follow anyone yet, perform a follow action instead
+                if (following.Count == 0)
+                {
+                    await PerformFollow();
+                    return;
+                }
                 var idx = random.Next(following.Count);
                 var toUnfollow = following[idx];
+
                 Interlocked.Increment(ref actionStarted);
                 stopwatch.Restart();
                 await user.Unfollow(toUnfollow);
-                following.Remove(toUnfollow);
                 stopwatch.Stop();
+                following.Remove(toUnfollow);
+                
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
@@ -184,6 +196,12 @@ namespace Comp.Grains
         {
             try
             {
+                // if we have no posts yet, do a post action instead
+                if (postIds.Count == 0)
+                {
+                    await PerformPost();
+                    return;
+                }
                 var idx = random.Next(postIds.Count);
                 var id = postIds[idx];
                 Interlocked.Increment(ref actionStarted);
@@ -206,6 +224,19 @@ namespace Comp.Grains
             }
         }
 
+        protected void TestMessageFreshness(DateTime endstamp, UserMessage msg)
+        {
+            Interlocked.Increment(ref actionStarted);
+            if (endstamp - msg.Timestamp < TimeSpan.FromSeconds(1))
+            {
+                Interlocked.Increment(ref actionFinished);
+            }
+            else
+            {
+                Interlocked.Increment(ref actionFailed);
+            }
+        }
+
 
         public string RandomString(int length)
         {
@@ -216,10 +247,6 @@ namespace Comp.Grains
 
 
     }
-
-
-
-
 
 
 

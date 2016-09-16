@@ -16,7 +16,7 @@ using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
-    class ChirperScenario<Client> : IScenario where Client : IChirperGrain, new()
+    class ChirperScenario<Client> : IScenario where Client : IChirperClient, new()
     {
         public ChirperParameters parameters;
 
@@ -78,7 +78,7 @@ namespace Comp.Benchmarks
                     response = JsonConvert.DeserializeObject<ThroughputResult>(json);
                 }
                 catch (Exception e)
-                {                    
+                {
                     context.Trace("robot failed with " + json);
                     throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
                 }
@@ -119,7 +119,7 @@ namespace Comp.Benchmarks
             for (int end = parameters.throughputwindow; end < finishedall.Length; end++)
             {
                 var idx = end - parameters.throughputwindow;
-                windows[idx] = finishedall[end] - startedall[start];
+                windows[idx] = finishedall[end] - finishedall[start];
                 clients[idx] = 0;
                 for (var t = start; t < end; t++)
                 {
@@ -134,6 +134,8 @@ namespace Comp.Benchmarks
             results["throughput"] = JToken.FromObject(windows);
             results["clients"] = JToken.FromObject(clients);
             results["failed"] = JToken.FromObject(failedall);
+            results["finished"] = JToken.FromObject(finishedall);
+            results["started"] = JToken.FromObject(startedall);
 
             // wait before starting the next scenario
             await Task.Delay(parameters.delay);
@@ -154,9 +156,10 @@ namespace Comp.Benchmarks
             {
                 var users = new List<string>();
                 var random = new Random(number ^ parameters.randomseed);
-                var clients = new List<IChirperGrain>(parameters.maxclients);
+                var clients = new List<IChirperClient>(parameters.maxclients);
                 var runningclients = 0;
                 var ticks = 0;
+                var endticks = 0;
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
                 var reqfailed = new List<int[]>();
@@ -164,8 +167,43 @@ namespace Comp.Benchmarks
 
                 var tcs = new TaskCompletionSource<string>();
 
-                // not threadsafe
-                var timer = new System.Threading.Timer(async (object ot) =>
+                if (parameters.startclients == 0)
+                {
+                    parameters.startclients = 1;
+                }
+
+                // start initial clients
+
+
+                for (var i = 0; i < parameters.startclients; i++)
+                {
+                    runningclients++;
+
+                    var depkey = random.Next(parameters.items);
+                    var deps = GetDependencies(parameters, random).ToArray();
+                    var item = deps[random.Next(deps.Length)];
+
+                    // Add a client
+                    var userid = number.ToString() + "#" + runningclients.ToString();
+                    var client = new Client();
+                    clients.Add(client);
+                    users.Add(userid);
+                    var r = new Random((number ^ parameters.randomseed) + runningclients);
+                    var task = client.Initialize(
+                       userid,
+                       users.ToArray(),
+                       r,
+                       parameters).ConfigureAwait(false);
+
+                    Task.Factory.StartNew(() =>
+                    {
+                        client.Start();
+                    });
+                }
+
+
+                // star timer: not threadsafe
+                var timer = new System.Threading.Timer((object ot) =>
                 {
                     Timer t = (Timer)ot;
 
@@ -202,6 +240,19 @@ namespace Comp.Benchmarks
                         // End of scenario
                         if (runningclients >= parameters.maxclients)
                         {
+
+                            if (parameters.trace)
+                            {
+                                context.Trace("end tick: " + endticks);
+                            }
+                            lock (reqstarted)
+                            {
+                                if (endticks++ != 10)
+                                {
+                                    return;
+                                }
+                            }
+                            
                             context.Trace("Finished");
                             t.Dispose();
 
@@ -220,6 +271,7 @@ namespace Comp.Benchmarks
                                 cc.Stop();
                             }
                             return;
+                           
                         }
 
                         // add and start the new clients
@@ -231,18 +283,21 @@ namespace Comp.Benchmarks
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
                             runningclients++;
-                           
-                                var depkey = random.Next(parameters.items);
-                                var deps = GetDependencies(parameters, random).ToArray();
-                                var item = deps[random.Next(deps.Length)];
 
-                                // Add a client, that will determine the propagation protocol (silo)
-                                var client = new Client();
-                                clients.Add(client);
+                            var depkey = random.Next(parameters.items);
+                            var deps = GetDependencies(parameters, random).ToArray();
+                            var item = deps[random.Next(deps.Length)];
+                            var userid = number.ToString() + "#" + runningclients.ToString();
+                            // Add a client
+                            var client = new Client();
+                            clients.Add(client);
+                            users.Add(userid);
 
+                            var ttask = Task.Run(async () =>
+                            {
                                 var r = new Random((number ^ parameters.randomseed) + runningclients);
                                 await client.Initialize(
-                                   runningclients.ToString(),
+                                   userid,
                                    users.ToArray(),
                                    r,
                                    parameters).ConfigureAwait(false);
@@ -251,6 +306,7 @@ namespace Comp.Benchmarks
                                 {
                                     var task = client.Start();
                                 });
+                            });
                         }
                     }
 

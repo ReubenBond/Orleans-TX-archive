@@ -6,10 +6,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GeoBenchmarks.Common;
 
 namespace Comp.Grains
 {
-    public class ChirperGrainPushing : ChirperGrain, IMessageObserver
+    public class ChirperPushingClient : ChirperClient, IMessageObserver
     {
 
         public async override Task PerformWatch()
@@ -47,8 +48,12 @@ namespace Comp.Grains
 
 
                 // subscribe to diffs
-                var o = GrainClient.GrainFactory.CreateObjectReference<IMessageObserver>(this);
-                //user.SubscribeToTimeline(o);
+                var o = await GrainClient.GrainFactory.CreateObjectReference<IMessageObserver>(this);
+                await user.SubscribeToMessages(o);
+
+                await Task.Delay(TimeSpan.FromSeconds(random.Next(10, 30))).WithCancellation(ctokenscource.Token);
+
+                await user.UnsubscribeFromMessages(o);
             }
             catch (OperationCanceledException)
             {
@@ -60,18 +65,7 @@ namespace Comp.Grains
             }
         }
 
-        private void TestMessageFreshness(DateTime endstamp, UserMessage msg)
-        {
-            Interlocked.Increment(ref actionStarted);
-            if (endstamp - msg.Timestamp < TimeSpan.FromSeconds(1))
-            {
-                Interlocked.Increment(ref actionFinished);
-            }
-            else
-            {
-                Interlocked.Increment(ref actionFailed);
-            }
-        }
+        
 
         public void ReceiveMessage(UserMessage msg)
         {

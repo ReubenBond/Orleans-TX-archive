@@ -14,7 +14,9 @@ namespace Comp.Benchmarks
     // common parameters for all comp benchmark scenarios
     public class BaseParameters : ScenarioParameters
     {
-        // what kind of client to use : "Polling" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation"
+        // what kind of client to use :
+        // Latency/ThroughputBenchmark: "Polling" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
+        // ChirperBenchmark: "ChirperPolling" | "ChirperPushing" | "ChirperReactive"
         public string client { get; set; }
 
         // number of robots used

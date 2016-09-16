@@ -24,6 +24,7 @@ namespace GeoBenchmarks
             Register(new Size.Benchmarks.Benchmark());
             Register(new Comp.Benchmarks.LatencyBenchmark());
             Register(new Comp.Benchmarks.ThroughputBenchmark());
+            Register(new Comp.Benchmarks.ChirperBenchmark());
 
 
             //----------------------------------------------------------------------------------

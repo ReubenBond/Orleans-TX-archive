@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Comp.Interfaces
 {
-    public interface IChirperGrain
+    public interface IChirperClient
     {
         Task Initialize(string username, string[] users, Random random, ChirperParameters parameters);
         Task Start();

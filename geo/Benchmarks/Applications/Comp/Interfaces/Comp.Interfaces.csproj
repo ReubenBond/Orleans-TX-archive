@@ -81,7 +81,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="IChirperGrain.cs" />
+    <Compile Include="IChirperClient.cs" />
     <Compile Include="IClient.cs" />
     <Compile Include="IItemGrain.cs" />
     <Compile Include="IItemListener.cs" />

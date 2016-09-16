@@ -165,6 +165,7 @@ namespace Comp.Benchmarks
                 var robotscreated = 0;
                 var viewdependencies = new List<IItemGrain[]>();
                 var ticks = 0;
+                var endticks = 0;
                 var reqstarted = new List<int[]>();
                 var reqfinished = new List<int[]>();
                 var reqfailed = new List<int[]>();
@@ -252,28 +253,35 @@ namespace Comp.Benchmarks
                         // End of scenario
                         if (robotscreated > parameters.maxclients)
                         {
-                            context.Trace("Finished");
-                            t.Dispose();
+                            if (endticks++ > 100)
+                            {
+                                context.Trace("Finished");
+                                t.Dispose();
 
-                            // aggregate results for each round
-                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
-                            {
-                                numclients = numclients.ToArray(),
-                                finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                                failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                                started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
-                            }));
+                                // aggregate results for each round
+                                tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
+                                {
+                                    numclients = numclients.ToArray(),
+                                    finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
+                                    failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
+                                    started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
+                                }));
 
-                            // shutdown the views and minirobots
-                            foreach (var cc in views)
+                                // shutdown the views and minirobots
+                                foreach (var cc in views)
+                                {
+                                    task = cc.ShutDown();
+                                }
+                                foreach (var mm in minirobots)
+                                {
+                                    mm.Stop();
+                                }
+                                return;
+                            } else
                             {
-                                task = cc.ShutDown();
+                                return;
                             }
-                            foreach (var mm in minirobots)
-                            {
-                                mm.Stop();
-                            }
-                            return;
+                            
                         }
 
                         // add and start the new mini-robots

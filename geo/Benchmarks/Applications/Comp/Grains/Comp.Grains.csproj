@@ -102,9 +102,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="BaseClient.cs" />
-    <Compile Include="ChirperGrain.cs" />
-    <Compile Include="ChirperGrainPolling.cs" />
-    <Compile Include="ChirperGrainPushing.cs" />
+    <Compile Include="ChirperClient.cs" />
+    <Compile Include="ChirperPollingClient.cs" />
+    <Compile Include="ChirperPushingClient.cs" />
+    <Compile Include="ChirperReactiveClient.cs" />
     <Compile Include="MutationClient.cs" />
     <Compile Include="PollingClient.cs" />
     <Compile Include="Properties\orleans.codegen.cs" />

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Comp.Grains
 {
-    public class ChirperGrainPolling : ChirperGrain
+    public class ChirperPollingClient : ChirperClient
     {
 
         public async override Task PerformWatch()
@@ -52,6 +52,8 @@ namespace Comp.Grains
                     {
                         Interlocked.Increment(ref actionFailed);
                     }
+
+                    await Task.Delay(TimeSpan.FromMilliseconds(parameters.pollinterval));
                 }
                 catch (OperationCanceledException)
                 {

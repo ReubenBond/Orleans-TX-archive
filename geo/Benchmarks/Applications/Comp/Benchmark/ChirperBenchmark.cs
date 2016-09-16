@@ -16,16 +16,16 @@ using Comp.Grains;
 
 namespace Comp.Benchmarks
 {
-    public class ChirperBenchmar : IBenchmark
+    public class ChirperBenchmark : IBenchmark
     {
 
-        public ChirperBenchmar()
+        public ChirperBenchmark()
         {
             scenarios = createscenarios();
         }
 
         // name of this benchmark
-        public string Name { get { return "compt"; } }
+        public string Name { get { return "chirper"; } }
 
         // list of built-in scenarios for this benchmark
         public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
@@ -44,8 +44,19 @@ namespace Comp.Benchmarks
 
             var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json.ToString());
 
+            switch (parameters.client)
+            {
+                case "ChirperPushing":
+                    return new ChirperScenario<ChirperPushingClient>(parameters, seed);
 
-            return new ChirperScenario<ChirperGrainPolling>(parameters, seed);
+                case "ChirperReactive":
+                    return new ChirperScenario<ChirperReactiveClient>(parameters, seed);
+
+                case "ChirperPolling":
+                    return new ChirperScenario<ChirperPollingClient>(parameters, seed);
+                default:
+                    throw new Exception("unknown client " + parameters.client);
+            }
         }
 
 
