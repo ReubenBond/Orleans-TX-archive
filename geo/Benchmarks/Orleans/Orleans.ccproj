@@ -67,9 +67,9 @@
     <DiagnosticsConfiguration Include="Orleans.SilosContent\diagnostics.wadcfgx" />
   </ItemGroup>
   <ItemGroup>
+    <PublishProfile Include="Profiles\UsCen.azurePubxml" />
     <PublishProfile Include="Profiles\UsWest.azurePubxml" />
     <PublishProfile Include="Profiles\UsEast.azurePubxml" />
-    <PublishProfile Include="Profiles\UsCen.azurePubxml" />
   </ItemGroup>
   <!-- Import the target files for this project template -->
   <PropertyGroup>

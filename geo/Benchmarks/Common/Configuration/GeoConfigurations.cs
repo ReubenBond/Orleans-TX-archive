@@ -82,7 +82,7 @@ namespace GeoBenchmarks.Common.GeoConfigurations
 
         public Guid GetServiceId()
         {
-            return new Guid("33d1b937-18ed-4e1c-9d2e-ed37a8b5a466");
+            return new Guid("16dcb6b0-26e3-4135-bfc5-9f1739ef8416");
         }
     }
 

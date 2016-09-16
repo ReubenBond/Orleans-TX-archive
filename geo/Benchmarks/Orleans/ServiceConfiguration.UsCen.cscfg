@@ -5,7 +5,7 @@
     <ConfigurationSettings>
       <Setting name="GeoConfiguration" value="UsCen" />
       <Setting name="ClusterId" value="uscen" />
-      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwuswest;AccountKey=l03HqxRuWbtbxFr85d5Tx+uOjxf8vpHRt5IVe80UKmZnHS5kdQrSMmElzSyb/Ue6S2uFi4Z886Txg4GGm500pA==" />
+      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwuscen;AccountKey=tLOwOWHZ+3zmA1LmNnQ+1hZ4xiJaaB0TIGm49Ze7IA/rpyicikVnad7y4l/27KNjsiMpOu8fPO4/g6qgKz92xQ==" />
     </ConfigurationSettings>
   </Role>
   <Role name="Orleans.Silos">
