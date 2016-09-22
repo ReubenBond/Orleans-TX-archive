@@ -29,7 +29,7 @@ namespace Comp.Benchmarks
         Random random;
         CancellationToken ctoken;
 
-        public Task Task { get; private set;  }
+        public Task Task { get; private set; }
 
 
         public MiniRobot(int number, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration, IRobotContext context, CancellationToken ct)
@@ -48,11 +48,13 @@ namespace Comp.Benchmarks
 
         public void Start()
         {
+            context?.Trace($"minirobot {number}: Start view={view}");
             Task = StartInternal();
         }
 
         public async Task StartInternal()
         {
+
             var stopwatch = new Stopwatch();
 
             while (!ctoken.IsCancellationRequested)
@@ -67,6 +69,7 @@ namespace Comp.Benchmarks
                     if (r < parameters.updateratio)
                     {
                         var item = items[random.Next(items.Length)];
+                        context?.Trace($"minirobot {number}: Update {item}");
                         var task = item.Update(number, reqstarted);
                         Interlocked.Increment(ref reqstarted);
                         await task.WithCancellation(ctoken).ConfigureAwait(false);
@@ -75,6 +78,7 @@ namespace Comp.Benchmarks
                     }
                     else
                     {
+                        context?.Trace($"minirobot {number}: Read {view}");
                         var task = view.Read();
                         Interlocked.Increment(ref reqstarted);
                         await task.WithCancellation(ctoken).ConfigureAwait(false);
@@ -97,16 +101,20 @@ namespace Comp.Benchmarks
                         Interlocked.Increment(ref reqfailed);
                     }
                 }
+                catch (OperationCanceledException e)
+                {
+                    context?.Trace($"minirobot {number}: Canceled");
+                    break;
+                }
                 catch (Exception e)
                 {
-                    context.Trace(e.ToString());
+                    context?.Trace($"minirobot {number}: Exception {e}");
                     Interlocked.Increment(ref reqfailed);
                     stopwatch.Stop();
                 }
             }
+
         }
-
-
     }
 
 }

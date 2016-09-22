@@ -11,6 +11,9 @@ namespace Comp.Interfaces
         Task <Dictionary<int,int>> Read();
 
         Task Update(int client, int count);
+
+        Task Deactivate();
+
         Task<Dictionary<int, int>> Subscribe(IItemListener listener);  
     }
 

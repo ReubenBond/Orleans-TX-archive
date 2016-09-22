@@ -48,6 +48,11 @@ namespace Comp.Grains
             return Task.FromResult(tags);
         }
 
+        public Task Deactivate()
+        {
+            DeactivateOnIdle();
+            return TaskDone.Done;
+        }
     }
 
 

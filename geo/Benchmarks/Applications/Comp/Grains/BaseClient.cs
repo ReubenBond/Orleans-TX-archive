@@ -168,6 +168,7 @@ namespace Comp.Benchmarks
             {
                 timer.Dispose();
             }
+            this.DeactivateOnIdle();
             return TaskDone.Done;
             //return completed.Task;
         }

@@ -28,11 +28,11 @@ namespace Comp.Benchmarks
 
         public async override Task ShutDown()
         {
-            await base.ShutDown();
             if (Rc != null)
             {
                 Rc.Dispose();
             }
+            await base.ShutDown();
         }
 
 
