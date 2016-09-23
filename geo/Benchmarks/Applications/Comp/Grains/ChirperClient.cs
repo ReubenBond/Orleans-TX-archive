@@ -223,6 +223,18 @@ namespace Comp.Grains
             }
         }
 
+        protected void TestResponseLatency(TimeSpan time)
+        {
+            if (time.TotalMilliseconds < 1000)
+            {
+                Interlocked.Increment(ref actionFinished);
+            }
+            else
+            {
+                Interlocked.Increment(ref actionFailed);
+            }
+        }
+
         protected void TestMessageFreshness(DateTime endstamp, UserMessage msg)
         {
             Interlocked.Increment(ref actionStarted);

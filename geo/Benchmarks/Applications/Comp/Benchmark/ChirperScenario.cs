@@ -133,6 +133,7 @@ namespace Comp.Benchmarks
             JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
             results["throughput"] = JToken.FromObject(windows);
             results["clients"] = JToken.FromObject(clients);
+            results["clientsall"] = JToken.FromObject(clientall);
             results["failed"] = JToken.FromObject(failedall);
             results["finished"] = JToken.FromObject(finishedall);
             results["started"] = JToken.FromObject(startedall);

@@ -12,52 +12,52 @@ namespace Comp.Grains
 
         public async override Task PerformWatch()
         {
+            var observed = new HashSet<Guid>();
             var ctss = new CancellationTokenSource();
             ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
-            var startstamp = DateTime.UtcNow;
+
+            // get initial timeline
+            Interlocked.Increment(ref actionStarted);
+            stopwatch.Restart();
+            var timeline = await user.GetTimeline(1000000);
+            stopwatch.Stop();
+            var time = stopwatch.Elapsed;
+            TestResponseLatency(time);
+
+            foreach (var msg in timeline.Posts)
+            {
+                observed.Add(msg.MessageId);
+            } 
 
             while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
             {
                 try
-                {        
+                {
+                    // get timeline
+                    Interlocked.Increment(ref actionStarted);
                     stopwatch.Restart();
-                    var ttimeline = user.GetTimeline(1000000);
-                    var tfollowers = user.GetFollowersList();
-                    var timeline = await ttimeline;
-                    var followers = await tfollowers;
+                    var timeline2 = await user.GetTimeline(1000000);
                     stopwatch.Stop();
                     var endstamp = DateTime.UtcNow;
-                    var time = stopwatch.Elapsed;
+                    time = stopwatch.Elapsed;
+                    TestResponseLatency(time);
 
+                    // check if there are any unobserved messages and see if they are satisfying
                     foreach (var msg in timeline.Posts)
                     {
-                        if (msg.Timestamp > startstamp)
+                        if (!observed.Contains(msg.MessageId))
                         {
-                            Interlocked.Increment(ref actionStarted);
-                            if (endstamp - msg.Timestamp < TimeSpan.FromSeconds(1))
-                            {
-                                Interlocked.Increment(ref actionFinished);
-                            } else
-                            {
-                                Interlocked.Increment(ref actionFailed);
-                            }
+                            observed.Add(msg.MessageId);
+                            TestMessageFreshness(endstamp, msg);
                         }
                     }
 
-                    if (time.TotalMilliseconds < 1000)
-                    {
-                        Interlocked.Increment(ref actionFinished);
-                    }
-                    else
-                    {
-                        Interlocked.Increment(ref actionFailed);
-                    }
-
+                    // wait
                     await Task.Delay(TimeSpan.FromMilliseconds(parameters.pollinterval));
                 }
                 catch (OperationCanceledException)
                 {
-                    Interlocked.Increment(ref actionFailed);
+                    
                 }
                 catch (Exception)
                 {
