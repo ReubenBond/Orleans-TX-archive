@@ -18,45 +18,49 @@ namespace Comp.Grains
 
             try
             {
-
+                var observed = new HashSet<Guid>();
                 stopwatch.Restart();
-            using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(1000000)))
-            {
-
+                using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(1000000)))
+                {
                     using (var ttimeline = rtimeline.GetResultTracker())
                     {
+                        var ctss = new CancellationTokenSource();
+                        ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
 
-                            var ctss = new CancellationTokenSource();
-                            ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
-                            var startstamp = DateTime.UtcNow;
+                        var timeline = await ttimeline.NextAsync(ctss.Token);
+                        foreach (var msg in timeline.Posts)
+                        {
+                            observed.Add(msg.MessageId);
+                        }
 
-                            while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
+                        while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
+                        {
+                            stopwatch.Restart();
+                            timeline = await ttimeline.NextAsync(ctss.Token);
+                            stopwatch.Stop();
+                            var endstamp = DateTime.UtcNow;
+                            var time = stopwatch.Elapsed;
+
+                            foreach (var msg in timeline.Posts)
                             {
-                                stopwatch.Restart();
-                                var timeline = await ttimeline.NextAsync(ctss.Token);
-                                stopwatch.Stop();
-                                var endstamp = DateTime.UtcNow;
-                                var time = stopwatch.Elapsed;
-
-                                if (ctss.IsCancellationRequested)
+                                if (!observed.Contains(msg.MessageId))
                                 {
-                                    return;
-                                }
-
-                                foreach (var msg in timeline.Posts)
-                                {
-                                    if (msg.Timestamp > startstamp)
-                                    {
-                                        TestMessageFreshness(endstamp, msg);
-                                    }
+                                    observed.Add(msg.MessageId);
+                                    TestMessageFreshness(endstamp, msg);
                                 }
                             }
+
+                            if (ctss.IsCancellationRequested)
+                            {
+                                return;
+                            }
+                        }
                     }
                 }
             }
             catch (OperationCanceledException)
             {
-                Interlocked.Increment(ref actionFailed);
+                
             }
             catch (Exception)
             {

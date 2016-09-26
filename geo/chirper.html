@@ -98,19 +98,19 @@
 
 
             // local
-            var spec = makescenarioall({
-                label: "chirper", robots: 2, items: fewitems, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-                startclients: 1, maxclients: 5, stepclients: 1, stepduration: 1000, throughputwindow: 2, trace: true, delay: 0,
-                views: 2000
-            });
+            //var spec = makescenarioall({
+            //    label: "chirper", robots: 2, items: fewitems, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
+            //    startclients: 1, maxclients: 10, stepclients: 1, stepduration: 1000, throughputwindow: 2, trace: true, delay: 0,
+            //    views: 2000
+            //});
 
           
             // cloud
-            //var spec = makescenarioall({
-            //    label: "chirper", robots: 10, items: fewitems, deps: manydeps, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-            //    startclients: 0, maxclients: 200, stepclients: 1, stepduration: 500, throughputwindow: 30, trace: false, delay: 0,
-            //    views: 2000, updateratio: 100
-            //});
+            var spec = makescenarioall({
+                label: "chirper", robots: 10, items: fewitems, deps: manydeps, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
+                startclients: 0, maxclients: 200, stepclients: 1, stepduration: 500, throughputwindow: 30, trace: true, delay: 0,
+                views: 2000, updateratio: 100
+            });
 
             // local
             //var spec = makescenarioall({
