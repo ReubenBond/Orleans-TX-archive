@@ -1,4 +1,5 @@
 ﻿using Orleans;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +10,7 @@ namespace Comp.Interfaces
 {
     public interface IItemListener: IGrainObserver
     {
+        [AlwaysInterleave]
         void ReceiveResult(Dictionary<int, int> result);
     }
 }
