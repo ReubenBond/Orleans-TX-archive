@@ -11,7 +11,11 @@ using System.IO;
 
 namespace TraceDownloader
 {
-    class Program
+    /// <summary>
+    /// A utility console application that downloads Orleans trace messages from 
+    /// the Azure WADLogsTable into a single file in a local directory.
+    /// </summary>
+    public class Program
     {
 
         public class MyEntity : TableEntity

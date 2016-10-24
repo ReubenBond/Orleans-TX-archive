@@ -31,6 +31,7 @@
       <!-- the clusterId for this data center -->
       <Setting name="ClusterId" />
       <!-- The storage used for Azure diagnostics. Typically the same as DataConnectionString.  -->
+      <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" />
     </ConfigurationSettings>
     <!-- Frontends connect to these endpoints -->
     <Endpoints>
