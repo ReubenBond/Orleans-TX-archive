@@ -26,13 +26,13 @@ namespace Comp.Benchmarks
             return Subscribe();
         }
 
-        public async override Task ShutDown()
+        public async override Task ShutDown(bool isgrain)
         {
             if (Rc != null)
             {
                 Rc.Dispose();
             }
-            await base.ShutDown();
+            await base.ShutDown(isgrain);
         }
 
 

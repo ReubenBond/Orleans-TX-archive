@@ -27,7 +27,7 @@ namespace Comp.Benchmarks
 
         Task ContinuousMutation();
 
-        Task ShutDown();
+        Task ShutDown(bool isGrain);
 
         Task<int> GetReqStarted();
         Task<int> GetReqFinished();

@@ -353,7 +353,7 @@ namespace Comp.Benchmarks
                 // initiate shutdown of the views and the minirobots
                 var shutdowntasks = new List<Task>();
                 foreach (var cc in views)
-                    shutdowntasks.Add(cc.ShutDown());
+                    shutdowntasks.Add(cc.ShutDown(parameters.runClientsInSilo));
                 cts.Cancel();
 
                 // wait for all robots and clients to be shut down

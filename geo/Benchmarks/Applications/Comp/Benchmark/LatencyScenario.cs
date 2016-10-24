@@ -204,7 +204,7 @@ namespace Comp.Benchmarks
                     }
                 }
 
-                await client.ShutDown().ConfigureAwait(false);
+                await client.ShutDown(parameters.runClientsInSilo).ConfigureAwait(false);
 
                 return JsonConvert.SerializeObject(result);
             }

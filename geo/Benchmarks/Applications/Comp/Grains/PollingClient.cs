@@ -78,13 +78,13 @@ namespace Comp.Benchmarks
            
         }
 
-        public override Task ShutDown()
+        public override Task ShutDown(bool isgrain)
         {
             if (periodictimer != null)
             {
                 periodictimer.Dispose();
             }
-            return base.ShutDown();
+            return base.ShutDown(isgrain);
         }
 
     }

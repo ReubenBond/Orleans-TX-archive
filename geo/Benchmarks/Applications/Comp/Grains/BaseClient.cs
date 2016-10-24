@@ -161,16 +161,18 @@ namespace Comp.Benchmarks
         }
 
 
-        public virtual Task ShutDown()
+        public virtual Task ShutDown(bool isgrain)
         {
             ctokensource.Cancel();
             if (timer != null)
             {
                 timer.Dispose();
             }
-            this.DeactivateOnIdle();
+
+            if (isgrain)
+                this.DeactivateOnIdle();
+
             return TaskDone.Done;
-            //return completed.Task;
         }
 
         private async Task<Dictionary<int, int>> ExecuteSequential()
