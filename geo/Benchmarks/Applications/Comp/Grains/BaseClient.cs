@@ -32,7 +32,7 @@ namespace Comp.Benchmarks
             this.random = new Random(parameters.randomseed + parameters.randomseedoffset);
             this.stopwatch = new Stopwatch();
 
-            var result = await Initialize().ConfigureAwait(false);
+            var result = await Initialize();
             this.tags = result;
 
             return result;
@@ -53,14 +53,15 @@ namespace Comp.Benchmarks
 
             stopwatch.Restart();
 
-            await item.Update(clientnumber, count).ConfigureAwait(false); ;
+            await item.Update(clientnumber, count); ;
 
             var time1 = stopwatch.Elapsed;
             TimeSpan time2;
             try
             {
-                time2 = await promise.Task.WithCancellation(cts.Token).ConfigureAwait(false);
-            } catch (System.OperationCanceledException e)
+                time2 = await promise.Task.WithCancellation(cts.Token);
+            }
+            catch (System.OperationCanceledException)
             {
                 time2 = TimeSpan.FromSeconds(0);
             }
@@ -88,7 +89,7 @@ namespace Comp.Benchmarks
                     stopwatch.Restart();
                     try
                     {
-                        var task = item.Update(clientnumber, count).ConfigureAwait(false);
+                        var task = item.Update(clientnumber, count);
                         Interlocked.Increment(ref reqstarted);
                         await task;
                         var time = stopwatch.Elapsed;

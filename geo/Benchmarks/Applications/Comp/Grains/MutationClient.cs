@@ -26,7 +26,7 @@ namespace Comp.Benchmarks
 
             stopwatch.Restart();
 
-            await item.Update(clientnumber, count).ConfigureAwait(false); ;
+            await item.Update(clientnumber, count);
 
             var time1 = stopwatch.Elapsed;
             stopwatch.Stop();

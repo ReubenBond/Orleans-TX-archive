@@ -21,7 +21,7 @@ namespace Comp.Benchmarks
             count++;
             stopwatch.Restart();
 
-            var res = await Execute().ConfigureAwait(false);
+            var res = await Execute();
 
             var time1 = stopwatch.Elapsed;
             stopwatch.Stop();
