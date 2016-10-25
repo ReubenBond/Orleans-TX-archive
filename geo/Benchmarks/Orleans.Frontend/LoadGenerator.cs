@@ -500,6 +500,26 @@ namespace Orleans.FrontEnd
                                     currentscenario = await StartScenarioAsync(testdata);
 
                                     ScenarioTrace(currentscenario, "Started Scenario on " + DateTime.UtcNow);
+
+                                    // set trace levels in all silos
+                                    if (currentscenario.scenario is IScenarioWithTracing)
+                                    {
+                                        try
+                                        {
+                                            var loglevels = ((IScenarioWithTracing)currentscenario.scenario).GetLogLevels().ToList();
+                                            var mgtgrain = GrainClient.GrainFactory.GetGrain<Runtime.IManagementGrain>(0);
+                                            var hosts = (await mgtgrain.GetHosts(true)).Keys.ToArray();
+                                            foreach (var kvp in loglevels)
+                                            {
+                                                await mgtgrain.SetLogLevel(hosts, kvp.Key, (int)kvp.Value);
+                                                ScenarioTrace(currentscenario, $"Successfully set log level {kvp.Key}={kvp.Value}");
+                                            }
+                                        }
+                                        catch (Exception e)
+                                        {
+                                            ScenarioTrace(currentscenario, $"Error setting log level: {e}");
+                                        }
+                                    }
                                 }
 
                                 //  Conductor -> LoadGenerator : START 
@@ -507,7 +527,6 @@ namespace Orleans.FrontEnd
                                 {
                                     int robotnr = int.Parse((string)testdata["robotnr"]);
                                     currentscenario.robottasks[robotnr] = StartRobotAsync(currentscenario, testdata, ws, ws_cancel.Token);
-
                                 }
 
                                 else if (msgtype == "RESUME")

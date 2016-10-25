@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 namespace Hello.Benchmarks
 {
 
-    public class OrleansHello : IScenario
+    public class OrleansHello : IScenario, IScenarioWithTracing
     {
         public OrleansHello(int numrobots, int numreqs)
         {
@@ -56,6 +56,12 @@ namespace Hello.Benchmarks
             {
                 return JsonConvert.SerializeObject(new { select = Name });
             }
+        }
+
+        public IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels()
+        {
+            yield return new KeyValuePair<string, Orleans.Runtime.Severity>("Orleans.GrainDirectory.LocalGrainDirectory", Orleans.Runtime.Severity.Verbose2);
+            yield return new KeyValuePair<string, Orleans.Runtime.Severity>("MultiClusterOracle", Orleans.Runtime.Severity.Verbose3);
         }
 
         public async Task<string> ProcessRequest(int nr)

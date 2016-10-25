@@ -37,6 +37,12 @@ namespace GeoBenchmarks.Common
         string JsonParameters { get; }
     }
 
+    public interface IScenarioWithTracing
+    {
+        IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels();
+    }
+
+
 
     public interface IConductorContext
     {

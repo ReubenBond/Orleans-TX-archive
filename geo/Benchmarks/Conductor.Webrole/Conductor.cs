@@ -280,7 +280,6 @@ namespace Conductor.Webrole
                             Task.WaitAll(lgs.SelectMany(kvp => kvp.Value).Select(lg => lg.sendworker.WaitForCurrentWorkToBeServiced()).ToArray(), canceller.Token);
                         }
 
-
                         if (canceller.IsCancellationRequested)
                             throw new Exception("Canceled");
 
