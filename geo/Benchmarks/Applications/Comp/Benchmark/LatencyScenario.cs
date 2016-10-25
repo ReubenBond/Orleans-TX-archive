@@ -12,10 +12,11 @@ using Comp.Interfaces;
 using System.Diagnostics;
 using System.Threading;
 using Newtonsoft.Json.Converters;
+using Orleans.Runtime;
 
 namespace Comp.Benchmarks
 {
-    class LatencyScenario<Client> : IScenario where Client : IClient, new()
+    class LatencyScenario<Client> : IScenario, IScenarioWithTracing where Client : IClient, new()
     {
         public LatencyParameters parameters;
 
@@ -51,6 +52,14 @@ namespace Comp.Benchmarks
         public int Delay
         {
             get { return parameters.delay; }
+        }
+
+        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
+        {
+            if (parameters.trace)
+            {
+                yield return new KeyValuePair<string, Severity>("ReactiveCacheManager", Severity.Verbose3);
+            }
         }
 
         public class ClientResult
@@ -226,6 +235,6 @@ namespace Comp.Benchmarks
             return deps;
         }
 
-
+      
     }
 }

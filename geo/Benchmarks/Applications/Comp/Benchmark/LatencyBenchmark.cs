@@ -37,7 +37,7 @@ namespace Comp.Benchmarks
         private static int period = 500;
         private static int skip = 1;
         private static int chop = 1;
-        private static bool trace = false;
+        private static bool trace = true;
 
 
         public LatencyBenchmark()
