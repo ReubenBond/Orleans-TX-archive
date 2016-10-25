@@ -25,8 +25,6 @@ namespace Comp.Benchmarks
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
 
-        Task ContinuousMutation();
-
         Task ShutDown(bool isGrain);
 
         Task<int> GetReqStarted();

@@ -73,47 +73,7 @@ namespace Comp.Benchmarks
         }
 
 
-        public Task ContinuousMutation()
-        {
-            //var ctokensource = new CancellationTokenSource();
-            //var completed = new TaskCompletionSource<List<int>>();
-            reqfinished = 0;
-            reqstarted = 0;
-            reqfailed = 0;
-            var tasktask = Task.Factory.StartNew(async () =>
-            {
-                while (!ctokensource.IsCancellationRequested)
-                {
-                    // mutate a random item from the dependencies and time it
-                    var item = deps[random.Next(deps.Length)];
-                    stopwatch.Restart();
-                    try
-                    {
-                        var task = item.Update(clientnumber, count);
-                        Interlocked.Increment(ref reqstarted);
-                        await task;
-                        var time = stopwatch.Elapsed;
-                        stopwatch.Stop();
 
-                        // throw away requests that took longer than the size of the sliding window
-                        if (time.TotalMilliseconds < (tparameters.throughputwindow * tparameters.stepduration))
-                        {
-                            Interlocked.Increment(ref reqfinished);
-                        }
-                        else
-                        {
-                            Interlocked.Increment(ref reqfailed);
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Interlocked.Increment(ref reqfailed);
-                    }
-                }
-            });
-
-            return tasktask;
-        }
 
         // number and count are used to tag item updates
         protected int clientnumber;
