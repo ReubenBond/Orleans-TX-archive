@@ -15,8 +15,24 @@ namespace Comp.Benchmarks
     [Serializable]
     public abstract class BaseClient : Grain, IClient
     {
-        // set up all the needed propagation mechanisms for the client, and initializes the tags
-        public abstract Task Initialize();
+        // set up / clean up specific mechanisms in derived classes
+        protected abstract Task Initialize();
+        protected abstract Task ShutDown();
+
+        // number and count are used to tag item updates
+        protected int clientnumber;
+        protected int count;
+        protected IItemGrain[] deps;
+        protected ThroughputParameters tparameters;
+        protected LatencyParameters lparameters;
+        protected BaseParameters parameters;
+        protected Dictionary<int, int> tags = new Dictionary<int, int>();
+
+
+        protected TaskCompletionSource<TimeSpan> promise;
+        protected Stopwatch stopwatch;
+
+
 
         public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
@@ -32,6 +48,8 @@ namespace Comp.Benchmarks
             this.tparameters = tparameters;
             this.stopwatch = new Stopwatch();
 
+            await Subscribe().WithTimeout(TimeSpan.FromSeconds(25), "subscribe items");
+
             await Initialize().WithTimeout(TimeSpan.FromSeconds(25), "initialize client");
 
             if (tags.ContainsKey(clientnumber))
@@ -42,18 +60,18 @@ namespace Comp.Benchmarks
             return tags;
         }
 
-                // number and count are used to tag item updates
-        protected int clientnumber;
-        protected int count;
-        protected IItemGrain[] deps;
-        protected ThroughputParameters tparameters;
-        protected LatencyParameters lparameters;
-        protected BaseParameters parameters;
-        protected Dictionary<int, int> tags = new Dictionary<int, int>();
+        public async Task Deactivate()
+        {
+            await UnSubscribe().WithTimeout(TimeSpan.FromSeconds(25), "unsubscribe items");
 
+            await ShutDown().WithTimeout(TimeSpan.FromSeconds(25), "shutdown client");
 
-        protected TaskCompletionSource<TimeSpan> promise;
-        protected Stopwatch stopwatch;
+            if (parameters.runClientsInSilo)
+                DeactivateOnIdle();
+
+            Log("Shut down");
+        }
+
 
 
         public override Task OnActivateAsync()
@@ -116,8 +134,6 @@ namespace Comp.Benchmarks
             return new KeyValuePair<TimeSpan, TimeSpan>(time1, time2);
         }
 
-   
-
         public void HandleResult(Dictionary<int, int> result)
         {
             int c;
@@ -137,14 +153,7 @@ namespace Comp.Benchmarks
         }
 
 
-        public virtual Task ShutDown(bool isgrain)
-        {
-            if (isgrain)
-                this.DeactivateOnIdle();
-
-            return TaskDone.Done;
-        }
-
+ 
         private async Task<Dictionary<int, int>> ExecuteSequential()
         {
             var results = new Dictionary<int, int>();
@@ -180,7 +189,20 @@ namespace Comp.Benchmarks
         }
 
 
-     
+
+        // set up connections with items (used for refcounted deactivation, and for pushing in push client 
+        protected async virtual Task Subscribe()
+        {
+            var tasks = deps.Select((item) => item.Subscribe());
+            await Task.WhenAll(tasks);
+        }
+        protected async virtual Task UnSubscribe()
+        {
+            var tasks = deps.Select((item) => item.UnSubscribe());
+            await Task.WhenAll(tasks);
+        }
+
+
 
     }
 }

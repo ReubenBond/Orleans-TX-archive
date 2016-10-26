@@ -17,7 +17,7 @@ namespace Comp.Benchmarks
     [Serializable]
     public class MutationClient : BaseClient
     {
-        public override async Task Initialize()
+        protected override async Task Initialize()
         {
             tags = await Execute();
         }
@@ -35,6 +35,11 @@ namespace Comp.Benchmarks
             stopwatch.Stop();
 
             return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
+        }
+
+        protected override Task ShutDown()
+        {
+            return TaskDone.Done;
         }
     }
 }

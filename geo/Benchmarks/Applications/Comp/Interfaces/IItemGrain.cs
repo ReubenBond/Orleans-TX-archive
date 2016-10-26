@@ -17,6 +17,10 @@ namespace Comp.Interfaces
         Task<Dictionary<int, int>> Subscribe(IItemListener listener);
 
         Task  UnSubscribe(IItemListener listener);
+
+        Task Subscribe();
+
+        Task UnSubscribe();
     }
 
 

@@ -18,7 +18,11 @@ namespace Comp.Grains
     public class ItemGrain : Orleans.Grain, IItemGrain
     {
         Dictionary<int, int> tags = new Dictionary<int, int>();
+
+        // for clients that receive pushes
         List<IItemListener> listeners = new List<IItemListener>();
+
+        int listenercount; // for anonymous refcounting
 
         //public override Task OnActivateAsync()
         //{
@@ -73,6 +77,22 @@ namespace Comp.Grains
         public Task UnSubscribe(IItemListener listener)
         {
             listeners.Remove(listener);
+            if (listeners.Count() == 0)
+                DeactivateOnIdle();
+            return TaskDone.Done;
+        }
+
+        public Task Subscribe()
+        {
+            listenercount++;
+            return TaskDone.Done;
+        }
+
+        public Task UnSubscribe()
+        {
+            listenercount--;
+            if (listenercount == 0)
+                DeactivateOnIdle();
             return TaskDone.Done;
         }
 

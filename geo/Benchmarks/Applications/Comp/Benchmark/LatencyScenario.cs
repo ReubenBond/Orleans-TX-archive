@@ -213,7 +213,7 @@ namespace Comp.Benchmarks
                 }
             }
 
-            await client.ShutDown(parameters.runClientsInSilo).WithTimeout(TimeSpan.FromSeconds(25), "shutdown");
+            await client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
 
             return JsonConvert.SerializeObject(result);
         }

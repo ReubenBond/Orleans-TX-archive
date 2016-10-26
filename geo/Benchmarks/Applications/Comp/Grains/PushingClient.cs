@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Comp.Benchmarks;
 using Orleans.Concurrency;
 using Orleans.Runtime;
+using Orleans;
 
 namespace Comp.Benchmarks
 {
@@ -19,7 +20,7 @@ namespace Comp.Benchmarks
 
         private IItemListener listener;
 
-        public override async Task Initialize()
+        protected override async Task Subscribe()
         {
             if (parameters.runClientsInSilo)
                 listener = this;
@@ -33,6 +34,11 @@ namespace Comp.Benchmarks
                 tags.Merge(item);
         }
 
+        protected override Task Initialize()
+        {
+            return TaskDone.Done; // already done in Subscribe
+        }
+
         // called by a dependency item when it has been mutated
         public void ReceiveResult(Dictionary<int, int> result)
         {
@@ -41,7 +47,7 @@ namespace Comp.Benchmarks
                 HandleResult(result);
         }
 
-        public override Task ShutDown(bool isgrain)
+        protected override Task UnSubscribe()
         {
             var l = listener;
 
@@ -50,6 +56,11 @@ namespace Comp.Benchmarks
             var tasks = deps.Select((item) => item.UnSubscribe(l)).ToList();
 
             return Task.WhenAll(tasks);
+        }
+
+        protected override Task ShutDown()
+        {
+            return TaskDone.Done; // already done in UnSubscribe
         }
 
     }

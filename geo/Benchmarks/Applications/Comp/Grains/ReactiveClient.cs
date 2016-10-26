@@ -22,7 +22,7 @@ namespace Comp.Benchmarks
 
         private IReactiveComputation<Dictionary<int, int>> Rc;
 
-        public override async Task Initialize()
+        protected override async Task Initialize()
         {
             completed = new TaskCompletionSource<Exception>();
             ctokensource = new CancellationTokenSource();
@@ -36,7 +36,7 @@ namespace Comp.Benchmarks
             ListenForResults(it).Ignore(); // don't await - runs in background
         }
 
-        public async override Task ShutDown(bool isgrain)
+        protected async override Task ShutDown()
         {
             try
             {
@@ -54,10 +54,6 @@ namespace Comp.Benchmarks
                 Log("Awaiting Completion");
 
                 await completed.Task;
-
-                Log("Awaiting base.ShutDown");
-                
-                await base.ShutDown(isgrain);
 
                 Log("Shut Down Complete");
             }

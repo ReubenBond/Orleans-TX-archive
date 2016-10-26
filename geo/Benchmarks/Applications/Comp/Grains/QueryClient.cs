@@ -11,7 +11,7 @@ namespace Comp.Benchmarks
     [Serializable]
     public class QueryClient : BaseClient
     {
-        public override async Task Initialize()
+        protected override async Task Initialize()
         {
             tags = await Execute();
         }
@@ -29,6 +29,11 @@ namespace Comp.Benchmarks
             this.tags = res;
 
             return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
+        }
+
+        protected override Task ShutDown()
+        {
+            return TaskDone.Done;
         }
     }
 }

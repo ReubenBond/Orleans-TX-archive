@@ -17,7 +17,7 @@ namespace Comp.Benchmarks
         IReactiveComputation<Dictionary<int, int>> standingquery;
 
      
-        public override async Task Initialize()
+        protected override async Task Initialize()
         {
             standingquery = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
             using (var it = standingquery.GetResultTracker())
@@ -26,10 +26,10 @@ namespace Comp.Benchmarks
             }
         }
 
-        public override Task ShutDown(bool isgrain)
+        protected override Task ShutDown()
         {
             standingquery.Dispose();
-            return base.ShutDown(isgrain);
+            return TaskDone.Done;
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)

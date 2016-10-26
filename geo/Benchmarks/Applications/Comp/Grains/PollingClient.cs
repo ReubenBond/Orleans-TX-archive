@@ -17,7 +17,7 @@ namespace Comp.Benchmarks
         Random random;
         int offset;
 
-        public override async Task Initialize()
+        protected override async Task Initialize()
         {
             completed = new TaskCompletionSource<Exception>();
             ctokensource = new CancellationTokenSource();
@@ -57,13 +57,11 @@ namespace Comp.Benchmarks
             }
         }
 
-        public override async Task ShutDown(bool isgrain)
+        protected override Task ShutDown()
         {
             ctokensource.Cancel();
 
-            await completed.Task;
-
-            await base.ShutDown(isgrain);
+            return completed.Task;
         }
 
     }
