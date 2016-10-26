@@ -11,12 +11,15 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    /// <summary>
+    /// Mutates without propagation.
+    /// </summary>
     [Serializable]
     public class MutationClient : BaseClient
     {
-        public override Task<Dictionary<int, int>> Initialize()
+        public override async Task Initialize()
         {
-            return Execute();
+            tags = await Execute();
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)

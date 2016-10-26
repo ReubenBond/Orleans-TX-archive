@@ -11,9 +11,9 @@ namespace Comp.Benchmarks
     [Serializable]
     public class QueryClient : BaseClient
     {
-        public override Task<Dictionary<int, int>> Initialize()
+        public override async Task Initialize()
         {
-            return Execute();
+            tags = await Execute();
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)

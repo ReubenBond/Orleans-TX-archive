@@ -30,14 +30,15 @@ namespace TraceDownloader
         }
 
         public static async Task RunAsync()
-        { 
+        {
 
             // edit these lines to select the desired storage account and deployment id
             var connectionstring = "UseDevelopmentStorage=true";
-            var deploymentid = "deployment28(1886)";
+            var deploymentid = "deployment28(2046)";
 
             // if you need to change the name of the output file, edit this line
-            StreamWriter sw = new StreamWriter("trace");
+            var destination = "C:\\home\\data\\temp\\trace";
+            StreamWriter sw = new StreamWriter(destination);
 
             var storageAccount = CloudStorageAccount.Parse(connectionstring);
             var tableClient = storageAccount.CreateCloudTableClient();
@@ -53,6 +54,11 @@ namespace TraceDownloader
             int linecounter = 0;
 
             TableContinuationToken continuationToken = null;
+
+            Console.WriteLine("connectionstring={0}", connectionstring);
+            Console.WriteLine("deploymentid={0}", deploymentid);
+            Console.WriteLine("destination={0}", destination);
+
 
             do
             {

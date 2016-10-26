@@ -1,5 +1,6 @@
 ﻿using Comp.Interfaces;
 using Orleans;
+using Orleans.Reactive;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,12 +14,22 @@ namespace Comp.Benchmarks
     [Serializable]
     public class QueryReactiveClient : BaseClient
     {
-        public override async Task<Dictionary<int, int>> Initialize()
+
+        IReactiveComputation<Dictionary<int, int>> standingquery;
+
+        public override async Task  Initialize()
         {
-            var Rc = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
-            var it = Rc.GetResultTracker();
-            var result = await it.NextAsync();
-            return result;
+            standingquery = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            using (var it = standingquery.GetResultTracker())
+            {
+               tags = await it.NextAsync(); // get first result
+            }
+        }
+
+        public override Task ShutDown(bool isgrain)
+        {
+            standingquery.Dispose();
+            return base.ShutDown(isgrain);
         }
 
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)

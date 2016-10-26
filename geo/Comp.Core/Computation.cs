@@ -22,5 +22,14 @@ namespace Comp.Benchmarks
             }
         }
 
+        public static string FormatUpdate(int clientnumber, int number)
+        {
+            return $"{clientnumber}-{number}";
+        }
+        public static string FormatTags(Dictionary<int,int> tags)
+        {
+            return string.Join(",", tags.Select(kvp => FormatUpdate(kvp.Key, kvp.Value)));
+        }
+
     }
 }

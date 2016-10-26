@@ -30,15 +30,15 @@ namespace Comp.Benchmarks
 
 
         // settings for debugging locally
-        private static int robots = 3;
+        private static int robots = 6;
         private static int items = 2;
         private static int deps = 2;
         private static int rounds = 4;
-        private static int period = 500;
+        private static int period = 300;
         private static int skip = 1;
         private static int chop = 1;
-        private static bool trace = true;
-
+        private static bool trace = false;
+        private static bool tracereactive = false;
 
         public LatencyBenchmark()
         {
@@ -46,6 +46,7 @@ namespace Comp.Benchmarks
             createscenarios(false, DepMode.Parallel)).Concat(
             createscenarios(true, DepMode.Sequential)).Concat(
             createscenarios(true, DepMode.Parallel)).ToArray();
+
         }
 
         // name of this benchmark
@@ -59,19 +60,19 @@ namespace Comp.Benchmarks
             return new IScenario[]
             {
                 // robots in clients - sequential
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 10, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 30, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 10, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 30, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace, tracereactive)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace, tracereactive)),
             };
         }
 

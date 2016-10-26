@@ -20,16 +20,13 @@ namespace Comp.Benchmarks
             IItemGrain[] deps
             );
 
-
+  
         Task<Dictionary<int, int>> Read();
 
         Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item);
 
         Task ShutDown(bool isGrain);
 
-        Task<int> GetReqStarted();
-        Task<int> GetReqFinished();
-        Task<int> GetReqFailed();
 
     }
 }

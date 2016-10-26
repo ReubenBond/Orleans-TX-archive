@@ -38,6 +38,10 @@ namespace Comp.Benchmarks
         // whether or not to trace details
         public bool trace { get; set;  }
 
+        // whether or not to trace verbose3 for reactive framework code
+        public bool tracereactive { get; set; }
+
+
         // whether to run the robots as clients or grains
         public bool runClientsInSilo { get; set; }
     }

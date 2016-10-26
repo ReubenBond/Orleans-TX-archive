@@ -36,6 +36,20 @@ namespace GeoBenchmarks.Common
             await task;
         }
 
+        public static async Task WithTimeout(this Task task, TimeSpan timeout, string name)
+        {
+
+            await Task.WhenAny(task, Task.Delay(timeout));
+            if (!task.IsCompleted)
+                throw new TimeoutException($"{name} timed out after {timeout}");
+        }
+        public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan timeout, string name)
+        {
+            var result = await Task.WhenAny(task, Task.Delay(timeout));
+            if (!task.IsCompleted)
+                throw new TimeoutException($"{name} timed out after {timeout}");
+            return task.Result;
+        }
 
         public static string PrintStats(Dictionary<string, LatencyDistribution> stats)
         {

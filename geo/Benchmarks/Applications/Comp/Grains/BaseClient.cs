@@ -1,6 +1,7 @@
 ﻿using Comp.Interfaces;
 using GeoBenchmarks.Common;
 using Orleans;
+using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,8 +15,8 @@ namespace Comp.Benchmarks
     [Serializable]
     public abstract class BaseClient : Grain, IClient
     {
-
-        public abstract Task<Dictionary<int, int>> Initialize();
+        // set up all the needed propagation mechanisms for the client, and initializes the tags
+        public abstract Task Initialize();
 
         public async Task<Dictionary<int, int>> Initialize(
             int clientnumber,
@@ -29,53 +30,19 @@ namespace Comp.Benchmarks
             this.parameters = parameters;
             this.lparameters = lparameters;
             this.tparameters = tparameters;
-            this.random = new Random(parameters.randomseed + parameters.randomseedoffset);
             this.stopwatch = new Stopwatch();
 
-            var result = await Initialize();
-            this.tags = result;
+            await Initialize().WithTimeout(TimeSpan.FromSeconds(25), "initialize client");
 
-            return result;
+            if (tags.ContainsKey(clientnumber))
+                Fail($"all item grains must be fresh at beginning {Computation.FormatTags(tags)}");
+
+            Log("Initialized");
+
+            return tags;
         }
 
-        public Task<Dictionary<int, int>> Read()
-        {
-            return Task.FromResult(tags); 
-        }
-
-        public virtual async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
-        {
-            count++;
-            promise = new TaskCompletionSource<TimeSpan>();
-
-            var cts = new CancellationTokenSource();
-            cts.CancelAfter(2000);
-
-            stopwatch.Restart();
-
-            await item.Update(clientnumber, count); ;
-
-            var time1 = stopwatch.Elapsed;
-            TimeSpan time2;
-            try
-            {
-                time2 = await promise.Task.WithCancellation(cts.Token);
-            }
-            catch (System.OperationCanceledException)
-            {
-                time2 = TimeSpan.FromSeconds(0);
-            }
-            
-
-            stopwatch.Stop();
-
-            return new KeyValuePair<TimeSpan, TimeSpan>(time1, time2);
-        }
-
-
-
-
-        // number and count are used to tag item updates
+                // number and count are used to tag item updates
         protected int clientnumber;
         protected int count;
         protected IItemGrain[] deps;
@@ -84,52 +51,94 @@ namespace Comp.Benchmarks
         protected BaseParameters parameters;
         protected Dictionary<int, int> tags = new Dictionary<int, int>();
 
-        Random random;
-
-        protected volatile int reqfinished;
-        protected volatile int reqstarted;
-        protected volatile int reqfailed;
-
-        protected CancellationTokenSource ctokensource = new CancellationTokenSource();
-        protected TaskCompletionSource<Exception> completed = new TaskCompletionSource<Exception>();
-
-        protected System.Timers.Timer timer;
 
         protected TaskCompletionSource<TimeSpan> promise;
         protected Stopwatch stopwatch;
 
-        public int Count { get { return count; } }
 
-        public Task<int> GetReqFinished() {
-            return Task.FromResult(reqfinished);
+        public override Task OnActivateAsync()
+        {
+            location = this.AsReference<IClient>().ToString();
+            grainlogger = GetLogger();
+            return TaskDone.Done;
         }
-        public Task<int> GetReqStarted() {
-            return Task.FromResult(reqstarted);
+        private string location;
+        private Logger grainlogger;
+
+        protected void Log(string format, params object[] args)
+        {
+            (grainlogger ?? GrainClient.Logger).Info($"R{clientnumber:D6} {location ?? "client"} {format}", args);
         }
-        public Task<int> GetReqFailed() {
-            return Task.FromResult(reqfailed);
+        public void Fail(string msg)
+        {
+            (grainlogger ?? GrainClient.Logger).Error(66, $"R{clientnumber:D6} {location ?? "client"} Failure {msg}");
+            throw new Util.AssertionException(msg);
         }
 
+        public Task<Dictionary<int, int>> Read()
+        {
+            return Task.FromResult(tags);
+        }
+
+        public static TimeSpan PropagationTimeLimit = TimeSpan.FromSeconds(20);
+
+        public virtual async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
+        {
+            count++;
+            promise = new TaskCompletionSource<TimeSpan>();
+
+            stopwatch.Restart();
+
+            Log("await mutation {0} {1}", count, item);
+
+            await item.Update(clientnumber, count); ;
+
+            Log("await propagation");
+
+            var time1 = stopwatch.Elapsed;
+            TimeSpan time2;
+
+            //try
+            //{
+
+            time2 = await promise.Task.WithTimeout(TimeSpan.FromSeconds(20), "await propagation");
+
+            Log("received both");
+
+            //}
+            //catch (System.TimeoutException)
+            //{
+            //    time2 = TimeSpan.Zero; // marks error
+            //}
+
+            stopwatch.Stop();
+
+            return new KeyValuePair<TimeSpan, TimeSpan>(time1, time2);
+        }
+
+   
 
         public void HandleResult(Dictionary<int, int> result)
         {
             int c;
+            Computation.Merge(this.tags, result);
+
             if (promise != null && result.TryGetValue(clientnumber, out c) && c >= count)
             {
+                Log("received result {0}", c);
+
                 // we have received our own tag
                 promise.TrySetResult(stopwatch.Elapsed);
+            }
+            else
+            {
+                Log("received irrelevant result {0}", result.ContainsKey(clientnumber) ? result[clientnumber] : 0);
             }
         }
 
 
         public virtual Task ShutDown(bool isgrain)
         {
-            ctokensource.Cancel();
-            if (timer != null)
-            {
-                timer.Dispose();
-            }
-
             if (isgrain)
                 this.DeactivateOnIdle();
 
@@ -165,10 +174,13 @@ namespace Comp.Benchmarks
                 case DepMode.Parallel:
                     return ExecuteParallel();
                 default:
-                    throw new Util.AssertionException("unhandled dependency mode");
+                    Fail("unhandled dependency mode");
+                    return null;
             }
-
         }
+
+
+     
 
     }
 }

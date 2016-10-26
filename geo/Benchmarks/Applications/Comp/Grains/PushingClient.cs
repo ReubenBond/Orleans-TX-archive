@@ -9,40 +9,48 @@ using System.Threading;
 using System.Threading.Tasks;
 using Comp.Benchmarks;
 using Orleans.Concurrency;
+using Orleans.Runtime;
 
 namespace Comp.Benchmarks
 {
     [Serializable]
     public class PushingClient : BaseClient, IItemListener
     {
-   
-        public override Task<Dictionary<int,int>> Initialize()
-        {
-            return Subscribe();
-        }
 
-        public async Task<Dictionary<int, int>> Subscribe()
+        private IItemListener listener;
+
+        public override async Task Initialize()
         {
-            try
-            {
-                var o = this.parameters.runClientsInSilo ? this : await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
-                var tasks = deps.Select((item) => item.Subscribe(o));
-                var items = await Task.WhenAll(tasks);
-                var results = new Dictionary<int, int>();
-                foreach (var item in items)
-                    results.Merge(item);
-                return results;
-            } catch (Exception e)
-            {
-                throw e;
-            }
+            if (parameters.runClientsInSilo)
+                listener = this;
+            else
+                listener = await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
+
+            var tasks = deps.Select((item) => item.Subscribe(listener));
+            var items = await Task.WhenAll(tasks);
+            tags = new Dictionary<int, int>();
+            foreach (var item in items)
+                tags.Merge(item);
         }
 
         // called by a dependency item when it has been mutated
         public void ReceiveResult(Dictionary<int, int> result)
         {
-            Computation.Merge(this.tags, result);
-            HandleResult(result);
+            // handle result unless it is delivered past the shutdown
+            if (listener != null)
+                HandleResult(result);
         }
+
+        public override Task ShutDown(bool isgrain)
+        {
+            var l = listener;
+
+            listener = null;
+
+            var tasks = deps.Select((item) => item.UnSubscribe(l)).ToList();
+
+            return Task.WhenAll(tasks);
+        }
+
     }
 }
