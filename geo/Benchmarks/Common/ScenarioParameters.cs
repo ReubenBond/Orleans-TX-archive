@@ -22,8 +22,6 @@ namespace GeoBenchmarks.Common
         // choose subset of datacenters (this is read by conductor)
         public int[] selectdcs { get; set; }
 
-        // the delay between this scenario and the next (ms)
-        public int delay { get; set; }
 
     }
 }

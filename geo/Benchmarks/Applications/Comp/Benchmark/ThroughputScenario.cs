@@ -49,10 +49,7 @@ namespace Comp.Benchmarks
             get { return parameters.robots; }
         }
 
-        public int Delay
-        {
-            get { return parameters.delay; }
-        }
+     
 
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
@@ -73,6 +70,9 @@ namespace Comp.Benchmarks
                 }
 
             context.Trace("Initialization Done.");
+
+            await Task.Delay(parameters.delay / 4);
+
             context.Trace("Starting load ramp up...");
 
             for (int i = 0; i < robottasks.Length; i++)
@@ -155,6 +155,9 @@ namespace Comp.Benchmarks
             results["failed"] = JToken.FromObject(failedall);
 
 
+            // wait before unloading
+            await Task.Delay(parameters.delay / 4);
+
             context.Trace("Unloading items...");
 
             for (int j = 0; j < robottasks.Length; j++)
@@ -171,9 +174,8 @@ namespace Comp.Benchmarks
 
             context.Trace("Unloading Done.");
 
-
             // wait before starting the next scenario
-            await Task.Delay(parameters.delay);
+            await Task.Delay(parameters.delay / 2);
 
             context.Trace("Delay Done.");
 

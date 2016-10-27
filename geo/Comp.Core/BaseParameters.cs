@@ -44,5 +44,9 @@ namespace Comp.Benchmarks
 
         // whether to run the robots as clients or grains
         public bool runClientsInSilo { get; set; }
+
+        // the extra delay to add at the end of a scenario (ms)
+        public int delay { get; set; }
+
     }
 }

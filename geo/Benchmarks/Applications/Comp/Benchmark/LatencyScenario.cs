@@ -48,11 +48,7 @@ namespace Comp.Benchmarks
         {
             get { return parameters.robots; }
         }
-
-        public int Delay
-        {
-            get { return parameters.delay; }
-        }
+ 
 
         public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
         {
@@ -162,6 +158,8 @@ namespace Comp.Benchmarks
                     string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
                     string.Join(",", deps.Select(d => d.ToString()))));
 
+            // wait before starting the delay
+            await Task.Delay(TimeSpan.FromMilliseconds(parameters.delay / 4));
 
             // delay each robot by a random delay so they run staggered
             await Task.Delay(parameters.period + random.Next(parameters.period));
@@ -213,7 +211,11 @@ namespace Comp.Benchmarks
                 }
             }
 
+            await Task.Delay(TimeSpan.FromMilliseconds(parameters.delay / 4));
+
             await client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
+
+            await Task.Delay(TimeSpan.FromMilliseconds(parameters.delay / 2));
 
             return JsonConvert.SerializeObject(result);
         }
