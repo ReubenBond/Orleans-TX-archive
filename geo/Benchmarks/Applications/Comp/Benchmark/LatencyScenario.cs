@@ -148,8 +148,6 @@ namespace Comp.Benchmarks
             var initresult = await client.Initialize(
                    number,
                    parameters,
-                   parameters,
-                   null,
                    deps).WithTimeout(TimeSpan.FromSeconds(30), "init");
 
 

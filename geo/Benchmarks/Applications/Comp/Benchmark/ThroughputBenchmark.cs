@@ -31,25 +31,43 @@ namespace Comp.Benchmarks
 
         private IScenario[] scenarios = new IScenario[]
         {
-            new ThroughputScenario<MutationClient>(new ThroughputParameters()  {
-                    client = "Mutation",
-                    robots = 2,
-                    items = 10,
-                    deps = 3,
-                    depmode = DepMode.Sequential,
-                    pollinterval = 0,
-                    trace = true,
-                    runClientsInSilo = true,
-                    startclients = 10,
-                    maxclients = 20,
-                    stepclients = 2,
-                    stepduration = 100,
-                    clientticks = 5,
-                    views = 10,
-                    updateratio = 50,
-                    throughputwindow = 3,
-                }),
+#if OnReactiveBranch
+            // standing reactive query
+            CreateScenarioForLocalDebugging<QueryReactiveDisposedClient>(),
+#endif
+            // no propaagation at all - serves as baseline as it creates no overhead
+            CreateScenarioForLocalDebugging<MutationClient>(),
+
+            // manual pushing
+            CreateScenarioForLocalDebugging<PushingClient>(),
+
+            // polling
+            CreateScenarioForLocalDebugging<PollingClient>(),
         };
+
+
+        private static ThroughputScenario<C> CreateScenarioForLocalDebugging<C>() where C : IClient, new()
+        {
+            return new ThroughputScenario<C>(new ThroughputParameters()
+            {
+                client = "Mutation",
+                robots = 2,
+                items = 10,
+                deps = 3,
+                depmode = DepMode.Parallel,
+                pollinterval = 300,
+                trace = true,
+                runClientsInSilo = true,
+                startclients = 10,
+                maxclients = 20,
+                stepclients = 2,
+                stepduration = 100,
+                clientticks = 5,
+                views = 10,
+                updateratio = 50,
+                throughputwindow = 3,
+            });
+        }
 
         public IScenario CreateScenarioFromJson(JObject json, int seed)
         {
@@ -58,18 +76,10 @@ namespace Comp.Benchmarks
 
             switch (parameters.client)
             {
-                case "Query":
-                    return new ThroughputScenario<QueryClient>(parameters, seed);
 
 #if OnReactiveBranch
-                case "QueryReactive":
-                    return new ThroughputScenario<QueryReactiveClient>(parameters, seed);
-
                 case "QueryReactiveDisposed":
                     return new ThroughputScenario<QueryReactiveDisposedClient>(parameters, seed);
-
-                case "Reactive":
-                    return new ThroughputScenario<ReactiveClient>(parameters, seed);
 #endif
 
                 case "Mutation":
@@ -80,8 +90,10 @@ namespace Comp.Benchmarks
                     return new ThroughputScenario<PushingClient>(parameters, seed);
 
                 case "Polling":
-                default:
                     return new ThroughputScenario<PollingClient>(parameters, seed);
+
+                default:
+                    throw new ArgumentException("invalid client type for throughput scenario");
             }
 
 

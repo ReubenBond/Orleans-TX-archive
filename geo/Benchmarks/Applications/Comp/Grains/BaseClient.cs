@@ -20,7 +20,7 @@ namespace Comp.Benchmarks
         protected abstract Task ShutDown();
 
         // number and count are used to tag item updates
-        protected int clientnumber;
+        protected int viewnumber;
         protected int count;
         protected IItemGrain[] deps;
         protected ThroughputParameters tparameters;
@@ -35,24 +35,24 @@ namespace Comp.Benchmarks
 
 
         public async Task<Dictionary<int, int>> Initialize(
-            int clientnumber,
+            int viewnumber,
             BaseParameters parameters,
-            LatencyParameters lparameters,
-            ThroughputParameters tparameters,
             IItemGrain[] deps)
         {
-            this.clientnumber = clientnumber;
+
+            if (deps != null)
+                Fail("Double Initialization");
+
+            this.viewnumber = viewnumber;
             this.deps = deps;
             this.parameters = parameters;
-            this.lparameters = lparameters;
-            this.tparameters = tparameters;
             this.stopwatch = new Stopwatch();
 
             await Subscribe().WithTimeout(TimeSpan.FromSeconds(25), "subscribe items");
 
             await Initialize().WithTimeout(TimeSpan.FromSeconds(25), "initialize client");
 
-            if (tags.ContainsKey(clientnumber))
+            if (tags.ContainsKey(viewnumber))
                 Fail($"all item grains must be fresh at beginning {Computation.FormatTags(tags)}");
 
             Log("Initialized");
@@ -62,6 +62,9 @@ namespace Comp.Benchmarks
 
         public async Task Deactivate()
         {
+            if (deps == null)
+                Fail("Double Deactivation");
+
             await UnSubscribe().WithTimeout(TimeSpan.FromSeconds(25), "unsubscribe items");
 
             await ShutDown().WithTimeout(TimeSpan.FromSeconds(25), "shutdown client");
@@ -69,9 +72,17 @@ namespace Comp.Benchmarks
             if (parameters.runClientsInSilo)
                 DeactivateOnIdle();
 
+            deps = null;
+
             Log("Shut down");
         }
 
+
+        public override Task OnDeactivateAsync()
+        {
+            Log("Deactivated");
+            return TaskDone.Done;
+        }
 
 
         public override Task OnActivateAsync()
@@ -85,11 +96,11 @@ namespace Comp.Benchmarks
 
         protected void Log(string format, params object[] args)
         {
-            (grainlogger ?? GrainClient.Logger).Info($"R{clientnumber:D6} {location ?? "client"} {format}", args);
+            (grainlogger ?? GrainClient.Logger).Info($"V{viewnumber:D6} {location ?? "client"} {format}", args);
         }
         public void Fail(string msg)
         {
-            (grainlogger ?? GrainClient.Logger).Error(66, $"R{clientnumber:D6} {location ?? "client"} Failure {msg}");
+            (grainlogger ?? GrainClient.Logger).Error(66, $"V{viewnumber:D6} {location ?? "client"} Failure {msg}");
             throw new Util.AssertionException(msg);
         }
 
@@ -109,7 +120,7 @@ namespace Comp.Benchmarks
 
             Log("await mutation {0} {1}", count, item);
 
-            await item.Update(clientnumber, count); ;
+            await item.Update(viewnumber, count); ;
 
             Log("await propagation");
 
@@ -139,7 +150,7 @@ namespace Comp.Benchmarks
             int c;
             Computation.Merge(this.tags, result);
 
-            if (promise != null && result.TryGetValue(clientnumber, out c) && c >= count)
+            if (promise != null && result.TryGetValue(viewnumber, out c) && c >= count)
             {
                 Log("received result {0}", c);
 
@@ -148,7 +159,7 @@ namespace Comp.Benchmarks
             }
             else
             {
-                Log("received irrelevant result {0}", result.ContainsKey(clientnumber) ? result[clientnumber] : 0);
+                Log("received irrelevant result {0}", result.ContainsKey(viewnumber) ? result[viewnumber] : 0);
             }
         }
 

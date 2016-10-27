@@ -22,6 +22,7 @@ namespace Comp.Benchmarks
         public volatile int reqfinished;
         public volatile int reqfailed;
         int maxduration;
+        int robot;
         int number;
         IClient view;
         IItemGrain[] items;
@@ -32,11 +33,12 @@ namespace Comp.Benchmarks
         public Task Task { get; private set; }
 
 
-        public MiniRobot(int number, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration, IRobotContext context, CancellationToken ct)
+        public MiniRobot(int robot, int number, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration, IRobotContext context, CancellationToken ct)
         {
             this.items = items;
             this.view = view;
             this.parameters = parameters;
+            this.robot = robot;
             this.number = number;
 
             this.random = new Random(number ^ parameters.randomseed);
@@ -44,16 +46,13 @@ namespace Comp.Benchmarks
             this.maxduration = maxduration;
             this.context = context;
             this.ctoken = ct;
+
+            this.Task = Task.Factory.StartNew(() => Start());
         }
 
-        public void Start()
+        private async Task Start()
         {
-            context?.Trace($"minirobot {number}: Start view={view}");
-            Task = StartInternal();
-        }
-
-        public async Task StartInternal()
-        {
+            context?.Trace($"minirobot R{robot:D6}.{number}: Start view={view}");
 
             var stopwatch = new Stopwatch();
 
@@ -69,7 +68,7 @@ namespace Comp.Benchmarks
                     if (r < parameters.updateratio)
                     {
                         var item = items[random.Next(items.Length)];
-                        context?.Trace($"minirobot {number}: Update {item}");
+                        context?.Trace($"minirobot R{robot:D6}.{number}: Update {item}");
                         var task = item.Update(number, reqstarted);
                         Interlocked.Increment(ref reqstarted);
                         await task.WithCancellation(ctoken).ConfigureAwait(false);
@@ -103,12 +102,12 @@ namespace Comp.Benchmarks
                 }
                 catch (OperationCanceledException e)
                 {
-                    context?.Trace($"minirobot {number}: Canceled");
+                    context?.Trace($"minirobot R{robot:D6}.{number}: Canceled");
                     break;
                 }
                 catch (Exception e)
                 {
-                    context?.Trace($"minirobot {number}: Exception {e}");
+                    context?.Trace($"minirobot R{robot:D6}.{number}: Exception {e}");
                     Interlocked.Increment(ref reqfailed);
                     stopwatch.Stop();
                 }

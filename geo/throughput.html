@@ -22,70 +22,38 @@
                 {
                     "benchmark": "compt",
                     "prototype": prototype,
-                    "scenarios": []
+                    "scenarios": [],
                 };
 
-                var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
+                var makeseries = function (client, pollinterval) {
+
+                    var offset = offsetbase++;
 
                     // use this to include only certain individual scenarios
-                    //if ([4,5].indexOf(offsetbase) == -1) return
-                    if (typeof min == "undefined") {
-                        min = 0;
-                        max = 0;
-                        step = 1;
+                    if ([0].indexOf(offset) == -1) return
+
+                    if (typeof pollinterval == "undefined") {
+                        pollinterval = 0;
                     }
 
-                    for (i = min; i <= max; i += step) {
-
-                        spec.scenarios.push({
-                            randomseedoffset: offsetbase++,
-                            runClientsInSilo: runClientsInSilo,
-                            pollinterval: i,
-                            depmode: depmode,
-                            client: client
-                        });
-                    };
-
-
+                    spec.scenarios.push({
+                        randomseedoffset: offset,
+                        pollinterval: pollinterval,
+                        client: client,
+                    });                
                 };
+                
+                makeseries("Mutation");
+                 
+                makeseries("Polling", 10);
+                makeseries("Polling", 100);
+                makeseries("Polling", 1000);
+                makeseries("Polling", 10000);
 
-                function makeall(runsInSilo) {
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Parallel", runsInSilo);
-
-                    //makeseries("Polling", "Sequential", runsInSilo, 10, 10, 10);
-                    //makeseries("Polling", "Sequential", runsInSilo, 200, 200, 200);
-                    //makeseries("Polling", "Sequential", runsInSilo, 1000, 1000, 1000);
-
-                    //makeseries("Polling", "Parallel", runsInSilo, 0, 0, 1);
-                    //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
-
-
-                    //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
-                    makeseries("Polling", "Parallel", runsInSilo, 100, 100, 100);
-                    //makeseries("Polling", "Parallel", runsInSilo, 1000, 1000, 1000);
-                    //makeseries("Polling", "Parallel", runsInSilo, 10000, 10000, 10000);
-
-                    //makeseries("Pushing", "Sequential", runsInSilo);
-                    ////makeseries("Pushing", "Parallel", runsInSilo);
-
-                    //makeseries("Reactive", "Sequential", runsInSilo);
-                    //makeseries("Reactive", "Parallel", runsInSilo);
-
-                    //makeseries("Query", "Sequential", runsInSilo);
-                    //makeseries("Query", "Parallel", runsInSilo);
-
-                    //makeseries("QueryReactive", "Sequential", runsInSilo);
-                    //makeseries("QueryReactive", "Parallel", runsInSilo);
-
-                    //makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
-                    //makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
-                }
-
-                makeall(true);
-
+                makeseries("Pushing");
+               
+                makeseries("QueryReactiveDisposed");
+             
                 return spec;
             }
 
@@ -105,11 +73,26 @@
             var fewitems = 1000;
             var fewdeps = 10;
             var onedeps = 1;
+
             // cloud
             var spec = makescenarioall({
-                label: "throughput-backoff", robots: 10, items: fewitems, deps: fewdeps, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: true,
-                startclients: 0, maxclients: 200, stepclients: 1, stepduration: 500, throughputwindow: 30, trace: false, delay: 0,
-                views: 2000, updateratio: 1
+                label: "fanout20",
+                runClientsInSilo: true,
+                depmode: "Parallel",
+                robots: 10,
+                items: fewitems,
+                deps: fewdeps,
+                clientticks: 1,
+                startclients: 0,
+                maxclients: 200,
+                stepclients: 1,
+                stepduration: 500,
+                throughputwindow: 30,
+                trace: false,
+                delay: 0,
+                views: 2000,
+                updateratio: 1,
+                endticks: 100,
             });
 
             // local
@@ -122,11 +105,6 @@
             //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
             //});
             //makescenarioall("contention", 50, 20, 3);
-
-
-
-
-
 
 
 

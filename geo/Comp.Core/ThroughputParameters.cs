@@ -9,13 +9,13 @@ namespace Comp.Benchmarks
     [Serializable]
     public class ThroughputParameters : BaseParameters
     {
-        // number of clients per robot to start with
+        // number of minirobots to start with
         public int startclients { get; set; }
 
-        // maximum number of clients per robot to run
+        // maximum number of minirobots per robot to run
         public int maxclients { get; set; }
 
-        // number of clients per robot increased per step
+        // number of additional minirobots to start after each clientticks*stepduration
         public int stepclients { get; set; }
 
         // the duration of a step (ms)
@@ -24,7 +24,7 @@ namespace Comp.Benchmarks
         // the window (= number of steps) to count the number of requests in
         public int throughputwindow { get; set; }
 
-        // the number of steps in between client creation
+        // the number of steps in between minirobot creation
         public int clientticks { get; set; }
 
         // the number of views
@@ -32,6 +32,8 @@ namespace Comp.Benchmarks
         // percentage of updates vs reads in percent : [0..100]
         public int updateratio { get; set; }
 
+        //  number of extra ticks to run once maxclients are reached
+        public int endticks { get; set; }
 
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
@@ -39,6 +41,11 @@ namespace Comp.Benchmarks
             return string.Format("{0}{1}-{2}clients-{3}in{4}-{5}items-{6}dep-{7}",
                string.IsNullOrEmpty(label) ? "" : (label + "-"),
                client, maxclients, stepclients, clientticks*stepduration, items, deps, depmode.ToString().Substring(0, 3));
+        }
+
+        public TimeSpan EstimatedDuration()
+        {
+            return TimeSpan.FromMilliseconds((((maxclients - startclients) / stepclients) * clientticks + endticks) * stepduration);
         }
 
     }

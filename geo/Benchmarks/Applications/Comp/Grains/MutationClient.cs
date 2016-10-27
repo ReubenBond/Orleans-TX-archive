@@ -29,7 +29,7 @@ namespace Comp.Benchmarks
 
             stopwatch.Restart();
 
-            await item.Update(clientnumber, count);
+            await item.Update(viewnumber, count);
 
             var time1 = stopwatch.Elapsed;
             stopwatch.Stop();

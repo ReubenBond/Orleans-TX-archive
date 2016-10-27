@@ -54,134 +54,145 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            context.Trace("Initialization Started (" + parameters.views + " views from " + parameters.robots + " robots)...");
+             {
+                context.Trace("Initialization Started (" + parameters.views + " views from " + parameters.robots + " robots)...");
+        
+                var robottasks = new Task<string>[parameters.robots];
 
-            var robottasks = new Task<string>[parameters.robots];
-            for (int i = 0; i < robottasks.Length; i++)
-                robottasks[i] = context.RunRobot(i, "init");
+                for (int i = 0; i < robottasks.Length; i++)
+                    robottasks[i] = context.RunRobot(i, "init");
 
-            await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "init views and items");
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "init views");
 
-            for (int i = 0; i < robottasks.Length; i++)
-                if (robottasks[i].Result != "ok")
-                {
-                    context.Trace("robot " + i + " erroneous result: " + robottasks[i].Result);
-                    throw new Exception("initialization failed");
-                }
+                for (int i = 0; i < robottasks.Length; i++)
+                    if (robottasks[i].Result != "ok")
+                    {
+                        context.Trace("robot " + i + " erroneous result: " + robottasks[i].Result);
+                        throw new Exception("initialization failed");
+                    }
 
-            context.Trace("Initialization Done.");
+                context.Trace("Initialization Done.");
+            }
 
             await Task.Delay(parameters.delay / 4);
 
-            context.Trace("Starting load ramp up...");
-
-            for (int i = 0; i < robottasks.Length; i++)
-                robottasks[i] = context.RunRobot(i, "run");
-
-            await Task.WhenAll(robottasks);
-
-
-            context.Trace("All Robots Done.");
-
-
-            var jresults = new ThroughputResult[robottasks.Length];
-            var vectorlength = int.MaxValue;
-            for (int i = 0; i < robottasks.Length; i++)
+            JObject results = null;
             {
-                var json = robottasks[i].Result;
-                try
-                {
-                    var r = JsonConvert.DeserializeObject<ThroughputResult>(json);
-                    jresults[i] = r;
-                    if (r.numclients.Length < vectorlength)
-                        vectorlength = r.numclients.Length;
+                context.Trace($"Starting load ramp up (estimate: {parameters.EstimatedDuration()})...");
 
-                    if (r.numclients.Length != r.started.Length
-                        || r.numclients.Length != r.finished.Length
-                          || r.numclients.Length != r.failed.Length)
+                var robottasks = new Task<string>[parameters.robots];
+
+                for (int i = 0; i < robottasks.Length; i++)
+                    robottasks[i] = context.RunRobot(i, "run");
+
+                await Task.WhenAll(robottasks);
+
+
+                context.Trace("All Robots Done.");
+
+
+                var jresults = new ThroughputResult[robottasks.Length];
+                var vectorlength = int.MaxValue;
+                for (int i = 0; i < robottasks.Length; i++)
+                {
+                    var json = robottasks[i].Result;
+                    try
                     {
-                        context.Trace("inconsistent result for robot " + json);
+                        var r = JsonConvert.DeserializeObject<ThroughputResult>(json);
+                        jresults[i] = r;
+                        if (r.numclients.Length < vectorlength)
+                            vectorlength = r.numclients.Length;
+
+                        if (r.numclients.Length != r.started.Length
+                            || r.numclients.Length != r.finished.Length
+                              || r.numclients.Length != r.failed.Length)
+                        {
+                            context.Trace("inconsistent result for robot " + json);
+                            return "error";
+                        }
+
+                    }
+                    catch (Exception e)
+                    {
+                        context.Trace("robot failed with " + json);
                         return "error";
                     }
-
                 }
-                catch (Exception e)
+
+                int[] finishedall = new int[vectorlength];
+                int[] startedall = new int[vectorlength];
+                int[] failedall = new int[vectorlength];
+                int[] clientall = new int[vectorlength];
+
+                for (int i = 0; i < robottasks.Length; i++)
                 {
-                    context.Trace("robot failed with " + json);
-                    return "error";
+                    var response = jresults[i];
+                    for (int j = 0; j < vectorlength; j++)
+                    {
+                        finishedall[j] += response.finished[j];
+                        startedall[j] += response.started[j];
+                        failedall[j] += response.failed[j];
+                        clientall[j] += response.numclients[j];
+                    }
                 }
-            }
 
-            int[] finishedall = new int[vectorlength];
-            int[] startedall = new int[vectorlength];
-            int[] failedall = new int[vectorlength];
-            int[] clientall = new int[vectorlength];
 
-            for (int i = 0; i < robottasks.Length; i++)
-            {
-                var response = jresults[i];
-                for (int j = 0; j < vectorlength; j++)
+                // calculate the sliding windows
+                var start = 0;
+                var windows = new int[vectorlength - parameters.throughputwindow];
+                var clients = new int[vectorlength - parameters.throughputwindow];
+                for (int end = parameters.throughputwindow; end < vectorlength; end++)
                 {
-                    finishedall[j] += response.finished[j];
-                    startedall[j] += response.started[j];
-                    failedall[j] += response.failed[j];
-                    clientall[j] += response.numclients[j];
+                    var idx = end - parameters.throughputwindow;
+                    windows[idx] = finishedall[end] - finishedall[start];
+                    clients[idx] = 0;
+                    for (var t = start; t < end; t++)
+                    {
+                        clients[idx] += clientall[t];
+                    }
+                    clients[idx] = clients[idx] / parameters.throughputwindow;
+                    start++;
                 }
+
+                // include parameters in results
+                results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+                results["throughput"] = JToken.FromObject(windows);
+                results["started"] = JToken.FromObject(startedall);
+                results["clients"] = JToken.FromObject(clients);
+                results["failed"] = JToken.FromObject(failedall);
+
+                context.Trace("Load done.");
             }
-        
-
-            // calculate the sliding windows
-            var start = 0;
-            var windows = new int[vectorlength - parameters.throughputwindow];
-            var clients = new int[vectorlength - parameters.throughputwindow];
-            for (int end = parameters.throughputwindow; end < vectorlength; end++)
-            {
-                var idx = end - parameters.throughputwindow;
-                windows[idx] = finishedall[end] - finishedall[start];
-                clients[idx] = 0;
-                for (var t = start; t < end; t++)
-                {
-                    clients[idx] += clientall[t];
-                }
-                clients[idx] = clients[idx] / parameters.throughputwindow;
-                start++;
-            }
-
-            // include parameters in results
-            JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
-            results["throughput"] = JToken.FromObject(windows);
-            results["started"] = JToken.FromObject(startedall);
-            results["clients"] = JToken.FromObject(clients);
-            results["failed"] = JToken.FromObject(failedall);
-
 
             // wait before unloading
             await Task.Delay(parameters.delay / 4);
 
-            context.Trace("Unloading items...");
+            {
+                context.Trace("Unloading items...");
 
-            for (int j = 0; j < robottasks.Length; j++)
-                robottasks[j] = context.RunRobot(j, "unload");
+                var robottasks = new Task<string>[parameters.robots];
 
-            await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views and items");
+                for (int j = 0; j < robottasks.Length; j++)
+                    robottasks[j] = context.RunRobot(j, "unload");
 
-            for (int j = 0; j < robottasks.Length; j++)
-                if (robottasks[j].Result != "ok")
-                {
-                    context.Trace("robot " + j + " erroneous result: " + robottasks[j].Result);
-                    throw new Exception("Unloading failed");
-                }
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views");
 
-            context.Trace("Unloading Done.");
+                for (int j = 0; j < robottasks.Length; j++)
+                    if (robottasks[j].Result != "ok")
+                    {
+                        context.Trace("robot " + j + " erroneous result: " + robottasks[j].Result);
+                        throw new Exception("Unloading failed");
+                    }
+
+                context.Trace("Unloading Done.");
+            }
 
             // wait before starting the next scenario
             await Task.Delay(parameters.delay / 2);
-
-            context.Trace("Delay Done.");
-
         
             return results.ToString();
         }
+
         public Task<string> RobotScript(IRobotContext context, int number, string args)
         {
             var random = new Random(number ^ parameters.randomseed);
@@ -189,15 +200,16 @@ namespace Comp.Benchmarks
             if (args == "init")
                 return InitializeViewsAndItems(context, number);
             else if (args == "run")
-                return RunRampUp(context, number);
+                return RunRampUp(context, number).WithTimeout(parameters.EstimatedDuration() + TimeSpan.FromMinutes(10), "run ramp up");
             else if (args == "unload")
                 return UnloadViewsAndItems(context, number);
             else
                 return Task.FromResult("invalid arg");
         }
 
-        private void CreateLocalViewAndItemReferences(int number, List<IClient> views, List<IItemGrain[]> viewdeps)
+        private Dictionary<int, Tuple<IClient,IItemGrain[]>> CreateLocalViewAndItemReferences(int number)
         {
+            var views = new Dictionary<int, Tuple<IClient, IItemGrain[]>>();
             var random = new Random(number ^ parameters.randomseed);
             for (var i = 0; i < parameters.views; i++)
                 if (i % parameters.robots == number)
@@ -206,48 +218,59 @@ namespace Comp.Benchmarks
                     var item = deps[random.Next(deps.Length)];
                     var key = parameters.randomseed + "#" + i.ToString();
                     var client = GrainClient.GrainFactory.GetGrain<IClient>(key, "Comp.Benchmarks." + parameters.client + "Client");
-                    views.Add(client);
-                    viewdeps.Add(deps);
+                    views.Add(i, new Tuple<IClient, IItemGrain[]>(client, deps));
                 }
+            return views;
         }
 
         private async Task<string> InitializeViewsAndItems(IRobotContext context, int number)
         {
-            var views = new List<IClient>();
-            var viewdeps = new List<IItemGrain[]>();
-            CreateLocalViewAndItemReferences(number, views, viewdeps);
+            var views =  CreateLocalViewAndItemReferences(number);
          
             var creationtasks = new List<Task>();
 
-            context.Trace("creating " + parameters.views + " views and their items");
-
-            for (int i = 0; i < views.Count(); i++)
+            foreach (var kvp in views)
             {
-                // create the view grains
-                creationtasks.Add(views[i].Initialize(
-                   number,
-                   parameters,
-                   null,
-                   parameters,
-                   viewdeps[i]));
+                context.Trace("creating view " + kvp.Key);
 
-                if (parameters.trace)
-                    context.Trace(views[i].ToString() + " created (" + i + ")");
+                // create the view grains
+                creationtasks.Add(kvp.Value.Item1.Initialize(
+                   kvp.Key,
+                   parameters,
+                   kvp.Value.Item2));
             }
 
             // this may take a sizeable time because many grains are being activated
-            await Task.WhenAll(creationtasks);
+            await Task.WhenAll(creationtasks).WithTimeout(TimeSpan.FromMinutes(3), "initialize views");
 
             return "ok";
         }
-    
+
+        private async Task<string> UnloadViewsAndItems(IRobotContext context, int number)
+        {
+            var views = CreateLocalViewAndItemReferences(number);
+
+            var shutdowntasks = new List<Task>();
+
+            foreach (var kvp in views)
+            {
+                context.Trace("deactivating view " + kvp.Key);
+
+                // create the view grains
+                shutdowntasks.Add(kvp.Value.Item1.Deactivate());
+            }
+
+            await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
+
+            return "ok";
+        }
+
+
 
 
         public async Task<string> RunRampUp(IRobotContext context, int number)
         {
-            var views = new List<IClient>();
-            var viewdeps = new List<IItemGrain[]>();
-            CreateLocalViewAndItemReferences(number, views, viewdeps);
+            var views =  CreateLocalViewAndItemReferences(number);
 
             var minirobots = new List<MiniRobot>(parameters.maxclients);
             var robotscreated = 0;
@@ -300,7 +323,7 @@ namespace Comp.Benchmarks
                             // End of scenario
                             if (robotscreated > parameters.maxclients)
                             {
-                                if (endticks++ > 100)
+                                if (endticks++ > parameters.endticks)
                                     tcs.TrySetResult(true);
 
                                 return;
@@ -321,15 +344,14 @@ namespace Comp.Benchmarks
                                 try
                                 {
                                     var viewid = nr % views.Count;
-                                    var view = views[viewid];
-                                    var deps = viewdeps[viewid];
+                                    var viewkvp = views[viewid];
+                                    var view = viewkvp.Item1;
+                                    var deps = viewkvp.Item2;
                                     nr++;
 
-                                    // Add a mini-robot, that will generate read/updates
-                                    var robot = new MiniRobot(nr, view, deps, parameters, 1500, parameters.trace ? context : null, cts.Token);
+                                    // Start a mini-robot that generates reads/updates
+                                    var robot = new MiniRobot(number, nr, view, deps, parameters, 1500, parameters.trace ? context : null, cts.Token);
                                     minirobots.Add(robot);
-
-                                    Task.Factory.StartNew(() => robot.Start());
                                 }
                                 catch (Exception e)
                                 {
@@ -351,17 +373,13 @@ namespace Comp.Benchmarks
             {
                 timer.Change(0, parameters.stepduration);
 
-                await tcs.Task;
+                await tcs.Task.WithTimeout(parameters.EstimatedDuration() + TimeSpan.FromMinutes(7), "run ticks");
           
-                // initiate shutdown of the views and the minirobots
-                var shutdowntasks = new List<Task>();
-                foreach (var cc in views)
-                    shutdowntasks.Add(cc.Deactivate());
+                // initiate shutdown of the minirobots
                 cts.Cancel();
 
-                // wait for all robots and clients to be shut down
-                await Task.WhenAll(minirobots.Select(mr => mr.Task));
-                await Task.WhenAll(shutdowntasks);    
+                // wait for all minirobots to be shut down
+                await Task.WhenAll(minirobots.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(1), "stop minirobots");
                 
                 // return aggregate results for each round
                 return JsonConvert.SerializeObject(new ThroughputResult
@@ -387,32 +405,6 @@ namespace Comp.Benchmarks
             return deps;
         }
 
-        private async Task<string> UnloadViewsAndItems(IRobotContext context, int number)
-        {
-            var items = new HashSet<IItemGrain>();
-            var tasks = new List<Task>();
-
-            // gather a list of all used items
-            for (int r = 0; r <= number; r++)
-            {
-                var views = new List<IClient>();
-                var viewdeps = new List<IItemGrain[]>();
-                CreateLocalViewAndItemReferences(r, views, viewdeps);
-                foreach (var dl in viewdeps)
-                    foreach (var d in dl)
-                        if (items.Add(d))
-                            if (r == number)
-                                tasks.Add(d.Deactivate());
-            }
-
-            await Task.WhenAll(tasks);
-
-            await Task.Delay(2000);
-
-            return "ok";
-        }
-
-      
 
     }
 }
