@@ -10,6 +10,7 @@ using Microsoft.WindowsAzure.Storage.Table;
 using Microsoft.WindowsAzure;
 using System.Net;
 using System.Threading;
+using Orleans;
 
 namespace GeoBenchmarks.Common
 {
@@ -38,17 +39,25 @@ namespace GeoBenchmarks.Common
 
         public static async Task WithTimeout(this Task task, TimeSpan timeout, string name)
         {
-
             await Task.WhenAny(task, Task.Delay(timeout));
             if (!task.IsCompleted)
+            {
+                task.Ignore();
                 throw new TimeoutException($"{name} timed out after {timeout}");
+            }
         }
         public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan timeout, string name)
         {
             var result = await Task.WhenAny(task, Task.Delay(timeout));
             if (!task.IsCompleted)
+            {
+                task.Ignore();
                 throw new TimeoutException($"{name} timed out after {timeout}");
-            return task.Result;
+            }
+            else
+            {
+                return task.Result;
+            }
         }
 
         public static string PrintStats(Dictionary<string, LatencyDistribution> stats)
