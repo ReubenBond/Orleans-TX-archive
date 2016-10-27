@@ -63,7 +63,7 @@ namespace Comp.Benchmarks
             for (int i = 0; i < robottasks.Length; i++)
                 robottasks[i] = context.RunRobot(i, "init");
 
-            await Task.WhenAll(robottasks);
+            await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "init views and items");
 
             for (int i = 0; i < robottasks.Length; i++)
                 if (robottasks[i].Result != "ok")
@@ -160,7 +160,7 @@ namespace Comp.Benchmarks
             for (int j = 0; j < robottasks.Length; j++)
                 robottasks[j] = context.RunRobot(j, "unload");
 
-            await Task.WhenAll(robottasks);
+            await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views and items");
 
             for (int j = 0; j < robottasks.Length; j++)
                 if (robottasks[j].Result != "ok")
@@ -185,11 +185,11 @@ namespace Comp.Benchmarks
             var random = new Random(number ^ parameters.randomseed);
 
             if (args == "init")
-                return InitializeViews(context, number);
+                return InitializeViewsAndItems(context, number);
             else if (args == "run")
-                return RunRobot(context, number);
+                return RunRampUp(context, number);
             else if (args == "unload")
-                return UnloadItems(context, number);
+                return UnloadViewsAndItems(context, number);
             else
                 return Task.FromResult("invalid arg");
         }
@@ -209,7 +209,7 @@ namespace Comp.Benchmarks
                 }
         }
 
-        private async Task<string> InitializeViews(IRobotContext context, int number)
+        private async Task<string> InitializeViewsAndItems(IRobotContext context, int number)
         {
             var views = new List<IClient>();
             var viewdeps = new List<IItemGrain[]>();
@@ -221,6 +221,7 @@ namespace Comp.Benchmarks
 
             for (int i = 0; i < views.Count(); i++)
             {
+                // create the view grains
                 creationtasks.Add(views[i].Initialize(
                    number,
                    parameters,
@@ -240,7 +241,7 @@ namespace Comp.Benchmarks
     
 
 
-        public async Task<string> RunRobot(IRobotContext context, int number)
+        public async Task<string> RunRampUp(IRobotContext context, int number)
         {
             var views = new List<IClient>();
             var viewdeps = new List<IItemGrain[]>();
@@ -384,7 +385,7 @@ namespace Comp.Benchmarks
             return deps;
         }
 
-        private async Task<string> UnloadItems(IRobotContext context, int number)
+        private async Task<string> UnloadViewsAndItems(IRobotContext context, int number)
         {
             var items = new HashSet<IItemGrain>();
             var tasks = new List<Task>();
