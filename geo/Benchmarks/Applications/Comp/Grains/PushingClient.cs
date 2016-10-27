@@ -27,7 +27,7 @@ namespace Comp.Benchmarks
             else
                 listener = await Orleans.GrainClient.GrainFactory.CreateObjectReference<IItemListener>(this);
 
-            var tasks = deps.Select((item) => item.Subscribe(listener));
+            var tasks = deps.Select((item) => item.Subscribe(listener)).ToList();
             var items = await Task.WhenAll(tasks);
             tags = new Dictionary<int, int>();
             foreach (var item in items)

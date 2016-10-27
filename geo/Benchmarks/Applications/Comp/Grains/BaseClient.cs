@@ -193,12 +193,13 @@ namespace Comp.Benchmarks
         // set up connections with items (used for refcounted deactivation, and for pushing in push client 
         protected async virtual Task Subscribe()
         {
-            var tasks = deps.Select((item) => item.Subscribe());
+            var tasks = deps.Select((item) => item.Subscribe()).ToList();
             await Task.WhenAll(tasks);
         }
+
         protected async virtual Task UnSubscribe()
         {
-            var tasks = deps.Select((item) => item.UnSubscribe());
+            var tasks = deps.Select((item) => item.UnSubscribe()).ToList();
             await Task.WhenAll(tasks);
         }
 
