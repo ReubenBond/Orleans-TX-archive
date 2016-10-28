@@ -29,9 +29,6 @@
 
                     var offset = offsetbase++;
 
-                    // use this to include only certain individual scenarios
-                    if ([0].indexOf(offset) == -1) return
-
                     if (typeof pollinterval == "undefined") {
                         pollinterval = 0;
                     }
@@ -45,14 +42,14 @@
                 
                 makeseries("Mutation");
                  
-                makeseries("Polling", 10);
-                makeseries("Polling", 100);
-                makeseries("Polling", 1000);
-                makeseries("Polling", 10000);
+                //makeseries("Polling", 10);
+                //makeseries("Polling", 100);
+                //makeseries("Polling", 1000);
+                //makeseries("Polling", 10000);
 
-                makeseries("Pushing");
-               
-                makeseries("QueryReactiveDisposed");
+                //makeseries("Pushing");
+                
+                //makeseries("QueryReactiveDisposed");
              
                 return spec;
             }
@@ -78,7 +75,7 @@
             var spec = makescenarioall({
                 label: "fanout20",
                 runClientsInSilo: true,
-                depmode: "Parallel",
+                depmode: "Sequential",
                 robots: 10,
                 items: fewitems,
                 deps: fewdeps,
@@ -87,12 +84,13 @@
                 maxclients: 200,
                 stepclients: 1,
                 stepduration: 500,
-                throughputwindow: 30,
+                throughputwindow: 10,
                 trace: false,
+                tracereactive: false,
                 delay: 0,
                 views: 2000,
                 updateratio: 1,
-                endticks: 100,
+                endticks: 0,
             });
 
             // local

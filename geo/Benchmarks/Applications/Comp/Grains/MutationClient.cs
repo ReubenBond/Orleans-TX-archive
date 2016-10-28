@@ -41,5 +41,15 @@ namespace Comp.Benchmarks
         {
             return TaskDone.Done;
         }
+
+        protected override Task Subscribe()
+        {
+            return TaskDone.Done;
+        }
+
+        protected override Task UnSubscribe()
+        {
+            return TaskDone.Done;
+        }
     }
 }

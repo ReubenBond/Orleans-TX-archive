@@ -16,7 +16,7 @@ using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
-    class ThroughputScenario<Client> : IScenario where Client : IClient, new()
+    class TThroughputScenario<Client> : IScenario where Client : IClient, new()
     {
         public ThroughputParameters parameters;
 
@@ -25,7 +25,7 @@ namespace Comp.Benchmarks
             get { return JsonConvert.SerializeObject(parameters); }
         }
 
-        public ThroughputScenario(ThroughputParameters parameters, int? seed = null)
+        public TThroughputScenario(ThroughputParameters parameters, int? seed = null)
         {
             // randomize if no seed explicitly specified
             if (parameters.randomseed == 0)
@@ -334,7 +334,7 @@ namespace Comp.Benchmarks
                             // add and start the new mini-robots
                             if (parameters.trace)
                             {
-                                context.Trace($"Adding new {parameters.stepclients} clients ({nr})");
+                                context.Trace($"Adding new {parameters.stepclients} clients ({nr}..{nr+parameters.stepclients-1}");
                             }
 
                             ticks = 0;
@@ -347,11 +347,12 @@ namespace Comp.Benchmarks
                                     var viewkvp = views[viewid];
                                     var view = viewkvp.Item1;
                                     var deps = viewkvp.Item2;
-                                    nr++;
 
                                     // Start a mini-robot that generates reads/updates
                                     var robot = new MiniRobot(number, nr, view, deps, parameters, 1500, parameters.trace ? context : null, cts.Token);
                                     minirobots.Add(robot);
+
+                                    nr++;
                                 }
                                 catch (Exception e)
                                 {
