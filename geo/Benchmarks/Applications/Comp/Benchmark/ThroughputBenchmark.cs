@@ -46,9 +46,9 @@ namespace Comp.Benchmarks
         };
 
 
-        private static AltThroughputScenario<C> CreateScenarioForLocalDebugging<C>() where C : IClient, new()
+        private static ThroughputScenario<C> CreateScenarioForLocalDebugging<C>() where C : IClient, new()
         {
-            return new AltThroughputScenario<C>(new ThroughputParameters()
+            return new ThroughputScenario<C>(new ThroughputParameters()
             {
                 client = "Mutation",
                 robots = 2,
@@ -79,18 +79,18 @@ namespace Comp.Benchmarks
 
 #if OnReactiveBranch
                 case "QueryReactiveDisposed":
-                    return new AltThroughputScenario<QueryReactiveDisposedClient>(parameters, seed);
+                    return new ThroughputScenario<QueryReactiveDisposedClient>(parameters, seed);
 #endif
 
                 case "Mutation":
-                    return new AltThroughputScenario<MutationClient>(parameters, seed);
+                    return new ThroughputScenario<MutationClient>(parameters, seed);
 
 
                 case "Pushing":
-                    return new AltThroughputScenario<PushingClient>(parameters, seed);
+                    return new ThroughputScenario<PushingClient>(parameters, seed);
 
                 case "Polling":
-                    return new AltThroughputScenario<PollingClient>(parameters, seed);
+                    return new ThroughputScenario<PollingClient>(parameters, seed);
 
                 default:
                     throw new ArgumentException("invalid client type for throughput scenario");

@@ -16,7 +16,7 @@ using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
-    class TThroughputScenario<Client> : IScenario where Client : IClient, new()
+    class ThroughputScenario<Client> : IScenario where Client : IClient, new()
     {
         public ThroughputParameters parameters;
 
@@ -25,7 +25,7 @@ namespace Comp.Benchmarks
             get { return JsonConvert.SerializeObject(parameters); }
         }
 
-        public TThroughputScenario(ThroughputParameters parameters, int? seed = null)
+        public ThroughputScenario(ThroughputParameters parameters, int? seed = null)
         {
             // randomize if no seed explicitly specified
             if (parameters.randomseed == 0)
@@ -75,6 +75,8 @@ namespace Comp.Benchmarks
             }
 
             await Task.Delay(parameters.delay / 4);
+
+            await Task.Delay(180000); // TEMP for repro - remove this
 
             JObject results = null;
             {

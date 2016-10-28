@@ -16,7 +16,7 @@ using Comp.Benchmarks;
 
 namespace Comp.Benchmarks
 {
-    class AltThroughputScenario<Client> : IScenario where Client : IClient, new()
+    class AThroughputScenario<Client> : IScenario where Client : IClient, new()
     {
         public ThroughputParameters parameters;
 
@@ -25,7 +25,7 @@ namespace Comp.Benchmarks
             get { return JsonConvert.SerializeObject(parameters); }
         }
 
-        public AltThroughputScenario(ThroughputParameters parameters, int? seed = null)
+        public AThroughputScenario(ThroughputParameters parameters, int? seed = null)
         {
             // randomize if no seed explicitly specified
             if (parameters.randomseed == 0)
