@@ -57,12 +57,33 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
+            {
+                context.Trace("Initialization Started (" + parameters.views + " views from " + parameters.robots + " robots)...");
+
+                var robottasks = new Task<string>[parameters.robots];
+
+                for (int i = 0; i < robottasks.Length; i++)
+                    robottasks[i] = context.RunRobot(i, "init");
+
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "init views");
+
+                for (int i = 0; i < robottasks.Length; i++)
+                    if (robottasks[i].Result != "ok")
+                    {
+                        context.Trace("robot " + i + " erroneous result: " + robottasks[i].Result);
+                        throw new Exception("initialization failed");
+                    }
+
+                context.Trace("Initialization Done.");
+            }
+
+            await Task.Delay(parameters.delay / 4);
 
             context.Trace("Starting " + parameters.robots + " Clients...");
 
             var clienttasks = new Task<string>[parameters.robots];
             for (int i = 0; i < clienttasks.Length; i++)
-                clienttasks[i] = context.RunRobot(i);
+                clienttasks[i] = context.RunRobot(i, "run");
 
             await Task.WhenAll(clienttasks);
 
@@ -142,20 +163,98 @@ namespace Comp.Benchmarks
             results["clients"] = JToken.FromObject(clients);
             results["failed"] = JToken.FromObject(failedall);
 
+            // wait before unloading
+            await Task.Delay(parameters.delay / 4);
+
+            {
+                context.Trace("Unloading items...");
+
+                var robottasks = new Task<string>[parameters.robots];
+
+                for (int j = 0; j < robottasks.Length; j++)
+                    robottasks[j] = context.RunRobot(j, "unload");
+
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views");
+
+                for (int j = 0; j < robottasks.Length; j++)
+                    if (robottasks[j].Result != "ok")
+                    {
+                        context.Trace("robot " + j + " erroneous result: " + robottasks[j].Result);
+                        throw new Exception("Unloading failed");
+                    }
+
+                context.Trace("Unloading Done.");
+            }
+
             // wait before starting the next scenario
-            await Task.Delay(parameters.delay);
-
-            // we iterate to find a skip within up to twice the specified skip
-            //int curskip = parameters.skip;
-
-            //Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
-            //Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
+            await Task.Delay(parameters.delay / 2);
 
             return results.ToString();
         }
 
+        public Task<string> RobotScript(IRobotContext context, int number, string args)
+        {
+            var random = new Random(number ^ parameters.randomseed);
 
-        public async Task<string> RobotScript(IRobotContext context, int number, string args)
+            if (args == "init")
+                return InitializeViewsAndItems(context, number);
+            else if (args == "run")
+                return RunRampUp(context, number).WithTimeout(parameters.EstimatedDuration() + TimeSpan.FromMinutes(10), "run ramp up");
+            else if (args == "unload")
+                return UnloadViewsAndItems(context, number);
+            else
+                return Task.FromResult("invalid arg");
+        }
+
+        private async Task<string> InitializeViewsAndItems(IRobotContext context, int number)
+        {
+            var random = new Random(number ^ parameters.randomseed);
+            var views = new List<IClient>(parameters.maxclients);
+            var viewdependencies = new List<IItemGrain[]>();
+
+            context.Trace("creating " + parameters.views + " views");
+            for (var i = 0; i < parameters.views; i++)
+            {
+
+                var deps = GetDependencies(parameters, random).ToArray();
+                viewdependencies.Add(deps);
+                var item = deps[random.Next(deps.Length)];
+
+                try
+                {
+                    var client = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + i.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
+                    views.Add(client);
+
+                    var res = await client.Initialize(
+                       number,
+                       parameters,
+                       deps).ConfigureAwait(false);
+                }
+                catch (Exception e)
+                {
+                    if (parameters.trace)
+                    {
+                        context.Trace("error creating client: " + e.ToString());
+                    }
+                }
+                if (parameters.trace)
+                {
+                    context.Trace(parameters.randomseed + "#" + number.ToString() + "." + i.ToString() + "  created (" + i + ")");
+                }
+                //await Task.Delay(100);
+            }
+            context.Trace("views created!!");
+
+            return "ok";
+        }
+
+        private async Task<string> UnloadViewsAndItems(IRobotContext context, int number)
+        {
+      
+            return "ok";
+        }
+
+        public async Task<string> RunRampUp(IRobotContext context, int number)
         {
             try
             {
@@ -173,8 +272,7 @@ namespace Comp.Benchmarks
                 var tcs = new TaskCompletionSource<string>();
 
                 // generate the views
-                var task = Task.Run(async () =>
-                {
+                { 
                     context.Trace("creating " + parameters.views + " views");
                     for (var i = 0; i < parameters.views; i++)
                     {
@@ -187,11 +285,6 @@ namespace Comp.Benchmarks
                         {
                             var client = GrainClient.GrainFactory.GetGrain<IClient>(parameters.randomseed + "#" + number.ToString() + "." + i.ToString(), "Comp.Benchmarks." + parameters.client + "Client");
                             views.Add(client);
-
-                            var res = await client.Initialize(
-                               number,
-                               parameters,
-                               deps).ConfigureAwait(false);
                         }
                         catch (Exception e)
                         {
@@ -207,10 +300,11 @@ namespace Comp.Benchmarks
                         //await Task.Delay(100);
                     }
                     context.Trace("views created!!");
-                });
+                }
 
 
-                await Task.Delay(240000);
+               // await Task.Delay(180000);
+                Task task;
 
                 // Timer that gets results from the mini-robots and starts new mini-robots
                 var timer = new System.Threading.Timer((object ot) =>
