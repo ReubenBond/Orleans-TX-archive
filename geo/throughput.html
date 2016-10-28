@@ -41,16 +41,20 @@
                 };
                 
                 makeseries("Mutation");
-                 
-                //makeseries("Polling", 10);
-                //makeseries("Polling", 100);
-                //makeseries("Polling", 1000);
-                //makeseries("Polling", 10000);
+                //makeseries("Mutation");
+                //makeseries("Mutation");
 
-                //makeseries("Pushing");
+                makeseries("Polling", 10);
+                makeseries("Polling", 100);
+                makeseries("Polling", 1000);
+                makeseries("Polling", 10000);
+
+                makeseries("Pushing");
                 
-                //makeseries("QueryReactiveDisposed");
+                makeseries("QueryReactiveDisposed");
              
+                makeseries("Mutation");
+
                 return spec;
             }
 

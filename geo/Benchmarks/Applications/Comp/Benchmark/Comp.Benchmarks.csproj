@@ -92,8 +92,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="AltMinirobot.cs" />
-    <Compile Include="AltThroughputScenario.cs" />
     <Compile Include="ChirperBenchmark.cs" />
     <Compile Include="ChirperScenario.cs" />
     <Compile Include="LatencyBenchmark.cs" />

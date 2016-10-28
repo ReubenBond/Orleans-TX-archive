@@ -87,10 +87,6 @@ namespace Comp.Benchmarks
 
                 await Task.WhenAll(robottasks);
 
-
-                context.Trace("All Robots Done.");
-
-
                 var jresults = new ThroughputResult[robottasks.Length];
                 var vectorlength = int.MaxValue;
                 for (int i = 0; i < robottasks.Length; i++)
@@ -161,7 +157,7 @@ namespace Comp.Benchmarks
                 results["clients"] = JToken.FromObject(clients);
                 results["failed"] = JToken.FromObject(failedall);
 
-                context.Trace("Load done.");
+                context.Trace("Ramp up done.");
             }
 
             {
