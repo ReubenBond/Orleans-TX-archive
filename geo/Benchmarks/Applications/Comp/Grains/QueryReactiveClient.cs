@@ -1,4 +1,6 @@
-﻿using Comp.Interfaces;
+﻿#if OnReactiveBranch
+
+using Comp.Interfaces;
 using Orleans;
 using Orleans.Reactive;
 using System;
@@ -9,7 +11,6 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
-    #if OnReactiveBranch
 
     [Serializable]
     public class QueryReactiveClient : BaseClient
@@ -51,5 +52,5 @@ namespace Comp.Benchmarks
         }
     }
 
-    #endif
 }
+#endif

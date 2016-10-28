@@ -10,6 +10,8 @@ using GeoBenchmarks.Common;
 
 namespace Comp.Grains
 {
+#if OnReactiveBranch
+
     public class ChirperReactiveClient : ChirperClient
     {
 
@@ -68,4 +70,5 @@ namespace Comp.Grains
             }
         }
     }
+#endif
 }

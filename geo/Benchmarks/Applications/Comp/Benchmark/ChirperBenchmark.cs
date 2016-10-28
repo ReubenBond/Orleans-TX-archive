@@ -46,14 +46,19 @@ namespace Comp.Benchmarks
 
             switch (parameters.client)
             {
-                case "ChirperPushing":
-                    return new ChirperScenario<ChirperPushingClient>(parameters, seed);
+
+#if OnReactiveBranch
 
                 case "ChirperReactive":
                     return new ChirperScenario<ChirperReactiveClient>(parameters, seed);
+#endif
+                case "ChirperPushing":
+                    return new ChirperScenario<ChirperPushingClient>(parameters, seed);
 
                 case "ChirperPolling":
                     return new ChirperScenario<ChirperPollingClient>(parameters, seed);
+
+
                 default:
                     throw new Exception("unknown client " + parameters.client);
             }
