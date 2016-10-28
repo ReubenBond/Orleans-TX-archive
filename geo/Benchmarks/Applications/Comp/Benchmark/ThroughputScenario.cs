@@ -207,9 +207,9 @@ namespace Comp.Benchmarks
                 return Task.FromResult("invalid arg");
         }
 
-        private Dictionary<int, Tuple<IClient,IItemGrain[]>> CreateLocalViewAndItemReferences(int number)
+        private List<Tuple<int, IClient,IItemGrain[]>> CreateLocalViewAndItemReferences(int number)
         {
-            var views = new Dictionary<int, Tuple<IClient, IItemGrain[]>>();
+            var views = new List<Tuple<int, IClient, IItemGrain[]>>();
             var random = new Random(number ^ parameters.randomseed);
             for (var i = 0; i < parameters.views; i++)
                 if (i % parameters.robots == number)
@@ -218,7 +218,7 @@ namespace Comp.Benchmarks
                     var item = deps[random.Next(deps.Length)];
                     var key = parameters.randomseed + "#" + i.ToString();
                     var client = GrainClient.GrainFactory.GetGrain<IClient>(key, "Comp.Benchmarks." + parameters.client + "Client");
-                    views.Add(i, new Tuple<IClient, IItemGrain[]>(client, deps));
+                    views.Add(new Tuple<int, IClient, IItemGrain[]>(i, client, deps));
                 }
             return views;
         }
@@ -229,15 +229,15 @@ namespace Comp.Benchmarks
          
             var creationtasks = new List<Task>();
 
-            foreach (var kvp in views)
+            foreach (var tuple in views)
             {
-                context.Trace("creating view " + kvp.Key);
+                context.Trace("creating view " + tuple.Item1);
 
                 // create the view grains
-                creationtasks.Add(kvp.Value.Item1.Initialize(
-                   kvp.Key,
+                creationtasks.Add(tuple.Item2.Initialize(
+                   tuple.Item1,
                    parameters,
-                   kvp.Value.Item2));
+                   tuple.Item3));
             }
 
             // this may take a sizeable time because many grains are being activated
@@ -252,12 +252,12 @@ namespace Comp.Benchmarks
 
             var shutdowntasks = new List<Task>();
 
-            foreach (var kvp in views)
+            foreach (var tuple in views)
             {
-                context.Trace("deactivating view " + kvp.Key);
+                context.Trace("deactivating view " + tuple.Item1);
 
                 // create the view grains
-                shutdowntasks.Add(kvp.Value.Item1.Deactivate());
+                shutdowntasks.Add(tuple.Item2.Deactivate());
             }
 
             await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
@@ -344,9 +344,9 @@ namespace Comp.Benchmarks
                                 try
                                 {
                                     var viewid = nr % views.Count;
-                                    var viewkvp = views[viewid];
-                                    var view = viewkvp.Item1;
-                                    var deps = viewkvp.Item2;
+                                    var viewtuple = views[viewid];
+                                    var view = viewtuple.Item2;
+                                    var deps = viewtuple.Item3;
 
                                     // Start a mini-robot that generates reads/updates
                                     var robot = new MiniRobot(number, nr, view, deps, parameters, 1500, parameters.trace ? context : null, cts.Token);
