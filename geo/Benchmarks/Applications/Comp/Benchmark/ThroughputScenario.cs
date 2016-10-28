@@ -74,9 +74,7 @@ namespace Comp.Benchmarks
                 context.Trace("Initialization Done.");
             }
 
-            await Task.Delay(parameters.delay / 4);
-
-            await Task.Delay(180000); // TEMP for repro - remove this
+            await Task.Delay(parameters.delay / 2);
 
             JObject results = null;
             {
@@ -165,9 +163,6 @@ namespace Comp.Benchmarks
 
                 context.Trace("Load done.");
             }
-
-            // wait before unloading
-            await Task.Delay(parameters.delay / 4);
 
             {
                 context.Trace("Unloading items...");
