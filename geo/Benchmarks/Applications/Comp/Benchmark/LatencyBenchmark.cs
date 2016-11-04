@@ -59,19 +59,18 @@ namespace Comp.Benchmarks
             return new IScenario[]
             {
                 // robots in clients - sequential
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 10, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 30, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 50, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling10", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling30", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling50", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
 
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, 0, skip, chop, trace)),
+                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
             };
         }
 
@@ -82,7 +81,7 @@ namespace Comp.Benchmarks
 
             var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json.ToString());
 
-            switch (parameters.client) {
+            switch (parameters.clientname) {
                 case "Query":
                     return new LatencyScenario<QueryClient>(parameters, seed);
 

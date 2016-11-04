@@ -44,7 +44,7 @@ namespace Comp.Benchmarks
 
             var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json.ToString());
 
-            switch (parameters.client)
+            switch (parameters.clientname)
             {
 
 #if OnReactiveBranch
@@ -60,7 +60,7 @@ namespace Comp.Benchmarks
 
 
                 default:
-                    throw new Exception("unknown client " + parameters.client);
+                    throw new Exception("unknown client " + parameters.clientname);
             }
         }
 

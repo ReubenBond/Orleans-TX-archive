@@ -210,7 +210,7 @@ namespace Comp.Benchmarks
                     var deps = GetDependencies(parameters, random).ToArray();
                     var item = deps[random.Next(deps.Length)];
                     var key = parameters.randomseed + "#" + i.ToString();
-                    var client = GrainClient.GrainFactory.GetGrain<IClient>(key, "Comp.Benchmarks." + parameters.client + "Client");
+                    var client = GrainClient.GrainFactory.GetGrain<IClient>(key, "Comp.Benchmarks." + parameters.clientname + "Client");
                     views.Add(new Tuple<int, IClient, IItemGrain[]>(i, client, deps));
                 }
             return views;

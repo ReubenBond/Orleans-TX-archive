@@ -147,7 +147,7 @@ namespace Comp.Benchmarks
             IClient client;
             if (parameters.runClientsInSilo)
             {
-                client = GrainClient.GrainFactory.GetGrain<IClient>((random.Next() + number).ToString(), "Comp.Benchmarks." + parameters.client + "Client");
+                client = GrainClient.GrainFactory.GetGrain<IClient>((random.Next() + number).ToString(), "Comp.Benchmarks." + parameters.clientname + "Client");
             }
             else
             {

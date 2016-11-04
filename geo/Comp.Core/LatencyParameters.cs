@@ -31,9 +31,9 @@ namespace Comp.Benchmarks
         }
 
         public LatencyParameters() { }
-        public LatencyParameters(string label, string client, int robots, int items, int deps, int rounds, int period, DepMode depmode, bool runClientsInSilo, int randomseedoffset, int pollinterval, int skip = 12, int chop = 5, string trace = "")
+        public LatencyParameters(string label, string client, int robots, int items, int deps, int rounds, int period, DepMode depmode, bool runClientsInSilo, int randomseedoffset, int skip = 12, int chop = 5, string trace = "")
         {
-            this.label = label; this.client = client; this.robots = robots; this.items = items; this.deps = deps; this.rounds = rounds; this.period = period; this.depmode = depmode; this.runClientsInSilo = runClientsInSilo; this.skip = skip; this.chop = chop; this.trace = trace; this.randomseedoffset = randomseedoffset; this.pollinterval = pollinterval;
+            this.label = label; this.client = client; this.robots = robots; this.items = items; this.deps = deps; this.rounds = rounds; this.period = period; this.depmode = depmode; this.runClientsInSilo = runClientsInSilo; this.skip = skip; this.chop = chop; this.trace = trace; this.randomseedoffset = randomseedoffset;
         }
     }
 }

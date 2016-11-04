@@ -55,7 +55,6 @@ namespace Comp.Benchmarks
                 items = 10,
                 deps = 3,
                 depmode = DepMode.Parallel,
-                pollinterval = 300,
                 trace = "MV",
                 runClientsInSilo = true,
                 startclients = 10,
@@ -74,7 +73,7 @@ namespace Comp.Benchmarks
 
             var parameters = JsonConvert.DeserializeObject<ThroughputParameters>(json.ToString());
 
-            switch (parameters.client)
+            switch (parameters.clientname)
             {
 
 #if OnReactiveBranch

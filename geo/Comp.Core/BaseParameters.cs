@@ -32,20 +32,39 @@ namespace Comp.Benchmarks
         [JsonConverter(typeof(StringEnumConverter))]
         public DepMode depmode { get; set; }
 
-        // the polling interval, for polling clients
-        public int pollinterval { get; set; }
-
         // string of character flags for enabling/disabling trace settings
         // M - minirobots
         // V - views
         // 1,2,3 - verbose,verbose2,verbose3 for reactive framework code
-        public string trace { get; set;  }
+        public string trace { get; set; }
 
         // whether to run the robots as clients or grains
         public bool runClientsInSilo { get; set; }
 
         // the extra delay to add at the end of a scenario (ms)
         public int delay { get; set; }
+
+        char[] digits = "0123456789".ToArray();
+
+        public string clientname {
+            get {
+                var pos = client.IndexOfAny(digits);
+                return pos == -1 ? client : client.Substring(0, pos);
+            }
+        }
+
+        // the polling interval, for polling clients
+        public int pollinterval
+        {
+            get
+            {
+                var pos = client.IndexOfAny(digits);
+                return pos == -1 ? 0 : int.Parse(client.Substring(pos));
+            }
+        }
+    
+
+
 
     }
 }
