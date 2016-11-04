@@ -56,7 +56,7 @@ namespace Comp.Benchmarks
                 deps = 3,
                 depmode = DepMode.Parallel,
                 pollinterval = 300,
-                trace = true,
+                trace = "MV",
                 runClientsInSilo = true,
                 startclients = 10,
                 maxclients = 20,
@@ -78,8 +78,8 @@ namespace Comp.Benchmarks
             {
 
 #if OnReactiveBranch
-                case "QueryReactiveDisposed":
-                    return new ThroughputScenario<QueryReactiveDisposedClient>(parameters, seed);
+                case "QueryReactive":
+                    return new ThroughputScenario<QueryReactiveClient>(parameters, seed);
 #endif
 
                 case "Mutation":

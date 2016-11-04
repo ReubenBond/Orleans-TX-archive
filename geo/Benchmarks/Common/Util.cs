@@ -39,24 +39,26 @@ namespace GeoBenchmarks.Common
 
         public static async Task WithTimeout(this Task task, TimeSpan timeout, string name)
         {
-            await Task.WhenAny(task, Task.Delay(timeout));
-            if (!task.IsCompleted)
-            {
-                task.Ignore();
-                throw new TimeoutException($"{name} timed out after {timeout}");
-            }
-        }
-        public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan timeout, string name)
-        {
-            var result = await Task.WhenAny(task, Task.Delay(timeout));
-            if (!task.IsCompleted)
+            if (task != await Task.WhenAny(task, Task.Delay(timeout)))
             {
                 task.Ignore();
                 throw new TimeoutException($"{name} timed out after {timeout}");
             }
             else
             {
-                return task.Result;
+                await task;
+            }
+        }
+        public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan timeout, string name)
+        {
+            if (task != await Task.WhenAny(task, Task.Delay(timeout)))
+            {
+                task.Ignore();
+                throw new TimeoutException($"{name} timed out after {timeout}");
+            }
+            else
+            {
+                return await task;
             }
         }
 

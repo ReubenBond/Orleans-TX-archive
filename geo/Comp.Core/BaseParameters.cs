@@ -35,12 +35,11 @@ namespace Comp.Benchmarks
         // the polling interval, for polling clients
         public int pollinterval { get; set; }
 
-        // whether or not to trace details
-        public bool trace { get; set;  }
-
-        // whether or not to trace verbose3 for reactive framework code
-        public bool tracereactive { get; set; }
-
+        // string of character flags for enabling/disabling trace settings
+        // M - minirobots
+        // V - views
+        // 1,2,3 - verbose,verbose2,verbose3 for reactive framework code
+        public string trace { get; set;  }
 
         // whether to run the robots as clients or grains
         public bool runClientsInSilo { get; set; }

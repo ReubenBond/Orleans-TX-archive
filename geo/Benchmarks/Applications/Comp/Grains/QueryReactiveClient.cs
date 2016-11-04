@@ -13,17 +13,18 @@ namespace Comp.Benchmarks
 {
 
     [Serializable]
-    public class QueryReactiveClient : BaseClient
+    public class QueryReactiveClient : QueryReactiveDisposedClient 
     {
 
         IReactiveComputation<Dictionary<int, int>> standingquery;
 
         protected override async Task  Initialize()
         {
-            standingquery = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+            standingquery = CreateRc();
+            // get first result
             using (var it = standingquery.GetResultTracker())
             {
-               tags = await it.NextAsync(); // get first result
+               tags = await it.NextAsync(); 
             }
         }
 
@@ -31,24 +32,6 @@ namespace Comp.Benchmarks
         {
             standingquery.Dispose();
             return TaskDone.Done;
-        }
-
-        public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
-        {
-            count++;
-
-            stopwatch.Restart();
-
-            var Rc = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
-            var it = Rc.GetResultTracker();
-            var result = await it.NextAsync();
-
-            var time1 = stopwatch.Elapsed;
-            stopwatch.Stop();
-
-            this.tags = result;
-
-            return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
         }
     }
 

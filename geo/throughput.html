@@ -15,8 +15,21 @@
             var offsetbase = 0;
 
 
+            function makescenarioall() {
 
-            function makescenarioall(prototype) {
+                var prototype = {
+                    runClientsInSilo: true,
+                    depmode: "Sequential",
+                    robots: 10,
+                    clientticks: 1,
+                    startclients: 0,
+                    maxclients: 200,
+                    stepclients: 1,
+                    stepduration: 500,
+                    throughputwindow: 10,
+                    trace: "",
+                    endticks: 100,
+                };
 
                 var spec =
                 {
@@ -24,36 +37,87 @@
                     "prototype": prototype,
                     "scenarios": [],
                 };
-
-                var makeseries = function (client, pollinterval) {
-
-                    var offset = offsetbase++;
-
-                    if (typeof pollinterval == "undefined") {
-                        pollinterval = 0;
-                    }
-
-                    spec.scenarios.push({
-                        randomseedoffset: offset,
-                        pollinterval: pollinterval,
-                        client: client,
-                    });                
-                };
                 
-                makeseries("Mutation");
-                //makeseries("Mutation");
-                //makeseries("Mutation");
+                var makeseries = function (label, updateratio)
+                {
+                    
+                    var push = function (client, pollinterval) {
 
-                makeseries("Polling", 10);
-                makeseries("Polling", 100);
-                makeseries("Polling", 1000);
-                makeseries("Polling", 10000);
+                        var offset = offsetbase++;
 
-                makeseries("Pushing");
+                        if (typeof pollinterval == "undefined") {
+                            pollinterval = 0;
+                        }
+
+                        var desc = { 
+                            label: label, 
+                            randomseedoffset: offset,
+                            client: client,
+                            pollinterval: pollinterval,
+                            updateratio: updateratio,
+                        };
+
+                        if (label == "one2one")
+                        {
+                            desc.deps = 1;
+                            desc.items = 20000;
+                            desc.views = 20000;
+                            desc.delay = 30000;
+                        }
+                        else if (label == "fanout20")
+                        {
+                            desc.deps = 10;
+                            desc.items = 10000;
+                            desc.views = 20000;
+                            desc.delay = 30000;
+                        }
+                        else if (label == "fanout200")
+                        {
+                            desc.deps = 10;
+                            desc.items = 1000;
+                            desc.views = 20000;
+                            desc.delay = 30000;
+                        }
+                        else if (label == "fanout2000") {
+                            desc.deps = 10;
+                            desc.items = 100;
+                            desc.views = 20000;
+                            desc.delay = 30000;
+                        }
+                      
+                        spec.scenarios.push(desc);
+                    };
                 
-                makeseries("QueryReactiveDisposed");
+                    push("Mutation");
+
+                    //push("Polling", 10);
+                    //push("Polling", 100);
+                    //push("Polling", 1000);
+                    push("Polling", 10000);
+
+                    push("Pushing");
+                
+                    push("QueryReactive");
              
-                makeseries("Mutation");
+                    push("Mutation");
+                }
+
+                
+                //makeseries("one2one", 1);
+                //makeseries("one2one", 10);
+                //makeseries("one2one", 100);
+
+                makeseries("fanout20", 1);
+                //makeseries("fanout20", 10);
+                //makeseries("fanout20", 100);
+
+                //makeseries("fanout200", 1);
+                //makeseries("fanout200", 10);
+                //makeseries("fanout200", 100);
+
+                //makeseries("fanout2000", 1);
+                //makeseries("fanout2000", 10);
+                //makeseries("fanout2000", 100);
 
                 return spec;
             }
@@ -75,27 +139,7 @@
             var fewdeps = 10;
             var onedeps = 1;
 
-            // cloud
-            var spec = makescenarioall({
-                label: "fanout20",
-                runClientsInSilo: true,
-                depmode: "Sequential",
-                robots: 10,
-                items: fewitems,
-                deps: fewdeps,
-                clientticks: 1,
-                startclients: 0,
-                maxclients: 200,
-                stepclients: 1,
-                stepduration: 500,
-                throughputwindow: 10,
-                trace: false,
-                tracereactive: false,
-                delay: 60000,
-                views: 20000,
-                updateratio: 1,
-                endticks: 0,
-            });
+            var spec = makescenarioall();
 
             // local
             //var spec = makescenarioall({

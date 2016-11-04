@@ -16,42 +16,46 @@ namespace Comp.Benchmarks
     [Serializable]
     public class QueryReactiveDisposedClient : BaseClient
     {
-        IReactiveComputation<Dictionary<int, int>> standingquery;
 
-     
+        protected IReactiveComputation<Dictionary<int, int>> CreateRc()
+        {
+            return parameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
+        }
+
         protected override async Task Initialize()
         {
-            standingquery = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute);
-            using (var it = standingquery.GetResultTracker())
+            using (var query = CreateRc())
             {
-                tags = await it.NextAsync(); // get first result
+                // get first result
+                var it = query.GetResultTracker();
+                tags = await it.NextAsync();
             }
         }
 
         protected override Task ShutDown()
         {
-            standingquery.Dispose();
             return TaskDone.Done;
         }
 
+        // create a new reactive computation object for each mutation
         public override async Task<KeyValuePair<TimeSpan, TimeSpan>> Mutate(IItemGrain item)
         {
             count++;
             stopwatch.Restart();
 
-            using (var Rc = this.lparameters.runClientsInSilo ? GrainFactory.StartReactiveComputation(Execute) : GrainClient.GrainFactory.StartReactiveComputation(Execute))
+            using (var Rc = CreateRc())
             {
                 var it = Rc.GetResultTracker();
-                using (var task = it.NextAsync())
-                {
-                    var result = await task;
-                    var time1 = stopwatch.Elapsed;
-                    stopwatch.Stop();
+               
+                var result = await it.NextAsync();
 
-                    this.tags = result;
+                var time1 = stopwatch.Elapsed;
 
-                    return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
-                }
+                stopwatch.Stop();
+
+                this.tags = result;
+
+                return new KeyValuePair<TimeSpan, TimeSpan>(time1, time1);
             }
         }
     }

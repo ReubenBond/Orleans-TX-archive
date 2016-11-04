@@ -52,9 +52,17 @@ namespace Comp.Benchmarks
 
         public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
         {
-            if (parameters.tracereactive)
+            if (parameters.trace.Contains("3"))
             {
                 yield return new KeyValuePair<string, Severity>("ReactiveCacheManager", Severity.Verbose3);
+            }
+            else if (parameters.trace.Contains("2"))
+            {
+                yield return new KeyValuePair<string, Severity>("ReactiveCacheManager", Severity.Verbose2);
+            }
+            else if (parameters.trace.Contains("1"))
+            {
+                yield return new KeyValuePair<string, Severity>("ReactiveCacheManager", Severity.Verbose);
             }
         }
 
@@ -151,10 +159,9 @@ namespace Comp.Benchmarks
                    deps).WithTimeout(TimeSpan.FromSeconds(30), "init");
 
 
-            if (parameters.trace)
-                context.Trace(string.Format("initialized result={0} deps={1}",
-                    string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
-                    string.Join(",", deps.Select(d => d.ToString()))));
+            context.Trace(string.Format("initialized result={0} deps={1}",
+                string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
+                string.Join(",", deps.Select(d => d.ToString()))));
 
             // wait before starting the delay
             await Task.Delay(TimeSpan.FromMilliseconds(parameters.delay / 4));
@@ -171,7 +178,7 @@ namespace Comp.Benchmarks
                 {
                     var randomitem = deps[random.Next(deps.Length)];
 
-                    if (parameters.trace)
+                    if (parameters.trace.Contains("M"))
                         context.Trace(string.Format("mutating {0}: on {1}", number, randomitem));
 
 

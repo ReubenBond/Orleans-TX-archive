@@ -242,7 +242,7 @@ namespace Comp.Benchmarks
                         if (runningclients >= parameters.maxclients)
                         {
 
-                            if (parameters.trace)
+                            if (parameters.trace.Contains("M"))
                             {
                                 context.Trace("end tick: " + endticks);
                             }
@@ -276,10 +276,7 @@ namespace Comp.Benchmarks
                         }
 
                         // add and start the new clients
-                        if (parameters.trace)
-                        {
-                            context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
-                        }
+                        context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
                         ticks = 0;
                         for (var i = 0; i < parameters.stepclients; i++)
                         {

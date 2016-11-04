@@ -15,53 +15,49 @@ namespace Comp.Benchmarks
     public class PollingClient : BaseClient
     {
         Random random;
-        int offset;
 
         protected override async Task Initialize()
         {
-            completed = new TaskCompletionSource<Exception>();
             ctokensource = new CancellationTokenSource();
-            random = new Random();
-            offset = parameters.pollinterval / 2;
+            random = new Random(this.parameters.randomseed ^ this.viewnumber);
+
+            // ensure periods are staggered by adding random startup delay
+            await Task.Delay((int)(this.parameters.pollinterval * random.NextDouble()));
+
             tags = await Execute();
-            PeriodicTask(this.parameters.pollinterval).Ignore(); // don't await - it runs in background
+            periodictask = PeriodicTask(); // don't await - it runs in background
         }
 
         protected CancellationTokenSource ctokensource;
-        protected TaskCompletionSource<Exception> completed;
+        private Task periodictask;
 
-
-        public async Task PeriodicTask(int pollperiod)
+        public async Task PeriodicTask()
         {
-            try
+            while (!ctokensource.Token.IsCancellationRequested)
             {
-                while (!ctokensource.Token.IsCancellationRequested)
+                try
                 {
-                    await Task.Delay(pollperiod - offset + random.Next(2 * offset), ctokensource.Token);
-
                     var result = await Execute();
                     HandleResult(result);
 
+                    var randomizationfactor = 0.8 * (random.NextDouble() * 0.4); // plus/minus 20%
+                    await Task.Delay((int)(this.parameters.pollinterval * randomizationfactor), ctokensource.Token);
                 }
-                completed.SetResult(null);
-            }
-            catch (TaskCanceledException)
-            {
-                // counts as normal termination
-                completed.SetResult(null);
-            }
-            catch (Exception e)
-            {
-                completed.SetResult(e);
-                Fail("exception in PeriodicTask: " + e);
+                catch (TaskCanceledException)
+                {
+                    // counts as normal termination
+                }
+                catch (Exception e)
+                {
+                    Fail("exception in PeriodicTask: " + e);
+                }
             }
         }
 
-        protected override Task ShutDown()
+        protected override async Task ShutDown()
         {
             ctokensource.Cancel();
-
-            return completed.Task;
+            await periodictask;
         }
 
     }

@@ -236,6 +236,10 @@ namespace Comp.Benchmarks
             // this may take a sizeable time because many grains are being activated
             await Task.WhenAll(creationtasks).WithTimeout(TimeSpan.FromMinutes(3), "initialize views");
 
+            foreach (var t in creationtasks) 
+                if (!t.IsCompleted || t.IsFaulted)
+                    return "creation task failed: " + t.Exception;
+
             return "ok";
         }
 
@@ -255,11 +259,12 @@ namespace Comp.Benchmarks
 
             await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
 
+            foreach (var t in shutdowntasks)
+                if (!t.IsCompleted || t.IsFaulted)
+                    return "shutdown task failed: " + t.Exception;
+
             return "ok";
         }
-
-
-
 
         public async Task<string> RunRampUp(IRobotContext context, int number)
         {
@@ -325,15 +330,12 @@ namespace Comp.Benchmarks
                             var nr = Interlocked.Add(ref robotscreated, parameters.stepclients) - parameters.stepclients;
 
                             // add and start the new mini-robots
-                            if (parameters.trace)
-                            {
-                                context.Trace($"Adding new {parameters.stepclients} clients ({nr}..{nr+parameters.stepclients-1}");
-                            }
+                            context.Trace($"Adding new {parameters.stepclients} clients ({nr}..{nr+parameters.stepclients-1}");
 
                             ticks = 0;
                             for (var i = 0; i < parameters.stepclients; i++)
                             {
-                                
+
                                 try
                                 {
                                     var viewid = nr % views.Count;
@@ -342,17 +344,15 @@ namespace Comp.Benchmarks
                                     var deps = viewtuple.Item3;
 
                                     // Start a mini-robot that generates reads/updates
-                                    var robot = new MiniRobot(number, nr, view, deps, parameters, 1500, parameters.trace ? context : null, cts.Token);
+                                    var dotracing = parameters.trace.Contains("M");
+                                    var robot = new MiniRobot(number, nr, view, deps, parameters, 1500, dotracing ? context : null, cts.Token);
                                     minirobots.Add(robot);
 
                                     nr++;
                                 }
                                 catch (Exception e)
                                 {
-                                    if (parameters.trace)
-                                    {
-                                        context.Trace("Error while creating new client: " + e.ToString());
-                                    }
+                                    context.Trace("Error while creating new client: " + e.ToString());
                                 }
                             }
                         }

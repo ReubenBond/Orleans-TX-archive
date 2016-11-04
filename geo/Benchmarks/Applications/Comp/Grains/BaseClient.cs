@@ -23,8 +23,6 @@ namespace Comp.Benchmarks
         protected int viewnumber;
         protected int count;
         protected IItemGrain[] deps;
-        protected ThroughputParameters tparameters;
-        protected LatencyParameters lparameters;
         protected BaseParameters parameters;
         protected Dictionary<int, int> tags = new Dictionary<int, int>();
 
@@ -40,13 +38,14 @@ namespace Comp.Benchmarks
             IItemGrain[] deps)
         {
 
-            if (deps != null)
+            if (this.deps != null)
                 Fail("Double Initialization");
 
             this.viewnumber = viewnumber;
             this.deps = deps;
             this.parameters = parameters;
             this.stopwatch = new Stopwatch();
+            this.enableLogging = parameters.trace.Contains("V");
 
             await Subscribe().WithTimeout(TimeSpan.FromSeconds(25), "subscribe items");
 
@@ -91,12 +90,14 @@ namespace Comp.Benchmarks
             grainlogger = GetLogger();
             return TaskDone.Done;
         }
+        private bool enableLogging;
         private string location;
         private Logger grainlogger;
 
         protected void Log(string format, params object[] args)
         {
-            (grainlogger ?? GrainClient.Logger).Info($"V{viewnumber:D6} {location ?? "client"} {format}", args);
+            if (enableLogging)
+                (grainlogger ?? GrainClient.Logger).Info($"V{viewnumber:D6} {location ?? "client"} {format}", args);
         }
         public void Fail(string msg)
         {
