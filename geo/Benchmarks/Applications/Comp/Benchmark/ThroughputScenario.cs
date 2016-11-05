@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.Threading;
 using Newtonsoft.Json.Converters;
 using Comp.Benchmarks;
+using Orleans.Runtime;
 
 namespace Comp.Benchmarks
 {
@@ -62,7 +63,7 @@ namespace Comp.Benchmarks
                 for (int i = 0; i < robottasks.Length; i++)
                     robottasks[i] = context.RunRobot(i, "init");
 
-                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "init views");
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(10), "init views");
 
                 for (int i = 0; i < robottasks.Length; i++)
                     if (robottasks[i].Result != "ok")
@@ -172,7 +173,7 @@ namespace Comp.Benchmarks
                     robottasks[j] = context.RunRobot(j, "unload");
                 }
 
-                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views");
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(10), "shutdown views");
 
                 for (int j = 0; j < robottasks.Length; j++)
                     if (robottasks[j].Result != "ok")
@@ -224,16 +225,18 @@ namespace Comp.Benchmarks
         {
             var views =  CreateLocalViewAndItemReferences(number);
          
-            var creationtasks = new List<Task>();
+            //var creationtasks = new List<Task>();
+            var asyncpipeline = new AsyncPipeline(10);
 
             foreach (var tuple in views)
             {
                 context.Trace("creating view " + tuple.Item2);
 
-                await tuple.Item2.Initialize(
+                
+                asyncpipeline.Add(tuple.Item2.Initialize(
                    tuple.Item1,
                    parameters,
-                   tuple.Item3);
+                   tuple.Item3));
 
                 // create the view grains
                 //creationtasks.Add(tuple.Item2.Initialize(
@@ -241,6 +244,8 @@ namespace Comp.Benchmarks
                  //  parameters,
                  //  tuple.Item3));
             }
+
+            asyncpipeline.Wait();
 
             // this may take a sizeable time because many grains are being activated
             //await Task.WhenAll(creationtasks).WithTimeout(TimeSpan.FromMinutes(3), "initialize views");
@@ -256,17 +261,20 @@ namespace Comp.Benchmarks
         {
             var views = CreateLocalViewAndItemReferences(number);
 
-            var shutdowntasks = new List<Task>();
+            //var shutdowntasks = new List<Task>();
+            var asyncpipeline = new AsyncPipeline(10);
 
             foreach (var tuple in views)
             {
                 context.Trace("deactivating view " + tuple.Item2);
 
-                await tuple.Item2.Deactivate();
+
+                asyncpipeline.Add(tuple.Item2.Deactivate());
 
                 // create the view grains
                 //shutdowntasks.Add(tuple.Item2.Deactivate());
             }
+            asyncpipeline.Wait();
 
             //await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
 
