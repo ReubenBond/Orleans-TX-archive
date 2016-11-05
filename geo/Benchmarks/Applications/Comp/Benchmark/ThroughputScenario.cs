@@ -74,7 +74,7 @@ namespace Comp.Benchmarks
                 context.Trace("Initialization Done.");
             }
 
-            await Task.Delay(parameters.delay / 2);
+            await Task.Delay(parameters.delay / 3);
 
             JObject results = null;
             {
@@ -160,13 +160,17 @@ namespace Comp.Benchmarks
                 context.Trace("Ramp up done.");
             }
 
+            await Task.Delay(parameters.delay / 2);
+
             {
                 context.Trace("Unloading items...");
 
                 var robottasks = new Task<string>[parameters.robots];
 
                 for (int j = 0; j < robottasks.Length; j++)
+                {
                     robottasks[j] = context.RunRobot(j, "unload");
+                }
 
                 await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(3), "shutdown views");
 
@@ -181,7 +185,7 @@ namespace Comp.Benchmarks
             }
 
             // wait before starting the next scenario
-            await Task.Delay(parameters.delay / 2);
+            await Task.Delay(parameters.delay / 3);
         
             return results.ToString();
         }
@@ -224,21 +228,26 @@ namespace Comp.Benchmarks
 
             foreach (var tuple in views)
             {
-                context.Trace("creating view " + tuple.Item1);
+                context.Trace("creating view " + tuple.Item2);
 
-                // create the view grains
-                creationtasks.Add(tuple.Item2.Initialize(
+                await tuple.Item2.Initialize(
                    tuple.Item1,
                    parameters,
-                   tuple.Item3));
+                   tuple.Item3);
+
+                // create the view grains
+                //creationtasks.Add(tuple.Item2.Initialize(
+                //   tuple.Item1,
+                 //  parameters,
+                 //  tuple.Item3));
             }
 
             // this may take a sizeable time because many grains are being activated
-            await Task.WhenAll(creationtasks).WithTimeout(TimeSpan.FromMinutes(3), "initialize views");
+            //await Task.WhenAll(creationtasks).WithTimeout(TimeSpan.FromMinutes(3), "initialize views");
 
-            foreach (var t in creationtasks) 
-                if (!t.IsCompleted || t.IsFaulted)
-                    return "creation task failed: " + t.Exception;
+            //foreach (var t in creationtasks) 
+            //    if (!t.IsCompleted || t.IsFaulted)
+            //        return "creation task failed: " + t.Exception;
 
             return "ok";
         }
@@ -251,17 +260,19 @@ namespace Comp.Benchmarks
 
             foreach (var tuple in views)
             {
-                context.Trace("deactivating view " + tuple.Item1);
+                context.Trace("deactivating view " + tuple.Item2);
+
+                await tuple.Item2.Deactivate();
 
                 // create the view grains
-                shutdowntasks.Add(tuple.Item2.Deactivate());
+                //shutdowntasks.Add(tuple.Item2.Deactivate());
             }
 
-            await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
+            //await Task.WhenAll(shutdowntasks).WithTimeout(TimeSpan.FromMinutes(3), "deactivate views");
 
-            foreach (var t in shutdowntasks)
-                if (!t.IsCompleted || t.IsFaulted)
-                    return "shutdown task failed: " + t.Exception;
+            //foreach (var t in shutdowntasks)
+           //     if (!t.IsCompleted || t.IsFaulted)
+           //         return "shutdown task failed: " + t.Exception;
 
             return "ok";
         }
