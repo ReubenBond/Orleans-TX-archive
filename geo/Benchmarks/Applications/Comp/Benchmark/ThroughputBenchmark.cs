@@ -33,24 +33,24 @@ namespace Comp.Benchmarks
         {
 #if OnReactiveBranch
             // standing reactive query
-            CreateScenarioForLocalDebugging<QueryReactiveDisposedClient>(),
+            CreateScenarioForLocalDebugging<QueryReactiveClient>("QueryReactive"),
 #endif
             // no propaagation at all - serves as baseline as it creates no overhead
-            CreateScenarioForLocalDebugging<MutationClient>(),
+            CreateScenarioForLocalDebugging<MutationClient>("Mutation"),
 
             // manual pushing
-            CreateScenarioForLocalDebugging<PushingClient>(),
+            CreateScenarioForLocalDebugging<PushingClient>("Pushing"),
 
             // polling
-            CreateScenarioForLocalDebugging<PollingClient>(),
+            CreateScenarioForLocalDebugging<PollingClient>("Polling100"),
         };
 
 
-        private static ThroughputScenario<C> CreateScenarioForLocalDebugging<C>() where C : IClient, new()
+        private static ThroughputScenario<C> CreateScenarioForLocalDebugging<C>(string client) where C : IClient, new()
         {
             return new ThroughputScenario<C>(new ThroughputParameters()
             {
-                client = "Mutation",
+                client = client,
                 robots = 2,
                 items = 10,
                 deps = 3,
