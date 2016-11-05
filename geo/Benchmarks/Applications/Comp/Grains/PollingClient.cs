@@ -21,27 +21,55 @@ namespace Comp.Benchmarks
             ctokensource = new CancellationTokenSource();
             random = new Random(this.parameters.randomseed ^ this.viewnumber);
 
-            // ensure periods are staggered by adding random startup delay
-            await Task.Delay((int)(this.parameters.pollinterval * random.NextDouble()));
-
             tags = await Execute();
+
             periodictask = PeriodicTask(); // don't await - it runs in background
+
+        //    timer = this.RegisterTimer(async (_) =>
+        //    {
+        //        if (timer == null)
+        //            return;
+        //        try
+        //        {
+        //            var result = await Execute();
+        //            HandleResult(result);
+        //        }
+        //        catch (Exception e)
+        //        {
+        //            Fail("exception in PeriodicTask: " + e);
+        //        }
+
+        //    },
+        //    null,
+        //    TimeSpan.FromMilliseconds(this.parameters.pollinterval * (1 + random.NextDouble())),
+        //    TimeSpan.FromMilliseconds(this.parameters.pollinterval * (0.9 + (random.NextDouble() * 0.2))));
         }
 
         protected CancellationTokenSource ctokensource;
+        //private IDisposable timer;
         private Task periodictask;
 
         public async Task PeriodicTask()
         {
+            // ensure periods are staggered by adding random startup delay
+            await Task.Delay((int)(this.parameters.pollinterval * (0.5 + random.NextDouble())));
+
+            var randomizationfactor = 0.9 + (random.NextDouble() * 0.2); // plus/minus 10%
+            var pollinterval = this.parameters.pollinterval * randomizationfactor;
+
             while (!ctokensource.Token.IsCancellationRequested)
             {
                 try
                 {
+                    var stopwatch = new Stopwatch();
+                    stopwatch.Start();
                     var result = await Execute();
                     HandleResult(result);
+                    stopwatch.Stop();
 
-                    var randomizationfactor = 0.8 * (random.NextDouble() * 0.4); // plus/minus 20%
-                    await Task.Delay((int)(this.parameters.pollinterval * randomizationfactor), ctokensource.Token);
+                    if (pollinterval > stopwatch.ElapsedMilliseconds)
+
+                    await Task.Delay(TimeSpan.FromMilliseconds(pollinterval - stopwatch.ElapsedMilliseconds), ctokensource.Token);
                 }
                 catch (TaskCanceledException)
                 {
@@ -57,6 +85,8 @@ namespace Comp.Benchmarks
         protected override async Task ShutDown()
         {
             ctokensource.Cancel();
+            //timer.Dispose();
+            //timer = null;
             await periodictask;
         }
 
