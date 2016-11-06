@@ -50,7 +50,7 @@ namespace Comp.Interfaces
     [Serializable]
     public class UserMessage
     {
-        public Guid MessageId { get; private set; }
+        public Guid MessageId { get; set; }
         public string Text { get; set; }
         public DateTime Timestamp { get; set; }
         public string Username { get; set; }
@@ -73,6 +73,7 @@ namespace Comp.Interfaces
         }
     }
 
+    [Serializable]
     public class Timeline
     {
         public List<UserMessage> Posts { get; set; }
