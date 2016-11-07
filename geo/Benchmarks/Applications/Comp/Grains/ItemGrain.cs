@@ -9,6 +9,7 @@ using Orleans.Runtime;
 using Orleans.MultiCluster;
 using GeoBenchmarks.Common;
 using Comp.Benchmarks;
+using System.Threading;
 
 #pragma warning disable 1998
 
@@ -43,7 +44,7 @@ namespace Comp.Grains
             return Task.FromResult(tags);
         }
 
-        public Task Update(int client, int count)
+        public async Task Update(int client, int count)
         {
 //            Log("BeginUpdate {0}", Computation.FormatUpdate(client, count));
 
@@ -53,26 +54,41 @@ namespace Comp.Grains
                 tags[client] = count;
             }
 
-            NotifyListeners();
-            //Task.Factory.StartNew(NotifyListeners).Ignore();
-
+            if (pushsem != null)
+            {
+                // acquire semaphore so we do not overload threadpool with queued tasks
+                await pushsem.WaitAsync(); 
+                Task.Factory.StartNew(NotifyListeners).Ignore();
+            }
 //            Log("End Update");
-            return TaskDone.Done;
         }
 
-        public Task NotifyListeners()
+        private SemaphoreSlim pushsem;
+
+        public void NotifyListeners()
         {
-//            Log("Notify {0}", Computation.FormatTags(tags));
-            foreach (var listener in listeners)
+            //            Log("Begin Notify {0}", Computation.FormatTags(tags));
+            try
             {
-                listener.ReceiveResult(tags);
+                foreach (var listener in listeners)
+                {
+                    listener.ReceiveResult(tags);
+                }
             }
-            return TaskDone.Done;
+            finally
+            {
+                //            Log("End Notify {0}", Computation.FormatTags(tags));
+
+                // release semaphore
+                pushsem.Release();
+            }
         }
 
         public Task<Dictionary<int, int>> Subscribe(IItemListener listener)
         {
             listeners.Add(listener);
+            if (pushsem == null)
+                pushsem = new SemaphoreSlim(1);
             return Task.FromResult(tags);
         }
 
