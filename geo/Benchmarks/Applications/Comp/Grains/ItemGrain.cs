@@ -53,19 +53,21 @@ namespace Comp.Grains
                 tags[client] = count;
             }
 
-            Task.Factory.StartNew(NotifyListeners).Ignore();
+            NotifyListeners();
+            //Task.Factory.StartNew(NotifyListeners).Ignore();
 
 //            Log("End Update");
             return TaskDone.Done;
         }
 
-        public async Task NotifyListeners()
+        public Task NotifyListeners()
         {
 //            Log("Notify {0}", Computation.FormatTags(tags));
             foreach (var listener in listeners)
             {
                 listener.ReceiveResult(tags);
             }
+            return TaskDone.Done;
         }
 
         public Task<Dictionary<int, int>> Subscribe(IItemListener listener)
