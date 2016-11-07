@@ -63,7 +63,7 @@ namespace Comp.Benchmarks
                 for (int i = 0; i < robottasks.Length; i++)
                     robottasks[i] = context.RunRobot(i, "init");
 
-                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(10), "init views");
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(15), "init views");
 
                 for (int i = 0; i < robottasks.Length; i++)
                     if (robottasks[i].Result != "ok")
@@ -173,7 +173,7 @@ namespace Comp.Benchmarks
                     robottasks[j] = context.RunRobot(j, "unload");
                 }
 
-                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(10), "shutdown views");
+                await Task.WhenAll(robottasks).WithTimeout(TimeSpan.FromMinutes(15), "shutdown views");
 
                 for (int j = 0; j < robottasks.Length; j++)
                     if (robottasks[j].Result != "ok")

@@ -19,7 +19,6 @@
 
                 var prototype = {
                     runClientsInSilo: true,
-                    depmode: "Sequential",
                     robots: 10,
                     clientticks: 1,
                     startclients: 0,
@@ -41,118 +40,95 @@
                 var makeseries = function (label, updateratio)
                 {
                     
-                    var push = function (client, pollinterval) {
+                    var push = function (client, delay) {
 
                         var offset = offsetbase++;
-
-                        if (typeof pollinterval == "undefined") {
-                            pollinterval = 0;
-                        }
 
                         var desc = { 
                             label: label, 
                             randomseedoffset: offset,
                             client: client,
-                            pollinterval: pollinterval,
                             updateratio: updateratio,
+                            delay: delay
                         };
 
-                        if (label == "one2one")
+                        if (label == "fanout1")
                         {
                             desc.deps = 1;
                             desc.items = 20000;
                             desc.views = 20000;
-                            desc.delay = 30000;
+                            desc.depmode = "Sequential";
                         }
                         else if (label == "fanout20")
                         {
                             desc.deps = 10;
                             desc.items = 10000;
                             desc.views = 20000;
-                            desc.delay = 30000;
+                            desc.depmode = "Sequential";
                         }
                         else if (label == "fanout200")
                         {
                             desc.deps = 10;
                             desc.items = 1000;
                             desc.views = 20000;
-                            desc.delay = 30000;
+                            desc.maxclients = 100;
+                            desc.depmode = "Sequential";
                         }
-                        else if (label == "fanout2000") {
-                            desc.deps = 10;
-                            desc.items = 100;
+                        else if (label == "fanout1000p") {
+                            desc.deps = 50;
+                            desc.items = 1000;
                             desc.views = 20000;
-                            desc.delay = 30000;
+                            desc.maxclients = 100;
+                            desc.depmode = "Parallel";
                         }
-                      
+                        else if (label == "smaller") {
+                            desc.deps = 10;
+                            desc.items = 1000;
+                            desc.views = 2000;
+                        }
+
                         spec.scenarios.push(desc);
                     };
                 
-                    push("Mutation");
+                    
+                    push("Pushing", 30000);
 
-                    //push("Polling", 10);
-                    //push("Polling", 100);
-                    //push("Polling", 1000);
-                    push("Polling", 10000);
+                    push("Polling1000", 60000);
 
-                    push("Pushing");
-                
-                    push("QueryReactive");
-             
-                    push("Mutation");
+                    push("QueryReactive", 60000);
+
+                    push("Polling5000", 60000);
+
+                    push("Mutation", 60000);
+
+                    push("Polling10000", 60000);
                 }
 
                 
-                //makeseries("one2one", 1);
-                //makeseries("one2one", 10);
-                //makeseries("one2one", 100);
+                //makeseries("fanout1", 1);
+               // makeseries("fanout1", 10);
+                //makeseries("fanout1", 100);
 
-                makeseries("fanout20", 1);
-                //makeseries("fanout20", 10);
+
+                //makeseries("smaller", 1);
+                //makeseries("smaller", 1);
+
                 //makeseries("fanout20", 100);
+                //makeseries("fanout20", 10);
+                //makeseries("fanout20", 1);
 
-                //makeseries("fanout200", 1);
-                //makeseries("fanout200", 10);
-                //makeseries("fanout200", 100);
-
-                //makeseries("fanout2000", 1);
-                //makeseries("fanout2000", 10);
-                //makeseries("fanout2000", 100);
+                makeseries("fanout200", 100);
+                makeseries("fanout200", 10);
+                makeseries("fanout200", 1);
+               
+                //makeseries("fanout1000p", 1);
+                //makeseries("fanout1000p", 10);
+                //makeseries("fanout1000p", 100);
 
                 return spec;
             }
 
-
-            //makescenarioall("normal", 100, 300, 8);
-
-            // local
-            //var spec = makescenarioall({
-            //    label: "throughput", robots: 2, items: 1000, deps: 10, skip: 15, chop: 10, clientticks: 1, runClientsInSilo: true,
-            //    startclients: 0, maxclients: 20, stepclients: 1, stepduration: 500, throughputwindow: 3, trace: true, delay: 0,
-            //    views: 500, updateratio: 1
-            //});
-
-            //var manyitems = 1000000;
-            var manydeps = 100;
-
-            var fewitems = 1000;
-            var fewdeps = 10;
-            var onedeps = 1;
-
             var spec = makescenarioall();
-
-            // local
-            //var spec = makescenarioall({
-            //    label: "throughput", robots: 1, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-            //    startclients: 1, maxclients: 50, stepclients: 1, stepduration: 500, throughputwindow: 5, trace: true
-            //});
-
-            //var spec = makescenarioall({
-            //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
-            //});
-            //makescenarioall("contention", 50, 20, 3);
-
-
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
