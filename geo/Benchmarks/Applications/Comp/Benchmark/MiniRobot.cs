@@ -62,7 +62,7 @@ namespace Comp.Benchmarks
                 TimeSpan time;
                 try
                 {
-                    var r = random.Next(100);
+                    var r = random.NextDouble() * 100;
 
                     // update
                     if (r < parameters.updateratio)

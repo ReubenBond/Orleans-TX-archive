@@ -30,7 +30,7 @@ namespace Comp.Benchmarks
         // the number of views
         public int views { get; set; }
         // percentage of updates vs reads in percent : [0..100]
-        public int updateratio { get; set; }
+        public double updateratio { get; set; }
 
         //  number of extra ticks to run once maxclients are reached
         public int endticks { get; set; }
