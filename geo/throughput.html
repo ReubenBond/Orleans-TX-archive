@@ -91,22 +91,21 @@
                     };
                 
                     
-                    push("Pushing", 30000);
+                    push("Mutation", 30000);
 
-                    push("Polling1000", 60000);
+                    //push("Pushing", 30000);
 
-                    push("QueryReactive", 60000);
+                    //push("Polling10000", 30000);
+                    //push("Polling1000", 30000);
+                    //push("Polling5000", 30000);
 
-                    push("Polling5000", 60000);
-
-                    push("Mutation", 60000);
-
-                    push("Polling10000", 60000);
+                    //push("QueryReactive", 30000);
                 }
 
                 
+                //makeseries("fanout1", 0.1);
                 //makeseries("fanout1", 1);
-               // makeseries("fanout1", 10);
+                //makeseries("fanout1", 10);
                 //makeseries("fanout1", 100);
 
 
@@ -116,14 +115,23 @@
                 //makeseries("fanout20", 100);
                 //makeseries("fanout20", 10);
                 //makeseries("fanout20", 1);
+                //makeseries("fanout20", 0.1);
 
-                makeseries("fanout200", 100);
-                makeseries("fanout200", 10);
-                makeseries("fanout200", 1);
-               
+                //makeseries("fanout200", 0.1);
+                //makeseries("fanout200", 1);
+                //makeseries("fanout200", 10);
+                //makeseries("fanout200", 100);
+
                 //makeseries("fanout1000p", 1);
                 //makeseries("fanout1000p", 10);
                 //makeseries("fanout1000p", 100);
+
+
+                makeseries("fanout1", 50);
+                makeseries("fanout1", 70);
+                makeseries("fanout1", 90);
+               
+
 
                 return spec;
             }

@@ -57,32 +57,31 @@
                     
                 };
 
-                function makeall(runsInSilo) {
-                    makeseries("Polling", "Sequential", runsInSilo, 10, 50, 20);
-                    makeseries("Polling", "Parallel", runsInSilo, 10, 50, 20);
+                function makeall(runsInSilo, depmode) {
 
+                    makeseries("Polling10", depmode, runsInSilo);
+                    makeseries("Polling50", depmode, runsInSilo);
+                    makeseries("Polling100", depmode, runsInSilo);
 
-                    makeseries("Pushing", "Sequential", runsInSilo);
-                    makeseries("Pushing", "Parallel", runsInSilo);
+                    makeseries("Pushing", depmode, runsInSilo);
 
-                    makeseries("Reactive", "Sequential", runsInSilo);
-                    makeseries("Reactive", "Parallel", runsInSilo);
+                    makeseries("Reactive", depmode, runsInSilo);
 
-                    makeseries("Query", "Sequential", runsInSilo);
-                    makeseries("Query", "Parallel", runsInSilo);
+                    //makeseries("Query", depmode, runsInSilo);
 
-                    makeseries("QueryReactive", "Sequential", runsInSilo);
-                    makeseries("QueryReactive", "Parallel", runsInSilo);
+                    //makeseries("QueryReactive", depmode, runsInSilo);
 
-                    makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
-                    makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
+                    //makeseries("QueryReactiveDisposed", depmode, runsInSilo);
 
-                    makeseries("Mutation", "Sequential", runsInSilo);
-                    makeseries("Mutation", "Parallel", runsInSilo);
+                    makeseries("Mutation", depmode, runsInSilo);
                 }
 
-                makeall(true);
-                makeall(false);
+                //makeall(true, "Parallel");
+                makeall(true, "Sequential");
+                makeall(true, "Sequential");
+                makeall(true, "Sequential");
+                //makeall(false, "Parallel");
+                //makeall(false, "Sequential");
 
                 return spec;
             }
@@ -92,7 +91,7 @@
 
 
             var spec = makescenarioall({
-                label: "latency", robots: 20, items: 300, deps: 4, rounds: 100, period: 500, skip: 15, chop: 10
+                label: "nq", robots: 20, items: 300, deps: 4, rounds: 300, period: 600, skip: 15, chop: 10
             });
 
             //var spec = makescenarioall({

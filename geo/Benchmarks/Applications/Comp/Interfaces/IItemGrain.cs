@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace Comp.Interfaces
 {
 
-    public interface IItemGrain : Orleans.IGrainWithIntegerKey
+    public interface IItemGrain : Orleans.IGrainWithStringKey
     {
         Task <Dictionary<int,int>> Read();
 

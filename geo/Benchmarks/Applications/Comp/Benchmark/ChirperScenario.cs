@@ -328,7 +328,7 @@ namespace Comp.Benchmarks
             for (int i = 0; i < parameters.deps; i++)
             {
                 var depkey = random.Next(parameters.items);
-                deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>(parameters.randomseed + depkey));
+                deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>((parameters.randomseed + depkey).ToString()));
             }
             return deps;
         }
