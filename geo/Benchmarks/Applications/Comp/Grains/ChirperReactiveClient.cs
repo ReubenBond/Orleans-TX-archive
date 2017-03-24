@@ -57,7 +57,7 @@ namespace Comp.Grains
                             observed.Add(msg.Id);
                         }
 
-                        while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
+                        while (!token.IsCancellationRequested && !ctss.IsCancellationRequested)
                         {
                             try
                             {

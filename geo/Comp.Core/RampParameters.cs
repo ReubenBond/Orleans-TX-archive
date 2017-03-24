@@ -27,6 +27,13 @@ namespace Comp.Benchmarks
         // the number of steps in between minirobot creation
         public int clientticks { get; set; }
 
+        //  number of extra ticks to run once maxclients are reached
+        public int endticks { get; set; }
+
+        public TimeSpan EstimatedDuration()
+        {
+            return TimeSpan.FromMilliseconds((((maxclients - startclients) / stepclients) * clientticks + endticks) * stepduration);
+        }
 
     }
 }

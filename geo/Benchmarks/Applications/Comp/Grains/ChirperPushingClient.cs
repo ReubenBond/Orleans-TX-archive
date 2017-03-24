@@ -54,7 +54,7 @@ namespace Comp.Grains
             try
             {
                 // wait
-                await Task.Delay(TimeSpan.FromSeconds(random.Next(10, 30))).WithCancellation(ctokenscource.Token);
+                await Task.Delay(TimeSpan.FromSeconds(random.Next(10, 30))).WithCancellation(token);
             }
             catch (OperationCanceledException)
             {

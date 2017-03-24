@@ -45,7 +45,7 @@ namespace Comp.Grains
                     // wait
                     await Task.Delay(pollinterval, ctss.Token);
 
-                    if (ctokenscource.IsCancellationRequested || ctss.IsCancellationRequested)
+                    if (token.IsCancellationRequested || ctss.IsCancellationRequested)
                         break;
 
                     // get timeline

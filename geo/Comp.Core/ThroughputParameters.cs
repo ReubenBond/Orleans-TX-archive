@@ -15,8 +15,6 @@ namespace Comp.Benchmarks
         // percentage of updates vs reads in percent : [0..100]
         public double updateratio { get; set; }
 
-        //  number of extra ticks to run once maxclients are reached
-        public int endticks { get; set; }
 
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
@@ -26,10 +24,6 @@ namespace Comp.Benchmarks
                client, updateratio);
         }
 
-        public TimeSpan EstimatedDuration()
-        {
-            return TimeSpan.FromMilliseconds((((maxclients - startclients) / stepclients) * clientticks + endticks) * stepduration);
-        }
-
+ 
     }
 }

@@ -59,7 +59,7 @@ namespace Comp.Grains
         public Task<List<UserMessage>> GetMessages(DateTime from)
         {
             return Task.FromResult(
-                Messages.Where(kvp => kvp.Key >= from).Select(kvp => kvp.Value).ToList());
+                Messages.Where(kvp => kvp.Key >= from).Select(kvp => kvp.Value).Take(500).ToList());
         }
 
         /// <summary>
@@ -83,7 +83,7 @@ namespace Comp.Grains
             List<UserMessage> Msgs = (await Task.WhenAll(Tasks)).SelectMany((x) => x).ToList();
 
             // iv) order by Timestamp and take the first <limit> messages
-            return new Timeline(Msgs.OrderBy((m) => m.Id).ToList());
+            return new Timeline(Msgs.OrderBy((m) => m.Id).Take(500).ToList());
         }
 
         public Task SubscribeToMessages(IMessageObserver observer)

@@ -35,14 +35,15 @@
 
                 function makeall(runsInSilo) {
      
+
                     makeseries("ChirperPushing", runsInSilo);
 
-                    makeseries("ChirperPolling100", runsInSilo);
-                    makeseries("ChirperPolling4000", runsInSilo);
+                    makeseries("ChirperPolling2000", runsInSilo);
 
                     makeseries("ChirperReactive", runsInSilo);
-  
-   
+
+                    makeseries("ChirperPolling200", runsInSilo);
+
                 }
 
                 makeall(false);
@@ -54,7 +55,24 @@
      
 
 
-            // local
+            // localshort
+            //var spec = makescenarioall({
+            //    label: "chirper",
+            //    robots: 2,
+            //    skip: 5,
+            //    chop: 5,
+            //    clientticks: 1,
+            //    runClientsInSilo: false,
+            //    startclients: 4,
+            //    maxclients: 10,
+            //    stepclients: 2,
+            //    stepduration: 200,
+            //    throughputwindow: 2,
+            //    trace: "M",
+            //    delay: 0,
+            //});
+
+            // locallong
             var spec = makescenarioall({
                 label: "chirper",
                 robots: 2,
@@ -62,12 +80,12 @@
                 chop: 5,
                 clientticks: 1,
                 runClientsInSilo: false,
-                startclients: 1,
-                maxclients: 10,
+                startclients: 4,
+                maxclients: 100,
                 stepclients: 1,
-                stepduration: 500,
+                stepduration: 1000,
                 throughputwindow: 2,
-                trace: "",
+                trace: "M",
                 delay: 0,
             });
 
@@ -81,11 +99,11 @@
             //    clientticks: 1,
             //    runClientsInSilo: false,
             //    startclients: 1,
-            //    maxclients: 200,
+            //    maxclients: 50,
             //    stepclients: 1,
-            //    stepduration: 500,
+            //    stepduration: 200,
             //    throughputwindow: 30,
-            //    trace: "",
+            //    trace: "M",
             //    delay: 0,
             //});
 

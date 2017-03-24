@@ -52,8 +52,7 @@ namespace Comp.Benchmarks
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-
-            context.Trace("Starting " + parameters.robots + " Clients...");
+            context.Trace($"Starting {parameters.robots} Clients at {DateTime.UtcNow}...");
 
             var clienttasks = new Task<string>[parameters.robots];
             for (int i = 0; i < clienttasks.Length; i++)
@@ -89,7 +88,7 @@ namespace Comp.Benchmarks
                     context.Trace("robot failed with " + json);
                     return "error";
                 }
-            }          
+            }
 
             int[] finishedall = new int[vectorlength];
             int[] startedall = new int[vectorlength];
@@ -145,9 +144,14 @@ namespace Comp.Benchmarks
 
             return results.ToString();
         }
+        private static Action<string> nulltracer = (s) => { };
 
- 
-        public Task<string> RobotScript(IRobotContext context, int number, string args)
+        private static Action<string> MakeClientTracer(IRobotContext context, string userid)
+        {
+            return (s) => context.Trace($" client{userid}: {s}");
+        }
+
+        public async Task<string> RobotScript(IRobotContext context, int number, string args)
         {
             try
             {
@@ -161,163 +165,160 @@ namespace Comp.Benchmarks
                 var reqfinished = new List<int[]>();
                 var reqfailed = new List<int[]>();
                 var numclients = new List<int>();
+                var dotracing = parameters.trace.Contains("M");
 
-                var tcs = new TaskCompletionSource<string>();
+                var cts = new CancellationTokenSource();
+                var tcs = new TaskCompletionSource<bool>();
 
                 if (parameters.startclients == 0)
                 {
                     parameters.startclients = 1;
                 }
 
+                Action<int> startclient = (nr) => {
+                    var client = new Client();
+                    var userid = number.ToString() + "#" + nr;
+                    users.Add(userid);
+                    Action<string> tracer = dotracing ? MakeClientTracer(context, userid) : nulltracer;
+                    var r = new Random((number ^ parameters.randomseed) + nr);
+                    lock (clients)
+                    {
+                        if (!cts.IsCancellationRequested)
+                        {
+                            client.Initialize(userid, users.ToArray(), random, parameters, tracer, cts.Token);
+                            clients.Add(client);
+                        }
+                    }
+                };
+
+
+                context.Trace("RobotStart");
+
                 // start initial clients
 
 
                 for (var i = 0; i < parameters.startclients; i++)
                 {
-                    runningclients++;
-
-                    // Add a client
-                    var userid = number.ToString() + "#" + runningclients.ToString();
-                    var client = new Client();
-                    client.Tracer = MakeClientTracer(context, userid);
-                    clients.Add(client);
-                    users.Add(userid);
-                    var r = new Random((number ^ parameters.randomseed) + runningclients);
-                    var task = client.Initialize(
-                       userid,
-                       users.ToArray(),
-                       r,
-                       parameters).ConfigureAwait(false);
-
-                    Task.Factory.StartNew(() =>
-                    {
-                        client.Start();
-                    });
+                    startclient(runningclients++);
                 }
 
+                context.Trace("RobotRamp");
 
-                // star timer: not threadsafe
-                var timer = new System.Threading.Timer((object ot) =>
+                // Timer that gets results from the mini-robots and starts new mini-robots
+                using (var timer = new System.Threading.Timer((object ot) =>
                 {
-                    Timer t = (Timer)ot;
 
-                    // Get the intermediate results from the mutators
-                    lock (reqstarted)
+                    if (!tcs.Task.IsCompleted)
                     {
-                        ticks++;
-
-                        // get results
-                        var c = clients.Count;
-
-                        var started = new int[c];
-                        var finished = new int[c];
-                        var failed = new int[c];
-
-                        for (var i = 0; i < c; i++)
+                        try
                         {
-                            started[i] = clients[i].GetActionStarted();
-                            finished[i] = clients[i].GetActionFinished();
-                            failed[i] = clients[i].GetActionFailed();
-                        }
-
-                        reqstarted.Add(started);
-                        reqfinished.Add(finished);
-                        reqfailed.Add(failed);
-                        numclients.Add(c);
-                    }
-
-
-                    // start new clients if necessary
-                    if (ticks > parameters.clientticks)
-                    {
-
-                        // End of scenario
-                        if (runningclients >= parameters.maxclients)
-                        {
-
-                            if (parameters.trace.Contains("M"))
-                            {
-                                context.Trace("end tick: " + endticks);
-                            }
+                            // Get the intermediate results from the mini-robots
                             lock (reqstarted)
                             {
-                                if (endticks++ != 10)
+                                ticks++;
+
+                                // get results
+                                var c = clients.Count;
+
+                                var started = new int[c];
+                                var finished = new int[c];
+                                var failed = new int[c];
+
+                                for (var i = 0; i < c; i++)
                                 {
+                                    started[i] = clients[i].GetActionStarted();
+                                    finished[i] = clients[i].GetActionFinished();
+                                    failed[i] = clients[i].GetActionFailed();
+                                }
+
+                                reqstarted.Add(started);
+                                reqfinished.Add(finished);
+                                reqfailed.Add(failed);
+                                numclients.Add(c);
+                            }
+
+
+                            // start new clients if necessary
+                            if (ticks > parameters.clientticks)
+                            {
+
+                                // End of scenario
+                                if (runningclients > parameters.maxclients)
+                                {
+                                    if (endticks++ > parameters.endticks)
+                                        tcs.TrySetResult(true);
+
                                     return;
                                 }
-                            }
-                            
-                            context.Trace("Finished");
-                            t.Dispose();
 
-                            // aggregate results for each round
-                            tcs.SetResult(JsonConvert.SerializeObject(new ThroughputResult
-                            {
-                                numclients = numclients.ToArray(),
-                                finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                                failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                                started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
-                            }));
+                                var nr = Interlocked.Add(ref runningclients, parameters.stepclients) - parameters.stepclients;
 
-                            // shutdown the clients
-                            foreach (var cc in clients)
-                            {
-                                cc.Stop();
-                            }
-                            return;
-                           
-                        }
+                                // add and start the clients
+                                context.Trace($"Adding new {parameters.stepclients} clients ({nr}..{nr + parameters.stepclients - 1})");
 
-                        // add and start the new clients
-                        context.Trace("Adding new " + parameters.stepclients + " clients (" + runningclients + ")");
-                        ticks = 0;
-                        for (var i = 0; i < parameters.stepclients; i++)
-                        {
-                            runningclients++;
-                            var userid = number.ToString() + "#" + runningclients.ToString();
-                            // Add a client
-                            var client = new Client();
-                            client.Tracer = MakeClientTracer(context, userid);
-                            clients.Add(client);
-                            users.Add(userid);
+                                ticks = 0;
 
-                            var ttask = Task.Run(async () =>
-                            {
-                                var r = new Random((number ^ parameters.randomseed) + runningclients);
-                                await client.Initialize(
-                                   userid,
-                                   users.ToArray(),
-                                   r,
-                                   parameters).ConfigureAwait(false);
-
-                                await Task.Factory.StartNew(() =>
+                                for (var i = 0; i < parameters.stepclients; i++)
                                 {
-                                    var task = client.Start();
-                                });
-                            });
+
+                                    try
+                                    {
+                                        startclient(nr);
+                                        nr++;
+                                    }
+                                    catch (Exception e)
+                                    {
+                                        context.Trace("RobotError while creating new client: " + e.ToString());
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            context.Trace("Caught exception in robot timer: " + e.ToString());
+                            tcs.TrySetException(e);
                         }
                     }
+                }))
+                {
+                    timer.Change(0, parameters.stepduration);
 
-                });
-                timer.Change(0, parameters.stepduration);
+                    await tcs.Task.WithTimeout(parameters.EstimatedDuration() + TimeSpan.FromMinutes(7), "run ticks");
+
+                    // initiate shutdown of the clients
+                    lock (clients)
+                    {
+                        context.Trace($"RobotCancel {clients.Count} clients");
+
+                        cts.Cancel();
+                    }
 
 
-                return tcs.Task;
+                    // wait for all clients to be shut down
+                    context.Trace($"RobotWait for {clients.Count} clients");
+                    await Task.WhenAll(clients.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(3), "stop minirobots");
 
+                    var finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
+                    var failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
+                    var started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
+
+                    context.Trace($"RobotDone {clients.Count} clients {started.Length},{finished.Length},{failed.Length}");
+
+                    // return aggregate results for each round
+                    return JsonConvert.SerializeObject(new ThroughputResult
+                    {
+                        numclients = numclients.ToArray(),
+                        finished = finished,
+                        failed = failed,
+                        started = started
+                    });
+                }
             }
             catch (Exception e)
             {
+                context.Trace("RobotException " + e.ToString());
                 throw e;
             }
         }
-
-
-     
-
-        private static Action<string> MakeClientTracer(IRobotContext context, string userid)
-        {
-            return (s) => context.Trace($" client{userid}: {s}");
-        }
-
     }
 }

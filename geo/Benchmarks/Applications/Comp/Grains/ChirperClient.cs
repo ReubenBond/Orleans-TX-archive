@@ -26,12 +26,14 @@ namespace Comp.Grains
         protected volatile int aactionStarted;
         protected volatile int aactionFinished;
         protected volatile int aactionFailed;
-        protected CancellationTokenSource ctokenscource = new CancellationTokenSource();
+        protected CancellationToken token;
         protected int number;
 
         protected ChirperParameters parameters;
 
-        public Action<string> Tracer { get; set; }
+        public Task Task { get; private set; }
+
+        public Action<string> Tracer { get; private set; }
 
         public int GetActionStarted()
         {
@@ -65,32 +67,32 @@ namespace Comp.Grains
             Interlocked.Increment(ref aactionFinished);
         }
 
-        public Task Initialize(string username, string[] users, Random random, ChirperParameters parameters)
+        public void Initialize(string username, string[] users, Random random, ChirperParameters parameters, Action<string> tracer, CancellationToken token)
         {
             this.user = GrainClient.GrainFactory.GetGrain<IChirperUserGrain>(username);
             this.random = random;
             this.users = users;
             this.stopwatch = new Stopwatch();
             this.parameters = parameters;
-            return TaskDone.Done;
+            this.Tracer = tracer;
+            this.token = token;
+
+            Task = Task.Factory.StartNew(() => Start());
         }
 
         public async Task Start()
         {
-            Tracer("Start");
+            Tracer("ClientStart");
 
-            while (!ctokenscource.IsCancellationRequested)
+            while (!token.IsCancellationRequested)
             {
                 await PerformAction();
             }
+
+            Tracer("ClientStop");
+
         }
 
-        public void Stop()
-        {
-            Tracer("Stop");
-
-            ctokenscource.Cancel();
-        }
 
 
 
@@ -124,7 +126,7 @@ namespace Comp.Grains
             }
             catch (Exception e)
             {
-                Tracer($"Uncaught: {e}");
+                Tracer($"Exception in Perform: {e}");
                 return Task.Delay(5000); // don't go crazy looping
             }
         }
@@ -200,14 +202,21 @@ namespace Comp.Grains
 
         public async Task PerformPost()
         {
+            var mintimeforpost = Task.Delay(100);
             try
             {
                 var text = RandomString(2000);
                 Start("Post");
+                DateTime id;
+                while(true)
+                { 
+                    id = DateTime.UtcNow;
+                    if (!postIds.Contains(id))
+                        break;
+                    await Task.Delay(10);
+                }
                 stopwatch.Restart();
-                var id = DateTime.UtcNow;
-                var mintimetask = Task.Delay(10);
-                await user.Post(DateTime.UtcNow, text);
+                await user.Post(id, text);
                 stopwatch.Stop();
                 postIds.Add(id);
                 var time = stopwatch.ElapsedMilliseconds;
@@ -219,12 +228,12 @@ namespace Comp.Grains
                 {
                     Fail("Post", $"timeout {time}");
                 }
-                await mintimetask;
             }
             catch (Exception e)
             {
                 Fail("Post", e.ToString());
             }
+            await mintimeforpost;
         }
 
         public async Task PerformDeletePost()
