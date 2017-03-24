@@ -17,56 +17,89 @@ namespace Comp.Grains
 
         public async override Task PerformWatch()
         {
-
             try
             {
-                var observed = new HashSet<Guid>();
+                var observed = new HashSet<DateTime>();
+                Start("rcomp");
                 stopwatch.Restart();
-                using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(1000000)))
+                using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(FromDate)))
                 {
                     using (var ttimeline = rtimeline.GetResultTracker())
                     {
                         var ctss = new CancellationTokenSource();
                         ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
 
-                        var timeline = await ttimeline.NextAsync(ctss.Token);
+                        Comp.Interfaces.Timeline timeline;
+
+                        try
+                        {
+                            // get original version of timeline
+                            // get initial timeline
+                            timeline = await ttimeline.NextAsync(ctss.Token);
+                            stopwatch.Stop();
+
+                            var time = stopwatch.Elapsed;
+                            TestResponseLatency(time, "rcomp");
+                        }
+                        catch (OperationCanceledException e)
+                        {
+                            Fail("rcomp", "timeout-canceled");
+                            return;
+                        }
+                        catch (Exception e)
+                        {
+                            Fail("rcomp", e.ToString());
+                            return;
+                        }
+
                         foreach (var msg in timeline.Posts)
                         {
-                            observed.Add(msg.MessageId);
+                            observed.Add(msg.Id);
                         }
 
                         while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
                         {
-                            stopwatch.Restart();
-                            timeline = await ttimeline.NextAsync(ctss.Token);
-                            stopwatch.Stop();
-                            var endstamp = DateTime.UtcNow;
-                            var time = stopwatch.Elapsed;
-
-                            foreach (var msg in timeline.Posts)
+                            try
                             {
-                                if (!observed.Contains(msg.MessageId))
+                                Start("next");
+                                stopwatch.Restart();
+                                timeline = await ttimeline.NextAsync(ctss.Token);
+                                stopwatch.Stop();
+                                var endstamp = DateTime.UtcNow;
+                                Finish("next", (long) stopwatch.Elapsed.TotalMilliseconds);
+
+
+                                foreach (var msg in timeline.Posts)
                                 {
-                                    observed.Add(msg.MessageId);
-                                    TestMessageFreshness(endstamp, msg);
+                                    if (!observed.Contains(msg.Id))
+                                    {
+                                        observed.Add(msg.Id);
+                                        TestMessageFreshness(endstamp, msg);
+                                    }
+                                }
+
+                                if (ctss.IsCancellationRequested)
+                                {
+                                    return;
                                 }
                             }
-
-                            if (ctss.IsCancellationRequested)
+                            catch (OperationCanceledException)
                             {
+                                stopwatch.Stop();
+                                Finish("next", (long) stopwatch.Elapsed.TotalMilliseconds);
                                 return;
+                            }
+                            catch (Exception e)
+                            {
+                                Fail("next", e.ToString());
                             }
                         }
                     }
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception e)
             {
-                
-            }
-            catch (Exception)
-            {
-                Interlocked.Increment(ref actionFailed);
+                Fail("rcomp", e.ToString());
             }
         }
     }

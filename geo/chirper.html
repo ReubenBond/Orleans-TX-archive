@@ -25,62 +25,24 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
-
-                    // use this to include only certain individual scenarios
-                    //if ([4,5].indexOf(offsetbase) == -1) return
-                    if (typeof min == "undefined") {
-                        min = 0;
-                        max = 0;
-                        step = 1;
-                    }
-
-                    for (i = min; i <= max; i += step) {
-
-                        spec.scenarios.push({
+                var makeseries = function (client, runClientsInSilo) {               
+                   spec.scenarios.push({
                             randomseedoffset: offsetbase++,
                             runClientsInSilo: runClientsInSilo,
-                            pollinterval: i,
-                            depmode: depmode,
                             client: client
                         });
-                    };
-
-
                 };
 
                 function makeall(runsInSilo) {
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Sequential", runsInSilo);
-                    //makeseries("Mutation", "Parallel", runsInSilo);
+     
+                    makeseries("ChirperPushing", runsInSilo);
 
-                    //makeseries("Polling", "Sequential", runsInSilo, 10, 10, 10);
-                    //makeseries("Polling", "Sequential", runsInSilo, 200, 200, 200);
-                    //makeseries("Polling", "Sequential", runsInSilo, 1000, 1000, 1000);
+                    makeseries("ChirperPolling100", runsInSilo);
+                    makeseries("ChirperPolling4000", runsInSilo);
 
-                    //makeseries("Polling", "Parallel", runsInSilo, 0, 0, 1);
-                    //makeseries("Polling", "Parallel", runsInSilo, 10, 10, 10);
-
-
-                    //makeseries("Polling", "Parallel", runsInSilo, 100, 100, 100);
-                    //makeseries("ChirperPolling", "Parallel", runsInSilo, 1000, 1000, 1000);
-                    //makeseries("Polling", "Parallel", runsInSilo, 10000, 10000, 10000);
-
-                    //makeseries("ChirperPushing", "Sequential", runsInSilo);
-                    ////makeseries("Pushing", "Parallel", runsInSilo);
-
-                    makeseries("ChirperReactive", "Sequential", runsInSilo);
-                    //makeseries("Reactive", "Parallel", runsInSilo);
-
-                    //makeseries("Query", "Sequential", runsInSilo);
-                    //makeseries("Query", "Parallel", runsInSilo);
-
-                    //makeseries("QueryReactive", "Sequential", runsInSilo);
-                    //makeseries("QueryReactive", "Parallel", runsInSilo);
-
-                    //makeseries("QueryReactiveDisposed", "Sequential", runsInSilo);
-                    //makeseries("QueryReactiveDisposed", "Parallel", runsInSilo);
+                    makeseries("ChirperReactive", runsInSilo);
+  
+   
                 }
 
                 makeall(false);
@@ -89,45 +51,43 @@
             }
 
 
-            //makescenarioall("normal", 100, 300, 8);
-            //var manyitems = 1000000;
-            var manydeps = 100;
-
-            var fewitems = 1000;
-            var fewdeps = 10;
+     
 
 
             // local
-            //var spec = makescenarioall({
-            //    label: "chirper", robots: 2, items: fewitems, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-            //    startclients: 1, maxclients: 10, stepclients: 1, stepduration: 1000, throughputwindow: 2, trace: true, delay: 0,
-            //    views: 2000
-            //});
+            var spec = makescenarioall({
+                label: "chirper",
+                robots: 2,
+                skip: 5,
+                chop: 5,
+                clientticks: 1,
+                runClientsInSilo: false,
+                startclients: 1,
+                maxclients: 10,
+                stepclients: 1,
+                stepduration: 500,
+                throughputwindow: 2,
+                trace: "",
+                delay: 0,
+            });
 
           
             // cloud
-            var spec = makescenarioall({
-                label: "chirper", robots: 10, items: fewitems, deps: manydeps, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-                startclients: 0, maxclients: 200, stepclients: 1, stepduration: 500, throughputwindow: 30, trace: true, delay: 0,
-                views: 2000, updateratio: 100
-            });
-
-            // local
             //var spec = makescenarioall({
-            //    label: "throughput", robots: 1, items: 300, deps: 4, skip: 5, chop: 5, clientticks: 1, runClientsInSilo: false,
-            //    startclients: 1, maxclients: 50, stepclients: 1, stepduration: 500, throughputwindow: 5, trace: true
+            //    label: "chirper",
+            //    robots: 10,
+            //    skip: 5,
+            //    chop: 5,
+            //    clientticks: 1,
+            //    runClientsInSilo: false,
+            //    startclients: 1,
+            //    maxclients: 200,
+            //    stepclients: 1,
+            //    stepduration: 500,
+            //    throughputwindow: 30,
+            //    trace: "",
+            //    delay: 0,
             //});
-
-            //var spec = makescenarioall({
-            //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
-            //});
-            //makescenarioall("contention", 50, 20, 3);
-
-
-
-
-
-
 
 
             // output result both using multiple lines and

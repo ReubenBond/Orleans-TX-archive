@@ -12,56 +12,73 @@ namespace Comp.Grains
 
         public async override Task PerformWatch()
         {
-            var observed = new HashSet<Guid>();
+            var observed = new HashSet<DateTime>();
             var ctss = new CancellationTokenSource();
             ctss.CancelAfter(TimeSpan.FromSeconds(random.Next(10, 30)));
 
             // get initial timeline
-            Interlocked.Increment(ref actionStarted);
-            stopwatch.Restart();
-            var timeline = await user.GetTimeline(1000000);
-            stopwatch.Stop();
-            var time = stopwatch.Elapsed;
-            TestResponseLatency(time);
-
-            foreach (var msg in timeline.Posts)
+            Start("first");
+            try
             {
-                observed.Add(msg.MessageId);
-            } 
+                stopwatch.Restart();
+                var timeline = await user.GetTimeline(FromDate);
+                stopwatch.Stop();
+                var time = stopwatch.Elapsed;
+                TestResponseLatency(time, "first");
 
-            while (!ctokenscource.IsCancellationRequested && !ctss.IsCancellationRequested)
+                foreach (var msg in timeline.Posts)
+                {
+                    observed.Add(msg.Id);
+                }
+            }
+            catch (Exception e)
             {
+                Fail("first", e.ToString());
+                return;
+            }
+
+            while (true)
+            {
+                var pollinterval = TimeSpan.FromMilliseconds(parameters.pollinterval);
                 try
                 {
-                    // get timeline
-                    Interlocked.Increment(ref actionStarted);
-                    stopwatch.Restart();
-                    var timeline2 = await user.GetTimeline(1000000);
-                    stopwatch.Stop();
-                    var endstamp = DateTime.UtcNow;
-                    time = stopwatch.Elapsed;
-                    TestResponseLatency(time);
+                    // wait
+                    await Task.Delay(pollinterval, ctss.Token);
 
-                    // check if there are any unobserved messages and see if they are satisfying
-                    foreach (var msg in timeline.Posts)
+                    if (ctokenscource.IsCancellationRequested || ctss.IsCancellationRequested)
+                        break;
+
+                    // get timeline
+                    Start("poll");
+                    try
                     {
-                        if (!observed.Contains(msg.MessageId))
+                        stopwatch.Restart();
+                        var timeline2 = await user.GetTimeline(FromDate);
+                        stopwatch.Stop();
+                        var endstamp = DateTime.UtcNow;
+                        var time = stopwatch.Elapsed;
+                        TestResponseLatency(time, "poll");
+
+                        // check if there are any unobserved messages and see if they are satisfying
+                        foreach (var msg in timeline2.Posts)
                         {
-                            observed.Add(msg.MessageId);
-                            TestMessageFreshness(endstamp, msg);
+                            if (!observed.Contains(msg.Id))
+                            {
+                                observed.Add(msg.Id);
+                                TestMessageFreshness(endstamp, msg);
+                            }
                         }
                     }
+                    catch (Exception e)
+                    {
+                        Fail("poll", e.ToString());
+                        return;
+                    }
 
-                    // wait
-                    await Task.Delay(TimeSpan.FromMilliseconds(parameters.pollinterval));
                 }
                 catch (OperationCanceledException)
                 {
-                    
-                }
-                catch (Exception)
-                {
-                    Interlocked.Increment(ref actionFailed);
+
                 }
             }
         }

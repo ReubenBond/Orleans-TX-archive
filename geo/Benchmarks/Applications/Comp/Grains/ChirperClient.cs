@@ -18,35 +18,52 @@ namespace Comp.Grains
         string[] users;
 
         List<string> following = new List<string>();
-        List<Guid> postIds = new List<Guid>();
+        List<DateTime> postIds = new List<DateTime>();
 
         protected Stopwatch stopwatch;
 
         protected Random random;
-        protected volatile int actionStarted;
-        protected volatile int actionFinished;
-        protected volatile int actionFailed;
-        protected CancellationTokenSource ctokenscource;
+        protected volatile int aactionStarted;
+        protected volatile int aactionFinished;
+        protected volatile int aactionFailed;
+        protected CancellationTokenSource ctokenscource = new CancellationTokenSource();
         protected int number;
 
         protected ChirperParameters parameters;
 
+        public Action<string> Tracer { get; set; }
 
         public int GetActionStarted()
         {
-            return actionStarted;
+            return aactionStarted;
         }
 
         public int GetActionFinished()
         {
-            return actionFinished;
+            return aactionFinished;
         }
 
         public int GetActionFailed()
         {
-            return actionFailed;
+            return aactionFailed;
         }
 
+        protected void Start(string msg)
+        {
+            Tracer($"{msg} Start");
+            Interlocked.Increment(ref aactionStarted);
+        }
+        protected void Fail(string msg, string details = "")
+        {
+            Tracer($"{msg} Fail {details}");
+            Interlocked.Increment(ref aactionFailed);
+        }
+
+        protected void Finish(string msg, long milliseconds)
+        {
+            Tracer($"{msg} Finish {milliseconds}");
+            Interlocked.Increment(ref aactionFinished);
+        }
 
         public Task Initialize(string username, string[] users, Random random, ChirperParameters parameters)
         {
@@ -55,12 +72,13 @@ namespace Comp.Grains
             this.users = users;
             this.stopwatch = new Stopwatch();
             this.parameters = parameters;
-            this.ctokenscource = new CancellationTokenSource();
             return TaskDone.Done;
         }
 
         public async Task Start()
         {
+            Tracer("Start");
+
             while (!ctokenscource.IsCancellationRequested)
             {
                 await PerformAction();
@@ -69,6 +87,8 @@ namespace Comp.Grains
 
         public void Stop()
         {
+            Tracer("Stop");
+
             ctokenscource.Cancel();
         }
 
@@ -79,20 +99,33 @@ namespace Comp.Grains
             // TODO: distribution?
             var i = random.Next(5);
 
-            switch (i)
+            try
             {
-                case 0:
-                    return PerformWatch();
-                case 1:
-                    return PerformFollow();
-                case 2:
-                    return PerformUnfollow();
-                case 3:
-                    return PerformPost();
-                case 4:
-                    return PerformDeletePost();
-                default:
-                    throw new Exception("Illegal Chirper Action");
+                switch (i)
+                {
+                    case 0:
+                        Tracer("PerformWatch---------------");
+                        return PerformWatch();
+                    case 1:
+                        Tracer("PerformFollow--------------");
+                        return PerformFollow();
+                    case 2:
+                        Tracer("PerformUnfollow------------");
+                        return PerformUnfollow();
+                    case 3:
+                        Tracer("PerformPost----------------");
+                        return PerformPost();
+                    case 4:
+                        Tracer("PerformDeletePost----------");
+                        return PerformDeletePost();
+                    default:
+                        throw new Exception("Illegal Chirper Action");
+                }
+            }
+            catch (Exception e)
+            {
+                Tracer($"Uncaught: {e}");
+                return Task.Delay(5000); // don't go crazy looping
             }
         }
 
@@ -106,7 +139,7 @@ namespace Comp.Grains
                 var idx = random.Next(users.Length);
                 var toFollow = users[idx];
 
-                Interlocked.Increment(ref actionStarted);
+                Start("Follow");
                 stopwatch.Restart();
                 await user.Follow(toFollow);
                 stopwatch.Stop();
@@ -114,16 +147,16 @@ namespace Comp.Grains
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
-                    Interlocked.Increment(ref actionFinished);
+                    Finish("Follow", time);
                 }
                 else
                 {
-                    Interlocked.Increment(ref actionFailed);
+                    Fail("Follow", $"timeout {time}");
                 }
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail("Follow", e.ToString());
             }
         }
 
@@ -142,7 +175,7 @@ namespace Comp.Grains
                 var idx = random.Next(following.Count);
                 var toUnfollow = following[idx];
 
-                Interlocked.Increment(ref actionStarted);
+                Start("Unfollow");
                 stopwatch.Restart();
                 await user.Unfollow(toUnfollow);
                 stopwatch.Stop();
@@ -151,16 +184,16 @@ namespace Comp.Grains
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
-                    Interlocked.Increment(ref actionFinished);
+                    Finish("Unfollow", time);
                 }
                 else
                 {
-                    Interlocked.Increment(ref actionFailed);
+                    Fail("Unfollow", $"timeout {time}");
                 }
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail("Unfollow", e.ToString());
             }
         }
 
@@ -170,24 +203,27 @@ namespace Comp.Grains
             try
             {
                 var text = RandomString(2000);
-                Interlocked.Increment(ref actionStarted);
+                Start("Post");
                 stopwatch.Restart();
-                var guid = await user.PostText(text);
+                var id = DateTime.UtcNow;
+                var mintimetask = Task.Delay(10);
+                await user.Post(DateTime.UtcNow, text);
                 stopwatch.Stop();
-                postIds.Add(guid);
+                postIds.Add(id);
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
-                    Interlocked.Increment(ref actionFinished);
+                    Finish("Post", time);
                 }
                 else
                 {
-                    Interlocked.Increment(ref actionFailed);
+                    Fail("Post", $"timeout {time}");
                 }
+                await mintimetask;
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail("Post", e.ToString());
             }
         }
 
@@ -203,48 +239,50 @@ namespace Comp.Grains
                 }
                 var idx = random.Next(postIds.Count);
                 var id = postIds[idx];
-                Interlocked.Increment(ref actionStarted);
+                Start("Delete");
                 stopwatch.Restart();
-                await user.DeleteText(id);
+                await user.Unpost(id);
                 stopwatch.Stop();
                 var time = stopwatch.ElapsedMilliseconds;
                 if (time < 1000)
                 {
-                    Interlocked.Increment(ref actionFinished);
+                    Finish("Delete", time);
                 }
                 else
                 {
-                    Interlocked.Increment(ref actionFailed);
+                    Fail("Delete", $"timeout {time}");
                 }
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail("Delete", e.ToString());
             }
         }
 
-        protected void TestResponseLatency(TimeSpan time)
+        protected void TestResponseLatency(TimeSpan time, string msg)
         {
+            var timeMs = time.TotalMilliseconds;
             if (time.TotalMilliseconds < 1000)
             {
-                Interlocked.Increment(ref actionFinished);
+                Finish(msg, (long) timeMs);
             }
             else
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail(msg, $"timeout {timeMs}");
             }
         }
 
         protected void TestMessageFreshness(DateTime endstamp, UserMessage msg)
         {
-            Interlocked.Increment(ref actionStarted);
-            if (endstamp - msg.Timestamp < TimeSpan.FromSeconds(1))
+            Start("freshness");
+            var time = (endstamp - msg.Id).TotalMilliseconds;
+            if (endstamp - msg.Id < TimeSpan.FromSeconds(1))
             {
-                Interlocked.Increment(ref actionFinished);
+                Finish("freshness", (long) time);
             }
             else
             {
-                Interlocked.Increment(ref actionFailed);
+                Fail("freshness", time.ToString());
             }
         }
 
@@ -257,238 +295,15 @@ namespace Comp.Grains
         }
 
 
-    }
-
-
-
-    public class UserGrainState
-    {
-        public HashSet<string> Subscriptions { get; set; }
-        public int ChunkNumber { get; set; }
-
-    }
-
-
-    public class ChirperUserGrain : Grain, IChirperUserGrain
-    {
-        HashSet<string> Subscriptions;
-        int ChunkNumber;
-        IMessageChunkGrain CurrentChunk;
-        public string Name { get; set; }
-
-        public List<IMessageObserver> MessageObservers = new List<IMessageObserver>();
-
-
-        /// <summary>
-        /// Add given user to the subscription list
-        /// </summary>
-        public Task Follow(string userName)
-        {
-            Subscriptions.Add(userName);
-            //return WriteStateAsync();
-            return TaskDone.Done;
-        }
-
-
-        /// <summary>
-        /// Remove given user from the subscription list
-        /// </summary>
-        public Task Unfollow(string userName)
-        {
-            Subscriptions.Remove(userName);
-            //return WriteStateAsync();
-            return TaskDone.Done;
-        }
-
-
-        /// <summary>
-        /// Get the Users this user is subscribed to
-        /// </summary>
-        public Task<List<string>> GetFollowersList()
-        {
-            return Task.FromResult(Subscriptions.ToList());
-        }
-
-
-        /// <summary>
-        ///  Get range amount of messages posted by this user
-        /// </summary>
-        public async Task<List<UserMessage>> GetMessages(int range)
-        {
-            var NoChunks = Math.Ceiling((double)range / MessageChunkGrain.MessageChunkSize);
-            var Tasks = new List<Task<List<UserMessage>>>();
-            for (int i = 0; i <= ChunkNumber; i++)
-            {
-                if (i > NoChunks) break;
-                var chunkGrain = GrainFactory.GetGrain<IMessageChunkGrain>(Name + "." + i);
-                Tasks.Add(chunkGrain.getMessages());
-            }
-            List<UserMessage> Msgs = (await Task.WhenAll(Tasks)).SelectMany(x => x).ToList();
-            return Msgs;
-        }
-
-
-        /// <summary>
-        /// Post given text as a message
-        /// </summary>
-        public async Task<Guid> PostText(string text)
-        {
-            //  add the message to the current chunk
-            var msg = new UserMessage(text, Name);
-            bool succeed = await CurrentChunk.AddMessage(msg);
-            if (succeed) return msg.MessageId;
-
-            // chunk was full, add new one and try again (only once, not recursive).
-            await AddChunk();
-            succeed = await CurrentChunk.AddMessage(msg);
-            if (succeed) return msg.MessageId;
-            return Guid.Empty;
-        }
-
-        public async Task<bool> DeleteText(Guid id)
-        {
-            for (int i = 0; i <= ChunkNumber; i++)
-            {
-                var chunkGrain = GrainFactory.GetGrain<IMessageChunkGrain>(Name + "." + i);
-                var removed = await chunkGrain.RemoveMessage(id);
-                if (removed) return true;
-            }
-            return false;
-        }
-
-
-        /// <summary>
-        /// Get messages from all the user its subscriptions,
-        /// combine them with its own messages,
-        /// sort by timestamp and return the first limit number.
-        /// </summary>
-        public async Task<Timeline> GetTimeline(int limit)
-        {
-            // i) request a number of messages from each subscription
-            var Tasks = Subscriptions.Select(UserName =>
-            {
-                IChirperUserGrain user = GrainFactory.GetGrain<IChirperUserGrain>(UserName);
-                return user.GetMessages(limit);
-            }).ToList();
-
-            // ii) request your own messages
-            Tasks.Add(GetMessages(limit));
-
-            // iii) await for all the messages and flatten them
-            List<UserMessage> Msgs = (await Task.WhenAll(Tasks)).SelectMany((x) => x).ToList();
-
-            // iv) order by Timestamp and take the first <limit> messages
-            return new Timeline(Msgs.OrderBy((m) => m.Timestamp).Take(limit).ToList());
-        }
-
-        public Task SubscribeToMessages(IMessageObserver observer)
-        {
-            MessageObservers.Add(observer);
-            return TaskDone.Done;
-        }
-
-        public Task UnsubscribeFromMessages(IMessageObserver observer)
-        {
-            MessageObservers.Remove(observer);
-            return TaskDone.Done;
-        }
-
-
-        /// <summary>
-        /// "Create" a new chunk, by increment the ChunkNumber
-        /// </summary>
-        /// <returns></returns>
-        private Task AddChunk()
-        {
-            ChunkNumber++;
-            SetCurrentChunk();
-            //return WriteStateAsync();
-            return TaskDone.Done;
-        }
-
-
-        /// <summary>
-        ///  Sets the CurrentChunk to the grain instance that belongs to the current ChunkNumber
-        /// </summary>
-        private void SetCurrentChunk()
-        {
-            CurrentChunk = GrainFactory.GetGrain<IMessageChunkGrain>(Name + "." + ChunkNumber);
-        }
-
-        public override Task OnActivateAsync()
-        {
-            // First time activating this grain instance
-            if (Subscriptions == null)
-            {
-                Subscriptions = new HashSet<string>();
-            }
-
-            Name = this.GetPrimaryKeyString();
-            SetCurrentChunk();
-            return TaskDone.Done;
-        }
+        protected static DateTime FromDate = new DateTime(2000, 1, 1); // random fixed starting point for queries
 
 
     }
 
-    class MessageChunkGrainState
-    {
-        public List<ChirperUserGrain> Msgs { get; set; }
-    }
-
-    //[StorageProvider(ProviderName = "MemoryStore")]
-    class MessageChunkGrain : Grain, IMessageChunkGrain
-    {
-        public static double MessageChunkSize = 10;
-        List<UserMessage> Msgs;
 
 
 
-        public Task<List<UserMessage>> getMessages()
-        {
-            return Task.FromResult(Msgs);
-        }
 
 
-        /// <summary>
-        /// Add a message to the MessageList.
-        /// </summary>
-        /// <param name="message"></param>
-        /// <returns>
-        /// False if the message could not be added because the list was full,
-        /// True otherwise.
-        /// </returns>
-        public Task<bool> AddMessage(UserMessage message)
-        {
-            if (Msgs.Count > MessageChunkSize)
-            {
-                return Task.FromResult(false);
-            }
-            Msgs.Add(message);
-            //await WriteStateAsync();
-            return Task.FromResult(true);
-        }
-
-        public async Task<bool> RemoveMessage(Guid messageId)
-        {
-            var removed = Msgs.RemoveAll(new Predicate<UserMessage>((msg) => msg.MessageId.Equals(messageId)));
-            if (removed > 0)
-            {
-                return true;
-            }
-            return false;
-        }
-
-
-
-        public override Task OnActivateAsync()
-        {
-            if (Msgs == null)
-            {
-                Msgs = new List<UserMessage>();
-            }
-            return TaskDone.Done;
-        }
-    }
 
 }

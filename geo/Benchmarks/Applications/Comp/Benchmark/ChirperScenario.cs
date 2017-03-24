@@ -63,54 +63,50 @@ namespace Comp.Benchmarks
 
             context.Trace("Clients are Done.");
 
-            // to make compiler happy
-            int[] finishedall = new int[0];
-            int[] startedall = new int[0];
-            int[] failedall = new int[0];
-            int[] clientall = new int[0];
-
+            var jresults = new ThroughputResult[clienttasks.Length];
+            var vectorlength = int.MaxValue;
             for (int i = 0; i < clienttasks.Length; i++)
             {
                 var json = clienttasks[i].Result;
-                ThroughputResult response;
                 try
                 {
-                    response = JsonConvert.DeserializeObject<ThroughputResult>(json);
+                    var r = JsonConvert.DeserializeObject<ThroughputResult>(json);
+                    jresults[i] = r;
+                    if (r.numclients.Length < vectorlength)
+                        vectorlength = r.numclients.Length;
+
+                    if (r.numclients.Length != r.started.Length
+                        || r.numclients.Length != r.finished.Length
+                          || r.numclients.Length != r.failed.Length)
+                    {
+                        context.Trace("inconsistent result for robot " + json);
+                        return "error";
+                    }
+
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     context.Trace("robot failed with " + json);
-                    throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
+                    return "error";
                 }
+            }          
 
-                if (i == 0)
+            int[] finishedall = new int[vectorlength];
+            int[] startedall = new int[vectorlength];
+            int[] failedall = new int[vectorlength];
+            int[] clientall = new int[vectorlength];
+
+            for (int i = 0; i < clienttasks.Length; i++)
+            {
+                var response = jresults[i];
+                for (int j = 0; j < vectorlength; j++)
                 {
-                    finishedall = response.finished;
-                    startedall = response.started;
-                    failedall = response.failed;
-                    clientall = response.numclients;
-                }
-                else
-                {
-                    for (int j = 0; j < response.finished.Length; j++)
-                    {
-                        finishedall[j] += response.finished[j];
-                    }
-                    for (int j = 0; j < response.started.Length; j++)
-                    {
-                        startedall[j] += response.started[j];
-                    }
-                    for (int j = 0; j < response.failed.Length; j++)
-                    {
-                        failedall[j] += response.failed[j];
-                    }
-                    for (int j = 0; j < response.numclients.Length; j++)
-                    {
-                        clientall[j] += response.numclients[j];
-                    }
+                    finishedall[j] += response.finished[j];
+                    startedall[j] += response.started[j];
+                    failedall[j] += response.failed[j];
+                    clientall[j] += response.numclients[j];
                 }
             }
-
 
             // calculate the sliding windows
             var start = 0;
@@ -150,7 +146,7 @@ namespace Comp.Benchmarks
             return results.ToString();
         }
 
-
+ 
         public Task<string> RobotScript(IRobotContext context, int number, string args)
         {
             try
@@ -180,13 +176,10 @@ namespace Comp.Benchmarks
                 {
                     runningclients++;
 
-                    var depkey = random.Next(parameters.items);
-                    var deps = GetDependencies(parameters, random).ToArray();
-                    var item = deps[random.Next(deps.Length)];
-
                     // Add a client
                     var userid = number.ToString() + "#" + runningclients.ToString();
                     var client = new Client();
+                    client.Tracer = MakeClientTracer(context, userid);
                     clients.Add(client);
                     users.Add(userid);
                     var r = new Random((number ^ parameters.randomseed) + runningclients);
@@ -281,13 +274,10 @@ namespace Comp.Benchmarks
                         for (var i = 0; i < parameters.stepclients; i++)
                         {
                             runningclients++;
-
-                            var depkey = random.Next(parameters.items);
-                            var deps = GetDependencies(parameters, random).ToArray();
-                            var item = deps[random.Next(deps.Length)];
                             var userid = number.ToString() + "#" + runningclients.ToString();
                             // Add a client
                             var client = new Client();
+                            client.Tracer = MakeClientTracer(context, userid);
                             clients.Add(client);
                             users.Add(userid);
 
@@ -322,17 +312,12 @@ namespace Comp.Benchmarks
         }
 
 
-        public static List<IItemGrain> GetDependencies(BaseParameters parameters, Random random)
-        {
-            var deps = new List<IItemGrain>();
-            for (int i = 0; i < parameters.deps; i++)
-            {
-                var depkey = random.Next(parameters.items);
-                deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>((parameters.randomseed + depkey).ToString()));
-            }
-            return deps;
-        }
+     
 
+        private static Action<string> MakeClientTracer(IRobotContext context, string userid)
+        {
+            return (s) => context.Trace($" client{userid}: {s}");
+        }
 
     }
 }

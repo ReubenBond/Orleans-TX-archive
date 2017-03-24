@@ -1,0 +1,32 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Comp.Benchmarks
+{
+    [Serializable]
+    public class RampParameters : BaseParameters
+    {
+        // number of minirobots to start with
+        public int startclients { get; set; }
+
+        // maximum number of minirobots per robot to run
+        public int maxclients { get; set; }
+
+        // number of additional minirobots to start after each clientticks*stepduration
+        public int stepclients { get; set; }
+
+        // the duration of a step (ms)
+        public int stepduration { get; set; }
+
+        // the window (= number of steps) to count the number of requests in
+        public int throughputwindow { get; set; }
+
+        // the number of steps in between minirobot creation
+        public int clientticks { get; set; }
+
+
+    }
+}

@@ -15,8 +15,8 @@ namespace Comp.Benchmarks
     public class BaseParameters : ScenarioParameters
     {
         // what kind of client to use :
-        // Latency/ThroughputBenchmark: "Polling" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
-        // ChirperBenchmark: "ChirperPolling" | "ChirperPushing" | "ChirperReactive"
+        // Latency/ThroughputBenchmark: "PollingNNN" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
+        // ChirperBenchmark: "ChirperPollingNNN" | "ChirperPushing" | "ChirperReactive"
         public string client { get; set; }
 
         // number of robots used

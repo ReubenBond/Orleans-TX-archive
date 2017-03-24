@@ -10,51 +10,89 @@ using GeoBenchmarks.Common;
 
 namespace Comp.Grains
 {
-    public class ChirperPushingClient : ChirperClient, IMessageObserver
+    public class ChirperPushingClient : ChirperClient
     {
 
         public async override Task PerformWatch()
         {
-            var o = await GrainClient.GrainFactory.CreateObjectReference<IMessageObserver>(this);
 
             try
             {
                 // get initial state
-                Interlocked.Increment(ref actionStarted);
+                Start("first");
                 stopwatch.Restart();
-                var timeline = await user.GetTimeline(1000000);
+                var timeline = await user.GetTimeline(FromDate);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
-                TestResponseLatency(time);
+                TestResponseLatency(time, "first");
+            }
+            catch (Exception e)
+            {
+                Fail("first", e.ToString());
+                return;
+            }
 
+            var receiver = new Receiver() { Parent = this };
+            var o = await GrainClient.GrainFactory.CreateObjectReference<IMessageObserver>(receiver);
+
+            try
+            {
                 // subscribe to diffs
+                Start("subscribe");
+                stopwatch.Restart();
                 await user.SubscribeToMessages(o);
+                stopwatch.Stop();
+                var time = stopwatch.Elapsed;
+                TestResponseLatency(time, "subscribe");
+            }
+            catch (Exception e)
+            {
+                Fail("subscribe", e.ToString());
+                return;
+            }
 
+            try
+            {
                 // wait
                 await Task.Delay(TimeSpan.FromSeconds(random.Next(10, 30))).WithCancellation(ctokenscource.Token);
-
-                
             }
             catch (OperationCanceledException)
             {
-                
             }
-            catch (Exception)
-            {
-                Interlocked.Increment(ref actionFailed);
-            } finally
-            {
 
+            receiver.Done = true;
+
+            try
+            {
                 // unsubscribe
+                Start("unsubscribe");
+                stopwatch.Restart();
                 await user.UnsubscribeFromMessages(o);
+                stopwatch.Stop();
+                var time = stopwatch.Elapsed;
+                TestResponseLatency(time, "unsubscribe");
+            }
+            catch (Exception e)
+            {
+                Fail("unsubscribe", e.ToString());
+                return;
             }
         }
 
-        
-
-        public void ReceiveMessage(UserMessage msg)
+        private class Receiver : IMessageObserver
         {
-            TestMessageFreshness(DateTime.UtcNow, msg);
+
+            public ChirperPushingClient Parent;
+            public bool Done;
+
+            public void ReceiveMessage(UserMessage msg)
+            {
+                if (!Done)
+                    Parent.TestMessageFreshness(DateTime.UtcNow, msg);
+            }
         }
+
     }
+
+
 }

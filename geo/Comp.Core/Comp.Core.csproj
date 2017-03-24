@@ -79,6 +79,7 @@
     <Compile Include="DepMode.cs" />
     <Compile Include="LatencyParameters.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RampParameters.cs" />
     <Compile Include="ThroughputParameters.cs" />
     <Compile Include="ThroughputResult.cs" />
   </ItemGroup>

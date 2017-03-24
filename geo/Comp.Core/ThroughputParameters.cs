@@ -7,28 +7,11 @@ using System.Threading.Tasks;
 namespace Comp.Benchmarks
 {
     [Serializable]
-    public class ThroughputParameters : BaseParameters
+    public class ThroughputParameters : RampParameters
     {
-        // number of minirobots to start with
-        public int startclients { get; set; }
-
-        // maximum number of minirobots per robot to run
-        public int maxclients { get; set; }
-
-        // number of additional minirobots to start after each clientticks*stepduration
-        public int stepclients { get; set; }
-
-        // the duration of a step (ms)
-        public int stepduration { get; set; }
-
-        // the window (= number of steps) to count the number of requests in
-        public int throughputwindow { get; set; }
-
-        // the number of steps in between minirobot creation
-        public int clientticks { get; set; }
-
         // the number of views
         public int views { get; set; }
+
         // percentage of updates vs reads in percent : [0..100]
         public double updateratio { get; set; }
 

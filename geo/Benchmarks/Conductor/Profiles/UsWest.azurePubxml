@@ -18,5 +18,6 @@
     <AzureStorageAccountLabel>orleanstpcwconductor</AzureStorageAccountLabel>
     <AzureStorageAccountName>orleanstpcwconductor</AzureStorageAccountName>
     <AzureAppendTimestampToDeploymentLabel>True</AzureAppendTimestampToDeploymentLabel>
+    <AzureHostedServiceResourceGroup />
   </PropertyGroup>
 </Project>

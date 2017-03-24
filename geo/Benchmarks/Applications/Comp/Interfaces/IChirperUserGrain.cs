@@ -1,0 +1,59 @@
+﻿using Orleans;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Comp.Interfaces
+{
+    public interface IChirperUserGrain : IGrainWithStringKey
+    {
+        Task<List<UserMessage>> GetMessages(DateTime from);
+        Task<Timeline> GetTimeline(DateTime from);
+
+        Task Follow(string userName);
+        Task Unfollow(string userName);
+        Task Post(DateTime timestamp, string text);
+        Task<bool> Unpost(DateTime time);
+
+        Task SubscribeToMessages(IMessageObserver observer);
+        Task UnsubscribeFromMessages(IMessageObserver observer);
+    }
+
+    [Serializable]
+    public class UserMessage
+    {
+        public DateTime Id { get; set; }
+        public string Text { get; set; }
+        public string Username { get; set; }
+        public DateTime TimeStamp { get; set; }
+
+
+        public UserMessage(DateTime id, string text, string userName)
+        {
+            this.Text = text;
+            this.Username = userName;
+            this.Id = id;
+            this.TimeStamp = DateTime.UtcNow;
+        }
+
+        public override string ToString()
+        {
+            StringBuilder str = new StringBuilder();
+            str.Append("Message: '").Append(Text).Append("'");
+            str.Append(" from @").Append(Username);
+            return str.ToString();
+        }
+    }
+
+    [Serializable]
+    public class Timeline
+    {
+        public List<UserMessage> Posts { get; set; }
+        public Timeline(List<UserMessage> posts)
+        {
+            Posts = posts;
+        }
+    }
+}

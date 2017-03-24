@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Comp.Benchmarks
 {
     [Serializable]
-    public class ChirperParameters : ThroughputParameters
+    public class ChirperParameters : RampParameters
     {
-        
+ 
     }
 }
