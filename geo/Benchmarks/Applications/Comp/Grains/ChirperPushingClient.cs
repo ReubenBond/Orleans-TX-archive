@@ -24,7 +24,7 @@ namespace Comp.Grains
                 // get initial state
                 Start("first");
                 stopwatch.Restart();
-                current = await user.GetTimeline(FromDate);
+                current = await user.GetTimeline();
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "first");

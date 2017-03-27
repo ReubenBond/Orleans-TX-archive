@@ -81,31 +81,64 @@ namespace Comp.Grains
         }
 
 
+        ///// <summary>
+        /////  Get range amount of messages posted by this user
+        ///// </summary>
+        //public Task<List<UserMessage>> GetMessages(DateTime from)
+        //{
+        //    return Task.FromResult(
+        //        Messages.Where(kvp => kvp.Key >= from).Select(kvp => kvp.Value).Take(500).ToList());
+        //}
+
         /// <summary>
         ///  Get range amount of messages posted by this user
         /// </summary>
-        public Task<List<UserMessage>> GetMessages(DateTime from)
+        public Task<List<UserMessage>> GetMessages()
         {
             return Task.FromResult(
-                Messages.Where(kvp => kvp.Key >= from).Select(kvp => kvp.Value).Take(500).ToList());
+                Messages.Select(kvp => kvp.Value).Take(500).ToList());
         }
+
+        ///// <summary>
+        ///// Get messages from all the user its subscriptions,
+        ///// combine them with its own messages,
+        ///// sort by timestamp and return the first limit number.
+        ///// </summary>
+        //public async Task<Timeline> GetTimeline(DateTime from)
+        //{
+        //    // i) request a number of messages from each subscription
+        //    var Tasks = Follows.Select(UserName =>
+        //    {
+        //        IChirperUserGrain user = GrainFactory.GetGrain<IChirperUserGrain>(UserName);
+        //        return user.GetMessages(from);
+        //    }).ToList();
+
+        //    // ii) request our own messages
+        //    Tasks.Add(GetMessages(from));
+
+        //    // iii) await for all the messages and flatten them
+        //    List<UserMessage> Msgs = (await Task.WhenAll(Tasks)).SelectMany((x) => x).ToList();
+
+        //    // iv) order by Timestamp and take the first <limit> messages
+        //    return new Timeline(Msgs.OrderBy((m) => m.Id).Take(500).ToList());
+        //}
 
         /// <summary>
         /// Get messages from all the user its subscriptions,
         /// combine them with its own messages,
         /// sort by timestamp and return the first limit number.
         /// </summary>
-        public async Task<Timeline> GetTimeline(DateTime from)
+        public async Task<Timeline> GetTimeline()
         {
             // i) request a number of messages from each subscription
             var Tasks = Follows.Select(UserName =>
             {
                 IChirperUserGrain user = GrainFactory.GetGrain<IChirperUserGrain>(UserName);
-                return user.GetMessages(from);
+                return user.GetMessages();
             }).ToList();
 
             // ii) request our own messages
-            Tasks.Add(GetMessages(from));
+            Tasks.Add(GetMessages());
 
             // iii) await for all the messages and flatten them
             List<UserMessage> Msgs = (await Task.WhenAll(Tasks)).SelectMany((x) => x).ToList();
@@ -160,7 +193,7 @@ namespace Comp.Grains
         {
             if (tlcomp == null)
             {
-                tlcomp = GrainFactory.StartReactiveComputation(() => GetTimeline(from));
+                tlcomp = GrainFactory.StartReactiveComputation(() => GetTimeline());
             }
 
             var rt = tlcomp.GetResultTracker();

@@ -100,7 +100,7 @@ namespace Comp.Benchmarks
                 {
                     response = JsonConvert.DeserializeObject<ClientResult>(json);
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
                     //throw new Exception("Invalid response by client " + i + ": " + clienttasks[i].Result + "[" + e + "]");
                     context.Trace($"robot R{i:D6} failed with {json}");

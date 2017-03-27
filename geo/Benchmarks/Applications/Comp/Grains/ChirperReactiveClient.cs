@@ -25,7 +25,7 @@ namespace Comp.Grains
                 var observed = new HashSet<DateTime>();
                 Start("rcomp");
                 stopwatch.Restart();
-                using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline(FromDate)))
+                using (var rtimeline = GrainClient.GrainFactory.StartReactiveComputation(() => user.GetTimeline()))
                 {
                     using (var ttimeline = rtimeline.GetResultTracker())
                     {
@@ -46,7 +46,7 @@ namespace Comp.Grains
 
                             PrintTimelineStats(timeline, "rcomp");
                         }
-                        catch (OperationCanceledException e)
+                        catch (OperationCanceledException)
                         {
                             Fail("rcomp", "timeout-canceled");
                             return;

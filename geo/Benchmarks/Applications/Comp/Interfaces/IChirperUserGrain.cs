@@ -9,8 +9,10 @@ namespace Comp.Interfaces
 {
     public interface IChirperUserGrain : IGrainWithStringKey
     {
-        Task<List<UserMessage>> GetMessages(DateTime from);
-        Task<Timeline> GetTimeline(DateTime from);
+        //Task<List<UserMessage>> GetMessages(DateTime from);
+        //Task<Timeline> GetTimeline(DateTime from);
+        Task<List<UserMessage>> GetMessages();
+        Task<Timeline> GetTimeline();
 
         Task Follow(string userName, bool push);
         Task Unfollow(string userName, bool push);

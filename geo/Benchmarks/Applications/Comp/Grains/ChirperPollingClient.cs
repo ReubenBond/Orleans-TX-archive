@@ -22,7 +22,7 @@ namespace Comp.Grains
             try
             {
                 stopwatch.Restart();
-                var timeline = await user.GetTimeline(FromDate);
+                var timeline = await user.GetTimeline();
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "first");
@@ -56,7 +56,7 @@ namespace Comp.Grains
                     try
                     {
                         stopwatch.Restart();
-                        var timeline2 = await user.GetTimeline(FromDate);
+                        var timeline2 = await user.GetTimeline();
                         stopwatch.Stop();
                         var endstamp = DateTime.UtcNow;
                         var time = stopwatch.Elapsed;
