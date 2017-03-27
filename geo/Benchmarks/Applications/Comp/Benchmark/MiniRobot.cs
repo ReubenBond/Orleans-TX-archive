@@ -100,7 +100,7 @@ namespace Comp.Benchmarks
                         Interlocked.Increment(ref reqfailed);
                     }
                 }
-                catch (OperationCanceledException e)
+                catch (OperationCanceledException)
                 {
                     context?.Trace($"minirobot R{robot:D6}.{number}: Canceled");
                     break;

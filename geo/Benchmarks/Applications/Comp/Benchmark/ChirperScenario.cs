@@ -90,10 +90,10 @@ namespace Comp.Benchmarks
                 }
             }
 
-            int[] finishedall = new int[vectorlength];
-            int[] startedall = new int[vectorlength];
-            int[] failedall = new int[vectorlength];
-            int[] clientall = new int[vectorlength];
+            long[] finishedall = new long[vectorlength];
+            long[] startedall = new long[vectorlength];
+            long[] failedall = new long[vectorlength];
+            long[] clientall = new long[vectorlength];
 
             for (int i = 0; i < clienttasks.Length; i++)
             {
@@ -107,10 +107,12 @@ namespace Comp.Benchmarks
                 }
             }
 
+            context.Trace("Results parsed.");
+
             // calculate the sliding windows
             var start = 0;
-            var windows = new int[finishedall.Length - parameters.throughputwindow];
-            var clients = new int[finishedall.Length - parameters.throughputwindow];
+            var windows = new long[finishedall.Length - parameters.throughputwindow];
+            var clients = new long[finishedall.Length - parameters.throughputwindow];
             for (int end = parameters.throughputwindow; end < finishedall.Length; end++)
             {
                 var idx = end - parameters.throughputwindow;
@@ -160,10 +162,10 @@ namespace Comp.Benchmarks
                 var runningclients = 0;
                 var ticks = 0;
                 var endticks = 0;
-                var reqstarted = new List<int[]>();
-                var reqfinished = new List<int[]>();
-                var reqfailed = new List<int[]>();
-                var numclients = new List<int>();
+                var reqstarted = new List<long[]>();
+                var reqfinished = new List<long[]>();
+                var reqfailed = new List<long[]>();
+                var numclients = new List<long>();
                 var dotracing = parameters.trace.Contains("M");
 
                 var cts = new CancellationTokenSource();
@@ -218,9 +220,9 @@ namespace Comp.Benchmarks
                                 // get results
                                 var c = clients.Count;
 
-                                var started = new int[c];
-                                var finished = new int[c];
-                                var failed = new int[c];
+                                var started = new long[c];
+                                var finished = new long[c];
+                                var failed = new long[c];
 
                                 for (var i = 0; i < c; i++)
                                 {
@@ -296,9 +298,9 @@ namespace Comp.Benchmarks
                     context.Trace($"RobotWait for {clients.Count} clients");
                     await Task.WhenAll(clients.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(3), "stop minirobots");
 
-                    var finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
-                    var failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
-                    var started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray();
+                    var finished = reqfinished.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray();
+                    var failed = reqfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray();
+                    var started = reqstarted.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray();
 
                     context.Trace($"RobotDone {clients.Count} clients {started.Length},{finished.Length},{failed.Length}");
 

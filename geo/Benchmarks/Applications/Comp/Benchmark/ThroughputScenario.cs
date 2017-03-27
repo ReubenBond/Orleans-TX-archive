@@ -109,17 +109,17 @@ namespace Comp.Benchmarks
                         }
 
                     }
-                    catch (Exception e)
+                    catch (Exception)
                     {
                         context.Trace("robot failed with " + json);
                         return "error";
                     }
                 }
 
-                int[] finishedall = new int[vectorlength];
-                int[] startedall = new int[vectorlength];
-                int[] failedall = new int[vectorlength];
-                int[] clientall = new int[vectorlength];
+                long[] finishedall = new long[vectorlength];
+                long[] startedall = new long[vectorlength];
+                long[] failedall = new long[vectorlength];
+                long[] clientall = new long[vectorlength];
 
                 for (int i = 0; i < robottasks.Length; i++)
                 {
@@ -136,8 +136,8 @@ namespace Comp.Benchmarks
 
                 // calculate the sliding windows
                 var start = 0;
-                var windows = new int[vectorlength - parameters.throughputwindow];
-                var clients = new int[vectorlength - parameters.throughputwindow];
+                var windows = new long[vectorlength - parameters.throughputwindow];
+                var clients = new long[vectorlength - parameters.throughputwindow];
                 for (int end = parameters.throughputwindow; end < vectorlength; end++)
                 {
                     var idx = end - parameters.throughputwindow;
@@ -221,7 +221,7 @@ namespace Comp.Benchmarks
             return views;
         }
 
-        private async Task<string> InitializeViewsAndItems(IRobotContext context, int number)
+        private Task<string> InitializeViewsAndItems(IRobotContext context, int number)
         {
             var views =  CreateLocalViewAndItemReferences(number);
          
@@ -254,10 +254,10 @@ namespace Comp.Benchmarks
             //    if (!t.IsCompleted || t.IsFaulted)
             //        return "creation task failed: " + t.Exception;
 
-            return "ok";
+            return Task.FromResult("ok");
         }
 
-        private async Task<string> UnloadViewsAndItems(IRobotContext context, int number)
+        private Task<string> UnloadViewsAndItems(IRobotContext context, int number)
         {
             var views = CreateLocalViewAndItemReferences(number);
 
@@ -282,7 +282,7 @@ namespace Comp.Benchmarks
            //     if (!t.IsCompleted || t.IsFaulted)
            //         return "shutdown task failed: " + t.Exception;
 
-            return "ok";
+            return Task.FromResult("ok");
         }
 
         public async Task<string> RunRampUp(IRobotContext context, int number)
@@ -293,10 +293,10 @@ namespace Comp.Benchmarks
             var robotscreated = 0;
             var ticks = 0;
             var endticks = 0;
-            var reqstarted = new List<int[]>();
-            var reqfinished = new List<int[]>();
-            var reqfailed = new List<int[]>();
-            var numclients = new List<int>();
+            var reqstarted = new List<long[]>();
+            var reqfinished = new List<long[]>();
+            var reqfailed = new List<long[]>();
+            var numclients = new List<long>();
             var cts = new CancellationTokenSource();
             var tcs = new TaskCompletionSource<bool>();
 
@@ -315,9 +315,9 @@ namespace Comp.Benchmarks
                             // get results
                             var c = minirobots.Count;
 
-                            var started = new int[c];
-                            var finished = new int[c];
-                            var failed = new int[c];
+                            var started = new long[c];
+                            var finished = new long[c];
+                            var failed = new long[c];
 
                             for (var i = 0; i < c; i++)
                             {
@@ -398,9 +398,9 @@ namespace Comp.Benchmarks
                 return JsonConvert.SerializeObject(new ThroughputResult
                 {
                     numclients = numclients.ToArray(),
-                    finished = reqfinished.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                    failed = reqfailed.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray(),
-                    started = reqstarted.Select((ns) => ns.Aggregate(0, (a, n) => a + n)).ToArray()
+                    finished = reqfinished.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
+                    failed = reqfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
+                    started = reqstarted.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray()
                 });
             }
         }
