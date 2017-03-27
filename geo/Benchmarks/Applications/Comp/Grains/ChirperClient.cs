@@ -33,7 +33,10 @@ namespace Comp.Grains
 
         public Task Task { get; private set; }
 
+        public Action<string> MTracer { get; private set; }
         public Action<string> Tracer { get; private set; }
+
+        private static Action<string> nulltracer = (s) => { };
 
         public int GetActionStarted()
         {
@@ -52,18 +55,18 @@ namespace Comp.Grains
 
         protected void Start(string msg)
         {
-            Tracer($"{msg} Start");
+            MTracer($"{msg} Start");
             Interlocked.Increment(ref aactionStarted);
         }
         protected void Fail(string msg, string details = "")
         {
-            Tracer($"{msg} Fail {details}");
+            MTracer($"{msg} Fail {details}");
             Interlocked.Increment(ref aactionFailed);
         }
 
         protected void Finish(string msg, long milliseconds)
         {
-            Tracer($"{msg} Finish {milliseconds}");
+            MTracer($"{msg} Finish {milliseconds}");
             Interlocked.Increment(ref aactionFinished);
         }
 
@@ -74,22 +77,24 @@ namespace Comp.Grains
             this.users = users;
             this.stopwatch = new Stopwatch();
             this.parameters = parameters;
-            this.Tracer = tracer;
             this.token = token;
+            this.Tracer = tracer;
+
+            this.MTracer = parameters.trace.Contains("M") ? tracer : nulltracer;
 
             Task = Task.Factory.StartNew(() => Start());
         }
 
         public async Task Start()
         {
-            Tracer("ClientStart");
+            MTracer("ClientStart");
 
             while (!token.IsCancellationRequested)
             {
                 await PerformAction();
             }
 
-            Tracer("ClientStop");
+            MTracer("ClientStop");
 
         }
 
@@ -99,40 +104,46 @@ namespace Comp.Grains
         public Task PerformAction()
         {
             // TODO: distribution?
-            var i = random.Next(5);
+            var i = random.Next(10);
 
             try
             {
                 switch (i)
                 {
                     case 0:
-                        Tracer("PerformWatch---------------");
-                        return PerformWatch();
                     case 1:
-                        Tracer("PerformFollow--------------");
+                        MTracer("PerformFollow--------------");
                         return PerformFollow();
                     case 2:
-                        Tracer("PerformUnfollow------------");
+                        MTracer("PerformUnfollow------------");
                         return PerformUnfollow();
                     case 3:
-                        Tracer("PerformPost----------------");
-                        return PerformPost();
                     case 4:
-                        Tracer("PerformDeletePost----------");
+                    case 5:
+                        MTracer("PerformPost----------------");
+                        return PerformPost();
+                    case 6:
+                        MTracer("PerformDeletePost----------");
                         return PerformDeletePost();
+                    case 7:
+                    case 8:
+                    case 9:
+                        Tracer("PerformWatch---------------");
+                        return PerformWatch();
                     default:
                         throw new Exception("Illegal Chirper Action");
                 }
             }
             catch (Exception e)
             {
-                Tracer($"Exception in Perform: {e}");
+                MTracer($"Exception in Perform: {e}");
                 return Task.Delay(5000); // don't go crazy looping
             }
         }
 
         public abstract Task PerformWatch();
 
+        public abstract bool IsPushBased { get; }
 
         public async Task PerformFollow()
         {
@@ -143,7 +154,7 @@ namespace Comp.Grains
 
                 Start("Follow");
                 stopwatch.Restart();
-                await user.Follow(toFollow);
+                await user.Follow(toFollow, IsPushBased);
                 stopwatch.Stop();
                 following.Add(toFollow);
                 var time = stopwatch.ElapsedMilliseconds;
@@ -179,7 +190,7 @@ namespace Comp.Grains
 
                 Start("Unfollow");
                 stopwatch.Restart();
-                await user.Unfollow(toUnfollow);
+                await user.Unfollow(toUnfollow, IsPushBased);
                 stopwatch.Stop();
                 following.Remove(toUnfollow);
                 
@@ -205,7 +216,7 @@ namespace Comp.Grains
             var mintimeforpost = Task.Delay(100);
             try
             {
-                var text = RandomString(2000);
+                var text = RandomString(random.Next(50,200));
                 Start("Post");
                 DateTime id;
                 while(true)
@@ -268,16 +279,18 @@ namespace Comp.Grains
             }
         }
 
-        protected void TestResponseLatency(TimeSpan time, string msg)
+        protected bool TestResponseLatency(TimeSpan time, string msg)
         {
             var timeMs = time.TotalMilliseconds;
             if (time.TotalMilliseconds < 1000)
             {
                 Finish(msg, (long) timeMs);
+                return true;
             }
             else
             {
                 Fail(msg, $"timeout {timeMs}");
+                return false;
             }
         }
 
@@ -306,6 +319,15 @@ namespace Comp.Grains
 
         protected static DateTime FromDate = new DateTime(2000, 1, 1); // random fixed starting point for queries
 
+        protected void PrintTimelineStats(Timeline timeline, string which)
+        {
+            if (parameters.trace.Contains("C"))
+            {
+                var distinctusers = timeline.Posts.Select(msg => msg.Username).Distinct().Count();
+                var totalchars = timeline.Posts.Aggregate(0, (sum, msg) => sum += msg.Text.Length);
+                Tracer($"timeline [{which}]: {timeline.Posts.Count} messages from {distinctusers} users, total {totalchars} chars");
+            }
+        }
 
     }
 

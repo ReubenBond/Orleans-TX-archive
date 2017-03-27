@@ -9,6 +9,7 @@ namespace Comp.Grains
 {
     public class ChirperPollingClient : ChirperClient
     {
+        public override bool IsPushBased { get { return false; } }
 
         public async override Task PerformWatch()
         {
@@ -26,6 +27,8 @@ namespace Comp.Grains
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "first");
 
+                PrintTimelineStats(timeline, "first");
+
                 foreach (var msg in timeline.Posts)
                 {
                     observed.Add(msg.Id);
@@ -37,7 +40,7 @@ namespace Comp.Grains
                 return;
             }
 
-            while (true)
+            while (! (token.IsCancellationRequested || ctss.IsCancellationRequested))
             {
                 var pollinterval = TimeSpan.FromMilliseconds(parameters.pollinterval);
                 try
@@ -57,7 +60,12 @@ namespace Comp.Grains
                         stopwatch.Stop();
                         var endstamp = DateTime.UtcNow;
                         var time = stopwatch.Elapsed;
-                        TestResponseLatency(time, "poll");
+                        var success = TestResponseLatency(time, "poll");
+
+                        PrintTimelineStats(timeline2, "poll");
+
+                        if (!success)
+                            break;
 
                         // check if there are any unobserved messages and see if they are satisfying
                         foreach (var msg in timeline2.Posts)
@@ -78,7 +86,7 @@ namespace Comp.Grains
                 }
                 catch (OperationCanceledException)
                 {
-
+                    return;
                 }
             }
         }

@@ -12,6 +12,9 @@ namespace Comp.Grains
 {
     public class ChirperPushingClient : ChirperClient
     {
+        public override bool IsPushBased { get { return true; } }
+
+        private Timeline current;
 
         public async override Task PerformWatch()
         {
@@ -21,10 +24,12 @@ namespace Comp.Grains
                 // get initial state
                 Start("first");
                 stopwatch.Restart();
-                var timeline = await user.GetTimeline(FromDate);
+                current = await user.GetTimeline(FromDate);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "first");
+
+                PrintTimelineStats(current, "first");
             }
             catch (Exception e)
             {
@@ -40,7 +45,7 @@ namespace Comp.Grains
                 // subscribe to diffs
                 Start("subscribe");
                 stopwatch.Restart();
-                await user.SubscribeToMessages(o);
+                await user.SubscribeToMessages(o, false);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "subscribe");
@@ -67,7 +72,7 @@ namespace Comp.Grains
                 // unsubscribe
                 Start("unsubscribe");
                 stopwatch.Restart();
-                await user.UnsubscribeFromMessages(o);
+                await user.UnsubscribeFromMessages(o, false);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "unsubscribe");
@@ -76,6 +81,16 @@ namespace Comp.Grains
             {
                 Fail("unsubscribe", e.ToString());
                 return;
+            }
+        }
+
+        private void Update(UserMessage message)
+        {
+            TestMessageFreshness(DateTime.UtcNow, message);
+            lock (current)
+            {
+                current.Posts.Add(message);
+                PrintTimelineStats(current, "push");
             }
         }
 
@@ -88,7 +103,9 @@ namespace Comp.Grains
             public void ReceiveMessage(UserMessage msg)
             {
                 if (!Done)
-                    Parent.TestMessageFreshness(DateTime.UtcNow, msg);
+                {
+                    Parent.Update(msg);
+                }
             }
         }
 

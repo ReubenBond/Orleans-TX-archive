@@ -49,14 +49,17 @@ namespace Comp.Benchmarks
 
 #if OnReactiveBranch
 
-                case "ChirperReactive":
+                case "ClientReactive":
                     return new ChirperScenario<ChirperReactiveClient>(parameters, seed);
 #endif
-                case "ChirperPushing":
+                case "Polling":
+                    return new ChirperScenario<ChirperPollingClient>(parameters, seed);
+
+                case "Pushing":
                     return new ChirperScenario<ChirperPushingClient>(parameters, seed);
 
-                case "ChirperPolling":
-                    return new ChirperScenario<ChirperPollingClient>(parameters, seed);
+                case "Reactive":
+                    return new ChirperScenario<ChirperReactiveObserverClient>(parameters, seed);
 
 
                 default:

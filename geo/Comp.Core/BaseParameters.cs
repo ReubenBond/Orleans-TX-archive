@@ -35,6 +35,7 @@ namespace Comp.Benchmarks
         // string of character flags for enabling/disabling trace settings
         // M - minirobots
         // V - views
+        // C - chirper stats
         // 1,2,3 - verbose,verbose2,verbose3 for reactive framework code
         public string trace { get; set; }
 

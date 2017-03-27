@@ -27,7 +27,12 @@ namespace Comp.Interfaces
         void ReceiveMessage(UserMessage msg);
     }
 
- 
+    public interface ITimelineObserver : IGrainObserver
+    {
+        void ReceiveTimeline(Timeline timeline);
+    }
+
+
 
 
 }

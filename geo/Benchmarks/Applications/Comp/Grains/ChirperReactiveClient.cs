@@ -15,6 +15,9 @@ namespace Comp.Grains
     public class ChirperReactiveClient : ChirperClient
     {
 
+        public override bool IsPushBased { get { return false; } }
+
+
         public async override Task PerformWatch()
         {
             try
@@ -40,6 +43,8 @@ namespace Comp.Grains
 
                             var time = stopwatch.Elapsed;
                             TestResponseLatency(time, "rcomp");
+
+                            PrintTimelineStats(timeline, "rcomp");
                         }
                         catch (OperationCanceledException e)
                         {
@@ -68,6 +73,7 @@ namespace Comp.Grains
                                 var endstamp = DateTime.UtcNow;
                                 Finish("next", (long) stopwatch.Elapsed.TotalMilliseconds);
 
+                                PrintTimelineStats(timeline, "next");
 
                                 foreach (var msg in timeline.Posts)
                                 {

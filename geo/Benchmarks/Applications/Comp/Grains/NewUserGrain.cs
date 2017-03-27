@@ -6,34 +6,54 @@ using System.Threading.Tasks;
 using Comp.Interfaces;
 using Orleans;
 using Orleans.Concurrency;
+using Orleans.Reactive;
 
 namespace Comp.Grains
 {
     [Reentrant]
-    public class ChirperUserGrain : Grain, IChirperUserGrain
+    public class ChirperUserGrain : Grain, IChirperUserGrain, IMessageObserver
     {
 
         Dictionary<DateTime, UserMessage> Messages = new Dictionary<DateTime, UserMessage>();
         HashSet<string> Follows = new HashSet<string>();
 
+        Dictionary<ITimelineObserver, IResultTracker<Timeline>> TimelineObservers = new Dictionary<ITimelineObserver, IResultTracker<Timeline>>();
+
+        HashSet<IMessageObserver> MessageObservers = new HashSet<IMessageObserver>();
+        HashSet<IMessageObserver> FollowerObservers = new HashSet<IMessageObserver>();
+
+        HashSet<IMessageObserver> FollowedBy = new HashSet<IMessageObserver>();
 
         /// <summary>
         /// Add given user to the subscription list
         /// </summary>
-        public Task Follow(string userName)
+        public Task Follow(string userName, bool push)
         {
             Follows.Add(userName);
-            return TaskDone.Done;
+
+            if (push)
+            {
+                var f = GrainFactory.GetGrain<IChirperUserGrain>(userName);
+                return f.SubscribeToMessages(this, true);
+            }
+            else
+                return TaskDone.Done;
         }
 
 
         /// <summary>
         /// Remove given user from the subscription list
         /// </summary>
-        public Task Unfollow(string userName)
+        public Task Unfollow(string userName, bool push)
         {
             Follows.Remove(userName);
-            return TaskDone.Done;
+            if (push)
+            {
+                var f = GrainFactory.GetGrain<IChirperUserGrain>(userName);
+                return f.UnsubscribeFromMessages(this, true);
+            }
+            else
+                return TaskDone.Done;
         }
 
 
@@ -42,7 +62,15 @@ namespace Comp.Grains
         /// </summary>
         public Task Post(DateTime id, string text)
         {
-            Messages.Add(id, new UserMessage(id, text, this.GetPrimaryKeyString()));
+            var msg = new UserMessage(id, text, this.GetPrimaryKeyString());
+
+            Messages.Add(id, msg);
+
+            foreach (var o in MessageObservers)
+                o.ReceiveMessage(msg);
+            foreach (var o in FollowerObservers)
+                o.ReceiveMessage(msg);
+
             return TaskDone.Done;
         }
 
@@ -86,16 +114,103 @@ namespace Comp.Grains
             return new Timeline(Msgs.OrderBy((m) => m.Id).Take(500).ToList());
         }
 
-        public Task SubscribeToMessages(IMessageObserver observer)
+        public async Task SubscribeToMessages(IMessageObserver observer, bool isFollower)
         {
-            //MessageObservers.Add(observer);
+
+            if (isFollower)
+            {
+                FollowerObservers.Add(observer);
+            }
+            else
+            {
+                bool isFirst = MessageObservers.Count == 0;
+                MessageObservers.Add(observer);
+                if (isFirst)
+                {
+                    var tasks = new List<Task>();
+                    foreach (var f in Follows)
+                        tasks.Add(GrainFactory.GetGrain<IChirperUserGrain>(f).SubscribeToMessages(this, true));
+                    await Task.WhenAll(tasks);
+                }
+            }
+        }
+
+        public async Task UnsubscribeFromMessages(IMessageObserver observer, bool isFollower)
+        {
+            if (isFollower)
+            {
+                FollowerObservers.Remove(observer);
+            }
+            else
+            {
+                MessageObservers.Remove(observer);
+                if (MessageObservers.Count == 0)
+                {
+                    var tasks = new List<Task>();
+                    foreach (var f in Follows)
+                        tasks.Add(GrainFactory.GetGrain<IChirperUserGrain>(f).UnsubscribeFromMessages(this, true));
+                    await Task.WhenAll(tasks);
+                }
+            }
+        }
+
+        IReactiveComputation<Timeline> tlcomp;
+
+        public async Task<Timeline> SubscribeToTimeline(ITimelineObserver observer, DateTime from)
+        {
+            if (tlcomp == null)
+            {
+                tlcomp = GrainFactory.StartReactiveComputation(() => GetTimeline(from));
+            }
+
+            var rt = tlcomp.GetResultTracker();
+
+            var result = await rt.NextAsync();
+
+            PropagateTimeline(observer, rt).Ignore();
+
+            TimelineObservers.Add(observer, rt);
+
+            return result;
+        }
+
+        private async Task PropagateTimeline(ITimelineObserver observer, IResultTracker<Timeline> tracker)
+        {
+            try
+            {
+                while (!tracker.IsTerminated)
+                {
+                    var result = await tracker.NextAsync();
+
+                    observer.ReceiveTimeline(result);
+                }
+            }
+            catch (ObjectDisposedException) { }
+            catch (ComputationDisposedException) { }
+        }
+
+
+        public Task UnsubscribeFromTimeline(ITimelineObserver observer)
+        {
+            var rt = TimelineObservers[observer];
+
+            rt.Dispose();
+
+            TimelineObservers.Remove(observer);
+
+            if (TimelineObservers.Count == 0 && tlcomp != null)
+            {
+                tlcomp.Dispose();
+                tlcomp = null;
+            }
+
             return TaskDone.Done;
         }
 
-        public Task UnsubscribeFromMessages(IMessageObserver observer)
+        public void ReceiveMessage(UserMessage msg)
         {
-            //MessageObservers.Remove(observer);
-            return TaskDone.Done;
+            foreach (var o in MessageObservers)
+                o.ReceiveMessage(msg);
         }
     }
 }

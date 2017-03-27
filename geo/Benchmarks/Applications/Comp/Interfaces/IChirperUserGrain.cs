@@ -12,13 +12,15 @@ namespace Comp.Interfaces
         Task<List<UserMessage>> GetMessages(DateTime from);
         Task<Timeline> GetTimeline(DateTime from);
 
-        Task Follow(string userName);
-        Task Unfollow(string userName);
+        Task Follow(string userName, bool push);
+        Task Unfollow(string userName, bool push);
         Task Post(DateTime timestamp, string text);
         Task<bool> Unpost(DateTime time);
 
-        Task SubscribeToMessages(IMessageObserver observer);
-        Task UnsubscribeFromMessages(IMessageObserver observer);
+        Task SubscribeToMessages(IMessageObserver observer, bool isFollower);
+        Task UnsubscribeFromMessages(IMessageObserver observer, bool isFollower);
+        Task<Timeline> SubscribeToTimeline(ITimelineObserver observer, DateTime from);
+        Task UnsubscribeFromTimeline(ITimelineObserver observer);
     }
 
     [Serializable]

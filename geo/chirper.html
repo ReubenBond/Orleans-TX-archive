@@ -25,28 +25,25 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, runClientsInSilo) {               
-                   spec.scenarios.push({
-                            randomseedoffset: offsetbase++,
-                            runClientsInSilo: runClientsInSilo,
-                            client: client
-                        });
+                var makeseries = function (client) {
+                    spec.scenarios.push({
+                        randomseedoffset: offsetbase++,
+                        client: client
+                    });
                 };
 
-                function makeall(runsInSilo) {
-     
 
-                    makeseries("ChirperPushing", runsInSilo);
 
-                    makeseries("ChirperPolling2000", runsInSilo);
 
-                    makeseries("ChirperReactive", runsInSilo);
+                makeseries("Reactive");
 
-                    makeseries("ChirperPolling200", runsInSilo);
+                makeseries("Polling5000");
 
-                }
+                makeseries("Pushing");
 
-                makeall(false);
+                makeseries("ClientReactive");
+
+                makeseries("Polling2000");
 
                 return spec;
             }
@@ -56,23 +53,6 @@
 
 
             // localshort
-            //var spec = makescenarioall({
-            //    label: "chirper",
-            //    robots: 2,
-            //    skip: 5,
-            //    chop: 5,
-            //    clientticks: 1,
-            //    runClientsInSilo: false,
-            //    startclients: 4,
-            //    maxclients: 10,
-            //    stepclients: 2,
-            //    stepduration: 200,
-            //    throughputwindow: 2,
-            //    trace: "M",
-            //    delay: 0,
-            //});
-
-            // locallong
             var spec = makescenarioall({
                 label: "chirper",
                 robots: 2,
@@ -80,14 +60,15 @@
                 chop: 5,
                 clientticks: 1,
                 runClientsInSilo: false,
-                startclients: 4,
-                maxclients: 100,
+                startclients: 10,
+                maxclients: 20,
                 stepclients: 1,
                 stepduration: 1000,
                 throughputwindow: 2,
-                trace: "M",
+                trace: "C",
                 delay: 0,
             });
+
 
           
             // cloud
@@ -99,14 +80,15 @@
             //    clientticks: 1,
             //    runClientsInSilo: false,
             //    startclients: 1,
-            //    maxclients: 50,
+            //    maxclients: 30,
             //    stepclients: 1,
-            //    stepduration: 200,
+            //    stepduration: 1000,
             //    throughputwindow: 30,
-            //    trace: "M",
+            //    trace: "",
             //    delay: 0,
             //});
 
+        
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);

@@ -118,6 +118,7 @@
     <Compile Include="QueryReactiveClient.cs" />
     <Compile Include="QueryReactiveDisposedClient.cs" />
     <Compile Include="ReactiveClient.cs" />
+    <Compile Include="ChirperReactiveObserverClient.cs" />
     <Compile Include="UserGrain.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -144,7 +144,6 @@ namespace Comp.Benchmarks
 
             return results.ToString();
         }
-        private static Action<string> nulltracer = (s) => { };
 
         private static Action<string> MakeClientTracer(IRobotContext context, string userid)
         {
@@ -177,15 +176,14 @@ namespace Comp.Benchmarks
 
                 Action<int> startclient = (nr) => {
                     var client = new Client();
-                    var userid = number.ToString() + "#" + nr;
-                    users.Add(userid);
-                    Action<string> tracer = dotracing ? MakeClientTracer(context, userid) : nulltracer;
+                    var userid = parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
                     var r = new Random((number ^ parameters.randomseed) + nr);
+                    users.Add(userid);
                     lock (clients)
                     {
                         if (!cts.IsCancellationRequested)
                         {
-                            client.Initialize(userid, users.ToArray(), random, parameters, tracer, cts.Token);
+                            client.Initialize(userid, users.ToArray(), random, parameters, MakeClientTracer(context, userid), cts.Token);
                             clients.Add(client);
                         }
                     }
