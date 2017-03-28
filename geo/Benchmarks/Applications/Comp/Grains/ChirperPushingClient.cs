@@ -45,7 +45,7 @@ namespace Comp.Grains
                 // subscribe to diffs
                 Start("subscribe");
                 stopwatch.Restart();
-                await user.SubscribeToMessages(o, false);
+                await user.SubscribeToMessages(o);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "subscribe");
@@ -72,7 +72,7 @@ namespace Comp.Grains
                 // unsubscribe
                 Start("unsubscribe");
                 stopwatch.Restart();
-                await user.UnsubscribeFromMessages(o, false);
+                await user.UnsubscribeFromMessages(o);
                 stopwatch.Stop();
                 var time = stopwatch.Elapsed;
                 TestResponseLatency(time, "unsubscribe");

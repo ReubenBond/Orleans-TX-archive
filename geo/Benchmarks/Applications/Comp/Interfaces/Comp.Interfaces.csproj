@@ -85,7 +85,7 @@
     <Compile Include="IClient.cs" />
     <Compile Include="IItemGrain.cs" />
     <Compile Include="IItemListener.cs" />
-    <Compile Include="IMessageChunkGrain.cs" />
+    <Compile Include="IMessageContainerGrain.cs" />
     <Compile Include="IChirperUserGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ThroughputResult.cs" />

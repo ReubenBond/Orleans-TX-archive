@@ -1,4 +1,5 @@
 ﻿using Orleans;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +12,7 @@ namespace Comp.Interfaces
     {
         //Task<List<UserMessage>> GetMessages(DateTime from);
         //Task<Timeline> GetTimeline(DateTime from);
-        Task<List<UserMessage>> GetMessages();
+
         Task<Timeline> GetTimeline();
 
         Task Follow(string userName, bool push);
@@ -19,8 +20,11 @@ namespace Comp.Interfaces
         Task Post(DateTime timestamp, string text);
         Task<bool> Unpost(DateTime time);
 
-        Task SubscribeToMessages(IMessageObserver observer, bool isFollower);
-        Task UnsubscribeFromMessages(IMessageObserver observer, bool isFollower);
+        // for pushing clients: subscribe to messages
+        Task SubscribeToMessages(IMessageObserver observer);
+        Task UnsubscribeFromMessages(IMessageObserver observer);
+
+        // for reactive observer clients: subscribe to timelines
         Task<Timeline> SubscribeToTimeline(ITimelineObserver observer, DateTime from);
         Task UnsubscribeFromTimeline(ITimelineObserver observer);
     }

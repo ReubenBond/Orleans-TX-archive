@@ -104,7 +104,7 @@ namespace Comp.Grains
         public Task PerformAction()
         {
             // TODO: distribution?
-            var i = random.Next(10);
+            var i = random.Next(11);
 
             try
             {
@@ -112,6 +112,7 @@ namespace Comp.Grains
                 {
                     case 0:
                     case 1:
+                    case 10:
                         MTracer("PerformFollow--------------");
                         return PerformFollow();
                     case 2:
@@ -145,11 +146,22 @@ namespace Comp.Grains
 
         public abstract bool IsPushBased { get; }
 
+        private int biasedChoice(int range)
+        {
+            var next = random.Next(range);
+            while (next > 0 && (random.Next(100) < parameters.bias))
+                next = next / 2;
+            return next;
+        }
+
         public async Task PerformFollow()
         {
             try
             {
-                var idx = random.Next(users.Length);
+                if (users.Length == 0)
+                    return;
+
+                var idx = biasedChoice(users.Length);
                 var toFollow = users[idx];
 
                 Start("Follow");
@@ -185,6 +197,7 @@ namespace Comp.Grains
                     await PerformFollow();
                     return;
                 }
+
                 var idx = random.Next(following.Count);
                 var toUnfollow = following[idx];
 

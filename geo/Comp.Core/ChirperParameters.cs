@@ -10,12 +10,18 @@ namespace Comp.Benchmarks
     public class ChirperParameters : RampParameters
     {
 
+
+        // bias of geometric distribution (0-100) 0=(no bias) 100-(everybody picks 0)
+        public int bias { get; set; }
+
+
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format("{0}{1}",
+            return string.Format("{0}{1}-bias{2}",
                string.IsNullOrEmpty(label) ? "" : (label + "-"),
-               client);
+               client,
+               bias);
         }
     }
 }

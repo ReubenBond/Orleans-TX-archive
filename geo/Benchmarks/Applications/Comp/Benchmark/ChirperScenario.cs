@@ -138,12 +138,7 @@ namespace Comp.Benchmarks
             // wait before starting the next scenario
             await Task.Delay(parameters.delay);
 
-            // we iterate to find a skip within up to twice the specified skip
-            //int curskip = parameters.skip;
-
-            //Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "mutation", context, mutationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
-            //Statistics.SummarizeLatencyAndComputeSuggestedSkip(results, "propagation", context, propagationlatencies, parameters.clients, parameters.rounds, parameters.skip, parameters.skip, parameters.chop);
-
+           
             return results.ToString();
         }
 
@@ -176,11 +171,10 @@ namespace Comp.Benchmarks
                     parameters.startclients = 1;
                 }
 
-                Action<int> startclient = (nr) => {
+                Action<int> startclient = (nr) =>
+                {
                     var client = new Client();
-                    var userid = parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
-                    var r = new Random((number ^ parameters.randomseed) + nr);
-                    users.Add(userid);
+                    var userid = GetUserid(number, nr);
                     lock (clients)
                     {
                         if (!cts.IsCancellationRequested)
@@ -189,6 +183,11 @@ namespace Comp.Benchmarks
                             clients.Add(client);
                         }
                     }
+                    // add all robots from up to two steps back
+                    if (nr > 2)
+                        lock (users)
+                            for (int i = 0; i < parameters.robots; i++)
+                                users.Add(GetUserid(i, nr));
                 };
 
 
@@ -319,6 +318,11 @@ namespace Comp.Benchmarks
                 context.Trace("RobotException " + e.ToString());
                 throw e;
             }
+        }
+
+        private string GetUserid(int number, int nr)
+        {
+            return parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
         }
     }
 }

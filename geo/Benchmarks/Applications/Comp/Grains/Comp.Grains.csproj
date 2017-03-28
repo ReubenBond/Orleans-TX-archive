@@ -106,9 +106,9 @@
     <Compile Include="ChirperPollingClient.cs" />
     <Compile Include="ChirperPushingClient.cs" />
     <Compile Include="ChirperReactiveClient.cs" />
-    <Compile Include="MessageChunkGrain.cs" />
+    <Compile Include="MessageContainerGrain.cs" />
     <Compile Include="MutationClient.cs" />
-    <Compile Include="NewUserGrain.cs" />
+    <Compile Include="ChirperUserGrain.cs" />
     <Compile Include="PollingClient.cs" />
     <Compile Include="Properties\orleans.codegen.cs" />
     <Compile Include="ItemGrain.cs" />
@@ -119,7 +119,7 @@
     <Compile Include="QueryReactiveDisposedClient.cs" />
     <Compile Include="ReactiveClient.cs" />
     <Compile Include="ChirperReactiveObserverClient.cs" />
-    <Compile Include="UserGrain.cs" />
+    <Compile Include="OldChirperUserGrain.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Comp.Core\Comp.Core.csproj">

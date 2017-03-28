@@ -37,13 +37,13 @@
 
                 makeseries("Reactive");
 
-                makeseries("Polling5000");
+                //makeseries("Polling5000");
 
                 makeseries("Pushing");
 
-                makeseries("ClientReactive");
+                //makeseries("ClientReactive");
 
-                makeseries("Polling2000");
+                //makeseries("Polling2000");
 
                 return spec;
             }
@@ -56,16 +56,14 @@
             var spec = makescenarioall({
                 label: "chirper",
                 robots: 2,
-                skip: 5,
-                chop: 5,
+                bias: 80,
                 clientticks: 1,
-                runClientsInSilo: false,
                 startclients: 10,
-                maxclients: 20,
+                maxclients: 30,
                 stepclients: 1,
                 stepduration: 1000,
                 throughputwindow: 2,
-                trace: "C",
+                trace: "MC",
                 delay: 0,
             });
 
@@ -75,17 +73,15 @@
             //var spec = makescenarioall({
             //    label: "chirper",
             //    robots: 10,
-            //    skip: 5,
-            //    chop: 5,
+            //    bias: 50,
             //    clientticks: 1,
-            //    runClientsInSilo: false,
-            //    startclients: 1,
-            //    maxclients: 30,
-            //    stepclients: 1,
+            //    startclients: 20,
+            //    maxclients: 820,
+            //    stepclients: 2,
             //    stepduration: 1000,
             //    throughputwindow: 30,
             //    trace: "",
-            //    delay: 0,
+            //    delay: 3,
             //});
 
         
