@@ -33,9 +33,9 @@
                 };
 
 
-                makeseries("Pushing");
-
                 makeseries("Reactive");
+
+                makeseries("Pushing");
 
                 makeseries("Polling10000");
 
@@ -49,37 +49,37 @@
             }
 
 
-            // localshort
-            var spec = makescenarioall({
-                label: "chirper",
-                robots: 2,
-                bias: 80,
-                clientticks: 1,
-                startclients: 10,
-                maxclients: 30,
-                stepclients: 1,
-                stepduration: 1000,
-                throughputwindow: 2,
-                trace: "MC",
-                delay: 0,
-            });
+            //// localshort
+            //var spec = makescenarioall({
+            //    label: "chirper",
+            //    robots: 2,
+            //    bias: 80,
+            //    clientticks: 1,
+            //    startclients: 10,
+            //    maxclients: 30,
+            //    stepclients: 1,
+            //    stepduration: 1000,
+            //    throughputwindow: 2,
+            //    trace: "MC",
+            //    delay: 0,
+            //});
 
 
           
-            //// cloud
-            //var spec = makescenarioall({
-            //    label: "chirper",
-            //    robots: 10,
-            //    bias: 90,
-            //    clientticks: 1,
-            //    startclients: 20,
-            //    maxclients: 1020,
-            //    stepclients: 20,
-            //    stepduration: 1000,
-            //    throughputwindow: 10,
-            //    trace: "",
-            //    delay: 60,
-            //});
+            // cloud
+            var spec = makescenarioall({
+                label: "chirper",
+                robots: 10,
+                bias: 90,
+                clientticks: 1,
+                startclients: 20,
+                maxclients: 1020,
+                stepclients: 40,
+                stepduration: 2000,
+                throughputwindow: 5,
+                trace: "",
+                delay: 60,
+            });
 
         
 
