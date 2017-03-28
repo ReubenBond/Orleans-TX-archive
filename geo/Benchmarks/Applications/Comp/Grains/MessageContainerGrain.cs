@@ -5,40 +5,46 @@ using System.Text;
 using System.Threading.Tasks;
 using Comp.Interfaces;
 using Orleans;
+using Orleans.Providers;
 
 namespace Comp.Grains
 {
-    
 
-    //[StorageProvider(ProviderName = "MemoryStore")]
-    class MessageContainerGrain : Grain, IMessageContainerGrain
+
+    [StorageProvider(ProviderName = "LocalStore")]
+    class MessageContainerGrain : Grain<List<UserMessage>>, IMessageContainerGrain
     {
-
-        List<UserMessage> Messages = new List<UserMessage>();
 
         HashSet<IMessageObserver> MessageObservers = new HashSet<IMessageObserver>();
 
         public Task<List<UserMessage>> GetMessages()
         {
-            return Task.FromResult(Messages);
+            return Task.FromResult(State);
         }
  
 
-        public Task<bool> AddMessage(UserMessage message)
+        public async Task<bool> AddMessage(UserMessage message)
         {
            
-            Messages.Add(message);
+            State.Add(message);
+
+            var savetask = WriteStateAsync();
 
             foreach (var o in MessageObservers)
                 o.ReceiveMessage(message);
 
-            return Task.FromResult(true);
+            await savetask;
+
+            return true;
         }
 
-        public Task<bool> RemoveMessage(DateTime id)
+        public async Task<bool> RemoveMessage(DateTime id)
         {
-            var removed = Messages.RemoveAll(new Predicate<UserMessage>((msg) => msg.Id.Equals(id)));
-            return Task.FromResult(removed > 0);
+            var removed = State.RemoveAll(new Predicate<UserMessage>((msg) => msg.Id.Equals(id)));
+
+            await WriteStateAsync();
+
+            return  removed > 0;
         }
 
 

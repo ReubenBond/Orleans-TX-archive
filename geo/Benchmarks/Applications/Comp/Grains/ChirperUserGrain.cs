@@ -7,51 +7,54 @@ using Comp.Interfaces;
 using Orleans;
 using Orleans.Concurrency;
 using Orleans.Reactive;
+using Orleans.Providers;
 
 namespace Comp.Grains
 {
-   
-    public class ChirperUserGrain : Grain, IChirperUserGrain, IMessageObserver
+
+    [StorageProvider(ProviderName = "LocalStore")]
+    public class ChirperUserGrain : Grain<HashSet<string>>, IChirperUserGrain, IMessageObserver
     {
-
-        HashSet<string> Follows = new HashSet<string>();
-
         Dictionary<ITimelineObserver, IResultTracker<Timeline>> TimelineObservers = new Dictionary<ITimelineObserver, IResultTracker<Timeline>>();
 
         HashSet<IMessageObserver> MessageObservers = new HashSet<IMessageObserver>();
 
-        HashSet<IMessageObserver> FollowedBy = new HashSet<IMessageObserver>();
 
         /// <summary>
         /// Add given user to the subscription list
         /// </summary>
-        public Task Follow(string userName, bool push)
+        public async Task Follow(string userName, bool push)
         {
-            Follows.Add(userName);
+            State.Add(userName);
+
+            var savetask = WriteStateAsync();
 
             if (push)
             {
                 var f = GrainFactory.GetGrain<IMessageContainerGrain>(userName);
-                return f.SubscribeToMessages(this);
+                await f.SubscribeToMessages(this);
             }
-            else
-                return TaskDone.Done;
+
+            await savetask;
         }
 
 
         /// <summary>
         /// Remove given user from the subscription list
         /// </summary>
-        public Task Unfollow(string userName, bool push)
+        public async Task Unfollow(string userName, bool push)
         {
-            Follows.Remove(userName);
+            State.Remove(userName);
+
+            var savetask = WriteStateAsync();
+
             if (push)
             {
                 var f = GrainFactory.GetGrain<IMessageContainerGrain>(userName);
-                return f.UnsubscribeFromMessages(this);
+                await f.UnsubscribeFromMessages(this);
             }
-            else
-                return TaskDone.Done;
+
+            await savetask;
         }
 
 
@@ -88,7 +91,7 @@ namespace Comp.Grains
         public async Task<Timeline> GetTimeline()
         {
             // i) request a number of messages from each subscription
-            var Tasks = Follows.Select(UserName =>
+            var Tasks = State.Select(UserName =>
             {
                 var c = GrainFactory.GetGrain<IMessageContainerGrain>(UserName);
                 return c.GetMessages();
@@ -113,7 +116,7 @@ namespace Comp.Grains
             if (isFirst)
             {
                 var tasks = new List<Task>();
-                foreach (var f in Follows)
+                foreach (var f in State)
                     tasks.Add(GrainFactory.GetGrain<IMessageContainerGrain>(f).SubscribeToMessages(this));
                 await Task.WhenAll(tasks);
             }
@@ -127,7 +130,7 @@ namespace Comp.Grains
             if (MessageObservers.Count == 0)
             {
                 var tasks = new List<Task>();
-                foreach (var f in Follows)
+                foreach (var f in State)
                     tasks.Add(GrainFactory.GetGrain<IMessageContainerGrain>(f).UnsubscribeFromMessages(this));
                 await Task.WhenAll(tasks);
             }
