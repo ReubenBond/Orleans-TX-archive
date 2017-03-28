@@ -129,7 +129,7 @@ namespace Comp.Grains
                     case 7:
                     case 8:
                     case 9:
-                        Tracer("PerformWatch---------------");
+                        MTracer("PerformWatch---------------");
                         return PerformWatch();
                     default:
                         throw new Exception("Illegal Chirper Action");
