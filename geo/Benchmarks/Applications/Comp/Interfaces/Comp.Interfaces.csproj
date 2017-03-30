@@ -83,6 +83,7 @@
   <ItemGroup>
     <Compile Include="IChirperClient.cs" />
     <Compile Include="IClient.cs" />
+    <Compile Include="IFailureGrain.cs" />
     <Compile Include="IItemGrain.cs" />
     <Compile Include="IItemListener.cs" />
     <Compile Include="IMessageContainerGrain.cs" />

@@ -15,6 +15,10 @@ namespace Comp.Benchmarks
         public int bias { get; set; }
 
 
+        // if nonzero, kill a silo once the given number of clients is reached
+        public int silokill { get; set; }
+
+
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {

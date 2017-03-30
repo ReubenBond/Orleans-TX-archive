@@ -25,6 +25,8 @@ namespace Comp.Benchmarks
             get { return JsonConvert.SerializeObject(parameters); }
         }
 
+        private Task silokilltask = null;
+
         public ChirperScenario(ChirperParameters parameters, int? seed = null)
         {
             // randomize if no seed explicitly specified
@@ -270,6 +272,15 @@ namespace Comp.Benchmarks
                                         context.Trace("RobotError while creating new client: " + e.ToString());
                                     }
                                 }
+                            }
+
+
+                            // kill silo if we have reached limit
+                            if (number == 0 && silokilltask == null &&
+                                     parameters.silokill > 0 && parameters.silokill < runningclients)
+                            {
+                                context.Trace("Killing silo");
+                                silokilltask = GrainClient.GrainFactory.GetGrain<IFailureGrain>(0).KillSilo();
                             }
                         }
                         catch (Exception e)

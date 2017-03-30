@@ -106,6 +106,7 @@
     <Compile Include="ChirperPollingClient.cs" />
     <Compile Include="ChirperPushingClient.cs" />
     <Compile Include="ChirperReactiveClient.cs" />
+    <Compile Include="FailureGrain.cs" />
     <Compile Include="MessageContainerGrain.cs" />
     <Compile Include="MutationClient.cs" />
     <Compile Include="ChirperUserGrain.cs" />
