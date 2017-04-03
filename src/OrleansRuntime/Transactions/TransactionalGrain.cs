@@ -34,7 +34,7 @@ namespace Orleans.Transactions
     /// </summary>
     public abstract class TransactionalGrain<TGrainState> : Grain<TransactionalGrainState<TGrainState>>, ITransactionalGrain where TGrainState : new()
     {
-        protected new TGrainState State => GetState();
+        new protected TGrainState State { get { return GetState(); } }
 
         private ITransactionAgent transactionAgent;
         private ITransactionalResource grainAsTransactionalResource;
@@ -53,6 +53,7 @@ namespace Orleans.Transactions
         private SortedDictionary<long, LogRecord<TGrainState>> log { get; set; }
         private TGrainState value;
         private TransactionalResourceVersion version;
+        private long lastPrepared;
         private long stableVersion;
 
         private long writeLowerBound;
@@ -242,9 +243,10 @@ namespace Orleans.Transactions
                 throw new OrleansTransactionVersionDeletedException(info.TransactionId);
             }
 
-            if (info.IsReadOnly && readVersion.TransactionId > this.stableVersion)
+            if (info.IsReadOnly)
             {
-                throw new OrleansTransactionUnstableVersionException(info.TransactionId);
+                // Sanity check to make sure this is indeed a stable version.
+                Debug.Assert(readVersion.TransactionId <= this.stableVersion);
             }
 
             if (readVersion.TransactionId == info.TransactionId)
@@ -299,7 +301,7 @@ namespace Orleans.Transactions
 
             Restore();
 
-            var transactionValue = this.transactionCopy[info.TransactionId];
+            var value = this.transactionCopy[info.TransactionId];
             
             //
             // Validation
@@ -311,12 +313,12 @@ namespace Orleans.Transactions
                 throw new OrleansTransactionWaitDieException(info.TransactionId);
             }
 
-            TransactionalResourceVersion newVersion;
-            newVersion.TransactionId = info.TransactionId;
-            newVersion.WriteNumber = 1;
+            TransactionalResourceVersion version;
+            version.TransactionId = info.TransactionId;
+            version.WriteNumber = 1;
             if (this.version.TransactionId == info.TransactionId)
             {
-                newVersion.WriteNumber = this.version.WriteNumber + 1;
+                version.WriteNumber = this.version.WriteNumber + 1;
             }
 
             //
@@ -342,10 +344,10 @@ namespace Orleans.Transactions
                 this.log[info.TransactionId] = r;
             }
 
-            this.log[info.TransactionId].NewVal = transactionValue;
-            this.log[info.TransactionId].Version = newVersion;
-            this.value = transactionValue;
-            this.version = newVersion;
+            this.log[info.TransactionId].NewVal = value;
+            this.log[info.TransactionId].Version = version;
+            this.value = value;
+            this.version = version;
 
             this.transactionCopy.Remove(info.TransactionId);
         }
@@ -358,6 +360,7 @@ namespace Orleans.Transactions
             while (this.log.Count > 0 && this.log.Keys.Last() >= transactionId)
             {
                 long tId = this.log.Keys.Last();
+                LogRecord<TGrainState> log = this.log[tId];
 
                 this.log.Remove(tId);
 
@@ -422,17 +425,18 @@ namespace Orleans.Transactions
 
             foreach (var key in base.State.Logs.Keys)
             {
-                LogRecord<TGrainState> record = new LogRecord<TGrainState> {NewVal = base.State.Logs[key]};
+                LogRecord<TGrainState> record = new LogRecord<TGrainState>();
+                record.NewVal = base.State.Logs[key];
 
-                TransactionalResourceVersion recordVersion;
-                recordVersion.TransactionId = key;
-                recordVersion.WriteNumber = 1;
-                record.Version = recordVersion;
+                TransactionalResourceVersion version;
+                version.TransactionId = key;
+                version.WriteNumber = 1;
+                record.Version = version;
                 this.log[key] = record;
             }
         }
 
-        private async Task Persist(long persistVersion, long persistWriteLowerBound)
+        private async Task Persist(long stableVersion, long writeLowerBound)
         {
             Exception error = null;
 
@@ -442,12 +446,13 @@ namespace Orleans.Transactions
                 base.State.Value = this.value;
                 base.State.Version = this.version;
                 base.State.LastPrepared = base.State.Version.TransactionId;
-                base.State.StableVersion = persistVersion;
-                base.State.WriteLowerBound = persistWriteLowerBound;
+                base.State.StableVersion = stableVersion;
+                base.State.WriteLowerBound = writeLowerBound;
 
                 await base.WriteStateAsync();
 
-                this.stableVersion = persistVersion;
+                this.lastPrepared = base.State.LastPrepared;
+                this.stableVersion = stableVersion;
             }
             catch (Exception e)
             {
@@ -464,24 +469,24 @@ namespace Orleans.Transactions
             }
         }
 
-        private bool ValidateWrite(TransactionalResourceVersion? writeVersion)
+        private bool ValidateWrite(TransactionalResourceVersion? version)
         {
-            if (!writeVersion.HasValue)
+            if (!version.HasValue)
                 return true;
 
             // Validate that we still have all of the transaction's writes.
-            var transactionId = writeVersion.Value.TransactionId;
+            var transactionId = version.Value.TransactionId;
             if (this.log.ContainsKey(transactionId))
             {
-                return this.log[transactionId].Version == writeVersion.Value;
+                return this.log[transactionId].Version == version.Value;
             }
 
             return false;
         }
 
-        private bool ValidateRead(long transactionId, TransactionalResourceVersion? readVersion)
+        private bool ValidateRead(long transactionId, TransactionalResourceVersion? version)
         {
-            if (!readVersion.HasValue)
+            if (!version.HasValue)
                 return true;
 
             foreach (var key in this.log.Keys)
@@ -491,17 +496,17 @@ namespace Orleans.Transactions
                     break;
                 }
 
-                if (key > readVersion.Value.TransactionId && key < transactionId)
+                if (key > version.Value.TransactionId && key < transactionId)
                 {
                     return false;
                 }
             }
 
-            if (readVersion.Value.TransactionId == 0) return readVersion.Value.WriteNumber == 0;
+            if (version.Value.TransactionId == 0) return version.Value.WriteNumber == 0;
             // Version read by the transaction is lost.
-            if (!this.log.ContainsKey(readVersion.Value.TransactionId)) return false;
+            if (!this.log.ContainsKey(version.Value.TransactionId)) return false;
             // If version is not same it was overridden by the same transaction that originally wrote it.
-            return this.log[readVersion.Value.TransactionId].Version == readVersion.Value;
+            return this.log[version.Value.TransactionId].Version == version.Value;
         }
 
         private void Recovery()
@@ -511,6 +516,7 @@ namespace Orleans.Transactions
                 base.State.Value = new TGrainState();
             }
 
+            this.lastPrepared = base.State.LastPrepared;
             this.stableVersion = base.State.StableVersion;
             this.writeLowerBound = base.State.WriteLowerBound;
             this.version = base.State.Version;
