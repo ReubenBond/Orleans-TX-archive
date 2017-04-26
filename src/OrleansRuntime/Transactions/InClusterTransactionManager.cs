@@ -85,7 +85,7 @@ namespace Orleans.Transactions
                     return;
                 }
 
-                while (this.GroupCommit())
+                while (await this.GroupCommit())
                 {
                     // force yield thread
                     await Task.Delay(TimeSpan.FromTicks(1));

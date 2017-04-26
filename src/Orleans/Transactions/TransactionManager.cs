@@ -328,7 +328,7 @@ namespace Orleans.Transactions
             return processed;
         }
 
-        protected bool GroupCommit()
+        protected async Task<bool> GroupCommit()
         {
             bool processed = false;
             int batchSize = groupCommitQueue.Count;
@@ -346,7 +346,7 @@ namespace Orleans.Transactions
 
             try
             {
-                transactionLog.Append(records).Wait();
+                await transactionLog.Append(records);
             }
             catch (Exception e)
             {

@@ -81,7 +81,7 @@ namespace Orleans.Transactions
                 try
                 {
                     commitEvent.WaitOne();
-                    base.GroupCommit();
+                    base.GroupCommit().GetAwaiter().GetResult();
                 }
                 catch (Exception exception)
                 {
