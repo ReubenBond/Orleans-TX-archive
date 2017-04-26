@@ -14,7 +14,12 @@
 
             var offsetbase = 0;
 
-
+        // we use this script to generate json specifications for tests to run
+        // from within VS, just choose "View in Browser" and hit the "Generate" button
+        // then copy the line on top containing the JSON test specification
+        //
+        // to select a particular test / group of tests to run, just comment / uncomment lines below
+        // before running the script
 
             function makescenarioall(prototype) {
 
@@ -49,38 +54,40 @@
             }
 
 
-            //// localshort
-            //var spec = makescenarioall({
-            //    label: "chirper",
-            //    robots: 2,
-            //    bias: 80,
-            //    clientticks: 1,
-            //    startclients: 10,
-            //    maxclients: 30,
-            //    stepclients: 1,
-            //    stepduration: 1000,
-            //    throughputwindow: 2,
-            //    trace: "MC",
-            //    delay: 0,
-            //});
+            // small test for running locally 
+            
+            var spec = makescenarioall({
+                label: "chirper",
+                robots: 2,
+                bias: 80,
+                clientticks: 1,
+                startclients: 10,
+                maxclients: 30,
+                stepclients: 1,
+                stepduration: 1000,
+                throughputwindow: 2,
+                trace: "MC",
+                delay: 0,
+            });
 
 
           
-            // cloud
-            var spec = makescenarioall({
-                label: "chirper",
-                robots: 10,
-                bias: 90,
-                clientticks: 1,
-                startclients: 20,
-                maxclients: 1020,
-                stepclients: 40,
-                stepduration: 2000,
-                throughputwindow: 5,
-                trace: "",
-                delay: 60,
-                silokill: 200,
-            });
+            //// tests for running in cloud
+            ////
+            //var spec = makescenarioall({
+            //    label: "chirper",
+            //    robots: 10,
+            //    bias: 90,
+            //    clientticks: 1,
+            //    startclients: 20,
+            //    maxclients: 1020,
+            //    stepclients: 40,
+            //    stepduration: 2000,
+            //    throughputwindow: 5,
+            //    trace: "",
+            //    delay: 60,
+            //    silokill: 200,
+            //});
 
         
 

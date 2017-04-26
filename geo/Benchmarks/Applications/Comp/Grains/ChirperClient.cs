@@ -11,7 +11,9 @@ using System.Threading;
 
 namespace Comp.Grains
 {
-
+    /// <summary>
+    /// The base class for all chirper clients.
+    /// </summary>
     public abstract class ChirperClient : IChirperClient
     {
         protected IChirperUserGrain user;

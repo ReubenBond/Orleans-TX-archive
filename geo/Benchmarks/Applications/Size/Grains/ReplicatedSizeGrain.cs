@@ -1,5 +1,4 @@
-﻿#if OnGeoBranch
-
+﻿ 
 using Orleans;
 using System;
 using System.Collections.Generic;
@@ -9,17 +8,21 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 using Size.Interfaces;
 using Orleans.Providers;
-using Orleans.QueuedGrains;
-using Orleans.LogViews;
+using Orleans.EventSourcing;
 using GeoBenchmarks.Common;
 
 #pragma warning disable 1998
 
 namespace Size.Grains
 {
-    public abstract class ReplicatedSizeGrain : QueuedGrainWithApplicableDeltas<SizeGrainState>
+    public abstract class ReplicatedSizeGrain : JournaledGrain<SizeGrainState, IUpdateOperation<SizeGrainState>>
     {
         private int hits;
+
+        protected override void TransitionState(SizeGrainState state, IUpdateOperation<SizeGrainState> @event)
+        {
+            @event.ApplyToState(state);
+        }
 
         #region Queries
 
@@ -31,7 +34,7 @@ namespace Size.Grains
                 this.DeactivateOnIdle();
             hits++;
             if (strongsync)
-                await SynchronizeNowAsync();
+                await this.RefreshNow();
             var state = TentativeState;
             if (length >= state.Buffer.Length)
                 // return random bytes
@@ -57,9 +60,9 @@ namespace Size.Grains
             if (hits >= deactivate_threshold)
                 this.DeactivateOnIdle();
             hits++;
-            EnqueueUpdate(new Write() { What = pPayload });
+            RaiseEvent(new Write() { What = pPayload });
             if (strongsync)
-                await ConfirmUpdates();
+                await ConfirmEvents();
             return hits > 1;
         }
 
@@ -69,14 +72,21 @@ namespace Size.Grains
             if (hits >= deactivate_threshold)
                 this.DeactivateOnIdle();
             hits++;
-            EnqueueUpdate(new Edit() { Size = size, What = pPayload });
+            RaiseEvent(new Edit() { Size = size, What = pPayload });
             if (strongsync)
-                await ConfirmUpdates();
+                await ConfirmEvents();
             return hits > 1;
         }
 
         #endregion
     }
+
+    public interface IUpdateOperation<T> {
+
+        void ApplyToState(T s);
+
+    }
+
 
     [Serializable]
     public class Write : IUpdateOperation<SizeGrainState>
@@ -110,4 +120,4 @@ namespace Size.Grains
     }
 }
 
-#endif
+ 

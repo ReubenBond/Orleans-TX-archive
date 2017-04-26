@@ -10,7 +10,9 @@ using Orleans.Providers;
 namespace Comp.Grains
 {
 
-
+    /// <summary>
+    /// Stores the collection of messages by a specific user.
+    /// </summary>
     [StorageProvider(ProviderName = "LocalStore")]
     class MessageContainerGrain : Grain<List<UserMessage>>, IMessageContainerGrain
     {

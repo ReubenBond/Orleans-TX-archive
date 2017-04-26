@@ -48,11 +48,6 @@ namespace Size.Grains
         public override bool CacheReads { get { return false; } }
     }
 
-
-
-
-#if OnGeoBranch
-
     [GlobalSingleInstance]
     public class VolatileSingleInstance : VolatileSizeGrain
     {
@@ -63,9 +58,6 @@ namespace Size.Grains
     public class PersistentSingleInstance : PersistentSizeGrainBase
     {
     }
-
-
-
 
     public class SizeGrainUsingGlobalOps : ReplicatedSizeGrain, ISizeGrain
     {
@@ -105,8 +97,8 @@ namespace Size.Grains
             this.DisableStatsCollection();
             return Task.FromResult(new StatResult()
             {
-                eventCounters = r.eventCounters,
-                stabilizationLatenciesInMsecs = r.stabilizationLatenciesInMsecs.Select(d => (float) d).ToList()
+                eventCounters = r.EventCounters,
+                stabilizationLatenciesInMsecs = r.StabilizationLatenciesInMsecs.Select(d => (float) d).ToList()
             });
         }
     }
@@ -149,15 +141,15 @@ namespace Size.Grains
             this.DisableStatsCollection();
             return Task.FromResult(new StatResult()
             {
-                eventCounters = r.eventCounters,
-                stabilizationLatenciesInMsecs = r.stabilizationLatenciesInMsecs.Select(d => (float)d).ToList()
+                eventCounters = r.EventCounters,
+                stabilizationLatenciesInMsecs = r.StabilizationLatenciesInMsecs.Select(d => (float)d).ToList()
             });
         }
 
     }
 
-
-    [LogViewProvider(ProviderName = "SharedGlobalStore")]
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
+    [StorageProvider(ProviderName = "GlobalStore")]
     [OneInstancePerCluster]
     [Reentrant]
     public class PersistentReplicatedGlobalOps : SizeGrainUsingGlobalOps 
@@ -165,7 +157,8 @@ namespace Size.Grains
 
     }
 
-    [LogViewProvider(ProviderName = "SharedGlobalStore")]
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
+    [StorageProvider(ProviderName = "GlobalStore")]
     [OneInstancePerCluster]
     [Reentrant]
     public class PersistentReplicatedLocalOps : SizeGrainUsingLocalOps
@@ -174,7 +167,8 @@ namespace Size.Grains
     }
 
 
-    [LogViewProvider(ProviderName = "SharedGlobalStore")]
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
+    [StorageProvider(ProviderName = "GlobalStore")]
     [Reentrant]
     [GlobalSingleInstance]
     public class PersistentSingleInstanceGlobalOps : SizeGrainUsingGlobalOps
@@ -182,7 +176,8 @@ namespace Size.Grains
 
     }
 
-    [LogViewProvider(ProviderName = "SharedGlobalStore")]
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
+    [StorageProvider(ProviderName = "GlobalStore")]
     [Reentrant]
     [GlobalSingleInstance]
     public class PersistentSingleInstanceLocalOps : SizeGrainUsingLocalOps
@@ -191,6 +186,7 @@ namespace Size.Grains
     }
 
 
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
     [StorageProvider(ProviderName = "GlobalStore")]
     [Reentrant]
     public class PersistentSharedStorageGlobalOps2 : SizeGrainUsingGlobalOps
@@ -198,6 +194,7 @@ namespace Size.Grains
 
     }
 
+    [LogConsistencyProvider(ProviderName = "StateStorage")]
     [StorageProvider(ProviderName = "GlobalStore")]
     [Reentrant]
     public class PersistentSharedStorageLocalOps2 : SizeGrainUsingLocalOps
@@ -205,14 +202,17 @@ namespace Size.Grains
 
     }
 
-    [LogViewProvider(ProviderName = "SCMemory")]
+
+#if OnGeoBranch
+
+    [LogConsistencyProvider(ProviderName = "SCMemory")]
     [Reentrant]
     public class VolatileStateLeaderGlobalOps : SizeGrainUsingGlobalOps
     {
 
     }
 
-    [LogViewProvider(ProviderName = "SCMemory")]
+    [LogConsistencyProvider(ProviderName = "SCMemory")]
     [Reentrant]
     public class VolatileStateLeaderLocalOps : SizeGrainUsingLocalOps
     {
@@ -238,28 +238,28 @@ namespace Size.Grains
     }
 
 
-    [LogViewProvider(ProviderName = "OpMemory")]
+    [LogConsistencyProvider(ProviderName = "OpMemory")]
     [Reentrant]
     public class VolatileOpLeaderGlobalOps : SizeGrainUsingGlobalOpsLeader
     {
 
     }
 
-    [LogViewProvider(ProviderName = "OpMemory")]
+    [LogConsistencyProvider(ProviderName = "OpMemory")]
     [Reentrant]
     public class VolatileOpLeaderLocalOps : SizeGrainUsingLocalOpsLeader
     {
 
     }
 
-    [LogViewProvider(ProviderName = "SharedMemory")]
+    [LogConsistencyProvider(ProviderName = "SharedMemory")]
     [Reentrant]
     public class VolatileSharedMemoryGlobalOps : SizeGrainUsingGlobalOpsLeader
     {
 
     }
 
-    [LogViewProvider(ProviderName = "SharedMemory")]
+    [LogConsistencyProvider(ProviderName = "SharedMemory")]
     [Reentrant]
     public class VolatileSharedMemoryLocalOps : SizeGrainUsingLocalOpsLeader
     {
@@ -267,7 +267,7 @@ namespace Size.Grains
     }
 
 
-    [LogViewProvider(ProviderName = "OpMemory")]
+    [LogConsistencyProvider(ProviderName = "OpMemory")]
     [Reentrant]
     public class VolatileReplicatedGlobalOps : SizeGrainUsingGlobalOps,
        Orleans.Providers.Replication.ISpecifiesLeaderCluster
@@ -278,7 +278,7 @@ namespace Size.Grains
         }
     }
 
-    [LogViewProvider(ProviderName = "OpMemory")]
+    [LogConsistencyProvider(ProviderName = "OpMemory")]
     [Reentrant]
     public class VolatileReplicatedLocalOps : SizeGrainUsingLocalOps,
        Orleans.Providers.Replication.ISpecifiesLeaderCluster

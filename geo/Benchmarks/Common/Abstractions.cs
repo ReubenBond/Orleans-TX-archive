@@ -19,10 +19,11 @@ namespace GeoBenchmarks.Common
         // built-in named scenarios
         IEnumerable<IScenario> BuiltinScenarios { get; }
 
-        // constructor for making a scenario based on json parameters
+        // factory for making a scenario based on json parameters
         IScenario CreateScenarioFromJson(JObject json, int seed);
 
     }
+
 
     public interface IScenario
     {
@@ -37,11 +38,11 @@ namespace GeoBenchmarks.Common
         string JsonParameters { get; }
     }
 
+
     public interface IScenarioWithTracing
     {
         IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels();
     }
-
 
 
     public interface IConductorContext
@@ -60,18 +61,11 @@ namespace GeoBenchmarks.Common
 
     public interface IRobotContext
     {
-    
-
         // the number of this robot
         int RobotNumber { get; }
 
         // trace an event to the loadgenerator trace file
-        void Trace(string info);
-
-        //DEPRECATED - from a time when lg was physically separate from front end
-        //send an http request to the service. The task finishes after the response has been processed.
-        //each robot can optionally return a string encoded result back to the conductor.
-        Task<string> ServiceRequest(ISimpleRequest request);
+        void Trace(string info);  
     }
  
  

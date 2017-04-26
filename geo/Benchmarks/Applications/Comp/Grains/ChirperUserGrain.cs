@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Comp.Interfaces;
 using Orleans;
 using Orleans.Concurrency;
-using Orleans.Reactive;
 using Orleans.Providers;
 
 namespace Comp.Grains
@@ -15,10 +14,6 @@ namespace Comp.Grains
     [StorageProvider(ProviderName = "LocalStore")]
     public class ChirperUserGrain : Grain<HashSet<string>>, IChirperUserGrain, IMessageObserver
     {
-        Dictionary<ITimelineObserver, IResultTracker<Timeline>> TimelineObservers = new Dictionary<ITimelineObserver, IResultTracker<Timeline>>();
-
-        HashSet<IMessageObserver> MessageObservers = new HashSet<IMessageObserver>();
-
 
         /// <summary>
         /// Add given user to the subscription list
@@ -38,7 +33,6 @@ namespace Comp.Grains
             await savetask;
         }
 
-
         /// <summary>
         /// Remove given user from the subscription list
         /// </summary>
@@ -56,7 +50,6 @@ namespace Comp.Grains
 
             await savetask;
         }
-
 
         /// <summary>
         /// Post given text as a message
@@ -77,11 +70,6 @@ namespace Comp.Grains
 
             return container.RemoveMessage(time);
         }
-
-
-       
-
-       
 
         /// <summary>
         /// Get messages from all the user its subscriptions,
@@ -107,6 +95,10 @@ namespace Comp.Grains
             // iv) order by Timestamp and take the first <limit> messages
             return new Timeline(Msgs.OrderBy((m) => m.Id).Take(500).ToList());
         }
+
+        #region MessageObservers
+
+        HashSet<IMessageObserver> MessageObservers = new HashSet<IMessageObserver>();
 
         public async Task SubscribeToMessages(IMessageObserver observer)
         {
@@ -136,6 +128,19 @@ namespace Comp.Grains
             }
 
         }
+
+        public void ReceiveMessage(UserMessage msg)
+        {
+            foreach (var o in MessageObservers)
+                o.ReceiveMessage(msg);
+        }
+
+        #endregion
+
+
+#if OnReactiveBranch
+
+        Dictionary<ITimelineObserver, IResultTracker<Timeline>> TimelineObservers = new Dictionary<ITimelineObserver, IResultTracker<Timeline>>();
 
         IReactiveComputation<Timeline> tlcomp;
 
@@ -190,10 +195,8 @@ namespace Comp.Grains
             return TaskDone.Done;
         }
 
-        public void ReceiveMessage(UserMessage msg)
-        {
-            foreach (var o in MessageObservers)
-                o.ReceiveMessage(msg);
-        }
+
+#endif
+
     }
 }

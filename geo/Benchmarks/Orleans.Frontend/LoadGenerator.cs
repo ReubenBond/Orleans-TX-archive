@@ -142,9 +142,7 @@ namespace Orleans.FrontEnd
             }
 
         }
-
-
-
+ 
         private static void RobotTrace(ScenarioTracker t, int i, string msg)
         {
             var formattedtime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff");
@@ -159,8 +157,7 @@ namespace Orleans.FrontEnd
             System.Diagnostics.Trace.WriteLine(fmsg);
 
         }
-
-     
+ 
 
         private void LgTrace(string msg)
         {
@@ -170,11 +167,7 @@ namespace Orleans.FrontEnd
             else 
                 System.Diagnostics.Trace.WriteLine(msg);
         }
-
-
-      
-         
-
+ 
 
         private async Task<ScenarioTracker> StartScenarioAsync(JObject testdata)
         {
@@ -225,6 +218,25 @@ namespace Orleans.FrontEnd
             }
         }
 
+        public class RobotContext : IRobotContext
+        {
+            public RobotContext(int robotnumber, Action<string> tracer)
+            {
+                this.robotnumber = robotnumber;
+                this.tracer = tracer;
+            }
+
+            int robotnumber;
+            Action<string> tracer;
+
+            public int RobotNumber { get { return robotnumber; } }
+
+            public void Trace(string info)
+            {
+                tracer(info);
+            }
+        }
+
         private async Task<string> StartRobotAsync(ScenarioTracker scenariotracker, JObject testdata, WebSocket ws, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref scenariotracker.robotcount);
@@ -242,54 +254,35 @@ namespace Orleans.FrontEnd
                 Action<string> robottracer = (string msg) =>
                     RobotTrace(scenariotracker, robotnr, msg);
 
-                IClient client = null;
+                var context = new RobotContext(robotnr, robottracer);
 
-                
-                client = new DirectClient(robotnr, robottracer);
-                
+                robottracer("Start " + args);
 
-                if (success)
+                //Should catch exceptions from the robot script and notify the conductor of the failure. Which may decide to retry if required.
+                //no need to disconnect from the conductor since this is the FE error.
+
+                try
                 {
-                    robottracer("Start " + args);
-
-                    //Should catch exceptions from the robot script and notify the conductor of the failure. Which may decide to retry if required.
-                    //no need to disconnect from the conductor since this is the FE error.
-
-                    try
+                    // run robot on threadpool
+                    retval = await Task.Run(() =>
                     {
-                        // run robot on threadpool
-                        retval = await Task.Run(() =>
-                        {
-                            robottracer("Run");
-                            return scenariotracker.scenario.RobotScript(client, robotnr, args);
+                        robottracer("Run");
+                        return scenariotracker.scenario.RobotScript(context, robotnr, args);
 
-                        }).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        while (ex is AggregateException && ex.InnerException != null)
-                            ex = ex.InnerException;
-
-                        success = false;
-
-                        //if (ex is Util.AssertionException)
-                        retval = ex.Message + "\n" + ex.StackTrace;
-                    }
-
-                    robottracer("End " + (success ? "" : "(FAIL) ") + retval);
-
-                    if (client.Stats != null)
-                    {
-                        BinaryFormatter bf = new BinaryFormatter();
-                        using (MemoryStream ms = new MemoryStream())
-                        {
-                            bf.Serialize(ms, client.Stats);
-                            ms.Flush();
-                            statsBase64 = System.Convert.ToBase64String(ms.ToArray());
-                            byte[] converted = System.Convert.FromBase64String(statsBase64);
-                        }
-                    }
+                    }).ConfigureAwait(false);
                 }
+                catch (Exception ex)
+                {
+                    while (ex is AggregateException && ex.InnerException != null)
+                        ex = ex.InnerException;
+
+                    success = false;
+
+                    //if (ex is Util.AssertionException)
+                    retval = ex.Message + "\n" + ex.StackTrace;
+                }
+
+                robottracer("End " + (success ? "" : "(FAIL) ") + retval);
 
                 //  LoadGenerator -> Conductor : DONE robotnr stats retval
 
@@ -314,10 +307,7 @@ namespace Orleans.FrontEnd
                 retval = retval
             });
             return reply.ToString();
-        }
-
-        
-
+        }       
 
         async Task<string> SendRobotResponse(ScenarioTracker scenariotracker, int robotnr, string rmsg = null)
         {

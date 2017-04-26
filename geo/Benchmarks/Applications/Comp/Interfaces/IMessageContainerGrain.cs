@@ -7,9 +7,12 @@ using Orleans.Concurrency;
 
 namespace Comp.Interfaces
 {
+    /// <summary>
+    /// Stores the collection of messages by a specific user.
+    /// </summary>
     public interface IMessageContainerGrain : Orleans.IGrainWithStringKey
     {
-        //[ReadOnly]
+        //[ReadOnly]  not public! not sure why.
         Task<List<UserMessage>> GetMessages();
 
         Task<bool> AddMessage(UserMessage message);

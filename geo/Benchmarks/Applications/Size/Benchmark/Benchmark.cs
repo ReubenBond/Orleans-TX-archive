@@ -36,12 +36,7 @@ namespace Size.Benchmarks
             return new SizeScenario(json.ToString(), seed);
         }
 
-
-        // parsing of http requests - not necessary, we do not separate lg from front end
-        public IRequest ParseRequest(string verb, IEnumerable<string> urlpath, NameValueCollection arguments, string body)
-        {
-            throw new NotImplementedException();
-        }
+ 
 
     }
 

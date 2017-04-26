@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common
 {
+    /// <summary>
+    /// Superclass for all parameter classes. Defines parameters that are common for all benchmarks.
+    /// </summary>
     [Serializable]
     public class ScenarioParameters
     {
@@ -21,7 +24,6 @@ namespace GeoBenchmarks.Common
 
         // choose subset of datacenters (this is read by conductor)
         public int[] selectdcs { get; set; }
-
 
     }
 }

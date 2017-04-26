@@ -11,7 +11,10 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
-
+    /// <summary>
+    /// Creates a RC during initialization, and leaves it there until shutdown.
+    /// Thus the cache always has it.
+    /// </summary>
     [Serializable]
     public class QueryReactiveClient : QueryReactiveDisposedClient 
     {

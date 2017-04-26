@@ -12,7 +12,9 @@ using System.Threading.Tasks;
 namespace Comp.Benchmarks
 {
 
-
+    /// <summary>
+    /// Creates and then disposes the RC each time it is needed.
+    /// </summary>
     [Serializable]
     public class QueryReactiveDisposedClient : BaseClient
     {

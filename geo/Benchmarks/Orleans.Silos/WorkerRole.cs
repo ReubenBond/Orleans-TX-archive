@@ -98,6 +98,10 @@ namespace Orleans.Azure.Silos
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
 
+            // configure log-consistency providers
+            config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
+            config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
+
             // It is IMPORTANT to start the silo not in OnStart but in Run.
             // Azure may not have the firewalls open yet (on the remote silos) at the OnStart phase.
             orleansAzureSilo = new AzureSilo();

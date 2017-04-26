@@ -24,9 +24,14 @@ namespace Comp.Interfaces
         Task SubscribeToMessages(IMessageObserver observer);
         Task UnsubscribeFromMessages(IMessageObserver observer);
 
+#if OnReactiveBranch
+
         // for reactive observer clients: subscribe to timelines
         Task<Timeline> SubscribeToTimeline(ITimelineObserver observer, DateTime from);
         Task UnsubscribeFromTimeline(ITimelineObserver observer);
+
+#endif
+
     }
 
     [Serializable]

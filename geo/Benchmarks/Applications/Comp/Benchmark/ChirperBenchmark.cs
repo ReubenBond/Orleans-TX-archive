@@ -51,6 +51,10 @@ namespace Comp.Benchmarks
 
                 case "ClientReactive":
                     return new ChirperScenario<ChirperReactiveClient>(parameters, seed);
+
+                case "Reactive":
+                    return new ChirperScenario<ChirperReactiveObserverClient>(parameters, seed);
+
 #endif
                 case "Polling":
                     return new ChirperScenario<ChirperPollingClient>(parameters, seed);
@@ -58,22 +62,13 @@ namespace Comp.Benchmarks
                 case "Pushing":
                     return new ChirperScenario<ChirperPushingClient>(parameters, seed);
 
-                case "Reactive":
-                    return new ChirperScenario<ChirperReactiveObserverClient>(parameters, seed);
-
 
                 default:
                     throw new Exception("unknown client " + parameters.clientname);
             }
         }
 
-
-        // parsing of http requests - not necessary, we do not separate lg from front end
-        public IRequest ParseRequest(string verb, IEnumerable<string> urlpath, NameValueCollection arguments, string body)
-        {
-            throw new NotImplementedException();
-        }
-
+ 
     }
 
 

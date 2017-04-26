@@ -19,7 +19,13 @@
 
             var offsetbase = 0;
 
-            
+         // we use this script to generate json specifications for tests to run
+        // from within VS, just choose "View in Browser" and hit the "Generate" button
+        // then copy the line on top containing the JSON test specification
+        //
+        // to select a particular test / group of tests to run, just comment / uncomment lines below
+        // before running the script
+
 
             function makescenarioall(prototype) {
 
@@ -32,8 +38,6 @@
 
                 var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
 
-                    // use this to include only certain individual scenarios
-                    //if ([4,5].indexOf(offsetbase) == -1) return
                     if (typeof min == "undefined") {
                         min = 0;
                         max = 0;
@@ -80,8 +84,6 @@
                 makeall(true, "Sequential");
                 makeall(true, "Sequential");
                 makeall(true, "Sequential");
-                //makeall(false, "Parallel");
-                //makeall(false, "Sequential");
 
                 return spec;
             }

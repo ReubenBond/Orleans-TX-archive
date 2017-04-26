@@ -11,6 +11,10 @@ namespace Comp.Grains
 {
     /*
      * 
+     *   Original code used single grain and thus is susceptible to deadlock
+     *   Once we fix the reactive computation scheduling we can try this again
+     * 
+     * 
     public class ChirperUserGrain : Grain, IChirperUserGrain
     {
         HashSet<string> Subscriptions;

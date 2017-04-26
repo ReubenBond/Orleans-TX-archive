@@ -12,6 +12,9 @@ using System.Threading.Tasks;
 
 namespace Comp.Benchmarks
 {
+    /// <summary>
+    /// Superclass for all implementations of the client.
+    /// </summary>
     [Serializable]
     public abstract class BaseClient : Grain, IClient
     {
