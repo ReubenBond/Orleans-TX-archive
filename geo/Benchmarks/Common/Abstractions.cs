@@ -11,31 +11,44 @@ using System.Threading.Tasks;
 namespace GeoBenchmarks.Common
 {
    
-
+    /// <summary>
+    /// The interface for benchmark definitions.
+    /// </summary>
     public interface IBenchmark  
     {
-        // the name of this benchmark
+        /// <summary>
+        /// the name of this benchmark. Must be unique among all defined benchmarks.
+        /// </summary>
         string Name { get; }
 
-        // factory for making a scenario based on json parameters
+        /// <summary>
+        /// factory for making a scenario based on json parameters
+        /// </summary>
         IScenario CreateScenarioFromJson(JObject json, int seed);
 
     }
 
+
+    /// <summary>
+    /// A scenario encapsulates all functionality (parameters, code) needed for an individual run.
+    /// </summary>
     public interface IScenario
     {
         /// <summary>
-        /// A name for this scenario.
+        /// A name for this scenario. 
+        /// It's used for naming trace files and the like, i.e. meant to indicate to humans 
+        /// the important characteristics of this scenarion (e.g. most important parameters)
         /// </summary>
         string Name { get;  }
 
         /// <summary>
-        /// The parameters that define this scenario
+        /// The parameters that define this scenario.
         /// </summary>
         string JsonParameters { get; }
 
         /// <summary>
-        /// The number of robots used by this scenario.
+        /// The number of robots used by this scenario. The deployment framework distributes
+        /// these robots over all load generators in all datacenters.
         /// </summary>
         int NumRobots { get; }
 
@@ -43,7 +56,7 @@ namespace GeoBenchmarks.Common
         /// The code to run on the conductor.
         /// </summary>
         /// <param name="context">the conductor environment</param>
-        /// <param name="token">for cancelling the script</param>
+        /// <param name="token">for cancelling the scenario</param>
         Task<string> ConductorScript(IConductorContext context, CancellationToken token);
 
         /// <summary>
@@ -83,9 +96,6 @@ namespace GeoBenchmarks.Common
         /// the data centers that are available to this scenario.
         /// </summary>
         string[] DataCenters { get; }
-
-         
-
     }
 
 
