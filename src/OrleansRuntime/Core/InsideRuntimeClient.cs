@@ -351,8 +351,15 @@ namespace Orleans.Runtime
                     if (TransactionContext.GetTransactionInfo() != null)
                     {
                         // Must abort the transaction on exceptions
-                        this.transactionAgent.Abort(TransactionContext.GetTransactionInfo());
                         TransactionContext.GetTransactionInfo().IsAborted = true;
+                        if (startNewTransaction)
+                        {
+                            var abortException = (exc1 as OrleansTransactionAbortedException) ?? 
+                                new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().TransactionId, exc1);
+                            this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
+                            exc1 = abortException;
+                        }
+                        
                     }
 
                     if (message.Direction != Message.Directions.OneWay)
@@ -364,13 +371,18 @@ namespace Orleans.Runtime
 
                 if (transactionInfo != null && transactionInfo.PendingCalls > 0)
                 {
+                    var abortException = new OrleansOrphanCallException(transactionInfo.TransactionId, transactionInfo.PendingCalls);
                     // Can't exit before the transaction completes.
-                    this.transactionAgent.Abort(TransactionContext.GetTransactionInfo());
                     TransactionContext.GetTransactionInfo().IsAborted = true;
+                    if (startNewTransaction)
+                    {
+                        this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
+                    }
+ 
 
                     if (message.Direction != Message.Directions.OneWay)
                     {
-                        SafeSendExceptionResponse(message, new OrleansOrphanCallException(transactionInfo.TransactionId, transactionInfo.PendingCalls));
+                        SafeSendExceptionResponse(message, abortException);
                     }
 
                     return;
@@ -399,8 +411,10 @@ namespace Orleans.Runtime
                 else if (TransactionContext.GetTransactionInfo() != null)
                 {
                     // Must abort the transaction on exceptions
-                    this.transactionAgent.Abort(TransactionContext.GetTransactionInfo());
                     TransactionContext.GetTransactionInfo().IsAborted = true;
+                    var abortException = (exc2 as OrleansTransactionAbortedException) ?? 
+                        new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().TransactionId, exc2);
+                    this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
                 }
             }
             finally

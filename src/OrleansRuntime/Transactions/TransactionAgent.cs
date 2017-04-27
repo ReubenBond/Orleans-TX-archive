@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Orleans.Runtime;
 using Orleans.Concurrency;
+using System.Threading;
 
 namespace Orleans.Transactions
 {
@@ -16,7 +17,7 @@ namespace Orleans.Transactions
         private readonly ITransactionServiceFactory serviceFactory;
 
         private ITransactionStartService tmStartProxy;
-        private ITransactionCommitService tmCommitProxy;
+        private volatile ITransactionCommitService tmCommitProxy;
 
         //private long abortSequenceNumber;
         private long abortLowerBound;
@@ -122,14 +123,29 @@ namespace Orleans.Transactions
             await completion.Task;
         }
 
-        public void Abort(TransactionInfo transactionInfo)
+        public void Abort(TransactionInfo transactionInfo, OrleansTransactionAbortedException reason)
         {
             abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
+            foreach (var g in transactionInfo.WriteSet.Keys)
+            {
+                g.Abort(transactionInfo.TransactionId).Ignore();
+            }
+
+            // TODO: should we wait for the abort tasks to complete before returning?
+            // If so, how do we handle exceptions?
+
+            // There is no guarantee that the WriteSet is complete and has all the grains.
+            // Notify the TM of the abort as well.
+            var proxy = this.tmCommitProxy;
+            if (proxy != null)
+            {
+                proxy.AbortTransaction(transactionInfo.TransactionId, reason).Ignore();
+            }
         }
 
         public bool IsAborted(long transactionId)
         {
-            if (transactionId < abortLowerBound)
+            if (transactionId <= abortLowerBound)
             {
                 return true;
             }
@@ -198,8 +214,8 @@ namespace Orleans.Transactions
                                 }
 
                                 // Refresh cached values using new values from TM.
-                                ReadOnlyTransactionId = startResponse.ReadOnlyTransactionId;
-                                abortLowerBound = startResponse.AbortLowerBound;
+                                this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, startResponse.ReadOnlyTransactionId);
+                                this.abortLowerBound = Math.Max(this.abortLowerBound, startResponse.AbortLowerBound);
                                 logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
                             }
                             catch (Exception e)
@@ -263,8 +279,8 @@ namespace Orleans.Transactions
                                 }
 
                                 // Refresh cached values using new values from TM.
-                                ReadOnlyTransactionId = commitResponse.ReadOnlyTransactionId;
-                                abortLowerBound = commitResponse.AbortLowerBound;
+                                this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, commitResponse.ReadOnlyTransactionId);
+                                this.abortLowerBound = Math.Max(this.abortLowerBound, commitResponse.AbortLowerBound);
                                 logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
                             }
                             catch (Exception e)
@@ -318,7 +334,6 @@ namespace Orleans.Transactions
 
             return Task.WhenAny(toWait);
         }
-
 
         public Task Start()
         {

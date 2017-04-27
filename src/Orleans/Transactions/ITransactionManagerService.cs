@@ -13,6 +13,7 @@ namespace Orleans.Transactions
     public interface ITransactionCommitService
     {
         Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<long> queries);
+        Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason);
     }
 
     public interface ITransactionManagerService : ITransactionStartService , ITransactionCommitService

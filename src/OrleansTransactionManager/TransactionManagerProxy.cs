@@ -27,5 +27,10 @@ namespace Orleans.Transactions
         {
             return this.transactionManagerService.CommitTransactions(transactions, queries);
         }
+
+        public Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
+        {
+            return this.transactionManagerService.AbortTransaction(transactionId, reason);
+        }
     }
 }

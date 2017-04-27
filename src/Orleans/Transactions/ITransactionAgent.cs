@@ -45,9 +45,10 @@ namespace Orleans.Transactions
         /// Abort a transaction.
         /// </summary>
         /// <param name="transactionInfo"></param>
+        /// <param name="reason"></param>
         /// <returns>None.</returns>
         /// <remarks>This method is exception-free</remarks>
-        void Abort(TransactionInfo transactionInfo);
+        void Abort(TransactionInfo transactionInfo, OrleansTransactionAbortedException reason);
 
         /// <summary>
         /// Check if a transaction is known to have aborted.
