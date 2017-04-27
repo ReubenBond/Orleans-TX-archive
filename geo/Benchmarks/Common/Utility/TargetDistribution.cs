@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common
 {
+    /// <summary>
+    /// Captures commonly used mechanism to pick random target grains for robot.
+    /// </summary>
     public class TargetDistribution
     {
 
@@ -49,8 +52,6 @@ namespace GeoBenchmarks.Common
                     break;
             }
         }
-
-        
 
         private Random random;
         private Kind kind;

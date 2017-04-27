@@ -13,15 +13,17 @@ namespace GeoBenchmarks.Common
     /// </summary>
     public abstract class BatchWorker
     {
-        // Subclass overrides this to define what constitutes a work cycle
+        /// <summary>Implement this member in derived classes to define what constitutes a work cycle</summary>
         protected abstract Task Work();
+
+        protected object lockable = new object();
 
         /// <summary>
         /// Notify the worker that there is more work.
         /// </summary>
         public void Notify()
         {
-            lock (this)
+            lock (lockable)
             {
                 if (currentWorkCycle != null)
                 {
@@ -60,9 +62,9 @@ namespace GeoBenchmarks.Common
         private void CheckForMoreWork()
         {
             TaskCompletionSource<Task> signal = null;
-            Task task_to_signal = null; ;
+            Task taskToSignal = null;
 
-            lock (this)
+            lock (lockable)
             {
                 if (moreWork)
                 {
@@ -77,7 +79,7 @@ namespace GeoBenchmarks.Common
                     Start();
 
                     // the current cycle is what we need to signal
-                    task_to_signal = currentWorkCycle;
+                    taskToSignal = currentWorkCycle;
                 }
                 else
                 {
@@ -86,8 +88,7 @@ namespace GeoBenchmarks.Common
             }
 
             // to be safe, must do the signalling out here so it is not under the lock
-            if (signal != null)
-                signal.SetResult(task_to_signal);
+            signal?.SetResult(taskToSignal);
         }
 
         /// <summary>
@@ -100,38 +101,6 @@ namespace GeoBenchmarks.Common
             return currentWorkCycle == null;
         }
 
-
-        /// <summary>
-        /// Notify the worker that there is more work, and wait for that work to be serviced
-        /// </summary>
-        public async Task NotifyAndWait()
-        {
-            Task<Task> waitfortasktask = null;
-            Task waitfortask = null;
-
-            lock (this)
-            {
-                if (currentWorkCycle != null)
-                {
-                    moreWork = true;
-                    if (nextWorkCyclePromise == null)
-                        nextWorkCyclePromise = new TaskCompletionSource<Task>();
-                    waitfortasktask = nextWorkCyclePromise.Task;
-                }
-                else
-                {
-                    Start();
-                    waitfortask = currentWorkCycle;
-                }
-            }
-
-            if (waitfortasktask != null)
-                await await waitfortasktask;
-
-            else if (waitfortask != null)
-                await waitfortask;
-        }
-
         /// <summary>
         /// Wait for the current work cycle, and also the next work cycle if there is currently unserviced work.
         /// </summary>
@@ -142,7 +111,7 @@ namespace GeoBenchmarks.Common
             Task waitfortask = null;
 
             // figure out exactly what we need to wait for
-            lock (this)
+            lock (lockable)
             {
                 if (!moreWork)
                     // just wait for current work cycle
@@ -164,6 +133,37 @@ namespace GeoBenchmarks.Common
 
             else if (waitfortask != null)
                 await waitfortask;
+        }
+
+        /// <summary>
+        /// Notify the worker that there is more work, and wait for the current work cycle, and also the next work cycle if there is currently unserviced work.
+        /// </summary>
+        public async Task NotifyAndWaitForWorkToBeServiced()
+        {
+            Task<Task> waitForTaskTask = null;
+            Task waitForTask = null;
+
+            lock (lockable)
+            {
+                if (currentWorkCycle != null)
+                {
+                    moreWork = true;
+                    if (nextWorkCyclePromise == null)
+                        nextWorkCyclePromise = new TaskCompletionSource<Task>();
+                    waitForTaskTask = nextWorkCyclePromise.Task;
+                }
+                else
+                {
+                    Start();
+                    waitForTask = currentWorkCycle;
+                }
+            }
+
+            if (waitForTaskTask != null)
+                await await waitForTaskTask;
+
+            else if (waitForTask != null)
+                await waitForTask;
         }
     }
 

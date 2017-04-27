@@ -346,7 +346,7 @@ namespace Orleans.FrontEnd
                     responsequeue.Add(rmsg);
                 }
 
-                await sendworker.NotifyAndWait();
+                await sendworker.NotifyAndWaitForWorkToBeServiced();
 
                 robottracer("Sent");
 
@@ -414,7 +414,7 @@ namespace Orleans.FrontEnd
                             {
                                 responsequeue.Add(message.ToString());
                             }
-                            await sendworker.NotifyAndWait();
+                            await sendworker.NotifyAndWaitForWorkToBeServiced();
 
                             LgTrace(string.Format("Sent {0}", message));
                         }
@@ -541,7 +541,7 @@ namespace Orleans.FrontEnd
                                             {
                                                 responsequeue.Add(rmsg);
                                             }
-                                            await sendworker.NotifyAndWait();
+                                            await sendworker.NotifyAndWaitForWorkToBeServiced();
                                         }
                                 }
 

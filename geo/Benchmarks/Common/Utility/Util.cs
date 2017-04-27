@@ -61,23 +61,7 @@ namespace GeoBenchmarks.Common
                 return await task;
             }
         }
-
-        public static string PrintStats(Dictionary<string, LatencyDistribution> stats)
-        {
-            var b = new StringBuilder();
-            if (stats != null)
-                foreach (var kvp in stats)
-                {
-                    b.AppendLine(kvp.Key);
-                    b.Append("      ");
-                    b.AppendLine(string.Join(" ", kvp.Value.GetStats()));
-                }
-            return b.ToString();
-        }
-
-
-
-    
+ 
 
 
         public static void Assert(bool condition, string message = null)

@@ -11,26 +11,16 @@ using System.Threading.Tasks;
 namespace GeoBenchmarks.Common
 {
    
+
     public interface IBenchmark  
     {
         // the name of this benchmark
         string Name { get; }
 
-        // each benchmark supports running scenarios
-        
-        // a scenario can either be taken from a built-in list of predefined scenarios
-        // or be specified using a json file.
-        // we are relying much more on the latter ... we found it more convenient since
-        // the scenario definitions change so quickly
-
-        // built-in named scenarios
-        IEnumerable<IScenario> BuiltinScenarios { get; }
-
         // factory for making a scenario based on json parameters
         IScenario CreateScenarioFromJson(JObject json, int seed);
 
     }
-
 
     public interface IScenario
     {
@@ -66,8 +56,6 @@ namespace GeoBenchmarks.Common
 
     }
 
-
-
     /// <summary>
     /// Functionality available to conductor scripts.
     /// </summary>
@@ -95,6 +83,9 @@ namespace GeoBenchmarks.Common
         /// the data centers that are available to this scenario.
         /// </summary>
         string[] DataCenters { get; }
+
+         
+
     }
 
 
@@ -113,11 +104,6 @@ namespace GeoBenchmarks.Common
         /// </summary>
         void Trace(string info);  
     }
-
-
-
-
-
 
     /// <summary>
     /// Optionally, a scenario can implement this interface. 

@@ -9,26 +9,6 @@ namespace GeoBenchmarks.Common
 {
     public static class Statistics
     {
-
-        public static List<double> removeoutliers(double[,] latenciesbysecond, int skip, int robots, int rounds, double threshold, double mean, double mad)
-        {
-            // http://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm
-
-            var outliers = new List<double>();
-            for (int j = skip; j < rounds; j++)
-                for (int i = 0; i < robots; i++)
-                {
-                    var x = latenciesbysecond[j, i];
-                    if (x >= 0 && Math.Abs(0.6745 * (x - mean) / mad) > threshold)
-                    {
-                        outliers.Add(x);
-                        latenciesbysecond[j, i] = -1;
-                    };
-                }
-            return outliers;
-        }
-
-
         /// <summary>
         /// Computes latency statistics and adds them to the specified json results object, using the specified string prefix.
         /// </summary>

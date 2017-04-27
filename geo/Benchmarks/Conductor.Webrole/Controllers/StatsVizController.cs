@@ -17,10 +17,8 @@ namespace Conductor.Webrole.Controllers
 
         public ActionResult VizBenchmark(string benchmark = "hello")
         {
-            var tableClient = AzureUtils.getTableClient("DataConnectionString");
-            var entity = AzureUtils.findEntitiesInPartition<StatEntity>(tableClient, "results", benchmark);
             
-            return View(entity);
+            return View();
         }
     }
 }

@@ -103,7 +103,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Utility\AzureUtils.cs" />
     <Compile Include="Utility\Batchworker.cs" />
     <Compile Include="Abstractions.cs" />
     <Compile Include="Configuration\GeoConfigurationSelector.cs" />
@@ -114,13 +113,9 @@
     <Compile Include="Utility\Statistics.cs" />
     <Compile Include="Utility\TargetDistribution.cs" />
     <Compile Include="Configuration\Config.cs" />
-    <Compile Include="Utility\IntegerEntity.cs" />
-    <Compile Include="Utility\LatencyDistribution.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Utility\SecUtility.cs" />
-    <Compile Include="Utility\StatEntity.cs" />
     <Compile Include="Configuration\TestResultStorage.cs" />
-    <Compile Include="Utility\TextEntity.cs" />
     <Compile Include="Utility\Util.cs" />
   </ItemGroup>
   <ItemGroup>

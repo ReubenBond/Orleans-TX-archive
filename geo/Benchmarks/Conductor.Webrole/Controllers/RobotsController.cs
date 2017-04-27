@@ -172,24 +172,12 @@ namespace Conductor.Webrole.Controllers
                                 var rval = (string)message["retval"];
                                 lgname = (string)message["lgname"];
 
-                                Dictionary<string, LatencyDistribution> stats = null;
 
-                                if (!string.IsNullOrEmpty(statsBase64))
-                                {
-                                    byte[] statsBinary = null;
-                                    statsBinary = System.Convert.FromBase64String(statsBase64);
-                                    BinaryFormatter bf = new BinaryFormatter();
-                                    using (MemoryStream ms = new MemoryStream(statsBinary))
-                                    {
-                                        stats = (Dictionary<string, LatencyDistribution>)bf.Deserialize(ms);
-                                    }
-                                }
-
-                                if (messageType.StartsWith("EXCEPTION"))
+                                 if (messageType.StartsWith("EXCEPTION"))
                                 {
                                     rval = "Error: Exception caught on LoadGenerator " + lgname + ", instance " + instance + ": " + rval;
                                 }
-                                conductor.OnRobotMessage(robotnr, rval, stats);
+                                conductor.OnRobotMessage(robotnr, rval);
                             }
                         //});
                     }

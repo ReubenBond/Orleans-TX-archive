@@ -62,7 +62,6 @@ namespace Conductor.Webrole
         {
             public LoadGeneratorInfo loadgenerator;
             public TaskCompletionSource<string> promise;
-            public Dictionary<string, LatencyDistribution> stats;
         }
 
 
@@ -195,9 +194,6 @@ namespace Conductor.Webrole
 
                     this.scenarioindex = scenariocount++;
 
-                    if (this.scenarioindex < testspec.skip)
-                        continue;
-
                     this.scenarioname = string.Format("{0:D3}-{1}", scenarioindex, sinfo.scenario.Name);
                     var scenariodirectory = testdirectory.GetDirectoryReference(scenarioname);
 
@@ -293,20 +289,9 @@ namespace Conductor.Webrole
 
                         var result = scenariotask.Result;
 
-                        // collect stats from all robots
-                        var overallstats = new Dictionary<string, LatencyDistribution>();
-                        foreach (var robot in robots)
-                            if (robot.stats != null)
-                                foreach (var kkvp in robot.stats)
-                                {
-                                    if (!overallstats.ContainsKey(kkvp.Key))
-                                        overallstats.Add(kkvp.Key, new LatencyDistribution());
-                                    overallstats[kkvp.Key].MergeDistribution(kkvp.Value);
-                                }
-
                         Broadcast(
                             string.Format("Result ({0}/{1})", scenarioindex+1, scenarios.Count),
-                            result + " " + GeoBenchmarks.Common.Util.PrintStats(overallstats)
+                            result
                         );
 
                         if (result.StartsWith("{"))
@@ -333,17 +318,6 @@ namespace Conductor.Webrole
                                 resultblob.UploadText(json.ToString());
                             }
                         }
-
-                        LatencyDistribution stats = null;
-                        if (overallstats.Any())
-                        {
-                            stats = overallstats.First().Value;
-                        }
-
-                        //resultstable.RecordResult(testname, scenarioname, result, stats);
-
-                        if (overallstats.Count > 0)
-                            System.Console.WriteLine("Stats", GeoBenchmarks.Common.Util.PrintStats(overallstats));
                     }
                     catch (Exception e)
                     {
@@ -430,12 +404,11 @@ namespace Conductor.Webrole
             }
         }
 
-        public void OnRobotMessage(int robotnumber, string message, Dictionary<string, LatencyDistribution> stats)
+        public void OnRobotMessage(int robotnumber, string message)
         {
             var robot = robots[robotnumber];
             var promise = robot.promise;
             robot.promise = null;
-            robot.stats = stats;
 
            // for debugging, simulate a failure
            // if (!hit && robotnumber == 40)

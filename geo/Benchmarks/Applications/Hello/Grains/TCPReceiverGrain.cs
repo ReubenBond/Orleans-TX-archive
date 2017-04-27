@@ -109,8 +109,10 @@ namespace Hello.Grains
             }
             RoutingEntity grain = new RoutingEntity(localIp, port);
             CloudTableClient tableClient = Config.GetConductorStorage().CreateCloudTableClient();
-            AzureUtils.createTable(tableClient, TCP_GRAIN_TABLE);
-            await AzureUtils.updateEntity<RoutingEntity>(tableClient, TCP_GRAIN_TABLE, grain);
+ 
+            CloudTable table = tableClient.GetTableReference(TCP_GRAIN_TABLE);
+            table.CreateIfNotExists();
+            await table.ExecuteAsync(TableOperation.InsertOrReplace(grain));
         }
         public static async Task<Tuple<IPAddress, int>> getGrainAddress()
         {
@@ -119,10 +121,11 @@ namespace Hello.Grains
             RoutingEntity registerEntity = null;
 
             var account = Config.GetConductorStorage();
-            CloudTableClient tableClient = AzureUtils.getTableClient(account);
+            CloudTableClient tableClient = account.CreateCloudTableClient();
             CloudTable table = tableClient.GetTableReference(TCPReceiverGrain.TCP_GRAIN_TABLE);
+            
+            TableResult result = await table.ExecuteAsync(TableOperation.Retrieve<RoutingEntity>(PKEY, RKEY));
 
-            TableResult result = await AzureUtils.findEntity<RoutingEntity>(tableClient, TCP_GRAIN_TABLE, PKEY, RKEY);
             if (result == null)
             {
                 throw new Exception("Failed to retrieve grain");
