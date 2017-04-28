@@ -33,6 +33,8 @@ namespace TestExtensions
                 testCluster?.Deploy();
             }
             this.HostedCluster = testCluster;
+
+            OnTestClusterStarted();
         }
 
         public void EnsurePreconditionsMet()
@@ -42,8 +44,9 @@ namespace TestExtensions
 
         protected virtual void CheckPreconditionsOrThrow() { }
 
-
         protected abstract TestCluster CreateTestCluster();
+
+        protected virtual void OnTestClusterStarted() { }
 
         public TestCluster HostedCluster { get; }
 

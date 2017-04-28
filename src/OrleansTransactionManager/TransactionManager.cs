@@ -7,6 +7,8 @@ namespace Orleans.Transactions
 {
     public class TransactionManager : TransactionManagerBase
     {
+        private const int ThreadEventTimeoutMilliseconds = 5000;
+
         private readonly Thread dependencyThread;
         private readonly AutoResetEvent dependencyEvent;
 
@@ -15,6 +17,8 @@ namespace Orleans.Transactions
 
         private readonly Thread checkpointThread;
         private readonly AutoResetEvent checkpointEvent;
+
+        private bool isRunning;
 
         public TransactionManager(TransactionLog transactionLog, TransactionsConfiguration config)
             : base(transactionLog, config)
@@ -26,6 +30,8 @@ namespace Orleans.Transactions
             dependencyThread = new Thread(DependencyCompletionLoop);
             commitThread = new Thread(GroupCommitLoop);
             checkpointThread = new Thread(CheckpointLoop);
+
+            isRunning = true;
         }
 
         protected override void BeginDependencyCompletionLoop()
@@ -58,14 +64,34 @@ namespace Orleans.Transactions
             checkpointEvent.Set();
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            isRunning = false;
+
+            base.Dispose(disposing);
+
+            if (disposing)
+            {
+                dependencyEvent?.Close();
+                commitEvent?.Close();
+                checkpointEvent?.Close();
+
+                dependencyThread?.Join();
+                commitThread?.Join();
+                checkpointThread?.Join();
+            }
+        }
+
         private void DependencyCompletionLoop()
         {
-            while (true)
+            while (isRunning)
             {
                 try
                 {
-                    dependencyEvent.WaitOne();
-                    base.CheckDependenciesCompleted();
+                    if (dependencyEvent.WaitOne(ThreadEventTimeoutMilliseconds))
+                    {
+                        base.CheckDependenciesCompleted();
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -76,12 +102,14 @@ namespace Orleans.Transactions
 
         private void GroupCommitLoop()
         {
-            while (true)
+            while (isRunning)
             {
                 try
                 {
-                    commitEvent.WaitOne();
-                    base.GroupCommit().GetAwaiter().GetResult();
+                    if (commitEvent.WaitOne(ThreadEventTimeoutMilliseconds))
+                    {
+                        base.GroupCommit().GetAwaiter().GetResult();
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -94,13 +122,15 @@ namespace Orleans.Transactions
         {
             Dictionary<ITransactionalResource, long> resources = new Dictionary<ITransactionalResource, long>();
             List<Transaction> transactions = new List<Transaction>();
-            while (true)
+            while (isRunning)
             {
                 try
                 {
                     // Maybe impose a max per batch to decrease latency?
-                    checkpointEvent.WaitOne();
-                    base.Checkpoint(resources, transactions).Wait();
+                    if (checkpointEvent.WaitOne(ThreadEventTimeoutMilliseconds))
+                    {
+                        base.Checkpoint(resources, transactions).Wait();
+                    }
                 }
                 catch (Exception exception)
                 {

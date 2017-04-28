@@ -108,6 +108,13 @@ namespace Orleans.Transactions
             gcTimer.Change(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(-1));
         }
 
+        public Task StopAsync()
+        {
+            this.Dispose(true);
+
+            return TaskDone.Done;
+        }
+
         public long StartTransaction(TimeSpan timeout)
         {
             var transactionId = activeTransactionsTracker.GetNewTransactionId();

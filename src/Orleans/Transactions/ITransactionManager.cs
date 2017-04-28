@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Threading.Tasks;
 
 namespace Orleans.Transactions
@@ -13,6 +12,11 @@ namespace Orleans.Transactions
         /// This must be called before any other method.
         /// </remarks>
         Task StartAsync();
+
+        /// <summary>
+        /// Stop the TM
+        /// </summary>
+        Task StopAsync();
 
         /// <summary>
         /// Start a new transaction.
@@ -56,7 +60,6 @@ namespace Orleans.Transactions
         /// Return a safe TransactionId for read-only snapshot isolation.
         /// </summary>
         long GetReadOnlyTransactionId();
-
     }
 
    public enum TransactionStatus

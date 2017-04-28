@@ -294,10 +294,14 @@ namespace Orleans.Runtime
 
             // Transactions
             services.AddSingleton(config.Globals.Transactions);
+
             services.AddSingleton<TransactionLog>();
 
-            ValidateTransactionTypeInterfaces(config.Globals.Transactions.LogStorageType, typeof(ITransactionLogStorage));
-            services.AddSingleton(typeof(ITransactionLogStorage), config.Globals.Transactions.LogStorageType);
+            if (config.Globals.Transactions.LogStorageType != null)
+            {
+                ValidateTransactionTypeInterfaces(config.Globals.Transactions.LogStorageType, typeof(ITransactionLogStorage));
+                services.AddSingleton(typeof(ITransactionLogStorage), config.Globals.Transactions.LogStorageType);
+            }
 
             services.AddSingleton<ITransactionManager,InClusterTransactionManager>();
 
@@ -413,6 +417,11 @@ namespace Orleans.Runtime
 
         private static void ValidateTransactionTypeInterfaces(Type type, Type requiredInterfaceType)
         {
+            if (type==null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
             if (!requiredInterfaceType.IsAssignableFrom(type))
             {
                 throw new InvalidOperationException($"{type} is not a type of {requiredInterfaceType}.");
