@@ -30,10 +30,6 @@
                         "hitspermiss": 2147483647,
                         "tracegrains": true,
                      },
-                    "datacenters": [
-                       "uswest",
-                       "europewest"
-                    ],
                     "scenarios": []
                 };
 
@@ -54,14 +50,21 @@
                 testspec.scenarios.push(v3);
             }
 
+            var datacenters = [
+                "uswest",
+                "europewest"
+            ];
+            function selectdc(i) { return datacenters[i]; }
+
+
             var suite = function (dc, star, obj) {
                 // use this to run only a specified subset of series
                 if (selectedtests && selectedtests.indexOf(obj.randomseedoffset) == -1) return;
 
-                obj.selectdcs = [dc];
+                obj.datacenters = [selectdc(dc)];
                 triple(obj);
                 if (star) {
-                    obj.selectdcs = [1 - dc];
+                    obj.datacenters = [selectdc(1 - dc)];
                     obj.label = obj.label + "-star";
                     triple(obj);
                 }
@@ -138,6 +141,11 @@
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
             document.getElementById("line").value = JSON.stringify(testspec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+
         }
     </script>
 

@@ -17,41 +17,35 @@ namespace Hello.Benchmarks
 
     public class ReactiveOrleansHello : IScenario
     {
-        public ReactiveOrleansHello(int numrobots, bool poll, bool usewebsocket)
+        public class Parameters : HelloParameters
         {
-            this.numrobots = numrobots;
-            this.poll = poll;
-            this.usewebsocket = usewebsocket;
-        }
-        private int numrobots;
-        private bool poll;
-        private bool usewebsocket;
+            public int numrobots;
 
-        public string Name
-        {
-            get
+            public bool poll;
+
+            public override IScenario CreateScenario()
             {
-                return string.Format("reactive{0}x{1}x{2}", numrobots,
-poll ? "poll" : "stream", usewebsocket ? "ws" : "direct");
+                return new ReactiveOrleansHello() { parameters = this };
+            }
+
+            public override string ToString()
+            {
+                return  string.Format("reactive{0}x{1}", numrobots, poll ? "poll" : "observer");
             }
         }
 
-        public int NumRobots { get { return numrobots; } }
+        private Parameters parameters;
 
-        public string JsonParameters
-        {
-            get
-            {
-                return JsonConvert.SerializeObject(new { select = Name });
-            }
-        }
+        public string Name => parameters.ToString();
+
+        public int NumRobots { get { return parameters.numrobots; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
             var grainnr = DateTime.UtcNow.GetHashCode();
 
-            var workerrequests = new Task<string>[numrobots];
-            for (int i = 0; i < numrobots; i++)
+            var workerrequests = new Task<string>[parameters.numrobots];
+            for (int i = 0; i < parameters.numrobots; i++)
                 workerrequests[i] = context.RunRobot(i, grainnr.ToString());
 
             await Task.WhenAll(workerrequests);
@@ -59,11 +53,11 @@ poll ? "poll" : "stream", usewebsocket ? "ws" : "direct");
             return string.Join(",", workerrequests.Select((t) => t.Result));
         }
 
-        public async Task<string> RobotScript(IRobotContext context, int workernumber, string parameters)
+        public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-            Task<string>[] requests = new Task<string>[numrobots];
+            Task<string>[] requests = new Task<string>[parameters.numrobots];
 
-            int grainnr = int.Parse(parameters);
+            int grainnr = int.Parse(arg);
 
             context.Trace("started.");
 
@@ -74,11 +68,11 @@ poll ? "poll" : "stream", usewebsocket ? "ws" : "direct");
             if (context.RobotNumber > 0)
             {
                 // wait for msg by previous robot
-                response = await (poll ? WaitForMsgByPolling(replicatedGrain, context.RobotNumber, context.Trace)
+                response = await (parameters.poll ? WaitForMsgByPolling(replicatedGrain, context.RobotNumber, context.Trace)
                     : WaitForMsgBySubscription(replicatedGrain, context.RobotNumber, context.Trace));
             }
 
-            if (response == "ok" && context.RobotNumber < numrobots)
+            if (response == "ok" && context.RobotNumber < parameters.numrobots)
             {
                 context.Trace("sending hello " + context.RobotNumber);
                 await replicatedGrain.Hello(context.RobotNumber.ToString());
@@ -110,11 +104,7 @@ poll ? "poll" : "stream", usewebsocket ? "ws" : "direct");
         private static async Task<string> WaitForMsgBySubscription(IMultipleHelloGrain replicatedGrain, int robotnumber, Action<string> tracer)
         {            
             // TODO
-            //      stream = await replicatedGrain.GetTopMessagesStreamAsync();
-
-            //   await stream.SubscribeAsync(promise);
-
-            //return await promise.Task;
+            
 
             return "ok";
         }

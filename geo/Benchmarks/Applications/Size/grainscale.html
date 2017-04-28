@@ -18,6 +18,7 @@
 <script>
     function generate() {
 
+
         var testspec =
             {
                 benchmark: "size",
@@ -47,6 +48,8 @@
             secs: 5
         };
 
+        var datacenters;
+        function selectdc(i) { return datacenters[i]; }
 
         function makeseries(offset, name, type, dcs, min, max, step, percentwrites, remote) {
 
@@ -74,7 +77,7 @@
                     graintype: type,
                     readers: Math.round(10 * i * (100 - percentwrites)),
                     writers: Math.round(10 * i * percentwrites),
-                    selectdcs: dcs
+                    datacenters: dcs.map(selectdc)
                 });
             }
         }
@@ -83,17 +86,17 @@
 
         // I uncomment one of the following lines to indicate the conf
 
-        //testspec.datacenters = ["uswest", "europewest"];
-        //testspec.datacenters = ["europewest"];
-        testspec.datacenters = ["uswest"];
+        datacenters = ["uswest", "europewest"];
+        //datacenters = ["europewest"];
+        //datacenters = ["uswest"];
 
         var storageloc = "uswest"; // which datacenter is close to storage
 
         // these configuration predicates are determined from given conf above
-        var onedc = (testspec.datacenters.length == 1);
-        var onedc_close = (onedc && testspec.datacenters[0] === storageloc);
-        var onedc_far = (onedc && testspec.datacenters[0] !== storageloc);
-        var twodc = (testspec.datacenters.length == 2);
+        var onedc = (datacenters.length == 1);
+        var onedc_close = (onedc && datacenters[0] === storageloc);
+        var onedc_far = (onedc && datacenters[0] !== storageloc);
+        var twodc = (datacenters.length == 2);
 
 
         ///------------- CONTROL SECTION edit these parameters to determine which tests to include
@@ -115,7 +118,7 @@
             //// --- baselines, should all behave about the same
             if (onedc) {
 
-                makeseries(1, "onedc", "VolatileBaseline", [0], 17, 21, 1);
+                //makeseries(1, "onedc", "VolatileBaseline", [0], 17, 21, 1);
                 //makeseries(83, "onedc", "VolatileSingleInstance", [0], 17, 21, 1);
                 //makeseries(84, "onedc", "VolatileOpLeaderLocalOps", [0], 17, 21, 1);
             }
@@ -123,14 +126,14 @@
             if (twodc) {
 
                 makeseries(2, "twodc", "VolatileSingleInstance", [0, 1], 16, 21, 1);
-                //makeseries(3, "onedc-remote", "VolatileSingleInstance", [1], 16, 21, 1);
-                //makeseries(4, "onedc-local", "VolatileSingleInstance", [0], 17, 22, 1);
+                makeseries(3, "onedc-remote", "VolatileSingleInstance", [1], 16, 21, 1);
+                makeseries(4, "onedc-local", "VolatileSingleInstance", [0], 17, 22, 1);
 
-                makeseries(5, "twodc", "VolatileOpLeaderLocalOps", [0, 1], 30, 40, 1);
+                //makeseries(5, "twodc", "VolatileOpLeaderLocalOps", [0, 1], 30, 40, 1);
                 //makeseries(6, "twodc-leader", "VolatileOpLeaderLocalOps", [0], 16, 22, 1);
                 //makeseries(7, "twodc-nonleader", "VolatileOpLeaderLocalOps", [1], 16, 22, 1);
 
-                makeseries(8, "twodc", "VolatileOpLeaderGlobalOps", [0, 1], 14, 20, 1);
+                //makeseries(8, "twodc", "VolatileOpLeaderGlobalOps", [0, 1], 14, 20, 1);
                 //makeseries(9, "twodc-leader", "VolatileOpLeaderGlobalOps", [0], 10, 20, 1);
                 //makeseries(10, "twodc-nonleader", "VolatileOpLeaderGlobalOps", [1], 6, 13, 1);
             }
@@ -248,6 +251,11 @@
         // output result both using multiple lines and 
         document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
         document.getElementById("line").value = JSON.stringify(testspec);
+
+        if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+            window.clipboardData.setData("Text", JSON.stringify(spec));
+        }
+
     }
 </script>
 

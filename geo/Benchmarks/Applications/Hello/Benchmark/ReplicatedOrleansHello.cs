@@ -16,31 +16,33 @@ namespace Hello.Benchmarks
     
     public class ReplicatedOrleansHello : IScenario
     {
-        public ReplicatedOrleansHello(int numrobots, int numreqs)
+  
+        public class Parameters : HelloParameters
         {
-            this.numworkers = numrobots;
-            this.numreqs = numreqs;
-        }
-        private int numworkers;
-        private int numreqs;
+            public int numworkers;
+            public int numreqs;
 
-        public string Name { get { return string.Format("replicatedorleans{0}x{1}", numworkers, numreqs); } }
-
-        public int NumRobots { get { return numworkers; } }
-
-        public string JsonParameters
-        {
-            get
+            public override IScenario CreateScenario()
             {
-                return JsonConvert.SerializeObject(new { select = Name });
+                return new ReplicatedOrleansHello() { parameters = this };
+            }
+
+            public override string ToString()
+            {
+                return string.Format("replicatedorleans{0}x{1}", numworkers, numreqs);
             }
         }
 
+        private Parameters parameters;
+ 
+        public string Name { get { return parameters.ToString(); } }
+
+        public int NumRobots { get { return parameters.numworkers; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            var workerrequests = new Task<string>[numworkers];
-            for (int i = 0; i < numworkers; i++)
+            var workerrequests = new Task<string>[parameters.numworkers];
+            for (int i = 0; i < parameters.numworkers; i++)
                 workerrequests[i] = context.RunRobot(i);
 
             await Task.WhenAll(workerrequests);
@@ -48,14 +50,14 @@ namespace Hello.Benchmarks
             return string.Join(",", workerrequests.Select((t) => t.Result));
         }
 
-        public async Task<string> RobotScript(IRobotContext context, int workernumber, string parameters)
+        public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-            Task<string>[] requests = new Task<string>[numreqs];
+            Task<string>[] requests = new Task<string>[parameters.numreqs];
 
-            for (int i = 0; i < numreqs; i++)
+            for (int i = 0; i < parameters.numreqs; i++)
             {    
                 //send to some grain.
-                var nr = numreqs * workernumber + i;
+                var nr = parameters.numreqs * workernumber + i;
                 var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0);
                 await replicatedGrain.Hello(nr.ToString());
                 requests[i] = CallAndConcat(replicatedGrain);

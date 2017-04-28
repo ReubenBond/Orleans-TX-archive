@@ -41,9 +41,10 @@ namespace Conductor.Webrole
         public Dictionary<string, LoadGeneratorInfo> LoadGenerators = new Dictionary<string, LoadGeneratorInfo>();
 
         public string[] datacenters;
+        int frontends;
 
         IBenchmark benchmark;
-        IReadOnlyList<GeoBenchmarks.Console.ScenarioInfo> scenarios;
+        IReadOnlyList<ScenarioInfo> scenarios;
         public List<RobotInfo> robots;
 
         private string CONDUCTORLOGNAME = "conductorlog";
@@ -130,7 +131,7 @@ namespace Conductor.Webrole
                 }
             }
         }
-       
+
         private void Run()
         {
             console = new GeoBenchmarks.Console(WriteLine, ReadLine);
@@ -139,7 +140,7 @@ namespace Conductor.Webrole
 
             canceller = new CancellationTokenSource();
 
-            while (! canceller.IsCancellationRequested)
+            while (!canceller.IsCancellationRequested)
             {
                 var testspec = console.SelectScenario();
 
@@ -150,7 +151,6 @@ namespace Conductor.Webrole
 
                 this.testname = testspec.testname;
                 this.benchmark = testspec.benchmark;
-                this.scenarios = testspec.scenarios;
 
                 lock (LoadGenerators)
                 {
@@ -175,18 +175,19 @@ namespace Conductor.Webrole
                     }
                 }
 
+                this.scenarios = ParseScenarios(testspec.scenarios).ToList();
+
+
                 var testdirectory = TestResultStorage.GetOrCreateTestDirectory(testname).Result;
                 var resultfiledirectory = TestResultStorage.GetOrCreateResultFileDirectory(testname).Result;
-
-                CloudTableClient tableClient = Config.GetConductorStorage().CreateCloudTableClient();
-
-                //var resultstable = new ResultsTable();
 
                 Broadcast("Start Test", this.testname);
                 var teststopwatch = new Stopwatch();
                 teststopwatch.Start();
 
                 int scenariocount = 0;
+                int fileswritten = 0;
+
                 foreach (var sinfo in scenarios)
                 {
                     if (polite_cancellation)
@@ -195,12 +196,11 @@ namespace Conductor.Webrole
                     this.scenarioindex = scenariocount++;
 
                     this.scenarioname = string.Format("{0:D3}-{1}", scenarioindex, sinfo.scenario.Name);
+
                     var scenariodirectory = testdirectory.GetDirectoryReference(scenarioname);
 
                     try
                     {
-                        // construct a safe blob container n
-
                         this.robots = new List<RobotInfo>();
 
                         lock (LoadGenerators)
@@ -209,13 +209,18 @@ namespace Conductor.Webrole
                             var lgs = new Dictionary<string, List<LoadGeneratorInfo>>();
                             foreach (var lg in LoadGenerators.Values)
                             {
+                                // retrieve the list of load generators for the same data center
                                 List<LoadGeneratorInfo> list;
                                 if (!lgs.TryGetValue(lg.datacenter, out list))
                                     lgs[lg.datacenter] = list = new List<LoadGeneratorInfo>();
+
+                                // determine the (short) name of the datacenter this load generator is on
                                 var pos = lg.datacenter.IndexOfAny(":./-".ToCharArray());
                                 var dcname = (pos == -1) ? lg.datacenter : lg.datacenter.Substring(0, pos);
+
+                                // name this load generator using data center and sequence number
                                 lg.lgname = string.Format("{0}-{1:D3}", dcname, list.Count());
-                                list.Add(lg);                                
+                                list.Add(lg);
 
                                 // send start msg for scenario
                                 JObject message = JObject.FromObject(new
@@ -225,51 +230,31 @@ namespace Conductor.Webrole
                                     lgname = lg.lgname,
                                     benchmarkname = benchmark.Name,
                                     scenarioname = scenarioname,
-                                    scenarioparameters = sinfo.scenario.JsonParameters
+                                    scenarioparameters = sinfo.spec.ToString(),
                                 });
 
                                 SendToLoadGenerator(lg, message.ToString());
                             }
-                            
-                            //determine datacenters to be used
-                            if (testspec.datacenters != null)
-                            {
-                                datacenters = testspec.datacenters.ToArray();
-                                for (int i = 0; i <  datacenters.Length; i++)  
-                                if (! lgs.ContainsKey(datacenters[i]))
-                                   throw new Exception("specified datacenter not present");
 
-                                var dcs = sinfo.spec["selectdcs"];
-                                if (dcs != null && dcs.HasValues)
-                                    datacenters = dcs.Children().Select(i => datacenters[int.Parse(i.ToString())]).ToArray();
+                            // determine datacenters to be used
+                            datacenters = sinfo.spec[nameof(ParametersBase.datacenters)].Select(t => t.ToString()).ToArray();
 
-                            }
-                            else
-                                datacenters = lgs.Keys.ToArray();
+                                for (int i = 0; i < datacenters.Length; i++)
+                                    if (!lgs.ContainsKey(datacenters[i]))
+                                        throw new Exception("specified datacenter not present");
+
 
                             // determine number of load generators per data center to use
-                            int? lgsperdc = null;
-                            if (sinfo.spec != null)
-                            {
-                                JToken lgsperdc_spec;
-                                if (sinfo.spec.TryGetValue("lgsperdc", out lgsperdc_spec))
-                                    lgsperdc = int.Parse(lgsperdc_spec.ToString());
-                            }
-
-                            Func<int, int> num_lgs_to_use = (int listsize) =>
-                             {
-                                 if (! lgsperdc.HasValue)
-                                     return listsize;
-                                 if (listsize < lgsperdc.Value)
-                                     throw new Exception("not enough load generators to satisfy lgsperdc spec");
-                                 return lgsperdc.Value;
-                             };
+                            frontends = int.Parse(sinfo.spec[nameof(ParametersBase.frontends)].ToString());
 
                             // assign robots to load generators using nested round-robin
                             for (int i = 0; i < sinfo.scenario.NumRobots; i++)
                             {
-                                var list = lgs[datacenters[i % datacenters.Length]];
-                                var lg = list[(i / datacenters.Length) % num_lgs_to_use(list.Count())];
+                                var dcname = datacenters[i % datacenters.Length];
+                                var list = lgs[dcname];
+                                if (list.Count < frontends)
+                                    throw new Exception("not enough front ends in datacenter " + dcname);
+                                var lg = list[(i / datacenters.Length) % frontends];
                                 robots.Add(new RobotInfo() { loadgenerator = lg });
                             }
 
@@ -281,43 +266,66 @@ namespace Conductor.Webrole
 
                         var scenariotask = RunScenario(sinfo.scenario, canceller.Token);
 
-                   
+
                         scenariotask.Wait(canceller.Token);
 
                         if (canceller.IsCancellationRequested)
                             throw new Exception("Canceled");
 
                         var result = scenariotask.Result;
+                        JObject json = null;
+                        string result_displayed = result;
 
-                        Broadcast(
-                            string.Format("Result ({0}/{1})", scenarioindex+1, scenarios.Count),
-                            result
-                        );
-
-                        if (result.StartsWith("{"))
+                        try
                         {
-                            // save json
-                            var json = JsonConvert.DeserializeObject<JObject>(result);
-                            json.Add("benchmark", benchmark.Name);
-                            json.Add("testname", testname);
-                            json.Add("scenarioname", scenarioname);
-                            json.Add("scenarioindex", scenarioindex);
+                            json = JsonConvert.DeserializeObject<JObject>(result);
+                        }
+                        catch (Exception)
+                        {
+                        }
+
+                        if (json == null)
+                        {
+                            // just display the result in the console.
+                            result_displayed = result;
+                        }
+                        else
+                        {
+                            // display the result
+                            result_displayed = json.ToString(Formatting.Indented);
+
+                            // and then save it in a Azure blob, adding all relevant information
+
                             var id = (testname + scenarioname).GetHashCode().ToString("X");
+                            var blobname = string.Format("result-{0}.json", id);
+
+                            // add coordinates to the result
+                            json.Add("benchmark", benchmark.Name);
+                            json.Add("scenarioname", scenarioname);
                             json.Add("id", id);
-                            json.Add("datacenters", new JArray(datacenters));
-                            AddFieldsIfNotExist(json, sinfo.spec);                                 
-                            var filename = string.Format("result-{0}.json", id);
+
+                            // add all parameters to the result
+                            AddFieldsIfNotExist(json, sinfo.spec);
+
                             { // save in tests directory
-                                var resultblob = scenariodirectory.GetBlockBlobReference(filename);
+                                var resultblob = scenariodirectory.GetBlockBlobReference(blobname);
                                 resultblob.Properties.ContentType = "application/json";
                                 resultblob.UploadText(json.ToString());
                             }
                             { // save in resultfile directory
-                                var resultblob = resultfiledirectory.GetBlockBlobReference(filename);
+                                var resultblob = resultfiledirectory.GetBlockBlobReference(blobname);
                                 resultblob.Properties.ContentType = "application/json";
                                 resultblob.UploadText(json.ToString());
                             }
+
+                            fileswritten++;
                         }
+
+                        Broadcast(
+                            string.Format("Result ({0}/{1})", scenarioindex + 1, scenarios.Count),
+                            result_displayed
+                        );
+
                     }
                     catch (Exception e)
                     {
@@ -332,7 +340,7 @@ namespace Conductor.Webrole
                 }
 
                 teststopwatch.Stop();
-                Broadcast("End Test", string.Format("{0} elapsed:{1}", this.testname, teststopwatch.Elapsed));
+                Broadcast("End Test", string.Format("{0} ({1} result files written) elapsed: {2}", this.testname, fileswritten, teststopwatch.Elapsed));
             }
 
             IEnumerable<WebSocket> connected;
@@ -346,7 +354,7 @@ namespace Conductor.Webrole
                 {
                     ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Console Shutting Down", CancellationToken.None);
                 }
-                catch (Exception )
+                catch (Exception)
                 {
                 }
 
@@ -355,12 +363,52 @@ namespace Conductor.Webrole
             console = null;
 
         }
-        public int NumRobots
+
+        private class ScenarioInfo
         {
-            get;
-            set;
+            public JObject spec;
+            public IScenario scenario;
         }
 
+        private IEnumerable<ScenarioInfo> ParseScenarios(IReadOnlyList<JObject> specs)
+        {
+            // first, check available resources to use as defaults
+
+            string[] datacenters;
+            int frontends;
+
+            lock (LoadGenerators)
+            {
+                var lgs = LoadGenerators.GroupBy(kvp => kvp.Value.datacenter);
+                datacenters = lgs.Select(g => g.Key).OrderBy(n => n).ToArray();
+                frontends = lgs.Select(grouping => grouping.Count()).Min();
+            }
+
+            foreach (var spec in specs)
+            {
+                if (spec.Property(nameof(ParametersBase.datacenters)) == null)
+                {
+                    spec[nameof(ParametersBase.datacenters)] = new JArray(datacenters);
+                }
+
+                if (spec.Property(nameof(ParametersBase.frontends)) == null)
+                {
+                    spec[nameof(ParametersBase.frontends)] = frontends;
+                }
+
+                yield return new ScenarioInfo {
+                    spec = spec,
+                    scenario = this.benchmark.CreateScenarioFromJson(spec.ToString())
+                };
+
+            }
+        }
+        
+
+    
+
+        
+ 
         private void AddFieldsIfNotExist(JObject target, JObject source)
         {
             if (source == null)
@@ -598,10 +646,6 @@ namespace Conductor.Webrole
             Broadcast("", info);
         }
 
-
-        public string[] DataCenters
-        {
-            get { return datacenters; }
-        }
+ 
     }
 }

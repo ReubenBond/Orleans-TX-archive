@@ -95,6 +95,10 @@
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
             document.getElementById("line").value = JSON.stringify(spec);
 
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+
         }
     </script>
 

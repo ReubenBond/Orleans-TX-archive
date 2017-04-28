@@ -17,7 +17,7 @@ namespace Size.Benchmarks
 {
     class SizeScenario : IScenario
     {
-        public class Params
+        public class Params : ParametersBase
         {
             // how many reader and writer robots
             public int readers { get; set; }
@@ -43,9 +43,7 @@ namespace Size.Benchmarks
             // grain type to use 
             public string graintype { get; set; }
 
-            // label
-            public string label { get; set; }
-
+ 
             // skip unloading phase
             public bool noUnload { get; set; }
 
@@ -54,10 +52,7 @@ namespace Size.Benchmarks
             // whether to start the robots staggered
             public bool stagger { get; set; }
 
-            public int randomseed { get; set; }
-            public int randomseedoffset { get; set; }
-
-            // get statistics for replicated grains
+             // get statistics for replicated grains
             public bool collectGrainStats { get; set; }
 
             // preload method
@@ -67,9 +62,7 @@ namespace Size.Benchmarks
             // approximate time spent on preloading
             public int preloadtime { get; set;}
 
-            // choose subset of datacenters (this is read by conductor)
-            public int[] selectdcs { get; set;  }
-
+ 
             // delay before sending back robot results
             public int sendbackdelay { get; set; }
 
@@ -87,6 +80,34 @@ namespace Size.Benchmarks
                    string.IsNullOrEmpty(label) ? "" : (label + "-"),
                    targetdistribution);
             }
+
+            /// <summary>
+            /// the random seed for this scenario
+            /// if not explicitly specified, or specified as zero, it is filled
+            /// in automatically
+            /// </summary>
+            public int randomseed { get; set; }
+
+            /// <summary>
+            /// the random seed offset. 
+            /// All scenarios in a test with the same random seed offset 
+            /// (and in particular all the ones that do not specify an offset i.e. have offset zero)
+            /// are run with the same random seed 
+            /// </summary>
+            public int randomseedoffset { get; set; }
+
+            /// <summary>
+            /// Initializes the random seed to use for the scenario
+            /// Subclasses can override
+            /// </summary>
+            public virtual void InitRandomSeed()
+            {
+                if (randomseed == 0)
+                {
+                    randomseed = new Random(testname.GetHashCode() + randomseedoffset).Next();
+                }
+            }
+
         };
 
         public enum PreloadMethod
@@ -98,38 +119,12 @@ namespace Size.Benchmarks
           RemoteDataCenter
         }
 
-
         public Params parameters;
 
-        public string JsonParameters
-        {
-            get { return JsonConvert.SerializeObject(parameters); }
-        }
-
-
-
-        public SizeScenario(string label, int readers, int writers, int grains, int secs, int statesize, int readsize, int writesize, int hitspermiss, string graintype)
-        {
-            this.parameters = new Params()
-            {
-                readers = readers,
-                writers = writers,
-                grains = grains, 
-                secs = secs,
-                statesize = statesize,
-                readsize = readsize,
-                writesize = writesize,
-                hitspermiss = hitspermiss, 
-                graintype = graintype,
-                label = label,
-            };
-            FixParameters(0);
-        }
-
-        public SizeScenario(string json, int seed)
+        public SizeScenario(string json)
         {
             this.parameters = JsonConvert.DeserializeObject<Params>(json);
-            FixParameters(seed);
+            parameters.InitRandomSeed();
         }
 
 
@@ -186,7 +181,7 @@ namespace Size.Benchmarks
                 JObject results = null;
                 string returnedresult = null;
 
-                var dcs = context.DataCenters;
+                var dcs = parameters.datacenters;
                 if (dcs.Length < 1)
                     return "error ; no data centers";
 
@@ -327,8 +322,9 @@ namespace Size.Benchmarks
                         writemisses,
                         writeerrors));
 
-                    // include parameters in results
-                    results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+                    // we create a results file that extends the parameters
+                    var jsonparameters = JsonConvert.SerializeObject(parameters);
+                    results = JsonConvert.DeserializeObject<JObject>(jsonparameters);
 
                     results["read_hits"] = readhits;
                     results["read_misses"] = readmisses;

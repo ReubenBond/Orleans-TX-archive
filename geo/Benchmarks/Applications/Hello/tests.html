@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Comp Latency Experiments</title>
+</head>
+<body>
+    <h3>A collection of small framework tests</h3>
+
+   <p><button onclick="generate()">Generate</button></p>
+
+    <p><input type="text" id="line" style="width:98%" /></p>
+
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+
+    <script>
+        function generate() {
+
+            // we use this script to generate json specifications for tests to run
+            // from within VS, just choose "View in Browser" and hit the "Generate" button
+            // then copy the line on top containing the JSON test specification
+            //
+            // to select a particular test / group of tests to run, just comment / uncomment lines below
+            // before running the script
+
+            var spec =
+                {
+                    "benchmark": "hello",
+                    "prototype": {},
+                    "scenarios": []
+                }
+
+            function WorkerHello(numrobots, numreqs) {
+                spec.scenarios.push({
+                    $type: "Hello.Benchmarks.WorkerHello+Parameters, Hello.Benchmarks",
+                    numrobots: numrobots,
+                    numreqs: numreqs,
+                })
+            }
+            function OrleansHello(numworkers, numreqs) {
+                spec.scenarios.push({
+                    $type: "Hello.Benchmarks.OrleansHello+Parameters, Hello.Benchmarks",
+                    numworkers: numworkers,
+                    numreqs: numreqs,
+                })
+            }
+            function ReplicatedOrleansHello(numworkers, numreqs) {
+                spec.scenarios.push({
+                    $type: "Hello.Benchmarks.ReplicatedOrleansHello+Parameters, Hello.Benchmarks",
+                    numworkers: numworkers,
+                    numreqs: numreqs,
+                })
+            }
+            function ReactiveOrleansHello(numrobots, poll) {
+                spec.scenarios.push({
+                    $type: "Hello.Benchmarks.ReactiveOrleansHello+Parameters, Hello.Benchmarks",
+                    numrobots: numrobots,
+                    poll: poll,
+                })
+            }
+            function TCPHello(reps) {
+                spec.scenarios.push({
+                    $type: "Hello.Benchmarks.TCPHello+Parameters, Hello.Benchmarks",
+                    reps: reps,
+                })
+            }
+
+            // choose what to include by uncommenting below
+
+            WorkerHello(1, 1);
+            WorkerHello(4, 4);
+            WorkerHello(100, 1);
+
+            OrleansHello(1, 1);
+            OrleansHello(4, 10);
+
+            ReplicatedOrleansHello(1, 1);
+            ReplicatedOrleansHello(4, 10);
+
+            ReactiveOrleansHello(1, true);
+            ReactiveOrleansHello(2, true);
+            ReactiveOrleansHello(10, true);
+
+            TCPHello(0);
+            TCPHello(100);
+
+
+
+            // output result both using multiple lines and
+            document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
+            document.getElementById("line").value = JSON.stringify(spec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+        }
+    </script>
+
+
+</body>
+</html>
+
+

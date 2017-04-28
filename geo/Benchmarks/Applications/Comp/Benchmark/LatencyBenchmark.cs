@@ -17,94 +17,41 @@ namespace Comp.Benchmarks
 {
     public class LatencyBenchmark : IBenchmark
     {
-        private static int randomseedoffset = 0;
-
-        //private static int robots = 30;
-        //private static int items = 300;
-        //private static int deps = 4;
-        //private static int rounds = 100;
-        //private static int period = 500;
-        //private static int skip = 12;
-        //private static int chop = 10;
-        //private static bool trace = true;
-
-
-        // settings for debugging locally
-        private static int robots = 6;
-        private static int items = 2;
-        private static int deps = 2;
-        private static int rounds = 4;
-        private static int period = 300;
-        private static int skip = 1;
-        private static int chop = 1;
-        private static string trace = "";
-
-        public LatencyBenchmark()
-        {
-            this.scenarios = createscenarios(false, DepMode.Sequential).Concat(
-            createscenarios(false, DepMode.Parallel)).Concat(
-            createscenarios(true, DepMode.Sequential)).Concat(
-            createscenarios(true, DepMode.Parallel)).ToArray();
-
-        }
-
+        
+ 
         // name of this benchmark
         public string Name { get { return "compl"; } }
-
-        // list of built-in scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
-
-        private IScenario[] createscenarios(bool runClientsInSilo, DepMode depmode)
-        {
-            return new IScenario[]
-            {
-                // robots in clients - sequential
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling10", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling30", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Polling50", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Pushing", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Reactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Query", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactive", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "QueryReactiveDisposed", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-
-                new LatencyScenario<PollingClient>(new LatencyParameters("latency", "Mutation", robots, items, deps, rounds, period, depmode, runClientsInSilo, randomseedoffset++, skip, chop, trace)),
-            };
-        }
-
-        private IScenario[] scenarios;
-
-        public IScenario CreateScenarioFromJson(JObject json, int seed)
+ 
+        
+        public IScenario CreateScenarioFromJson(string json)
         {
 
-            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json.ToString());
+            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json);
 
             switch (parameters.clientname) {
                 case "Query":
-                    return new LatencyScenario<QueryClient>(parameters, seed);
+                    return new LatencyScenario<QueryClient>(parameters);
 
 #if OnReactiveBranch
                 case "QueryReactive":
-                    return new LatencyScenario<QueryReactiveClient>(parameters, seed);
+                    return new LatencyScenario<QueryReactiveClient>(parameters);
 
                 case "QueryReactiveDisposed":
-                    return new LatencyScenario<QueryReactiveDisposedClient>(parameters, seed);
+                    return new LatencyScenario<QueryReactiveDisposedClient>(parameters);
 
                 case "Reactive":
-                    return new LatencyScenario<ReactiveClient>(parameters, seed);
+                    return new LatencyScenario<ReactiveClient>(parameters);
 #endif
 
                 case "Mutation":
-                    return new LatencyScenario<MutationClient>(parameters, seed);
+                    return new LatencyScenario<MutationClient>(parameters);
 
                 case "Pushing":
-                    return new LatencyScenario<PushingClient>(parameters, seed);
+                    return new LatencyScenario<PushingClient>(parameters);
 
                 case "Polling":
                 default:
-                    return new LatencyScenario<PollingClient>(parameters, seed);
+                    return new LatencyScenario<PollingClient>(parameters);
             }
 
             

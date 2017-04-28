@@ -93,6 +93,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Benchmark.cs" />
+    <Compile Include="HelloParameters.cs" />
     <Compile Include="ReactiveOrleansHello.cs" />
     <Compile Include="TCPHello.cs" />
     <Compile Include="ReplicatedOrleansHello.cs" />

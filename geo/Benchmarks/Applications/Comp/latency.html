@@ -36,29 +36,16 @@
                     "scenarios": []
                 };
 
-                var makeseries = function (client, depmode, runClientsInSilo, min, max, step) {
+                var makeseries = function (client, depmode, runClientsInSilo) {
 
-                    if (typeof min == "undefined") {
-                        min = 0;
-                        max = 0;
-                        step = 1;
-                    }
+                    spec.scenarios.push({
+                        randomseedoffset: offsetbase++,
+                        runClientsInSilo: runClientsInSilo,
+                        depmode: depmode,
+                        client: client,
+                        trace: "",
+                    });
 
-                    for (i = min; i <= max; i += step) {
-
-                        spec.scenarios.push({
-                            randomseedoffset: offsetbase++,
-                            runClientsInSilo: runClientsInSilo,
-                            pollinterval: i,
-                            depmode: depmode,
-                            client: client,
-                            delay: 15000,
-                            trace: false,
-                            tracereactive: false
-                        });
-                    };
-
-                    
                 };
 
                 function makeall(runsInSilo, depmode) {
@@ -69,9 +56,9 @@
 
                     makeseries("Pushing", depmode, runsInSilo);
 
-                    makeseries("Reactive", depmode, runsInSilo);
+                    //makeseries("Reactive", depmode, runsInSilo);
 
-                    //makeseries("Query", depmode, runsInSilo);
+                    makeseries("Query", depmode, runsInSilo);
 
                     //makeseries("QueryReactive", depmode, runsInSilo);
 
@@ -80,37 +67,35 @@
                     makeseries("Mutation", depmode, runsInSilo);
                 }
 
-                //makeall(true, "Parallel");
+                makeall(true, "Parallel");
                 makeall(true, "Sequential");
-                makeall(true, "Sequential");
-                makeall(true, "Sequential");
+
+
+                //makeall(true, "Sequential");
+                //makeall(true, "Sequential");
 
                 return spec;
             }
 
-
-            //makescenarioall("normal", 100, 300, 8);
-
-
-            var spec = makescenarioall({
-                label: "nq", robots: 20, items: 300, deps: 4, rounds: 300, period: 600, skip: 15, chop: 10
-            });
-
+            //// instance used in cloud
             //var spec = makescenarioall({
-            //    label: "latency", robots: 30, items: 300, deps: 3, rounds: 50, period: 750
+            //    label: "cloud", robots: 20, items: 300, deps: 4, rounds: 300, period: 600, delay: 15000, skip: 15, chop: 10
             //});
-            //makescenarioall("contention", 50, 20, 3);
 
-
-            
-
-
+            // small instance for local debugging
+            var spec = makescenarioall({
+                label: "local", robots: 6, items: 2, deps: 2, rounds: 4, period: 300, delay: 1, skip: 1, chop: 1
+            });
 
 
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
             document.getElementById("line").value = JSON.stringify(spec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
 
         }
     </script>

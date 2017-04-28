@@ -20,25 +20,12 @@ namespace Comp.Benchmarks
     {
         public ChirperParameters parameters;
 
-        public string JsonParameters
-        {
-            get { return JsonConvert.SerializeObject(parameters); }
-        }
-
         private Task silokilltask = null;
 
         public ChirperScenario(ChirperParameters parameters, int? seed = null)
         {
-            // randomize if no seed explicitly specified
-            if (parameters.randomseed == 0)
-            {
-                if (!seed.HasValue)
-                    seed = new Random().Next();
-
-                parameters.randomseed = new Random(seed.Value + parameters.randomseedoffset).Next();
-            }
-
             this.parameters = parameters;
+            parameters.InitRandomSeed();
         }
 
         public string Name
@@ -129,7 +116,8 @@ namespace Comp.Benchmarks
             }
 
             // include parameters in results
-            JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+            var jsonparameters = JsonConvert.SerializeObject(parameters);
+            JObject results = JsonConvert.DeserializeObject<JObject>(jsonparameters);
             results["throughput"] = JToken.FromObject(windows);
             results["clients"] = JToken.FromObject(clients);
             results["clientsall"] = JToken.FromObject(clientall);

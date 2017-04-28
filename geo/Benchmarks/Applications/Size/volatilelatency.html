@@ -441,6 +441,11 @@
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
             document.getElementById("line").value = JSON.stringify(testspec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+
         }
     </script>
 

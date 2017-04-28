@@ -12,50 +12,50 @@ using System.Threading.Tasks;
 namespace Hello.Benchmarks
 {
 
-    public class RobotHello : IScenario
+    public class WorkerHello : IScenario
     {
-
-        // scenario parameters
-        public RobotHello(int numrobots, int numreqs)
+        public class Parameters : HelloParameters
         {
-            this.numrobots = numrobots;
-            this.numreqs = numreqs;
-        }
-        private int numrobots;
-        private int numreqs;
+            public int numrobots;
+            public int numreqs;
 
-        public string Name { get { return string.Format("robots{0}x{1}", numrobots, numreqs); } }
-
-        public int NumRobots { get { return numrobots; } }
-
-        public string JsonParameters
-        {
-            get
+            public override IScenario CreateScenario()
             {
-                return JsonConvert.SerializeObject(new { select = Name });
+                return new WorkerHello() { parameters = this };
+            }
+
+            public override string ToString()
+            {
+                return string.Format("robots{0}x{1}", numrobots, numreqs);
             }
         }
 
+        private Parameters parameters;
+
+        public string Name { get { return parameters.ToString(); } }
+
+        public int NumRobots { get { return parameters.numrobots; } }
+
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            var robotrequests = new Task<string>[numrobots];
+            var robotrequests = new Task<string>[parameters.numrobots];
 
             // repeat numreqs times
-            for (int k = 0; k < numreqs; k++)
+            for (int k = 0; k < parameters.numreqs; k++)
             {
                 // start each robot
-                for (int i = 0; i < numrobots; i++)
+                for (int i = 0; i < parameters.numrobots; i++)
                     robotrequests[i] = context.RunRobot(i, k.ToString());
 
                 // wait for all robots
                 await Task.WhenAll(robotrequests);
 
                 // check robot responses
-                for (int i = 0; i < numrobots; i++)
+                for (int i = 0; i < parameters.numrobots; i++)
                     Util.Assert(robotrequests[i].Result == k.ToString());
             }
 
-            return "ok";
+            return "{ Result:\"ok\" }";
         }
 
         // each robot simply echoes the parameters

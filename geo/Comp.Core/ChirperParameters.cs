@@ -10,7 +10,6 @@ namespace Comp.Benchmarks
     public class ChirperParameters : RampParameters
     {
 
-
         // bias of geometric distribution (0-100) 0=(no bias) 100-(everybody picks 0)
         public int bias { get; set; }
 

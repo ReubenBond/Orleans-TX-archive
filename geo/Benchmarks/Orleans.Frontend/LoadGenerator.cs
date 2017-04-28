@@ -199,11 +199,8 @@ namespace Orleans.FrontEnd
                 // find benchmark
                 newscenario.benchmark = benchmarkfactory(newscenario.benchmarkname);
 
-                // parse json parameters
-                var json = JObject.Parse(newscenario.scenarioparameters);
-
                 // create scenario
-                newscenario.scenario = newscenario.benchmark.CreateScenarioFromJson(json, newscenario.testname.GetHashCode());
+                newscenario.scenario = newscenario.benchmark.CreateScenarioFromJson(newscenario.scenarioparameters);
                
                 newscenario.robottasks = new Task<string>[newscenario.scenario.NumRobots];
          

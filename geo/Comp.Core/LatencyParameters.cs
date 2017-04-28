@@ -35,5 +35,7 @@ namespace Comp.Benchmarks
         {
             this.label = label; this.client = client; this.robots = robots; this.items = items; this.deps = deps; this.rounds = rounds; this.period = period; this.depmode = depmode; this.runClientsInSilo = runClientsInSilo; this.skip = skip; this.chop = chop; this.trace = trace; this.randomseedoffset = randomseedoffset;
         }
+
+
     }
 }

@@ -12,7 +12,7 @@ namespace Comp.Benchmarks
 {
     [Serializable]
     // common parameters for all comp benchmark scenarios
-    public class BaseParameters : ScenarioParameters
+    public class BaseParameters : ParametersBase
     {
         // what kind of client to use :
         // Latency/ThroughputBenchmark: "PollingNNN" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
@@ -63,9 +63,35 @@ namespace Comp.Benchmarks
                 return pos == -1 ? 0 : int.Parse(client.Substring(pos));
             }
         }
-    
 
 
+
+        /// <summary>
+        /// the random seed for this scenario
+        /// if not explicitly specified, or specified as zero, it is filled
+        /// in automatically
+        /// </summary>
+        public int randomseed { get; set; }
+
+        /// <summary>
+        /// the random seed offset. 
+        /// All scenarios in a test with the same random seed offset 
+        /// (and in particular all the ones that do not specify an offset i.e. have offset zero)
+        /// are run with the same random seed 
+        /// </summary>
+        public int randomseedoffset { get; set; }
+
+        /// <summary>
+        /// Initializes the random seed to use for the scenario
+        /// Subclasses can override
+        /// </summary>
+        public virtual void InitRandomSeed()
+        {
+            if (randomseed == 0)
+            {
+                randomseed = new Random(testname.GetHashCode() + randomseedoffset).Next();
+            }
+        }
 
     }
 }

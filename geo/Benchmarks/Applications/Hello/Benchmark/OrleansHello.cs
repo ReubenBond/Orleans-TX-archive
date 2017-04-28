@@ -17,22 +17,33 @@ namespace Hello.Benchmarks
 
     public class OrleansHello : IScenario, IScenarioWithTracing
     {
-        public OrleansHello(int numrobots, int numreqs)
+
+        public class Parameters : HelloParameters
         {
-            this.numworkers = numrobots;
-            this.numreqs = numreqs;
+            public int numworkers;
+            public int numreqs;
+
+            public override IScenario CreateScenario()
+            {
+                return new OrleansHello() { parameters = this };
+            }
+
+            public override string ToString()
+            {
+                return string.Format("orleans{0}x{1}", numworkers, numreqs);
+            }
         }
-        private int numworkers;
-        private int numreqs;
 
-        public string Name { get { return string.Format("orleans{0}x{1}", numworkers, numreqs); } }
+        private Parameters parameters;
 
-        public int NumRobots { get { return numworkers; } }
+        public string Name { get { return parameters.ToString(); } }
+
+        public int NumRobots { get { return parameters.numworkers; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            var workerrequests = new Task<string>[numworkers];
-            for (int i = 0; i < numworkers; i++)
+            var workerrequests = new Task<string>[parameters.numworkers];
+            for (int i = 0; i < parameters.numworkers; i++)
                 workerrequests[i] = context.RunRobot(i);
 
             await Task.WhenAll(workerrequests);
@@ -40,22 +51,15 @@ namespace Hello.Benchmarks
             return string.Join(",", workerrequests.Select((t) => t.Result));
         }
 
-        public async Task<string> RobotScript(IRobotContext context, int workernumber, string parameters)
+        public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-                Task[] tasks = new Task[numreqs];
-                for (int i = 0; i < numreqs; i++)
-                    tasks[i] = ProcessRequest(numreqs * workernumber + i);
+            Task[] tasks = new Task[parameters.numreqs];
+            for (int i = 0; i < parameters.numreqs; i++)
+                tasks[i] = ProcessRequest(parameters.numreqs * workernumber + i);
 
-                await Task.WhenAll(tasks);
-                return "ok";
-        }
+            await Task.WhenAll(tasks);
 
-        public string JsonParameters
-        {
-            get
-            {
-                return JsonConvert.SerializeObject(new { select = Name });
-            }
+            return "{ Result=\"ok\" }";
         }
 
         public IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels()

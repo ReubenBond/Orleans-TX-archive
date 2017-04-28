@@ -17,24 +17,26 @@ namespace Hello.Benchmarks
 
     public class TCPHello : IScenario
     {
-        public TCPHello(int reps)
+        public class Parameters : HelloParameters
         {
-            this.reps = reps;
-        }
+            public int reps;
 
-        public string Name { get { return string.Format("tcphello{0}", reps); } }
-
-        public int reps;
-
-        public int NumRobots { get { return 2; } }
-
-        public string JsonParameters
-        {
-            get
+            public override IScenario CreateScenario()
             {
-                return JsonConvert.SerializeObject(new { select = Name });
+                return new TCPHello() { parameters = this };
+            }
+
+            public override string ToString()
+            {
+                return string.Format("tcphello{0}", reps);
             }
         }
+
+        private Parameters parameters;
+
+        public string Name { get { return parameters.ToString(); } } 
+
+        public int NumRobots { get { return 2; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)    
         {
@@ -68,12 +70,15 @@ namespace Hello.Benchmarks
                 context.Trace(string.Format("Latency Distribution {0}", dist));
             }
 
-            return (rtts != null && rtts.Count == reps && receiver_count == reps) ? "ok" : "error";
-        } 
+            if  (rtts != null && rtts.Count == parameters.reps && receiver_count == parameters.reps)
+               return "{ Result:\"ok\" }";
+            else
+              return "{ Result:\"error\" }";
+        }
 
-        public async Task<string> RobotScript(IRobotContext context, int workernumber, string parameters)
+        public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-            var response = await ProcessRequest(workernumber, reps);
+            var response = await ProcessRequest(workernumber, parameters.reps);
 
             return response;
         }

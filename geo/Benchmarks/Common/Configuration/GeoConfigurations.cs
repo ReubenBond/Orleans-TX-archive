@@ -125,12 +125,12 @@ namespace GeoBenchmarks.Common.GeoConfigurations
 
         public string GetConductorEndpoint()
         {
-            return Secrets.UsEastConductor;
+            return Secrets.UsWestConductor;
         }
 
         public string GetConductorStorage()
         {
-            return Secrets.UsEastConductorStorage;
+            return Secrets.UsWestConductorStorage;
         }
 
         public Guid GetServiceId()

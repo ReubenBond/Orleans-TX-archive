@@ -9,7 +9,7 @@
     </ConfigurationSettings>
   </Role>
   <Role name="Orleans.Silos">
-    <Instances count="2" />
+    <Instances count="1" />
     <ConfigurationSettings>
       <Setting name="GeoConfiguration" value="LocalSimulation" />
       <Setting name="ClusterId" value="main" />

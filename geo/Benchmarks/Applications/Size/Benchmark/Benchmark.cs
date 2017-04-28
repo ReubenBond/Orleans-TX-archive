@@ -19,21 +19,10 @@ namespace Size.Benchmarks
         // name of this benchmark
         public string Name { get { return "size"; } }
 
-        // list of scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
 
-        private IScenario[] scenarios = new IScenario[] 
+        public IScenario CreateScenarioFromJson(string json)
         {
-            
-           new SizeScenario("dbg-", 1,1,1,1,1,1,1,int.MaxValue,"VolatileBaseline"),
-           new SizeScenario("dbg-", 5,5,5,10,10,7,7,int.MaxValue,"VolatileBaseline"),
-           new SizeScenario("dbg-", 5,5,1,5,1,1,1,1,"PersistentBaseline"),
-           new SizeScenario("dbg-", 5,5,5,10,10,7,7,3,"PersistentBaseline"),
-        };
-
-        public IScenario CreateScenarioFromJson(JObject json, int seed)
-        {
-            return new SizeScenario(json.ToString(), seed);
+            return new SizeScenario(json);
         }
 
  

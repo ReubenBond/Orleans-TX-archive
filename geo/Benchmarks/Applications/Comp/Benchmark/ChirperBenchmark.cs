@@ -39,10 +39,10 @@ namespace Comp.Benchmarks
 
         private IScenario[] scenarios;
 
-        public IScenario CreateScenarioFromJson(JObject json, int seed)
+        public IScenario CreateScenarioFromJson(string json)
         {
 
-            var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json.ToString());
+            var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json);
 
             switch (parameters.clientname)
             {
@@ -57,18 +57,17 @@ namespace Comp.Benchmarks
 
 #endif
                 case "Polling":
-                    return new ChirperScenario<ChirperPollingClient>(parameters, seed);
+                    return new ChirperScenario<ChirperPollingClient>(parameters);
 
                 case "Pushing":
-                    return new ChirperScenario<ChirperPushingClient>(parameters, seed);
+                    return new ChirperScenario<ChirperPushingClient>(parameters);
 
 
                 default:
                     throw new Exception("unknown client " + parameters.clientname);
             }
         }
-
- 
+        
     }
 
 

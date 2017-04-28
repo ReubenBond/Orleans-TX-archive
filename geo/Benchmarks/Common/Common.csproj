@@ -103,12 +103,14 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Abstractions\ResultsBase.cs" />
+    <Compile Include="Abstractions\TestDefinition.cs" />
     <Compile Include="Utility\Batchworker.cs" />
-    <Compile Include="Abstractions.cs" />
+    <Compile Include="Abstractions\Abstractions.cs" />
     <Compile Include="Configuration\GeoConfigurationSelector.cs" />
     <Compile Include="Configuration\IGeoConfiguration.cs" />
     <Compile Include="Configuration\GeoConfigurations.cs" />
-    <Compile Include="ScenarioParameters.cs" />
+    <Compile Include="Abstractions\ParametersBase.cs" />
     <Compile Include="Configuration\Secrets.cs" />
     <Compile Include="Utility\Statistics.cs" />
     <Compile Include="Utility\TargetDistribution.cs" />

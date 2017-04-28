@@ -21,23 +21,10 @@ namespace Comp.Benchmarks
     {
         public ThroughputParameters parameters;
 
-        public string JsonParameters
-        {
-            get { return JsonConvert.SerializeObject(parameters); }
-        }
-
         public ThroughputScenario(ThroughputParameters parameters, int? seed = null)
         {
-            // randomize if no seed explicitly specified
-            if (parameters.randomseed == 0)
-            {
-                if (!seed.HasValue)
-                    seed = new Random().Next();
-
-                parameters.randomseed = new Random(seed.Value + parameters.randomseedoffset).Next();
-            }
-
             this.parameters = parameters;
+            parameters.InitRandomSeed();
         }
 
         public string Name
@@ -49,9 +36,6 @@ namespace Comp.Benchmarks
         {
             get { return parameters.robots; }
         }
-
-     
-
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
@@ -152,7 +136,8 @@ namespace Comp.Benchmarks
                 }
 
                 // include parameters in results
-                results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+                var jsonparameters = JsonConvert.SerializeObject(parameters);
+                results = JsonConvert.DeserializeObject<JObject>(jsonparameters);
                 results["throughput"] = JToken.FromObject(windows);
                 results["started"] = JToken.FromObject(startedall);
                 results["clients"] = JToken.FromObject(clients);

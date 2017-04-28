@@ -47,6 +47,8 @@
             secs: 5
         };
 
+        var datacenters;
+        function selectdc(i) { return datacenters[i]; }
 
         function makeseries(offset, name, type, dcs, min, max, step, percentwrites, remote) {
 
@@ -74,7 +76,7 @@
                     graintype: type,
                     readers: Math.round(10 * i * (100 - percentwrites)),
                     writers: Math.round(10 * i * percentwrites),
-                    selectdcs: dcs
+                    datacenters: dcs.map(selectdc)
                 });
             }
         }
@@ -83,17 +85,17 @@
 
         // I uncomment one of the following lines to indicate the conf
 
-        testspec.datacenters = ["uswest", "europewest"];
-        //testspec.datacenters = ["europewest"];
-        //testspec.datacenters = ["uswest"];
+        datacenters = ["uswest", "europewest"];
+        //datacenters = ["europewest"];
+        //datacenters = ["uswest"];
 
         var storageloc = "uswest";
 
         // these are determined from given conf above
-        var onedc = (testspec.datacenters.length == 1);
-        var onedc_close = (onedc && testspec.datacenters[0] === storageloc);
-        var onedc_far = (onedc && testspec.datacenters[0] !== storageloc);
-        var twodc = (testspec.datacenters.length == 2);
+        var onedc = (datacenters.length == 1);
+        var onedc_close = (onedc && datacenters[0] === storageloc);
+        var onedc_far = (onedc && datacenters[0] !== storageloc);
+        var twodc = (datacenters.length == 2);
 
 
         var run_volatile = true;
@@ -239,6 +241,11 @@
         // output result both using multiple lines and 
         document.getElementById("multline").innerHTML = JSON.stringify(testspec, null, 2);
         document.getElementById("line").value = JSON.stringify(testspec);
+
+        if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+            window.clipboardData.setData("Text", JSON.stringify(spec));
+        }
+
     }
 </script>
 

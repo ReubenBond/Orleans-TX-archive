@@ -10,11 +10,11 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common
 {
-   
+
     /// <summary>
-    /// The interface for benchmark definitions.
+    /// The interface for benchmark definitions. A benchmark is essentially a scenario factory.
     /// </summary>
-    public interface IBenchmark  
+    public interface IBenchmark
     {
         /// <summary>
         /// the name of this benchmark. Must be unique among all defined benchmarks.
@@ -22,9 +22,9 @@ namespace GeoBenchmarks.Common
         string Name { get; }
 
         /// <summary>
-        /// factory for making a scenario based on json parameters
+        /// factory for making a scenario based on a parameter object in json format
         /// </summary>
-        IScenario CreateScenarioFromJson(JObject json, int seed);
+        IScenario CreateScenarioFromJson(string json);
 
     }
 
@@ -37,14 +37,9 @@ namespace GeoBenchmarks.Common
         /// <summary>
         /// A name for this scenario. 
         /// It's used for naming trace files and the like, i.e. meant to indicate to humans 
-        /// the important characteristics of this scenarion (e.g. most important parameters)
+        /// the important characteristics of this scenario (e.g. most important parameters)
         /// </summary>
-        string Name { get;  }
-
-        /// <summary>
-        /// The parameters that define this scenario.
-        /// </summary>
-        string JsonParameters { get; }
+        string Name { get; }
 
         /// <summary>
         /// The number of robots used by this scenario. The deployment framework distributes
@@ -57,6 +52,8 @@ namespace GeoBenchmarks.Common
         /// </summary>
         /// <param name="context">the conductor environment</param>
         /// <param name="token">for cancelling the scenario</param>
+        /// <returns>a string describing the outcome. If this string is a JSON object, the result 
+        /// is stored to the configured result storage location.</returns>
         Task<string> ConductorScript(IConductorContext context, CancellationToken token);
 
         /// <summary>
@@ -69,16 +66,13 @@ namespace GeoBenchmarks.Common
 
     }
 
+    
+
     /// <summary>
     /// Functionality available to conductor scripts.
     /// </summary>
     public interface IConductorContext
     {
-        /// <summary>
-        /// The number of robots available in this scenario.
-        /// </summary>
-        int NumRobots { get; }
-
         /// <summary>
         /// Calls a robot with the given parameters. The robot executes the robot script and returns a string.
         /// </summary>
@@ -91,11 +85,6 @@ namespace GeoBenchmarks.Common
         /// trace information to the conductor console and trace file.
         /// </summary>
         void Trace(string info);
-
-        /// <summary>
-        /// the data centers that are available to this scenario.
-        /// </summary>
-        string[] DataCenters { get; }
     }
 
 

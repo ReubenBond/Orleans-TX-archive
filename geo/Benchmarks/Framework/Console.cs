@@ -49,27 +49,6 @@ namespace GeoBenchmarks
             wl("");
         }
 
-        // ------ JSON test definition format as entered into console
-
-        // Example:
-        // {
-        //    benchmark : "",
-        //    datacenters : ["uswest","useast"],
-        //    prototype : {
-        //       ...
-        //    }
-        //    scenarios : [
-        //           { ... },
-        //           { ... }
-        //    ]
-        // }
-        public class JsonTestDefinition
-        {
-            public string benchmark;
-            public List<string> datacenters;
-            public JObject prototype;
-            public List<JObject> scenarios;
-        }
 
 
         // -------- test definition format used internally, after parsing
@@ -77,15 +56,9 @@ namespace GeoBenchmarks
         {
             public string testname;
             public IBenchmark benchmark;
-            public List<string> datacenters;
-            public IReadOnlyList<ScenarioInfo> scenarios;
+            public IReadOnlyList<JObject> scenarios;
         }
-        public class ScenarioInfo
-        {
-            public IScenario scenario;
-            public JObject spec;
-        }
-    
+   
 
 
         public TestSpec SelectScenario()
@@ -108,29 +81,19 @@ namespace GeoBenchmarks
                     // it's a json description
                     try
                     {
-                        var tests = JsonConvert.DeserializeObject<JsonTestDefinition>(command);
+                        var tests = JsonTestSpecification.Parse(command);
+
                         var bmname = tests.benchmark;
                         var bm = benchmarks.ByName(bmname);
                         var testname = string.Format("{1}-{0:o}", DateTime.UtcNow, bmname);
-                        var scenarios = new List<ScenarioInfo>();
-                        foreach (var o in tests.scenarios)
-                        {
-                            if (tests.prototype != null)
-                                foreach (var kvp in tests.prototype)
-                                    if (o.Property(kvp.Key) == null)
-                                       o[kvp.Key] = kvp.Value;
-                            scenarios.Add(new ScenarioInfo()
-                            {
-                                scenario = bm.CreateScenarioFromJson(o, testname.GetHashCode()),
-                                spec = o
-                            });
-                        }
+
+                        var scenarios = tests.GetScenarioParameters(testname).ToList();
+
                         return new TestSpec()
                         {
                             testname = testname,
                             benchmark = bm,
-                            datacenters = tests.datacenters,
-                            scenarios = scenarios,
+                            scenarios = scenarios
                         };
                     }
                     catch (JsonReaderException jre)

@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Common;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -16,36 +17,11 @@ namespace Hello.Benchmarks
         // name of this benchmark
         public string Name { get { return "hello"; } }
 
-        // list of scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
-
-        private IScenario[] scenarios = new IScenario[] 
+        public IScenario CreateScenarioFromJson(string json)
         {
-            new RobotHello(1,1),
-            new RobotHello(4,4),
-            new RobotHello(100,1),
-            new OrleansHello(1,1),
-            new OrleansHello(4,10),
-            new ReactiveOrleansHello(1, true, false),
-            new ReactiveOrleansHello(2, true, false),
-            new ReactiveOrleansHello(10, true, false),
-            new TCPHello(0),
-            new TCPHello(100),
-#if OnGeoBranch
-            new ReplicatedOrleansHello(1,1),
-            new ReplicatedOrleansHello(4,10),
-#endif
-        };
-
-        public IScenario CreateScenarioFromJson(JObject json, int seed)
-        {
-            // select scenario based on matching the name             
-            return scenarios
-              .Where(s => s.Name.Equals((string) json["select"], StringComparison.CurrentCultureIgnoreCase))
-              .FirstOrDefault();
+            // json deserialization of the parameters gives us a factory to create the benchmark
+            var parameters = HelloParameters.Parse(json);
+            return parameters.CreateScenario();
         }
-
-
-
     }
 }

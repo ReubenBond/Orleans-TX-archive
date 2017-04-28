@@ -20,23 +20,10 @@ namespace Comp.Benchmarks
     {
         public LatencyParameters parameters;
 
-        public string JsonParameters
-        {
-            get { return JsonConvert.SerializeObject(parameters); }
-        }
-
         public LatencyScenario(LatencyParameters parameters, int? seed = null)
-        {
-            // randomize if no seed explicitly specified
-            if (parameters.randomseed == 0)
-            {
-                if (!seed.HasValue)
-                    seed = new Random().Next();
-
-                parameters.randomseed = new Random(seed.Value + parameters.randomseedoffset).Next();
-            }
-
+        {  
             this.parameters = parameters;
+            parameters.InitRandomSeed();
         }
 
         public string Name
@@ -48,7 +35,6 @@ namespace Comp.Benchmarks
         {
             get { return parameters.robots; }
         }
- 
 
         public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
         {
@@ -118,7 +104,8 @@ namespace Comp.Benchmarks
             }
 
             // include parameters in results
-            JObject results = JsonConvert.DeserializeObject<JObject>(this.JsonParameters);
+            var jsonparameters = JsonConvert.SerializeObject(parameters);
+            JObject results = JsonConvert.DeserializeObject<JObject>(jsonparameters);
 
             // we iterate to find a skip within up to twice the specified skip
             int curskip = parameters.skip;

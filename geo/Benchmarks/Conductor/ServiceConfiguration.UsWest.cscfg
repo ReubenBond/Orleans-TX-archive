@@ -4,7 +4,7 @@
     <Instances count="1" />
     <ConfigurationSettings>
       <!-- The full type name of the configuration object-->
-      <Setting name="GeoConfiguration" value="UsWest" />
+      <Setting name="GeoConfiguration" value="UsWestAndEuropeWest" />
       <!-- The storage account for built-in diagnostics, including trace files.-->
     </ConfigurationSettings>
   </Role>

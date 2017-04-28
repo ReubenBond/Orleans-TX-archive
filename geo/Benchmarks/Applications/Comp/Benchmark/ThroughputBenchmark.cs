@@ -17,7 +17,6 @@ namespace Comp.Benchmarks
 {
     public class ThroughputBenchmark : IBenchmark
     {
-        
         public ThroughputBenchmark()
         {
         }
@@ -25,9 +24,10 @@ namespace Comp.Benchmarks
         // name of this benchmark
         public string Name { get { return "compt"; } }
 
-        // list of built-in scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
+          /*
 
+      // list of built-in scenarios for this benchmark
+        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
 
         private IScenario[] scenarios = new IScenario[]
         {
@@ -67,11 +67,12 @@ namespace Comp.Benchmarks
                 throughputwindow = 3,
             });
         }
+        */
 
-        public IScenario CreateScenarioFromJson(JObject json, int seed)
+        public IScenario CreateScenarioFromJson(string json)
         {
 
-            var parameters = JsonConvert.DeserializeObject<ThroughputParameters>(json.ToString());
+            var parameters = JsonConvert.DeserializeObject<ThroughputParameters>(json);
 
             switch (parameters.clientname)
             {
@@ -82,14 +83,14 @@ namespace Comp.Benchmarks
 #endif
 
                 case "Mutation":
-                    return new ThroughputScenario<MutationClient>(parameters, seed);
+                    return new ThroughputScenario<MutationClient>(parameters);
 
 
                 case "Pushing":
-                    return new ThroughputScenario<PushingClient>(parameters, seed);
+                    return new ThroughputScenario<PushingClient>(parameters);
 
                 case "Polling":
-                    return new ThroughputScenario<PollingClient>(parameters, seed);
+                    return new ThroughputScenario<PollingClient>(parameters);
 
                 default:
                     throw new ArgumentException("invalid client type for throughput scenario");

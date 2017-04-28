@@ -20,6 +20,9 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AzureDeployment", "AzureDeployment", "{1343661D-649C-4A5F-BFB7-E4B477A191E6}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hello", "Hello", "{7CA38A0B-4CDC-48D1-AE26-279877B99BE9}"
+	ProjectSection(SolutionItems) = preProject
+		Benchmarks\Applications\Hello\tests.html = Benchmarks\Applications\Hello\tests.html
+	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Size", "Size", "{BB7CD01F-7684-487D-AB28-C7480CB721DF}"
 	ProjectSection(SolutionItems) = preProject
@@ -58,9 +61,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Benchmarks", "Benchmar
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Comp", "Comp", "{2BB806D1-62A4-4C4D-B89A-D0AFC3F3DF34}"
 	ProjectSection(SolutionItems) = preProject
-		chirper.html = chirper.html
+		Benchmarks\Applications\Comp\chirper.html = Benchmarks\Applications\Comp\chirper.html
 		Benchmarks\Applications\Comp\latency.html = Benchmarks\Applications\Comp\latency.html
-		throughput.html = throughput.html
+		Benchmarks\Applications\Comp\throughput.html = Benchmarks\Applications\Comp\throughput.html
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Interfaces", "Benchmarks\Applications\Comp\Interfaces\Comp.Interfaces.csproj", "{6784180F-5944-4EB4-8BFA-902D04AF9636}"
