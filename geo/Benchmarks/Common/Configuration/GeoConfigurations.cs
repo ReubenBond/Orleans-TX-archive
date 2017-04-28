@@ -139,6 +139,35 @@ namespace GeoBenchmarks.Common.GeoConfigurations
         }
     }
 
+
+    /// <summary>
+    /// Configuration for two clusters in (uswest and useast) with a conductor in (uswest)
+    /// </summary>
+    public class UsWestAndUsEast : IGeoConfiguration
+    {
+        public IEnumerable<KeyValuePair<string, string>> GetClusters()
+        {
+            yield return new KeyValuePair<string, string>("uswest", Secrets.UsWestClusterStorage);
+            yield return new KeyValuePair<string, string>("useast", Secrets.UsEastClusterStorage);
+        }
+
+        public string GetConductorEndpoint()
+        {
+            return Secrets.UsWestConductor;
+        }
+
+        public string GetConductorStorage()
+        {
+            return Secrets.UsWestConductorStorage;
+        }
+
+        public Guid GetServiceId()
+        {
+            return new Guid("56d89c53-ee05-425b-9358-d1315d40a254");
+        }
+    }
+
+
     /// <summary>
     /// Configuration for three clusters in (uswest, useast and europewest) with a conductor in (useast)
     /// </summary>

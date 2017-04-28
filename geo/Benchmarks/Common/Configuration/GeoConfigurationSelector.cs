@@ -30,6 +30,9 @@ namespace GeoBenchmarks.Common
                 case "UsWestAndEuropeWest":
                     return new GeoConfigurations.UsWestAndEuropeWest();
 
+                case "UsWestAndUsEast":
+                    return new GeoConfigurations.UsWestAndUsEast();
+
                 case "TwoUsOneEurope":
                     return new GeoConfigurations.TwoUsOneEurope();
 
