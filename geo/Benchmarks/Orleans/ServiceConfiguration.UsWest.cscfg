@@ -3,7 +3,7 @@
   <Role name="Orleans.Frontend">
     <Instances count="2" />
     <ConfigurationSettings>
-      <Setting name="GeoConfiguration" value="UsWestAndUsEast" />
+      <Setting name="GeoConfiguration" value="UsWestAndEuropeWest" />
       <Setting name="ClusterId" value="uswest" />
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwuswest;AccountKey=l03HqxRuWbtbxFr85d5Tx+uOjxf8vpHRt5IVe80UKmZnHS5kdQrSMmElzSyb/Ue6S2uFi4Z886Txg4GGm500pA==" />
     </ConfigurationSettings>
@@ -11,7 +11,7 @@
   <Role name="Orleans.Silos">
     <Instances count="2" />
     <ConfigurationSettings>
-      <Setting name="GeoConfiguration" value="UsWestAndUsEast" />
+      <Setting name="GeoConfiguration" value="UsWestAndEuropeWest" />
       <Setting name="ClusterId" value="uswest" />
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwuswest;AccountKey=l03HqxRuWbtbxFr85d5Tx+uOjxf8vpHRt5IVe80UKmZnHS5kdQrSMmElzSyb/Ue6S2uFi4Z886Txg4GGm500pA==" />
     </ConfigurationSettings>
