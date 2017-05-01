@@ -63,6 +63,7 @@
                 spec.scenarios.push({
                     $type: "Hello.Benchmarks.TCPHello+Parameters, Hello.Benchmarks",
                     reps: reps,
+                    port: 15001,
                 })
             }
 
@@ -75,15 +76,15 @@
             //OrleansHello(1, 1);
             //OrleansHello(8, 10);          
 
-            ReplicatedOrleansHello(1, 10);
+            //ReplicatedOrleansHello(1, 10);
             //ReplicatedOrleansHello(4, 10);
 
             //ReactiveOrleansHello(1, true);
             //ReactiveOrleansHello(2, true);
             //ReactiveOrleansHello(10, true);
 
-            //TCPHello(0);
-            //TCPHello(100);
+            TCPHello(0);
+            TCPHello(100);
 
 
 

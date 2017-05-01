@@ -9,6 +9,8 @@ using System.Threading;
 using Newtonsoft.Json.Linq;
 using Orleans;
 using Newtonsoft.Json;
+using System.Net;
+using Orleans.Runtime;
 
 #pragma warning disable 1998
 
@@ -20,6 +22,8 @@ namespace Hello.Benchmarks
         public class Parameters : HelloParameters
         {
             public int reps;
+
+            public int port;
 
             public override IScenario CreateScenario()
             {
@@ -34,18 +38,32 @@ namespace Hello.Benchmarks
 
         private Parameters parameters;
 
+        private const int Port = 15001;
+
+        private const int ReceiverRobot = 0;
+        private const int SenderRobot = 1;
+
         public string Name { get { return parameters.ToString(); } } 
 
         public int NumRobots { get { return 2; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)    
         {
-            var receiver = context.RunRobot(0);
+            // initalize the receiver
+            var address = await context.RunRobot(ReceiverRobot, "init");
 
-            await Task.Delay(1000);
+            context.Trace($"Receiver is listening on {address}:{parameters.port}");
 
-            var sender = context.RunRobot(1);
+            // get listener ready
+            var receiver = context.RunRobot(ReceiverRobot, "listen");
 
+            // wait a moment
+            await Task.Delay(100);
+
+            // start the test
+            var sender = context.RunRobot(SenderRobot, address);
+
+            // wait for all
             await Task.WhenAll(sender, receiver);
 
             var rtts = JsonConvert.DeserializeObject<List<int>>(sender.Result);
@@ -53,6 +71,8 @@ namespace Hello.Benchmarks
             var receiver_count = int.Parse(receiver.Result);
 
             context.Trace(string.Format("sender:{0} \nreceiver:{1}", sender.Result, receiver.Result));
+
+            string dist = "{}";
 
             if (rtts.Count() > 0)
             {
@@ -64,39 +84,46 @@ namespace Hello.Benchmarks
                 var p90 = rtts[getNearestRankForPercentile(rtts.Count(), 90)];
                 var p95 = rtts[getNearestRankForPercentile(rtts.Count(), 95)];
 
-                string dist = string.Format("{{min:{0}, 50th:{1}, 90th:{2}, 95th:{3}, max:{4}}}", min * 0.001, p50 * 0.001, p90 * 0.001, p95 * 0.001, max * 0.001);
+                dist = string.Format("{{min:{0}, 50th:{1}, 90th:{2}, 95th:{3}, max:{4}}}", min * 0.001, p50 * 0.001, p90 * 0.001, p95 * 0.001, max * 0.001);
 
                 context.Trace(string.Format("Latency in msec Average={0}", avg * 0.001));
                 context.Trace(string.Format("Latency Distribution {0}", dist));
             }
 
             if  (rtts != null && rtts.Count == parameters.reps && receiver_count == parameters.reps)
-               return "{ Result:\"ok\" }";
+               return $"{{ Result: {dist} }}";
             else
               return "{ Result:\"error\" }";
         }
 
-        public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
+        public Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-            var response = await ProcessRequest(workernumber, parameters.reps);
-
-            return response;
-        }
-
-        public async Task<string> ProcessRequest(int nr, int reps)
-        {
-            if (nr == 1)
+            switch (workernumber)
             {
-                Thread.Sleep(100);
-                var senderGrain = GrainClient.GrainFactory.GetGrain<ITCPSenderGrain>(0);
-                Console.Write("Say Hello");
-                return await senderGrain.SayHello(reps);
-            }
-            else
-            {
-                Console.Write("ListenMessages");
-                var receiverGrain = GrainClient.GrainFactory.GetGrain<ITCPReceiverGrain>(0);
-                return await receiverGrain.listenMessages();
+                case SenderRobot:
+                    {
+                        var senderGrain = GrainClient.GrainFactory.GetGrain<ITCPSenderGrain>(0);
+                        return senderGrain.SayHello(arg, parameters.port, parameters.reps);
+                    }
+                case ReceiverRobot:
+                    {
+                        var receiverGrain = GrainClient.GrainFactory.GetGrain<ITCPReceiverGrain>(0);
+                        switch (arg)
+                        {
+                            case "init":
+                                {
+                                    return receiverGrain.Init(parameters.port);
+                                }
+                            case "listen":
+                                {
+                                    return receiverGrain.Listen();
+                                }
+                            default:
+                                throw new OrleansException("invalid command");
+                        }
+                    }
+                default:
+                    throw new OrleansException("invalid worker");
             }
         }
 

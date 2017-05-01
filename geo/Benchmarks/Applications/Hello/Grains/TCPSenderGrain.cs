@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Orleans.MultiCluster;
+using Orleans.Runtime;
 
 namespace Hello.Grains
 {
@@ -20,7 +21,7 @@ namespace Hello.Grains
     [OneInstancePerCluster]
     public class TCPSenderGrain : Grain, ITCPSenderGrain
     {
-        public async Task<string> SayHello(int reps)
+        public async Task<string> SayHello(string addressString, int port, int reps)
         {
             using (TcpClient client = new TcpClient())
             {
@@ -32,14 +33,10 @@ namespace Hello.Grains
                     var sw = new Stopwatch();
                     try
                     {
-                        Tuple<IPAddress, int> address = await TCPReceiverGrain.getGrainAddress();
+                        IPAddress address = IPAddress.Parse(addressString);
+                        IPEndPoint serverEndPoint = new IPEndPoint(address, port);
 
-                        if (address == null)
-                            throw new Exception("no routing entry found in table");
-
-                        IPEndPoint serverEndPoint = new IPEndPoint(address.Item1, address.Item2);
-
-                        Trace("sending message to " + serverEndPoint);
+                        GetLogger().Info("sending message to " + serverEndPoint);
 
                         client.Connect(serverEndPoint);
 
@@ -82,23 +79,18 @@ namespace Hello.Grains
                     }
                     catch (Exception e)
                     {
-                        Trace("caught exception: " + e);
+                        GetLogger().Info("caught exception: " + e);
                         if (retries == 0) throw e;
                     }
 
                     return JsonConvert.SerializeObject(rtts);
                }
 
-               return "gave up after retrying a few times";
+               throw new OrleansException("gave up after retrying a few times");
             }
 
         }
-
-        private void Trace(string s)
-        {
-            System.Diagnostics.Trace.WriteLine("TCPSenderGrain: " + s);
-        }
-       
+ 
 
     }
 }

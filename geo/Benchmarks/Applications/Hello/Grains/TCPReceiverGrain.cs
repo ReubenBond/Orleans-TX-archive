@@ -8,17 +8,16 @@ using System.Text;
 using System;
 using Microsoft.WindowsAzure.Storage.Table;
 using Orleans.MultiCluster;
+using Orleans.Runtime;
 
 namespace Hello.Grains
 {
-   
+
     [OneInstancePerCluster]
     public class TCPReceiverGrain : Grain, ITCPReceiverGrain
     {
-        public override Task OnActivateAsync()
+        public Task<string> Init(int port)
         {
-
-            Console.WriteLine("OnActivateAsync");
             if (tcpListener == null)
             {
                 IPHostEntry host;
@@ -29,144 +28,66 @@ namespace Hello.Grains
                     if (ip.AddressFamily.ToString() == "InterNetwork")
                     {
                         localIp = ip;
-                        Trace(string.Format("IP is {0} ", localIp));
+                        GetLogger().Info("IP is {0}", localIp);
+                        break;
                     }
                 }
 
-                tcpListener = new TcpListener(localIp, 15001);
+                tcpListener = new TcpListener(localIp, port);
                 tcpListener.Start();
-                register(this, 15001, "mygrain");
-            }
 
-            return base.OnActivateAsync();
+                return Task.FromResult(localIp.ToString());  
+            }
+            else
+            {
+                throw new OrleansException("listener already running");
+            }
         }
 
-        public async Task<string> listenMessages()
+        public async Task<string> Listen()
         {
-            using (TcpClient tcpClient = tcpListener.AcceptTcpClient())
+            try
             {
-                string receivedmessage;
-                NetworkStream clientStream = tcpClient.GetStream();
-                int count = 0;
-
-                while(true)
+                using (TcpClient tcpClient = tcpListener.AcceptTcpClient())
                 {
-                    // receive message
-                    byte[] message = new byte[4096];
-                    int bytesRead;
-                    bytesRead = await clientStream.ReadAsync(message, 0, 4096);
+                    string receivedmessage;
+                    NetworkStream clientStream = tcpClient.GetStream();
+                    int count = 0;
 
-                    // echo
-                    await clientStream.WriteAsync(message, 0, bytesRead);
-                    clientStream.Flush();
+                    while (true)
+                    {
+                        // receive message
+                        byte[] message = new byte[4096];
+                        int bytesRead;
+                        bytesRead = await clientStream.ReadAsync(message, 0, 4096);
+
+                        // echo
+                        await clientStream.WriteAsync(message, 0, bytesRead);
+                        clientStream.Flush();
 
 
-                    //decode received msg
-                    ASCIIEncoding encoder = new ASCIIEncoding();
+                        //decode received msg
+                        ASCIIEncoding encoder = new ASCIIEncoding();
 
-                    receivedmessage = encoder.GetString(message, 0, bytesRead);
-                    Trace(string.Format("echoed message {0} ", message));
+                        receivedmessage = encoder.GetString(message, 0, bytesRead);
+                        GetLogger().Info("echoed message {0} ", message);
 
-                    if (receivedmessage == "done")
-                        break;
+                        if (receivedmessage == "done")
+                            break;
 
-                    count++;
+                        count++;
+                    };
 
-                };
-
-                return count.ToString();
+                    return count.ToString();
+                }
+            }
+            finally
+            {
+                tcpListener.Stop();
+                tcpListener = null;
             }
         }
 
         private TcpListener tcpListener;
-
-
-        public override Task OnDeactivateAsync()
-        {
-            tcpListener.Stop();
-            return base.OnDeactivateAsync();
-        }
-
-        private void Trace(string s)
-        {
-            System.Diagnostics.Trace.WriteLine("TCPReceiverGrain: " + s);
-        }
-
-        public static string TCP_GRAIN_TABLE = "tcphellotable";
-
-        public static async void register(Orleans.Grain pGrain, int port, string pKey)
-        {
-            IPHostEntry host;
-            IPAddress localIp = null;
-            host = Dns.GetHostEntry(Dns.GetHostName());
-            foreach (IPAddress ip in host.AddressList)
-            {
-                if (ip.AddressFamily.ToString() == "InterNetwork")
-                {
-                    localIp = ip;
-                    Console.WriteLine("IP is {0} ", localIp);
-                }
-            }
-            RoutingEntity grain = new RoutingEntity(localIp, port);
-            CloudTableClient tableClient = Config.GetConductorStorage().CreateCloudTableClient();
- 
-            CloudTable table = tableClient.GetTableReference(TCP_GRAIN_TABLE);
-            table.CreateIfNotExists();
-            await table.ExecuteAsync(TableOperation.InsertOrReplace(grain));
-        }
-        public static async Task<Tuple<IPAddress, int>> getGrainAddress()
-        {
-            IPAddress grainIP = null;
-            int grainPort = 0;
-            RoutingEntity registerEntity = null;
-
-            var account = Config.GetConductorStorage();
-            CloudTableClient tableClient = account.CreateCloudTableClient();
-            CloudTable table = tableClient.GetTableReference(TCPReceiverGrain.TCP_GRAIN_TABLE);
-            
-            TableResult result = await table.ExecuteAsync(TableOperation.Retrieve<RoutingEntity>(PKEY, RKEY));
-
-            if (result == null)
-            {
-                throw new Exception("Failed to retrieve grain");
-            }
-            else
-            {
-                registerEntity = (RoutingEntity)result.Result;
-                grainIP = IPAddress.Parse(registerEntity.ipAddress);
-                grainPort = registerEntity.port;
-            }
-            return new Tuple<IPAddress, int>(grainIP, grainPort);
-
-        }
-
-        private static string PKEY = "0";
-        private static string RKEY = "0";
-
-        [Serializable]
-        public class RoutingEntity : TableEntity
-        {
-            // assume no . in partition key
-
-            public string ipAddress { get; set; }
-            public int port { get; set; }
-
-            public RoutingEntity(IPAddress pAddress, int pListeningPort)
-            {
-                this.ipAddress = pAddress.ToString();
-                this.PartitionKey = PKEY;
-                this.RowKey = RKEY;
-                this.port = pListeningPort;
-            }
-
-            public RoutingEntity()
-            {
-
-            }
-        }
-
-   
     }
-
-
 }

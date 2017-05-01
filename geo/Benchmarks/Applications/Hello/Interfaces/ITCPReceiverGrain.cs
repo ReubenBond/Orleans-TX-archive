@@ -1,4 +1,6 @@
 ﻿using Orleans;
+using System;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace Hello.Interfaces
@@ -8,6 +10,10 @@ namespace Hello.Interfaces
     /// </summary>
     public interface ITCPReceiverGrain : IGrainWithIntegerKey
     {
-          Task<string> listenMessages();
+          Task<string> Init(int port);
+
+          Task<string> Listen();
     }
+
+   
 }

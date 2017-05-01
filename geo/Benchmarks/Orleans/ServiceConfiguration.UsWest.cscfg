@@ -16,4 +16,7 @@
       <Setting name="Microsoft.WindowsAzure.Plugins.Diagnostics.ConnectionString" value="DefaultEndpointsProtocol=https;AccountName=orleanstpcwuswest;AccountKey=l03HqxRuWbtbxFr85d5Tx+uOjxf8vpHRt5IVe80UKmZnHS5kdQrSMmElzSyb/Ue6S2uFi4Z886Txg4GGm500pA==" />
     </ConfigurationSettings>
   </Role>
+  <NetworkConfiguration>
+    <VirtualNetworkSite name="VNet1" />
+  </NetworkConfiguration>
 </ServiceConfiguration>
