@@ -5,15 +5,19 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using System;
 using Orleans.Runtime;
+using Orleans.MultiCluster;
 
 #pragma warning disable 1998
 
 namespace Hello.Grains
 {  
+    [OneInstancePerCluster]
     public class ReactiveHelloGrain : Grain, IMultipleHelloGrain
     {
         public Task Hello(string arg)
         {
+            GetLogger().Info($"Hello {arg}");
+
             LastTenMessages.Add(arg);
 
             if (LastTenMessages.Count > 10)
@@ -21,8 +25,12 @@ namespace Hello.Grains
                 LastTenMessages.RemoveAt(0);
             }
 
+            GetLogger().Info($"Notifying {subscribers.Count} subscribers");
+
             foreach (var o in subscribers)
                 o.OnChange();
+
+            GetLogger().Info("Done");
 
             return TaskDone.Done;
         }

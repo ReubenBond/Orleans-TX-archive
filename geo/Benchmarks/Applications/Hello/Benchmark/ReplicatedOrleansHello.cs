@@ -47,36 +47,43 @@ namespace Hello.Benchmarks
 
             await Task.WhenAll(workerrequests);
 
-            return string.Join(",", workerrequests.Select((t) => t.Result));
+            return $"{{ Result=\"{string.Join(",", workerrequests.Select((t) => t.Result))}\" }}";
         }
 
         public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)
         {
-            Task<string>[] requests = new Task<string>[parameters.numreqs];
-
-            for (int i = 0; i < parameters.numreqs; i++)
-            {    
-                //send to some grain.
-                var nr = parameters.numreqs * workernumber + i;
-                var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0);
-                await replicatedGrain.Hello(nr.ToString());
-                requests[i] = CallAndConcat(replicatedGrain);
-            }
-            Task.WaitAll(requests);
-
-            //verify that all responses are same. this wont work with current implementation. 
-            /*string r0 = responses[0];
-            for (int i = 1; i < numreqs; i++)
+            try
             {
-                if (!responses[i].Equals(r0, StringComparison.InvariantCultureIgnoreCase))
+                Task<string>[] requests = new Task<string>[parameters.numreqs];
+
+                for (int i = 0; i < parameters.numreqs; i++)
                 {
-                    return "not ok. The responses do not match.";
+                    //send to some grain.
+                    var nr = parameters.numreqs * workernumber + i;
+                    var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0);
+                    await replicatedGrain.Hello(nr.ToString());
+                    requests[i] = CallAndConcat(replicatedGrain);
                 }
-            }*/
+                Task.WaitAll(requests);
 
-            var responses = string.Join(",", requests.Select((t) => t.Result));
+                //verify that all responses are same. this wont work with current implementation. 
+                /*string r0 = responses[0];
+                for (int i = 1; i < numreqs; i++)
+                {
+                    if (!responses[i].Equals(r0, StringComparison.InvariantCultureIgnoreCase))
+                    {
+                        return "not ok. The responses do not match.";
+                    }
+                }*/
 
-            return "ok:" + workernumber + ":" + responses;
+                var responses = string.Join(",", requests.Select((t) => t.Result));
+
+                return "ok:" + workernumber + ":" + responses;
+            }
+            catch(Exception e)
+            {
+                return "exception:" + e;
+            }
         }
 
         private async Task<string> CallAndConcat(IMultipleHelloGrain g)

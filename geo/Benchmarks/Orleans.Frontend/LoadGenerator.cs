@@ -275,8 +275,7 @@ namespace Orleans.FrontEnd
 
                     success = false;
 
-                    //if (ex is Util.AssertionException)
-                    retval = ex.Message + "\n" + ex.StackTrace;
+                    retval = ex.ToString();
                 }
 
                 robottracer("End " + (success ? "" : "(FAIL) ") + retval);

@@ -14,8 +14,6 @@ namespace Hello.Interfaces
 
         Task<String[]> GetTopMessagesAsync(bool syncGlobal);
 
-        //Task<IViewStream<String[]>> GetTopMessagesStreamAsync();
-
         Task Subscribe(IMultipleHelloGrainObserver observer);
 
     }
