@@ -3,7 +3,7 @@ using Hello.Interfaces;
 using System.Threading.Tasks;
 using GeoBenchmarks.Common;
 using Orleans.MultiCluster;
-
+using Orleans.Runtime;
 
 #pragma warning disable 1998
 
@@ -17,8 +17,13 @@ namespace Hello.Grains
     {
         public async Task<string> Hello(string arg)
         {
+
+            var config = Config.GetConfiguration();
+
+            GetLogger().Info($"Hello {arg} ConductorEndpoint={config.GetConductorEndpoint()} ConductorStorage={config.GetConductorStorage()}");
+
             // echo
-                return "Hello From Orleans #" + arg;
+            return "Hello From Orleans #" + arg;
         }
     }
 

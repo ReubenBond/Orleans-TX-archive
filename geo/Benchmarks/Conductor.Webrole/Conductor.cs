@@ -287,7 +287,7 @@ namespace Conductor.Webrole
                         if (json == null)
                         {
                             // just display the result in the console.
-                            result_displayed = result;
+                            result_displayed = result ?? "null";
                         }
                         else
                         {

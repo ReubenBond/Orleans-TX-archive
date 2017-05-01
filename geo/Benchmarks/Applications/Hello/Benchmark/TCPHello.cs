@@ -91,7 +91,7 @@ namespace Hello.Benchmarks
             }
 
             if  (rtts != null && rtts.Count == parameters.reps && receiver_count == parameters.reps)
-               return $"{{ Result: {dist} }}";
+               return dist;
             else
               return "{ Result:\"error\" }";
         }
