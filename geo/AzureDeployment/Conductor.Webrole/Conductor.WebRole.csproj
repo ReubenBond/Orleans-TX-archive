@@ -300,11 +300,11 @@
     <None Include="Project_Readme.html" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Benchmarks\Common\Common.csproj">
+    <ProjectReference Include="..\..\Framework\Common\Common.csproj">
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Framework\BenchmarkList.csproj">
+    <ProjectReference Include="..\..\Framework\BenchmarkList\BenchmarkList.csproj">
       <Project>{666fcf4a-a67f-4409-afde-8d8b869a804c}</Project>
       <Name>BenchmarkList</Name>
     </ProjectReference>

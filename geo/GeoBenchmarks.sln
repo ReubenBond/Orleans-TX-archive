@@ -18,21 +18,21 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AzureDeployment", "AzureDep
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hello", "Hello", "{7CA38A0B-4CDC-48D1-AE26-279877B99BE9}"
 	ProjectSection(SolutionItems) = preProject
-		Benchmarks\Applications\Hello\hello-tests.html = Benchmarks\Applications\Hello\hello-tests.html
+		Benchmarks\Hello\hello-tests.html = Benchmarks\Hello\hello-tests.html
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Size", "Size", "{BB7CD01F-7684-487D-AB28-C7480CB721DF}"
 	ProjectSection(SolutionItems) = preProject
-		Benchmarks\Applications\Size\grainscale.html = Benchmarks\Applications\Size\grainscale.html
-		Benchmarks\Applications\Size\grainscale5XL.html = Benchmarks\Applications\Size\grainscale5XL.html
-		Benchmarks\Applications\Size\persistentlatency.html = Benchmarks\Applications\Size\persistentlatency.html
-		Benchmarks\Applications\Size\tests.txt = Benchmarks\Applications\Size\tests.txt
-		Benchmarks\Applications\Size\volatilelatency.html = Benchmarks\Applications\Size\volatilelatency.html
+		Benchmarks\Size\grainscale.html = Benchmarks\Size\grainscale.html
+		Benchmarks\Size\grainscale5XL.html = Benchmarks\Size\grainscale5XL.html
+		Benchmarks\Size\persistentlatency.html = Benchmarks\Size\persistentlatency.html
+		Benchmarks\Size\tests.txt = Benchmarks\Size\tests.txt
+		Benchmarks\Size\volatilelatency.html = Benchmarks\Size\volatilelatency.html
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenchmarkList", "Benchmarks\Framework\BenchmarkList.csproj", "{666FCF4A-A67F-4409-AFDE-8D8B869A804C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenchmarkList", "Framework\BenchmarkList\BenchmarkList.csproj", "{666FCF4A-A67F-4409-AFDE-8D8B869A804C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common", "Benchmarks\Common\Common.csproj", "{821B5607-BF7F-4C50-8AEC-61F4AFEFDA1B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common", "Framework\Common\Common.csproj", "{821B5607-BF7F-4C50-8AEC-61F4AFEFDA1B}"
 EndProject
 Project("{CC5FD16D-436D-48AD-A40C-5A424C6E3E79}") = "Conductor", "AzureDeployment\Conductor\Conductor.ccproj", "{8EDCF6B4-194B-4CCB-84A3-7B5CEBD872A7}"
 EndProject
@@ -44,32 +44,32 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Frontend", "AzureDe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Silos", "AzureDeployment\Orleans.Silos\Orleans.Silos.csproj", "{6B7E7C7D-FCB5-415C-A361-E653CB9EAD72}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Benchmarks", "Benchmarks\Applications\Hello\Benchmark\Hello.Benchmarks.csproj", "{139E86E5-0FD6-4AB2-855A-FD30EA5C1021}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Benchmarks", "Benchmarks\Hello\Benchmark\Hello.Benchmarks.csproj", "{139E86E5-0FD6-4AB2-855A-FD30EA5C1021}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Grains", "Benchmarks\Applications\Hello\Grains\Hello.Grains.csproj", "{C0B03590-D395-47D0-B3FC-7FC6213C566B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Grains", "Benchmarks\Hello\Grains\Hello.Grains.csproj", "{C0B03590-D395-47D0-B3FC-7FC6213C566B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Interfaces", "Benchmarks\Applications\Hello\Interfaces\Hello.Interfaces.csproj", "{C6D426D7-B79E-4F45-A235-A8B359A7DC10}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Interfaces", "Benchmarks\Hello\Interfaces\Hello.Interfaces.csproj", "{C6D426D7-B79E-4F45-A235-A8B359A7DC10}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Interfaces", "Benchmarks\Applications\Size\Interfaces\Size.Interfaces.csproj", "{082161E0-3095-4307-BD02-E69CACBB4A39}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Interfaces", "Benchmarks\Size\Interfaces\Size.Interfaces.csproj", "{082161E0-3095-4307-BD02-E69CACBB4A39}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Grains", "Benchmarks\Applications\Size\Grains\Size.Grains.csproj", "{483B3FEA-88E8-4AB2-A3A8-F4CD780660E5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Grains", "Benchmarks\Size\Grains\Size.Grains.csproj", "{483B3FEA-88E8-4AB2-A3A8-F4CD780660E5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Benchmarks", "Benchmarks\Applications\Size\Benchmark\Size.Benchmarks.csproj", "{6123FB2F-6DAF-4188-8B43-A97261F0424D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Size.Benchmarks", "Benchmarks\Size\Benchmark\Size.Benchmarks.csproj", "{6123FB2F-6DAF-4188-8B43-A97261F0424D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Comp", "Comp", "{2BB806D1-62A4-4C4D-B89A-D0AFC3F3DF34}"
 	ProjectSection(SolutionItems) = preProject
-		Benchmarks\Applications\Comp\chirper.html = Benchmarks\Applications\Comp\chirper.html
-		Benchmarks\Applications\Comp\latency.html = Benchmarks\Applications\Comp\latency.html
-		Benchmarks\Applications\Comp\throughput.html = Benchmarks\Applications\Comp\throughput.html
+		Benchmarks\Comp\chirper.html = Benchmarks\Comp\chirper.html
+		Benchmarks\Comp\latency.html = Benchmarks\Comp\latency.html
+		Benchmarks\Comp\throughput.html = Benchmarks\Comp\throughput.html
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Interfaces", "Benchmarks\Applications\Comp\Interfaces\Comp.Interfaces.csproj", "{6784180F-5944-4EB4-8BFA-902D04AF9636}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Interfaces", "Benchmarks\Comp\Interfaces\Comp.Interfaces.csproj", "{6784180F-5944-4EB4-8BFA-902D04AF9636}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Grains", "Benchmarks\Applications\Comp\Grains\Comp.Grains.csproj", "{BDE1BE7E-7F87-45AF-8EA1-110AC89FBE9E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Grains", "Benchmarks\Comp\Grains\Comp.Grains.csproj", "{BDE1BE7E-7F87-45AF-8EA1-110AC89FBE9E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Benchmarks", "Benchmarks\Applications\Comp\Benchmark\Comp.Benchmarks.csproj", "{58333EA8-174F-4032-9F7F-80D193F7C174}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Benchmarks", "Benchmarks\Comp\Benchmark\Comp.Benchmarks.csproj", "{58333EA8-174F-4032-9F7F-80D193F7C174}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Core", "Benchmarks\Applications\Comp\Core\Comp.Core.csproj", "{0A628EE8-848A-4F66-9A4B-0E291EB7B243}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Comp.Core", "Benchmarks\Comp\Core\Comp.Core.csproj", "{0A628EE8-848A-4F66-9A4B-0E291EB7B243}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -152,7 +152,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{7CA38A0B-4CDC-48D1-AE26-279877B99BE9} = {17D7BD92-FE48-4363-9100-19EE53B95C05}
 		{BB7CD01F-7684-487D-AB28-C7480CB721DF} = {17D7BD92-FE48-4363-9100-19EE53B95C05}
-		{666FCF4A-A67F-4409-AFDE-8D8B869A804C} = {17D7BD92-FE48-4363-9100-19EE53B95C05}
+		{666FCF4A-A67F-4409-AFDE-8D8B869A804C} = {4FFD5CB8-CA2D-4785-8F3A-C48FAEC3CF5A}
 		{821B5607-BF7F-4C50-8AEC-61F4AFEFDA1B} = {4FFD5CB8-CA2D-4785-8F3A-C48FAEC3CF5A}
 		{8EDCF6B4-194B-4CCB-84A3-7B5CEBD872A7} = {1343661D-649C-4A5F-BFB7-E4B477A191E6}
 		{A37D6739-C131-4976-9E49-5BCC7BB8A877} = {1343661D-649C-4A5F-BFB7-E4B477A191E6}

@@ -211,35 +211,35 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Comp\Core\Comp.Core.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Comp\Core\Comp.Core.csproj">
       <Project>{0a628ee8-848a-4f66-9a4b-0e291eb7b243}</Project>
       <Name>Comp.Core</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Comp\Grains\Comp.Grains.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Comp\Grains\Comp.Grains.csproj">
       <Project>{bde1be7e-7f87-45af-8ea1-110ac89fbe9e}</Project>
       <Name>Comp.Grains</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Comp\Interfaces\Comp.Interfaces.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Comp\Interfaces\Comp.Interfaces.csproj">
       <Project>{6784180f-5944-4eb4-8bfa-902d04af9636}</Project>
       <Name>Comp.Interfaces</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Hello\Grains\Hello.Grains.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Hello\Grains\Hello.Grains.csproj">
       <Project>{c0b03590-d395-47d0-b3fc-7fc6213c566b}</Project>
       <Name>Hello.Grains</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Hello\Interfaces\Hello.Interfaces.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Hello\Interfaces\Hello.Interfaces.csproj">
       <Project>{c6d426d7-b79e-4f45-a235-a8b359a7dc10}</Project>
       <Name>Hello.Interfaces</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Size\Grains\Size.Grains.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Size\Grains\Size.Grains.csproj">
       <Project>{483b3fea-88e8-4ab2-a3a8-f4cd780660e5}</Project>
       <Name>Size.Grains</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Applications\Size\Interfaces\Size.Interfaces.csproj">
+    <ProjectReference Include="..\..\Benchmarks\Size\Interfaces\Size.Interfaces.csproj">
       <Project>{082161e0-3095-4307-bd02-e69cacbb4a39}</Project>
       <Name>Size.Interfaces</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Benchmarks\Common\Common.csproj">
+    <ProjectReference Include="..\..\Framework\Common\Common.csproj">
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
     </ProjectReference>
