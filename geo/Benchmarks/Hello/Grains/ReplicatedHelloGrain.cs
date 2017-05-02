@@ -1,15 +1,12 @@
-﻿#if OnGeoBranch
-
-using Orleans;
+﻿using Orleans;
 using Hello.Interfaces;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System;
-using Orleans.Providers;
-using Orleans.QueuedGrains;
-using Orleans.LogViews;
-using Orleans.Streams;
 using Orleans.Runtime;
+using Orleans.EventSourcing;
+using Orleans.MultiCluster;
+using Orleans.Providers;
 
 #pragma warning disable 1998
 
@@ -27,33 +24,33 @@ namespace Hello.Grains
         {
             LastTenMessages = new List<string>();
         }
+
+        public void Apply(Append appendEvent)
+        {
+            LastTenMessages.Add(appendEvent.Message);
+
+            if (LastTenMessages.Count > 10)
+            {
+                LastTenMessages.RemoveAt(0);
+            }
+        }
     }
 
     [Serializable]
-    public class Append : IUpdateOperation<HelloGrainState>
+    public class Append
     {
         public string Message { get; set; }
-        
-        public void ApplyToState(HelloGrainState state)
-        {
-            state.LastTenMessages.Add(Message);
-
-            if (state.LastTenMessages.Count > 10)
-            {
-                state.LastTenMessages.RemoveAt(0);
-            }
-        }
-
     }
 
-    
-    [LogViewProvider(ProviderName = "SharedGlobalStore")]
-    public class ReplicatedHelloGrain : QueuedGrainWithApplicableDeltas<HelloGrainState>, IMultipleHelloGrain
+    [OneInstancePerCluster]
+    [LogConsistencyProvider(ProviderName="StateStorage")]
+    [StorageProvider(ProviderName = "GlobalStore")]
+    public class ReplicatedHelloGrain : JournaledGrain<HelloGrainState>, IMultipleHelloGrain
     {
         public Task Hello(string arg)
         {
             Log.Info("Hello " + arg);
-            EnqueueUpdate(new Append() { Message = arg } );
+            RaiseEvent(new Append() { Message = arg } );
             return TaskDone.Done;
         }
 
@@ -65,8 +62,8 @@ namespace Hello.Grains
 
             if (syncGlobal)
             {
-                await SynchronizeNowAsync();
-                rval = ConfirmedState.LastTenMessages.ToArray();
+                await RefreshNow();
+                rval = State.LastTenMessages.ToArray();
             }
             else
             {
@@ -105,7 +102,7 @@ namespace Hello.Grains
         private Logger Log;
 
 
-        protected override void OnConfirmedStateChanged()
+        protected override void OnStateChanged()
         {
             Log.Info("OnConfirmedStateChanged");
             subscribers.Notify((observer) => observer.OnChange());
@@ -180,5 +177,3 @@ namespace Hello.Grains
      
  
 }
-
-#endif

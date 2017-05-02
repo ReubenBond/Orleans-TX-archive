@@ -106,6 +106,10 @@
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Grains\Hello.Grains.csproj">
+      <Project>{c0b03590-d395-47d0-b3fc-7fc6213c566b}</Project>
+      <Name>Hello.Grains</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Interfaces\Hello.Interfaces.csproj">
       <Project>{c6d426d7-b79e-4f45-a235-a8b359a7dc10}</Project>
       <Name>Hello.Interfaces</Name>

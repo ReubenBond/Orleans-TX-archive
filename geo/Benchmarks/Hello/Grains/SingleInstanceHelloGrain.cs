@@ -11,8 +11,8 @@ using Orleans.MultiCluster;
 
 namespace Hello.Grains
 {  
-    [OneInstancePerCluster]
-    public class ReactiveHelloGrain : Grain, IMultipleHelloGrain
+    [GlobalSingleInstance]
+    public class SingleInstanceHelloGrain : Grain, IMultipleHelloGrain
     {
         public Task Hello(string arg)
         {

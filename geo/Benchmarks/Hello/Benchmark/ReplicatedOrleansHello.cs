@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Common;
+using Hello.Grains;
 using Hello.Interfaces;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -60,7 +61,7 @@ namespace Hello.Benchmarks
                 {
                     //send to some grain.
                     var nr = parameters.numreqs * workernumber + i;
-                    var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0);
+                    var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(0, typeof(ReplicatedHelloGrain).FullName);
                     await replicatedGrain.Hello(nr.ToString());
                     requests[i] = CallAndConcat(replicatedGrain);
                 }

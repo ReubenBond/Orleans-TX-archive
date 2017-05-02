@@ -63,6 +63,9 @@
     <Reference Include="Orleans, Version=1.4.1.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\..\..\packages\Microsoft.Orleans.Core.1.4.1\lib\net451\Orleans.dll</HintPath>
     </Reference>
+    <Reference Include="OrleansEventSourcing, Version=1.4.1.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\..\..\packages\Microsoft.Orleans.EventSourcing.1.4.1\lib\net451\OrleansEventSourcing.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Collections.Immutable, Version=1.1.37.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\..\..\packages\System.Collections.Immutable.1.1.37\lib\dotnet\System.Collections.Immutable.dll</HintPath>
@@ -83,7 +86,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="ReactiveHelloGrain.cs" />
+    <Compile Include="SingleInstanceHelloGrain.cs" />
     <Compile Include="TCPSenderGrain.cs" />
     <Compile Include="TCPReceiverGrain.cs" />
     <Compile Include="ReplicatedHelloGrain.cs" />

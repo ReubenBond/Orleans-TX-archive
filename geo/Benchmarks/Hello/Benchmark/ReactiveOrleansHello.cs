@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Common;
+using Hello.Grains;
 using Hello.Interfaces;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -63,7 +64,7 @@ namespace Hello.Benchmarks
 
             var response = "ok";
 
-            var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(grainnr);
+            var replicatedGrain = GrainClient.GrainFactory.GetGrain<IMultipleHelloGrain>(grainnr, typeof(SingleInstanceHelloGrain).FullName);
 
             if (context.RobotNumber > 0)
             {
