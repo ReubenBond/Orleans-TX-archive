@@ -98,7 +98,7 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Comp.Core\Comp.Core.csproj">
+    <ProjectReference Include="..\Core\Comp.Core.csproj">
       <Project>{0a628ee8-848a-4f66-9a4b-0e291eb7b243}</Project>
       <Name>Comp.Core</Name>
     </ProjectReference>
@@ -114,7 +114,5 @@
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Enable NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
     </PropertyGroup>
     <Error Condition="!Exists('$(SolutionDir)\.nuget\NuGet.targets')" Text="$([System.String]::Format('$(ErrorText)', '$(SolutionDir)\.nuget\NuGet.targets'))" />
-    <Error Condition="!Exists('..\..\..\..\packages\Microsoft.Orleans.OrleansCodeGenerator.Build.1.4.0\build\Microsoft.Orleans.OrleansCodeGenerator.Build.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\..\..\..\packages\Microsoft.Orleans.OrleansCodeGenerator.Build.1.4.0\build\Microsoft.Orleans.OrleansCodeGenerator.Build.targets'))" />
   </Target>
-  <Import Project="..\..\..\..\packages\Microsoft.Orleans.OrleansCodeGenerator.Build.1.4.0\build\Microsoft.Orleans.OrleansCodeGenerator.Build.targets" Condition="Exists('..\..\..\..\packages\Microsoft.Orleans.OrleansCodeGenerator.Build.1.4.0\build\Microsoft.Orleans.OrleansCodeGenerator.Build.targets')" />
 </Project>

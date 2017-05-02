@@ -1,0 +1,13 @@
+Could not load type 'Orleans.LogConsistency.LogConsistentGrainBase`1' from assembly 'Orleans, Version=1.4.0.0, Culture=neutral, PublicKeyToken=null'.
+   at System.RuntimeTypeHandle.GetDeclaringType(RuntimeType type)
+   at System.RuntimeType.RuntimeTypeCache.GetEnclosingType()
+   at Orleans.Serialization.TypeUtilities.IsTypeIsInaccessibleForSerialization(Type type, Module fromModule, Assembly fromAssembly)
+   at Orleans.CodeGenerator.SerializerGenerationManager.RecordTypeToGenerate(Type t, Module module, Assembly targetAssembly)
+   at Orleans.CodeGenerator.RoslynCodeGenerator.RecordType(Type type, Module module, Assembly targetAssembly, ISet`1 includedTypes)
+   at Orleans.CodeGenerator.RoslynCodeGenerator.ConsiderType(Type type, Boolean runtime, Assembly targetAssembly, ISet`1 includedTypes, Boolean considerForSerialization)
+   at Orleans.CodeGenerator.RoslynCodeGenerator.GenerateForAssemblies(List`1 assemblies, Boolean runtime)
+   at Orleans.CodeGenerator.RoslynCodeGenerator.GenerateSourceForAssembly(Assembly input)
+   at Orleans.CodeGeneration.GrainClientGenerator.CreateGrainClient(CodeGenOptions options)
+   at Orleans.CodeGeneration.GrainClientGenerator.CreateGrainClient(CodeGenOptions options)
+   at Orleans.CodeGeneration.GrainClientGenerator.CreateGrainClientAssembly(CodeGenOptions options)
+   at Orleans.CodeGeneration.GrainClientGenerator.RunMain(String[] args)

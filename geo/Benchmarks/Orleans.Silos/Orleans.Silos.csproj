@@ -211,7 +211,7 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Comp.Core\Comp.Core.csproj">
+    <ProjectReference Include="..\Applications\Comp\Core\Comp.Core.csproj">
       <Project>{0a628ee8-848a-4f66-9a4b-0e291eb7b243}</Project>
       <Name>Comp.Core</Name>
     </ProjectReference>
