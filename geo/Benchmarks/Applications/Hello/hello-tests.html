@@ -20,6 +20,7 @@
             // we use this script to generate json specifications for tests to run
             // from within VS, just choose "View in Browser" and hit the "Generate" button
             // then copy the line on top containing the JSON test specification
+            // (on IE copying is automatic)
             //
             // to select a particular test / group of tests to run, just comment / uncomment lines below
             // before running the script
@@ -69,19 +70,19 @@
 
             // choose what to include by uncommenting below
 
-            //WorkerHello(1, 1);
-            //WorkerHello(4, 4);
-            //WorkerHello(100, 1);
+            WorkerHello(1, 1);
+            WorkerHello(4, 4);
+            WorkerHello(100, 1);
 
-            //OrleansHello(1, 1);
-            //OrleansHello(8, 10);          
+            OrleansHello(1, 1);
+            OrleansHello(8, 10);          
 
-            //ReplicatedOrleansHello(1, 10);
-            //ReplicatedOrleansHello(4, 10);
+            ReplicatedOrleansHello(1, 10);
+            ReplicatedOrleansHello(4, 10);
 
-            //ReactiveOrleansHello(1, true);
-            //ReactiveOrleansHello(2, true);
-            //ReactiveOrleansHello(10, true);
+            ReactiveOrleansHello(1, true);
+            ReactiveOrleansHello(2, true);
+            ReactiveOrleansHello(10, true);
 
             TCPHello(0);
             TCPHello(100);

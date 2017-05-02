@@ -47,7 +47,7 @@ namespace Hello.Benchmarks
 
             await Task.WhenAll(workerrequests);
 
-            return $"{{ Result=\"{string.Join(",", workerrequests.Select((t) => t.Result))}\" }}";
+            return $"{{ Result:\"{string.Join(",", workerrequests.Select((t) => t.Result))}\" }}";
         }
 
         public async Task<string> RobotScript(IRobotContext context, int workernumber, string arg)

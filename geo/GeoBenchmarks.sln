@@ -10,7 +10,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".nuget", ".nuget", "{EC744C
 		.nuget\NuGet.Config = .nuget\NuGet.Config
 		.nuget\NuGet.exe = .nuget\NuGet.exe
 		.nuget\NuGet.targets = .nuget\NuGet.targets
-		ReactiveClient.cs = ReactiveClient.cs
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Benchmarks", "Benchmarks", "{17D7BD92-FE48-4363-9100-19EE53B95C05}"
@@ -19,7 +18,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AzureDeployment", "AzureDep
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hello", "Hello", "{7CA38A0B-4CDC-48D1-AE26-279877B99BE9}"
 	ProjectSection(SolutionItems) = preProject
-		Benchmarks\Applications\Hello\tests.html = Benchmarks\Applications\Hello\tests.html
+		Benchmarks\Applications\Hello\hello-tests.html = Benchmarks\Applications\Hello\hello-tests.html
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Size", "Size", "{BB7CD01F-7684-487D-AB28-C7480CB721DF}"
