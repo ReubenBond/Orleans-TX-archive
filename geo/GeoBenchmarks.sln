@@ -34,15 +34,15 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenchmarkList", "Benchmarks
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common", "Benchmarks\Common\Common.csproj", "{821B5607-BF7F-4C50-8AEC-61F4AFEFDA1B}"
 EndProject
-Project("{CC5FD16D-436D-48AD-A40C-5A424C6E3E79}") = "Conductor", "Benchmarks\Conductor\Conductor.ccproj", "{8EDCF6B4-194B-4CCB-84A3-7B5CEBD872A7}"
+Project("{CC5FD16D-436D-48AD-A40C-5A424C6E3E79}") = "Conductor", "AzureDeployment\Conductor\Conductor.ccproj", "{8EDCF6B4-194B-4CCB-84A3-7B5CEBD872A7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Conductor.WebRole", "Benchmarks\Conductor.Webrole\Conductor.WebRole.csproj", "{A37D6739-C131-4976-9E49-5BCC7BB8A877}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Conductor.WebRole", "AzureDeployment\Conductor.Webrole\Conductor.WebRole.csproj", "{A37D6739-C131-4976-9E49-5BCC7BB8A877}"
 EndProject
-Project("{CC5FD16D-436D-48AD-A40C-5A424C6E3E79}") = "Orleans", "Benchmarks\Orleans\Orleans.ccproj", "{3F4DC1A4-47DB-4D47-A11F-A8D022110F50}"
+Project("{CC5FD16D-436D-48AD-A40C-5A424C6E3E79}") = "Orleans", "AzureDeployment\Orleans\Orleans.ccproj", "{3F4DC1A4-47DB-4D47-A11F-A8D022110F50}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Frontend", "Benchmarks\Orleans.Frontend\Orleans.Frontend.csproj", "{2ACBE3EC-9673-4C15-A5B2-CEC12CB49EAC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Frontend", "AzureDeployment\Orleans.Frontend\Orleans.Frontend.csproj", "{2ACBE3EC-9673-4C15-A5B2-CEC12CB49EAC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Silos", "Benchmarks\Orleans.Silos\Orleans.Silos.csproj", "{6B7E7C7D-FCB5-415C-A361-E653CB9EAD72}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orleans.Silos", "AzureDeployment\Orleans.Silos\Orleans.Silos.csproj", "{6B7E7C7D-FCB5-415C-A361-E653CB9EAD72}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hello.Benchmarks", "Benchmarks\Applications\Hello\Benchmark\Hello.Benchmarks.csproj", "{139E86E5-0FD6-4AB2-855A-FD30EA5C1021}"
 EndProject
