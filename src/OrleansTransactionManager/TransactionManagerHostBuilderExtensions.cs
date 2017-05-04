@@ -31,7 +31,7 @@ namespace Orleans.Transactions
 
             configureAction?.Invoke(clientConfiguration);
 
-            SetupOrleansClient(builder, clientConfiguration);
+            builder.UseOrleansClientTransactionService(clientConfiguration);
 
             return builder;
         }
@@ -54,7 +54,11 @@ namespace Orleans.Transactions
                 throw new ArgumentNullException(nameof(clientConfiguration));
             }
 
-            SetupOrleansClient(builder, clientConfiguration);
+            var orleansClient = new ClientBuilder()
+                .UseConfiguration(clientConfiguration)
+                .Build();
+
+            builder.UseOrleansClientTransactionService(orleansClient);
 
             return builder;
         }
@@ -77,6 +81,7 @@ namespace Orleans.Transactions
                 throw new ArgumentNullException(nameof(orleansClient));
             }
 
+            builder.UseConfiguration(orleansClient.Configuration.Transactions);
             builder.UseTransactionService<OrleansClientTransactionService>()
                 .ConfigureServices(services =>
                 {
@@ -86,19 +91,6 @@ namespace Orleans.Transactions
                 });
 
             return builder;
-        }
-
-        private static void SetupOrleansClient(ITransactionManagerHostBuilder builder, ClientConfiguration clientConfiguration)
-        {
-            //
-            // Register Orleans Client specific external TransactionManager specific implementations.
-            //
-
-            var orleansClient = new ClientBuilder()
-                .UseConfiguration(clientConfiguration)
-                .Build();
-
-            builder.UseOrleansClientTransactionService(orleansClient);
         }
     }
 }
