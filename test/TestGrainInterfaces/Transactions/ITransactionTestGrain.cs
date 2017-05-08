@@ -16,5 +16,7 @@ namespace UnitTests.GrainInterfaces
 
         [Transaction(TransactionOption.Required)]
         Task<int> AddAndThrow(int numberToAdd);
+
+        Task Deactivate();
     }
 }

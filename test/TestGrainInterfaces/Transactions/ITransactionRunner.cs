@@ -14,15 +14,17 @@ namespace UnitTests.GrainInterfaces
 
         Task Run(string Id, string txName, ISchedulerGrain scheduler, ITransactionTestGrain[] grains);
 
+        [Transaction(TransactionOption.RequiresNew)]
+        Task Read_Add10(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains);
 
         [Transaction(TransactionOption.RequiresNew)]
-        Task Read_Add10(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] x);
+        Task Set10_Abort(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains);
 
         [Transaction(TransactionOption.RequiresNew)]
-        Task Set10_Abort(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] x);
+        Task ReadX_ReadY(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains);
 
-
-
+        [Transaction(TransactionOption.RequiresNew)]
+        Task SetX10_SetY20(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains);
 
     }
 

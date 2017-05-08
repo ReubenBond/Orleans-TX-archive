@@ -108,7 +108,7 @@ namespace Orleans.Transactions
                     }
 
                     // check if we need to do a log write
-                    if (this.storage.State.LastPrepared >= transactionId && this.storage.State.WriteLowerBound >= wlb)
+                    if (this.storage.State.Version.TransactionId >= transactionId && this.storage.State.WriteLowerBound >= wlb)
                     {
                         // Logs already persisted, nothing to do here
                         return true;
@@ -423,7 +423,6 @@ namespace Orleans.Transactions
                 TransactionalStateRecord<TState> storageState = this.storage.State;
                 storageState.Value = this.value;
                 storageState.Version = this.version;
-                storageState.LastPrepared = this.storage.State.Version.TransactionId;
                 storageState.StableVersion = newStableVersion;
                 storageState.WriteLowerBound = newWriteLowerBound;
 
@@ -493,8 +492,6 @@ namespace Orleans.Transactions
             this.value = storageState.Value;
             RevertToPersistedLog();
 
-            writeLowerBound = 0;
-
             // Rollback any known aborted transactions
             Restore();
         }
@@ -549,9 +546,6 @@ namespace Orleans.Transactions
 
         // The last known committed version
         public long StableVersion { get; set; }
-
-        // The transactionId of the last transaction prepared
-        public long LastPrepared { get; set; }
 
         // Writes of transactions with Id equal or below this will be rejected
         public long WriteLowerBound { get; set; }

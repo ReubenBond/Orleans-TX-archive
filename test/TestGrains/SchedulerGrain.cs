@@ -18,13 +18,16 @@ namespace UnitTests.Grains
         private TimeSpan timeout;
         private Dictionary<string, ParticipantInfo> participants;
         private int nextStep;
-        private int numberStarted;
+        private int free;
         private TaskCompletionSource<int> endOfSchedulePromise;
 
         private class ParticipantInfo
         {
+            public string Name;
             public TaskCompletionSource<int> Promise;
             public string Label;
+            public bool Blocked;
+            public HashSet<string> Releases;
         }
 
         public Task Initialize(IEnumerable<SchedulerStep> schedule, TimeSpan timeout)
@@ -35,13 +38,20 @@ namespace UnitTests.Grains
             foreach (var p in schedule.Select(step => step.ParticipantId).Distinct())
             {
                 participants.Add(p, new ParticipantInfo() {
-                    Label = "(not started)"
+                    Name = p,
+                    Label = "(not started)",
+                    Releases = new HashSet<string>()
                 });
             }
             nextStep = 0;
-            numberStarted = 0;
+            free = participants.Count;
             endOfSchedulePromise = new TaskCompletionSource<int>();
             return TaskDone.Done;
+        }
+
+        private string FormatState()
+        {
+            return string.Join(",", participants.Select(kvp => $"{kvp.Key}:{kvp.Value.Label}"));
         }
 
         public Task Step(string participantId, string label)
@@ -54,43 +64,93 @@ namespace UnitTests.Grains
             ParticipantInfo info;
             if (!participants.TryGetValue(participantId, out info))
             {
-               throw new OrleansException($"Invalid step: unknown participant {participantId}");
+                throw new OrleansException($"Invalid step: unknown participant {participantId}");
             }
-          
+
             // sanity check: same participant must not perform concurrent steps
             if (participants[participantId].Promise != null)
             {
-               return Error($"Invalid scheduler reentrancy: participant {participantId} reached {label} while blocked at {participants[participantId].Label}", info);
+                return Error($"Invalid scheduler reentrancy: participant {participantId} reached {label} while blocked at {participants[participantId].Label}. State={FormatState()}", info);
             }
 
-            // record the label reached
-            info.Label = label;
+            // participant must not continue while blocked
+            if (participants[participantId].Blocked)
+            {
+                return Error($"Invalid schedule: participant {participantId} reached {label} while blocked. State={FormatState()}", info);
+            }
 
             // check if the label matches the expected label
-            var expected = schedule.Skip(nextStep).Where(step => step.ParticipantId == participantId)
-                .FirstOrDefault()?.ExpectedLabel;
-            if (expected != null && expected != label)
+            var pschedule = schedule
+                .Select((step, pos) => new KeyValuePair<int, SchedulerStep>(pos, step))
+                .Skip(nextStep).Where(kvp => kvp.Value.ParticipantId == participantId);
+
+            if (pschedule.FirstOrDefault().Value?.ExpectedLabel == SchedulerStep.ReleaseLabel)
+                pschedule = pschedule.Skip(1);
+
+            var expected = pschedule.FirstOrDefault();
+
+            var expectedlabel = expected.Value?.ExpectedLabel ?? SchedulerStep.CompletionLabel;
+
+            if (expectedlabel != label)
             {
-                var msg = $"Participant {participantId} deviated from expected schedule: reached label {label}, not {expected}";
-                info.Label = info.Label + $"(expected:{expected})";
+                var msg = $"Participant {participantId} deviated from expected schedule: reached label {label}, not {expected.Value.ExpectedLabel}. State={FormatState()}";
+                info.Label = info.Label + $"(expected:{expected.Value.ExpectedLabel})";
                 return Error(msg, info);
             }
 
-            // in the beginning, we hold all but last-to-arrive participant
-            if (++numberStarted < participants.Count)
+            info.Label = label; 
+
+            if (expected.Value != null)
+            {
+                // check whether this participant is supposed to block next
+                var nextafter = pschedule.Skip(1).FirstOrDefault().Value?.ExpectedLabel;
+                if (nextafter != null && nextafter == SchedulerStep.ReleaseLabel)
+                {
+                    info.Blocked = true;
+                }
+
+                // check whether this participant step releases other participants
+                var pos = expected.Key + 1;
+                while (pos < schedule.Count && schedule[pos].ExpectedLabel == SchedulerStep.ReleaseLabel)
+                {
+                    var releasestep = schedule[pos++];
+
+                    ParticipantInfo other;
+                    if (!participants.TryGetValue(releasestep.ParticipantId, out other))
+                    {
+                        throw new OrleansException($"Invalid release step: unknown participant {releasestep.ParticipantId}");
+                    }
+                    info.Releases.Add(releasestep.ParticipantId);
+                }
+            }
+
+
+            free--;
+
+            // wait for all free threads to be captured
+            if (free > 0)
             {
                 return WaitForMyTurn(info);
             }
 
-            // if we have reached the end of the schedule, signal and release
-            if (nextStep >= schedule.Count)
-            {
-                SignalCompletionAsynchronously(endOfSchedulePromise);
-                return WaitForMyTurn(info);
-            }
 
-            // pop the next to go from the schedule
-            var nextToGo = participants[schedule[nextStep++].ParticipantId];
+            // pop the next to go from the schedule, skipping over Release steps
+            SchedulerStep nextlabel;
+
+            do
+            {
+                // if we have reached the end of the schedule, signal and release
+                if (nextStep >= schedule.Count)
+                {
+                    SignalCompletionAsynchronously(endOfSchedulePromise);
+                    return WaitForMyTurn(info);
+                }
+
+                nextlabel = schedule[nextStep++];
+
+            } while (nextlabel.ExpectedLabel == SchedulerStep.ReleaseLabel);
+
+            var nextToGo = participants[nextlabel.ParticipantId];
 
             if (info != nextToGo)
             {
@@ -99,7 +159,7 @@ namespace UnitTests.Grains
             }
             else
             {
-                Resume(info);
+                Continue(info);
                 return TaskDone.Done;
             }
         }
@@ -119,7 +179,7 @@ namespace UnitTests.Grains
 
             await Task.WhenAny(endOfSchedulePromise.Task, timeouttask);
 
-            if (! timeouttask.IsCompleted)
+            if (!timeouttask.IsCompleted)
                 await endOfSchedulePromise.Task;
 
             // check if all participants are at completion label 
@@ -148,7 +208,7 @@ namespace UnitTests.Grains
             // wait until we are woken up
             await promise.Task;
 
-            Resume(info);
+            Continue(info);
         }
 
         private void WakeUp(ParticipantInfo info)
@@ -157,10 +217,42 @@ namespace UnitTests.Grains
             SignalCompletionAsynchronously(info.Promise);
         }
 
-        private void Resume(ParticipantInfo info)
+        private void Continue(ParticipantInfo info)
         {
-            info.Promise = null;
-            info.Label = info.Label + "(running)";
+            if (!info.Blocked)
+            {
+                info.Promise = null;
+                info.Label = info.Label +  "(running)";
+
+                foreach (var p in info.Releases)
+                {
+                    info.Label = info.Label + $"(released-{p})";
+                    participants[p].Blocked = false;
+                    participants[p].Label = participants[p].Label + "(released)";
+                }
+
+                free = free + 1 + info.Releases.Count;
+                info.Releases.Clear();
+            }
+            else
+            {
+                info.Promise = null;
+                info.Label = info.Label + "(blocked)";
+
+                // the following provides a fake thread after the block delay
+                BlockingWrapper(info).Ignore();
+
+            }
+        }
+ 
+
+        private async Task BlockingWrapper(ParticipantInfo info)
+        {
+            var delay = Debugger.IsAttached ? TimeSpan.FromSeconds(10) : TimeSpan.FromMilliseconds(500);
+            await Task.Delay(delay);
+
+            // must wake up one
+            WakeUp(participants[schedule[nextStep++].ParticipantId]);
         }
 
 
@@ -175,5 +267,7 @@ namespace UnitTests.Grains
             // may possibly be improved under .NET 4.6
             Task.Factory.StartNew(() => tcs.TrySetException(e));
         }
+
+
     }
 }

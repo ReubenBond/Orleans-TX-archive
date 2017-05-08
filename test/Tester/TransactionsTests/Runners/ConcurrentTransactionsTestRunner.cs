@@ -82,6 +82,34 @@ namespace Tester.TransactionsTests
             await transactionB;
         }
 
+        private async Task RunTwoTransactionsAndDeactivation(
+           string idA, string chosenTransactionA, ITransactionTestGrain[] grainsA,
+           string idB, string chosenTransactionB, ITransactionTestGrain[] grainsB,
+           string idC, ITransactionTestGrain grain,
+           IEnumerable<SchedulerStep> schedule)
+        {
+            var scheduler = grainFactory.GetGrain<ISchedulerGrain>(Guid.NewGuid());
+            var runner = grainFactory.GetGrain<ITransactionRunner>(Guid.NewGuid());
+
+            await scheduler.Initialize(schedule, TimeSpan.FromSeconds(5));
+
+            var transactionA = runner.Run(idA, chosenTransactionA, scheduler, grainsA);
+            var transactionB = runner.Run(idB, chosenTransactionB, scheduler, grainsB);
+            var deactivation = Deactivate(idC, scheduler, grain);
+
+            await scheduler.Finish();
+            await transactionA;
+            await transactionB;
+            await deactivation;
+        }
+
+        public async Task Deactivate(string id, ISchedulerGrain scheduler, ITransactionTestGrain grain)
+        {
+            await scheduler.Step(id, "Deactivate");
+            await grain.Deactivate();
+            await scheduler.Step(id, SchedulerStep.CompletionLabel);
+        }
+
 
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_Separate()
@@ -209,7 +237,7 @@ namespace Tester.TransactionsTests
         {
             var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
 
-            var e = await Assert.ThrowsAsync<OrleansException>(async () => await RunTwoTransactions(
+            await RunTwoTransactions(
 
                 "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
                 "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
@@ -229,9 +257,10 @@ namespace Tester.TransactionsTests
                             new SchedulerStep("B:=20"),
                             new SchedulerStep("B:TxEnd"), // gets stuck here because of single-step scheduling
                     new SchedulerStep("A:TxEnd"),
-             }));
-
-            Assert.Equal("final state: A:TxEnd, B:TxEnd(running)", e.Message);
+                            new SchedulerStep("B:Release"), // can finish after A ends
+                    new SchedulerStep("A:=Success"),
+                            new SchedulerStep("B:=Success"),
+             });
         }
 
         [SkippableFact]
@@ -370,5 +399,159 @@ namespace Tester.TransactionsTests
             });
         }
 
+        [SkippableFact]
+        public virtual Task TwoObjects_LoseWrite()
+        {
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+
+            return RunTwoTransactionsAndDeactivation(
+
+                "A", "SetX10_SetY20", new ITransactionTestGrain[] { x, y },
+                "B", "ReadX_ReadY", new ITransactionTestGrain[] { x, y },
+                "C", y,
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:SetX10"),
+                    new SchedulerStep("A:SetY20"),
+                                        new SchedulerStep("C:Deactivate"),
+                    new SchedulerStep("A:TxEnd"),
+                    new SchedulerStep("A:=OrleansPrepareFailedException"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:ReadX"),
+                            new SchedulerStep("B:=0"),
+                            new SchedulerStep("B:ReadY"),
+                            new SchedulerStep("B:=0"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+               }
+            );
+        }
+
+
+        [SkippableFact]
+        public virtual Task TwoObjects_ReloadBetween()
+        {
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+
+            return RunTwoTransactionsAndDeactivation(
+
+                "A", "SetX10_SetY20", new ITransactionTestGrain[] { x, y },
+                "B", "ReadX_ReadY", new ITransactionTestGrain[] { x, y },
+                "C", y,
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:SetX10"),
+                    new SchedulerStep("A:SetY20"),
+                    new SchedulerStep("A:TxEnd"),
+                    new SchedulerStep("A:=Success"),
+                                        new SchedulerStep("C:Deactivate"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:ReadX"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:ReadY"),
+                            new SchedulerStep("B:=20"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+               }
+            );
+        }
+
+        [SkippableFact]
+        public virtual Task TwoObjects_DeactivateBetweenPrepareAndCommit()
+        {
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+
+            return RunTwoTransactionsAndDeactivation(
+
+                "A", "SetX10_SetY20", new ITransactionTestGrain[] { x, y },
+                "B", "ReadX_ReadY", new ITransactionTestGrain[] { x, y },
+                "C", y,
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:SetX10"),
+                    new SchedulerStep("A:SetY20"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:ReadX"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:ReadY"),
+                            new SchedulerStep("B:=20"),
+                            new SchedulerStep("B:TxEnd"),
+                                        new SchedulerStep("C:Deactivate"),
+                    new SchedulerStep("A:TxEnd"),
+                            new SchedulerStep("B:Release"),
+                    new SchedulerStep("A:=Success"),
+                            new SchedulerStep("B:=Success"),
+               }
+            );
+        }
+
+        [SkippableFact]
+        public virtual Task TwoObjects_ViolateWriteLowerBound()
+        {
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+
+            return RunTwoTransactions(
+
+                "A", "SetX10_SetY20", new ITransactionTestGrain[] { x, y },
+                "B", "ReadX_ReadY", new ITransactionTestGrain[] { x, y },
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:SetX10"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:ReadX"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:ReadY"),
+                            new SchedulerStep("B:=0"),
+                            new SchedulerStep("B:TxEnd"), // blocks
+                    new SchedulerStep("A:SetY20"),
+                            new SchedulerStep("B:Release"),
+                    new SchedulerStep("A:=OrleansTransactionWaitDieException"),
+                            new SchedulerStep("B:=OrleansCascadingAbortException"),
+               }
+            );
+        }
+
+        [SkippableFact]
+        public virtual Task TwoObjects_ViolatePersistedWriteLowerBound()
+        {
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+
+            return RunTwoTransactionsAndDeactivation(
+
+                "A", "SetX10_SetY20", new ITransactionTestGrain[] { x, y },
+                "B", "ReadX_ReadY", new ITransactionTestGrain[] { x, y },
+                "C", y,
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:SetX10"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:ReadX"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:ReadY"),
+                            new SchedulerStep("B:=0"),
+                            new SchedulerStep("B:TxEnd"), // blocks
+                                        new SchedulerStep("C:Deactivate"),
+                    new SchedulerStep("A:SetY20"),
+                            new SchedulerStep("B:Release"),
+                    new SchedulerStep("A:=OrleansTransactionWaitDieException"),
+                            new SchedulerStep("B:=OrleansCascadingAbortException"),
+               }
+            );
+        }
     }
 }

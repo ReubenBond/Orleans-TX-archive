@@ -50,5 +50,11 @@ namespace UnitTests.Grains
             this.data.Save();
             throw new Exception($"{GetType().Name} test exception");
         }
+
+        public Task Deactivate()
+        {
+            DeactivateOnIdle();
+            return TaskDone.Done;
+        }
     }
 }

@@ -43,6 +43,12 @@ namespace UnitTests.Grains
                 case nameof(Set10_Abort):
                     return this.AsReference<ITransactionRunner>().Set10_Abort(id, scheduler, grains);
 
+                case nameof(ReadX_ReadY):
+                    return this.AsReference<ITransactionRunner>().ReadX_ReadY(id, scheduler, grains);
+
+                case nameof(SetX10_SetY20):
+                    return this.AsReference<ITransactionRunner>().SetX10_SetY20(id, scheduler, grains);
+
                 default:
                     throw new OrleansException($"no such transaction: {txName}");
             }
@@ -81,6 +87,42 @@ namespace UnitTests.Grains
 
             throw new UserExplicitAbortException();
         }
- 
+
+        public async Task ReadX_ReadY(string id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains)
+        {
+            if (grains.Length != 2)
+                throw new ArgumentException(nameof(grains), "invalid number of grains");
+
+            await scheduler.Step(id, "ReadX");
+
+            var r1 = await grains[0].Get();
+
+            await scheduler.Step(id, "=" + r1);
+
+            await scheduler.Step(id, "ReadY");
+
+            var r2 = await grains[1].Get();
+
+            await scheduler.Step(id, "=" + r2);
+
+            await scheduler.Step(id, "TxEnd");
+        }
+
+
+        public async Task SetX10_SetY20(string id, ISchedulerGrain scheduler, ITransactionTestGrain[] grains)
+        {
+            if (grains.Length != 2)
+                throw new ArgumentException(nameof(grains), "invalid number of grains");
+
+            await scheduler.Step(id, "SetX10");
+
+            await grains[0].Set(10);
+
+            await scheduler.Step(id, "SetY20");
+
+            await grains[1].Set(20);
+
+            await scheduler.Step(id, "TxEnd");
+        }
     }
 }

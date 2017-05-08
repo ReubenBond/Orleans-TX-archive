@@ -49,6 +49,11 @@ namespace UnitTests.GrainInterfaces
         public const string CompletionLabel = "Done";
 
         /// <summary>
+        /// The label reserved for indicating that a participant was blocked and is now released
+        /// </summary>
+        public const string ReleaseLabel = "Release";
+        
+        /// <summary>
         /// A utility constructor
         /// </summary>
         public SchedulerStep(string participantAndLabel)
