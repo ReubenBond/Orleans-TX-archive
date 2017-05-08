@@ -150,7 +150,7 @@ namespace Orleans.Transactions
                 return true;
             }
 
-            return abortedTransactions.ContainsKey(transactionId);
+            return abortedTransactions.ContainsKey(transactionId) || transactionId < this.abortLowerBound;
         }
 
         #endregion
@@ -164,9 +164,11 @@ namespace Orleans.Transactions
             List<TransactionInfo> committingTransactions = new List<TransactionInfo>();
             List<TimeSpan> startingTransactions = new List<TimeSpan>();
             List<TaskCompletionSource<long>> startCompletions = new List<TaskCompletionSource<long>>();
-
+            
             while (transactionCommitQueue.Count > 0 || transactionStartQueue.Count > 0 || outstandingCommits.Count > 0)
             {
+                var initialAbortLowerBound = this.abortLowerBound;
+
                 await Task.Yield();
                 await WaitForWork();
                 
@@ -305,6 +307,19 @@ namespace Orleans.Transactions
 
                             committingTransactions.Clear();
                         });
+
+                    // Removed transactions below the abort lower bound.
+                    if (this.abortLowerBound != initialAbortLowerBound)
+                    {
+                        foreach (var aborted in this.abortedTransactions)
+                        {
+                            if (aborted.Key < this.abortLowerBound)
+                            {
+                                long ignored;
+                                this.abortedTransactions.TryRemove(aborted.Key, out ignored);
+                            }
+                        }
+                    }
                 }
             }
 

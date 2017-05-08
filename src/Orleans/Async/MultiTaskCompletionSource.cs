@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Orleans
@@ -7,58 +8,57 @@ namespace Orleans
     {
         private readonly TaskCompletionSource<bool> tcs;
         private int count;
-        private readonly object lockable;
 
         public MultiTaskCompletionSource(int count)
         {
             if (count <= 0)
             {
-                throw new ArgumentOutOfRangeException("count", "count has to be positive.");
+                throw new ArgumentOutOfRangeException(nameof(count), "count has to be positive.");
             }
+
             tcs = new TaskCompletionSource<bool>();
             this.count = count;
-            lockable = new object();
         }
 
-        public Task Task
+        public Task Task => tcs.Task;
+
+        public void SetException(Exception exception)
         {
-            get { return tcs.Task; }
+            this.tcs.TrySetException(exception);
         }
-
 
         public void SetOneResult()
         {
-            lock (lockable)
+            var newCount = Interlocked.Decrement(ref this.count);
+            if (newCount < 0)
             {
-                if (count <= 0)
-                {
-                    throw new InvalidOperationException("SetOneResult was called more times than initialy specified by the count argument.");
-                }
-                count--;
-                if (count == 0)
-                {
-                    tcs.SetResult(true);
-                }
+                throw new InvalidOperationException(
+                    nameof(this.SetOneResult) + " was called more times than initially specified by the count argument.");
+            }
+
+            if (newCount == 0)
+            {
+                tcs.TrySetResult(true);
             }
         }
 
-        public void SetMultipleResults(int num)
+        public void SetMultipleResults(int numResults)
         {
-            lock (lockable)
+            if (numResults <= 0)
             {
-                if (num <= 0)
-                {
-                    throw new ArgumentOutOfRangeException("num", "num has to be positive.");
-                }
-                if (count - num < 0)
-                {
-                    throw new ArgumentOutOfRangeException("num", "num is too large, count - num < 0.");
-                }
-                count = count - num;
-                if (count == 0)
-                {
-                    tcs.SetResult(true);
-                }
+                throw new ArgumentOutOfRangeException(nameof(numResults), "Value must be positive.");
+            }
+
+            var newCount = Interlocked.Add(ref this.count, -numResults);
+            if (newCount < 0)
+            {
+                throw new InvalidOperationException(
+                    nameof(this.SetMultipleResults) + " was called with a value greater than the remaining count.");
+            }
+
+            if (newCount == 0)
+            {
+                tcs.TrySetResult(true);
             }
         }
     }

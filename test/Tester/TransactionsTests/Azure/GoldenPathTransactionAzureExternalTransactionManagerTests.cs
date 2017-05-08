@@ -21,11 +21,9 @@ namespace Tester.TransactionsTests
             protected override TestCluster CreateTestCluster()
             {
                 var options = new TestClusterOptions();
-
                 options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
-
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
-
+                options.ClientConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
                 return new TestCluster(options);
             }
 
@@ -51,14 +49,7 @@ namespace Tester.TransactionsTests
 
                 transactionManagerRunTask = Task.Run(() =>
                 {
-                    var transactionsConfiguration = new TransactionsConfiguration
-                    {
-                        LogStorageTypeName = typeof(AzureTransactionLogStorage).AssemblyQualifiedName,
-                        LogConnectionString = TestDefaultConfiguration.DataConnectionString
-                    };
-
                     var host = new TransactionManagerHostBuilder()
-                        .UseConfiguration(transactionsConfiguration)
                         .UseOrleansClientTransactionService(this.Client)
                         .Build();
 
