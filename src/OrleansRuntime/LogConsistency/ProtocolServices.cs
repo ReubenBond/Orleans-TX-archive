@@ -36,23 +36,26 @@ namespace Orleans.Runtime.LogConsistency
         private readonly MultiClusterConfiguration pseudoMultiClusterConfiguration;
         
         private readonly GlobalConfiguration globalConfig;
+        private readonly string logIdentity;
 
         public ProtocolServices(
             Grain gr,
-            Factory<string, Logger> logFactory,
             IMultiClusterRegistrationStrategy strategy,
             SerializationManager serializationManager,
             IInternalGrainFactory grainFactory,
             GlobalConfiguration globalConfig,
-            IMultiClusterOracle multiClusterOracle)
+            IMultiClusterOracle multiClusterOracle,
+            Logger log,
+            string logIdentity)
         {
             this.grain = gr;
-            this.log = logFactory("LogConsistencyProtocolServices");
             this.grainFactory = grainFactory;
             this.RegistrationStrategy = strategy;
             this.SerializationManager = serializationManager;
             this.multiClusterOracle = multiClusterOracle;
             this.globalConfig = globalConfig;
+            this.log = log;
+            this.logIdentity = logIdentity;
 
             if (!globalConfig.HasMultiClusterNetwork)
             {
@@ -188,7 +191,7 @@ namespace Orleans.Runtime.LogConsistency
 
             log?.Error((int)(throwexception ? ErrorCode.LogConsistency_ProtocolFatalError : ErrorCode.LogConsistency_ProtocolError),
                 string.Format("{0}{1} Protocol Error: {2}",
-                    grain.GrainReference,
+                    logIdentity,
                     this.ClusterDisplayName,
                     msg));
 
@@ -205,7 +208,7 @@ namespace Orleans.Runtime.LogConsistency
         {
             log?.Error((int)ErrorCode.LogConsistency_CaughtException,
                string.Format("{0}{1} Exception Caught at {2}",
-                   grain.GrainReference,
+                   logIdentity,
                    this.ClusterDisplayName,
                    where),e);
         }
@@ -214,7 +217,7 @@ namespace Orleans.Runtime.LogConsistency
         {
             log?.Warn((int)ErrorCode.LogConsistency_UserCodeException,
                 string.Format("{0}{1} Exception caught in user code for {2}, called from {3}",
-                   grain.GrainReference,
+                   logIdentity,
                    this.ClusterDisplayName,
                    callback,
                    where), e);
@@ -225,7 +228,7 @@ namespace Orleans.Runtime.LogConsistency
             if (log != null && log.SeverityLevel >= severity)
             {
                 var msg = string.Format("{0}{1} {2}",
-                        grain.GrainReference,
+                        logIdentity,
                         this.ClusterDisplayName,
                         string.Format(format, args));
                 log.Log(0, severity, msg, EmptyObjectArray, null);

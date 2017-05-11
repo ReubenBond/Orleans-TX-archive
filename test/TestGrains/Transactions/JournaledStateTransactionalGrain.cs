@@ -1,0 +1,74 @@
+﻿
+using System;
+using System.Threading.Tasks;
+using Orleans;
+using Orleans.Transactions;
+using Test.TransactionsTests;
+using UnitTests.GrainInterfaces;
+using Orleans.EventSourcing.Transactions;
+
+namespace UnitTests.Grains
+{
+    [Serializable]
+    public class JournaledGrainData
+    {
+        public int Value { get; set; }
+
+
+        public void Apply(AddEvent addEvent)
+        {
+            Value += addEvent.NumberToAdd;
+        }
+
+        public void Apply(SetEvent setEvent)
+        {
+            Value = setEvent.NewValue;
+        }
+    }
+
+
+    // marker interface for all events that affect JournaledGrainData
+    public interface IJournaledGrainDataEvent { }
+
+    [Serializable]
+    public class AddEvent : IJournaledGrainDataEvent { public int NumberToAdd { get; set; } }
+
+    [Serializable]
+    public class SetEvent : IJournaledGrainDataEvent { public int NewValue { get; set; } }
+
+
+    public class JournaledStateTransactionalGrain : Grain, ITransactionTestGrain
+    {
+        private readonly ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data;
+
+        public JournaledStateTransactionalGrain(
+            [TransactionalJournaledState(StorageProviderName = TransactionTestConstants.TransactionStore)]
+            ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data)
+        {
+            this.data = data;
+        }
+
+        public Task Set(int newValue)
+        {
+            data.RaiseEvent(new SetEvent() { NewValue = newValue });
+            return TaskDone.Done;
+        }
+
+        public Task<int> Add(int numberToAdd)
+        {
+            data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            return Task.FromResult(data.State.Value);
+        }
+
+        public Task<int> Get()
+        {
+            return Task.FromResult<int>(this.data.State.Value);
+        }
+
+        public Task<int> AddAndThrow(int numberToAdd)
+        {
+            data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            throw new Exception($"{GetType().Name} test exception");
+        }
+    }
+}

@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Remoting.Messaging;
 using Orleans.Concurrency;
 using Orleans.Serialization;
+using System.Linq;
 
 namespace Orleans.Transactions
 {
@@ -48,6 +49,12 @@ namespace Orleans.Transactions
         private static Dictionary<string, object> GetContextData()
         {
             return (Dictionary<string, object>)CallContext.LogicalGetData(Orleans_TransactionContext_Key);
+        }
+
+        public static string ToShortString(this ITransactionalResource resource)
+        {
+            // meant to help humans when debugging or reading traces
+            return resource.GetHashCode().ToString("x4").Substring(0,4);
         }
     }
 
@@ -134,12 +141,80 @@ namespace Orleans.Transactions
 
             DependentTransactions.UnionWith(other.DependentTransactions);
         }
+
+
+        public void RecordRead(ITransactionalResource transactionalResource, TransactionalResourceVersion readVersion, long stableVersion)
+        {
+            if (readVersion.TransactionId == TransactionId)
+            {
+                // Just reading our own write here.
+                // Sanity check to see if there's a lost write.
+                if (WriteSet.TryGetValue(transactionalResource, out var resourceWriteNumber)
+                    && resourceWriteNumber > readVersion.WriteNumber)
+                {
+                    // Context has record of more writes than we have, some writes must be lost.
+                    throw new OrleansTransactionAbortedException(TransactionId, "Lost Write");
+                }
+            }
+            else
+            {
+                if (ReadSet.TryGetValue(transactionalResource, out var resourceReadVersion) 
+                    && resourceReadVersion != readVersion)
+                {
+                    // Uh-oh. Read two different versions of the grain.
+                    throw new OrleansValidationFailedException(TransactionId);
+                }
+
+                ReadSet[transactionalResource] = readVersion;
+
+                if (readVersion.TransactionId != TransactionId && 
+                    readVersion.TransactionId > stableVersion)
+                {
+                    DependentTransactions.Add(readVersion.TransactionId);
+                }
+            }
+        }
+
+        public void RecordWrite(ITransactionalResource transactionalResource, TransactionalResourceVersion latestVersion, long stableVersion)
+        {
+            int writeNumber;
+            WriteSet.TryGetValue(transactionalResource, out writeNumber);
+            WriteSet[transactionalResource] = writeNumber + 1;
+           
+            if (latestVersion.TransactionId != TransactionId && latestVersion.TransactionId > stableVersion)
+            {
+                DependentTransactions.Add(latestVersion.TransactionId);
+            }
+        }
+
+        /// <summary>
+        /// For verbose tracing and debugging.
+        /// </summary>
+        public override string ToString()
+        {
+            return string.Join("",
+                TransactionId,
+                (IsReadOnly ? " RO" : ""),
+                (IsAborted ? " Aborted" : ""),
+                $" R{{{string.Join(",", ReadSet.Select(kvp => $"{kvp.Key.ToShortString()}.{kvp.Value}"))}}}",
+                $" W{{{string.Join(",", WriteSet.Select(kvp => $"{kvp.Key.ToShortString()}.{TransactionId}#{kvp.Value}"))}}}",
+                $" D{{{string.Join(",", DependentTransactions)}}}"
+            );
+        }
     }
+
+    public interface ITransactionId
+    {
+        long TransactionId { get; }
+    }
+
 
     [Serializable]
     [Immutable]
-    [DebuggerDisplay("Id={TransactionId} WriteNumber={WriteNumber}")]
-    public struct TransactionalResourceVersion : IEquatable<TransactionalResourceVersion>
+    public struct TransactionalResourceVersion : 
+        IEquatable<TransactionalResourceVersion>, 
+        IComparable<TransactionalResourceVersion>,
+        ITransactionId
     {
         public long TransactionId { get; private set; }
         public int WriteNumber { get; private set; }
@@ -153,31 +228,58 @@ namespace Orleans.Transactions
             };
         }
 
-        #region operators
-        public static bool operator ==(TransactionalResourceVersion v1, TransactionalResourceVersion v2)
+        public int CompareTo(TransactionalResourceVersion other)
         {
-            return v1.TransactionId == v2.TransactionId && v1.WriteNumber == v2.WriteNumber;
-        }
-
-        public static bool operator !=(TransactionalResourceVersion v1, TransactionalResourceVersion v2)
-        {
-            return !(v1 == v2);
-        }
-
-        public static bool operator <(TransactionalResourceVersion v1, TransactionalResourceVersion v2)
-        {
-            if (v1.TransactionId != v2.TransactionId)
+            var result = TransactionId.CompareTo(other.TransactionId);
+            if (result == 0)
             {
-                return v1.TransactionId < v2.TransactionId;
+                result = WriteNumber.CompareTo(other.WriteNumber);
             }
-
-            return v1.WriteNumber < v2.WriteNumber;
+            return result;
         }
 
-        public static bool operator >(TransactionalResourceVersion v1, TransactionalResourceVersion v2)
+        public override string ToString()
+        { 
+            return $"{TransactionId}#{WriteNumber}";
+        }
+
+        #region operators
+
+        public static bool operator >(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
         {
-            return v2 < v1;
+            return operand1.CompareTo(operand2) == 1;
         }
+
+        // Define the is less than operator.
+        public static bool operator <(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
+        {
+            return operand1.CompareTo(operand2) == -1;
+        }
+
+        // Define the is greater than or equal to operator.
+        public static bool operator >=(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
+        {
+            return operand1.CompareTo(operand2) >= 0;
+        }
+
+        // Define the is less than or equal to operator.
+        public static bool operator <=(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
+        {
+            return operand1.CompareTo(operand2) <= 0;
+        }
+
+        // Define the equal operator.
+        public static bool operator ==(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
+        {
+            return operand1.CompareTo(operand2) == 0;
+        }
+
+        // Define the not-equal operator.
+        public static bool operator !=(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
+        {
+            return operand1.CompareTo(operand2) != 0;
+        }
+        
         #endregion
 
         #region IEquatable<T> methods - generated by ReSharper
@@ -196,6 +298,7 @@ namespace Orleans.Transactions
         {
             unchecked { return (TransactionId.GetHashCode() * 397) ^ WriteNumber; } 
         }
+
         #endregion
 
     }
