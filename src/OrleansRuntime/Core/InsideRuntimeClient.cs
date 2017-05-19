@@ -15,6 +15,7 @@ using Orleans.Runtime.Scheduler;
 using Orleans.Serialization;
 using Orleans.Streams;
 using Orleans.Transactions;
+using System.Diagnostics;
 
 namespace Orleans.Runtime
 {
@@ -297,8 +298,11 @@ namespace Orleans.Runtime
 
                 if (message.IsTransactionRequired && message.TransactionInfo == null)
                 {
+                    // TODO: this should be a configurable parameter
+                    var transactionTimeout = Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(10);
+
                     // Start a new transaction
-                    transactionInfo = await this.transactionAgent.StartTransaction(message.IsReadOnly, TimeSpan.FromSeconds(10));
+                    transactionInfo = await this.transactionAgent.StartTransaction(message.IsReadOnly, transactionTimeout);
                     startNewTransaction = true;
                 }
 

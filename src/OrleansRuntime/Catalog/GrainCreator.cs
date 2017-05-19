@@ -23,7 +23,7 @@ namespace Orleans.Runtime
 
         private readonly ConcurrentDictionary<GrainTypeData, ObjectFactory> typeActivatorCache = new ConcurrentDictionary<GrainTypeData, ObjectFactory>(GrainTypeData.TypeComparer);
 
-        private readonly Factory<Grain, IMultiClusterRegistrationStrategy, ProtocolServices> protocolServicesFactory;
+        private readonly IProtocolServicesFactory protocolServicesFactory;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="GrainCreator"/> class.
@@ -34,7 +34,7 @@ namespace Orleans.Runtime
         public GrainCreator(
             IServiceProvider services,
             Func<IGrainRuntime> getGrainRuntime,
-            Factory<Grain, IMultiClusterRegistrationStrategy, ProtocolServices> protocolServicesFactory)
+            IProtocolServicesFactory protocolServicesFactory)
         {
             this.services = services;
             this.protocolServicesFactory = protocolServicesFactory;
@@ -75,7 +75,8 @@ namespace Orleans.Runtime
             ILogViewAdaptorFactory factory, IStorageProvider storageProvider)
         {
             // encapsulate runtime services used by consistency adaptors
-            var svc = this.protocolServicesFactory(grain, mcRegistrationStrategy);
+            var logger = grainRuntime.Value.GetLogger(grainType.Name);
+            var svc = this.protocolServicesFactory.Create(grain, logger, grain.GrainReference.ToString(), mcRegistrationStrategy);
 
             var state = Activator.CreateInstance(stateType);
 

@@ -146,6 +146,7 @@
     <Compile Include="Transactions\DeactivatingTransactionCoordinatorGrain.cs" />
     <Compile Include="Transactions\DeactivatingTransactionState.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionState.cs" />
+    <Compile Include="Transactions\JournaledStateTransactionalGrain.cs" />
     <Compile Include="Transactions\SingleStateDeactivatingTransactionalGrain.cs" />
     <Compile Include="Transactions\SingleStateTransactionalGrain.cs" />
     <Compile Include="Transactions\TransactionCoordinatorGrain.cs" />

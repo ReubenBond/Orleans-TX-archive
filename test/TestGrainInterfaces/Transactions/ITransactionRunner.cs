@@ -16,6 +16,9 @@ namespace UnitTests.GrainInterfaces
 
 
         [Transaction(TransactionOption.RequiresNew)]
+        Task Read(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] x);
+
+        [Transaction(TransactionOption.RequiresNew)]
         Task Read_Add10(string Id, ISchedulerGrain scheduler, ITransactionTestGrain[] x);
 
         [Transaction(TransactionOption.RequiresNew)]

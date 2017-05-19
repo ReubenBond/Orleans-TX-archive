@@ -122,6 +122,17 @@ namespace Orleans.Runtime
             return (float)TimeSpan.FromTicks((long)ticks).TotalMilliseconds;
         }
 
+
+        public static SortedList<K,V> ToSortedList<K,V>(this IEnumerable<KeyValuePair<K,V>> pairs)
+        {
+            var list = new SortedList<K, V>();
+            foreach (var kvp in pairs)
+            {
+                list.Add(kvp.Key, kvp.Value);
+            }
+            return list;
+        }
+
         /// <summary>
         /// Parse a Uri as an IPEndpoint.
         /// </summary>
