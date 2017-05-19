@@ -25,7 +25,7 @@ namespace Orleans.EventSourcing.Transactions
         public SortedDictionary<TVersion, TEvent> TentativeChanges { get; set; } 
             = new SortedDictionary<TVersion, TEvent>();
 
-        public long HighestRead { get; set; }
+        public TVersion HighestRead { get; set; }
 
         public TVersion HighestVersionWritten {
             get {
@@ -94,7 +94,7 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class ReadEvent : IEvent
         {
-            public long ReadingTransaction { get; set; }
+            public TVersion ReadingTransaction { get; set; }
 
             public void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction)
             {

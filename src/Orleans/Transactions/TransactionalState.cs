@@ -225,7 +225,7 @@ namespace Orleans.Transactions
 
             var info = TransactionContext.GetTransactionInfo();
 
-            logger.Verbose2("Read {0}", info);
+            if (logger.IsVerbose2) logger.Verbose2("Read {0}", info);
 
             Restore();
 
@@ -269,7 +269,7 @@ namespace Orleans.Transactions
         {
             var info = TransactionContext.GetTransactionInfo();
 
-            logger.Verbose2("Write {0}", info);
+            if (logger.IsVerbose2) logger.Verbose2("Write {0}", info);
 
             if (info.IsReadOnly)
             {

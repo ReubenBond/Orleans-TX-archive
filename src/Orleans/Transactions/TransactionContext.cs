@@ -247,13 +247,13 @@ namespace Orleans.Transactions
 
         public static bool operator >(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
         {
-            return operand1.CompareTo(operand2) == 1;
+            return operand1.CompareTo(operand2) > 0;
         }
 
         // Define the is less than operator.
         public static bool operator <(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
         {
-            return operand1.CompareTo(operand2) == -1;
+            return operand1.CompareTo(operand2) < 0;
         }
 
         // Define the is greater than or equal to operator.

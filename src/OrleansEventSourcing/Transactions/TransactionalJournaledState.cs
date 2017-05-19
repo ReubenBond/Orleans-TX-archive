@@ -49,7 +49,7 @@ namespace Orleans.EventSourcing.Transactions
         private TState cachedCurrentState;
 
         // keep per-transaction information for preparation purposes
-        private Dictionary<long, List<Task<bool>>> preparationTasks = new Dictionary<long, List<Task<bool>>>();
+        private SortedDictionary<long, List<Task<bool>>> preparationTasks = new SortedDictionary<long, List<Task<bool>>>();
 
         // the log view adaptor we use for persisting the state & metadata for this transactional grain
         // it uses lower-layer LState and LEvent types
@@ -123,7 +123,7 @@ namespace Orleans.EventSourcing.Transactions
 
             var info = TransactionContext.GetTransactionInfo();
 
-            logger.Verbose2("{0} StartWrite {1}", logIdentity, info);
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartWrite {1}", logIdentity, info);
 
             if (info.IsReadOnly)
             {
@@ -136,15 +136,15 @@ namespace Orleans.EventSourcing.Transactions
             var latestversion = state.HighestVersionWritten;
 
             // do not allow writes belonging to transactions older than highest read or write
-            if (state.HighestVersionWritten.TransactionId > info.TransactionId
-                || state.HighestRead > info.TransactionId)
+            if (latestversion.TransactionId > info.TransactionId
+                || state.HighestRead.TransactionId > info.TransactionId)
             {
                 throw new OrleansTransactionWaitDieException(info.TransactionId);
             }
 
             // we must record this as a read because the system currently assumes all writes are preceded 
             // by a read
-            GetVersion(info, out var readState, out var readVersion);
+            GetVersion(info, state, latestversion, out var readState, out var readVersion);
             info.RecordRead(transactionalResource, readVersion, state.StableVersion.TransactionId);
 
 
@@ -168,7 +168,7 @@ namespace Orleans.EventSourcing.Transactions
             // update the cached state
             UpdateCachedCurrentState(@event);
 
-            logger.Verbose2("{0} EndWrite {1} {2}", logIdentity, nextVersion, info);
+            if (logger.IsVerbose2) logger.Verbose2("{0} EndWrite {1} {2}", logIdentity, nextVersion, info);
         }
 
 
@@ -178,11 +178,8 @@ namespace Orleans.EventSourcing.Transactions
         /// We enforce reads in transaction id order, hence we find the version written by the highest 
         /// transaction less than or equal to this one
         /// </summary>
-        private void GetVersion(TransactionInfo info, out TState readState, out TransactionalResourceVersion readVersion)
+        private void GetVersion(TransactionInfo info, StorageModel<TState,TEvent,TransactionalResourceVersion> current, TransactionalResourceVersion currentVersion, out TState readState, out TransactionalResourceVersion readVersion)
         {
-            var current = storageAdaptor.TentativeView;
-            var currentVersion = current.HighestVersionWritten;
-
             // first, check if the current version is the one we need. This is the most common case.
             if (info.TransactionId >= currentVersion.TransactionId)
             {
@@ -247,12 +244,15 @@ namespace Orleans.EventSourcing.Transactions
             {
                 var info = TransactionContext.GetTransactionInfo();
 
-                logger.Verbose2("{0} StartRead {1}", logIdentity, info);
+                if (logger.IsVerbose2) logger.Verbose2("{0} StartRead {1}", logIdentity, info);
 
                 Restore(); // remove updates by transactions that have already aborted
 
+                var state = storageAdaptor.TentativeView;
+                var latestversion = state.HighestVersionWritten;
+
                 // retrieve a suitable version for reading
-                GetVersion(info, out var readState, out var readVersion);
+                GetVersion(info, state, latestversion, out var readState, out var readVersion);
 
                 // record the read in the transaction info
                 info.RecordRead(transactionalResource, readVersion, storageAdaptor.TentativeView.StableVersion.TransactionId);
@@ -265,16 +265,16 @@ namespace Orleans.EventSourcing.Transactions
 
                     // record read for preparation if either nothing in flight, or if version higher than current
                     if (tasks.Count == 0
-                        || storageAdaptor.TentativeView.HighestRead < info.TransactionId)
+                        || storageAdaptor.TentativeView.HighestRead.TransactionId < info.TransactionId)
                     {
                         tasks.Add(storageAdaptor.TryAppend(new StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent()
                         {
-                            ReadingTransaction = info.TransactionId
+                            ReadingTransaction = TransactionalResourceVersion.Create(info.TransactionId, 0)
                         }));
                     }
                 }
 
-                logger.Verbose2("{0} EndRead {1} {2}", logIdentity, readVersion, info);
+                if (logger.IsVerbose2) logger.Verbose2("{0} EndRead {1} {2}", logIdentity, readVersion, info);
 
                 return readState;
             }
@@ -287,17 +287,19 @@ namespace Orleans.EventSourcing.Transactions
 
         /// <summary>
         /// Check with the transaction agent and rollback all events belonging to aborted transactions.
+        /// Also, clean up prepare records that are garbage.
         /// </summary>
         private void Restore()
         {
             var agent = transactionAgent;
 
             var cancelledChanges = storageAdaptor.TentativeView.TentativeChanges.Keys
-                .Where(version => agent.IsAborted(version.TransactionId));
+                .Where(version => agent.IsAborted(version.TransactionId))
+                .ToList();
 
             if (cancelledChanges.Count() > 0)
             {
-                storageAdaptor.SubmitRange(cancelledChanges.Select(version => 
+                storageAdaptor.SubmitRange(cancelledChanges.Select(version =>
                      new StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent()
                      {
                          Version = version
@@ -306,13 +308,18 @@ namespace Orleans.EventSourcing.Transactions
                 // cached state is now invalid. We'll just throw it away and reconstruct when needed.
                 cachedCurrentState = null;
             }
+
+            var garbage = preparationTasks.TakeWhile(kvp => transactionAgent.IsAborted(kvp.Key)).ToList();
+
+            foreach (var kvp in garbage)
+                preparationTasks.Remove(kvp.Key);
         }
 
         /// <inheritdoc/>
         public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
         {
 
-            logger.Verbose2("{0} StartPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
 
             // get the list of prepare tasks
             if (!preparationTasks.TryGetValue(transactionId, out var tasks) || tasks.Count == 0)
@@ -353,7 +360,7 @@ namespace Orleans.EventSourcing.Transactions
             {
                 // if this transaction only reads, it must have been recorded 
                 // - because it freezes the read version
-                if (state.HighestRead < readVersion.Value.TransactionId
+                if (state.HighestRead.TransactionId < readVersion.Value.TransactionId
                     && !writeVersion.HasValue)
                 {
                     LogPreparationFailure(transactionId, "read was not recorded");
@@ -372,7 +379,7 @@ namespace Orleans.EventSourcing.Transactions
                 return false;
             }
 
-            logger.Verbose2("{0} EndPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
+            if (logger.IsVerbose2) logger.Verbose2("{0} EndPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
 
             return true;
         }
@@ -380,13 +387,13 @@ namespace Orleans.EventSourcing.Transactions
 
         private void LogPreparationFailure(long transactionId, string description)
         {
-            logger.Verbose("{0} EndPrepare {1} FAILED: {2}", logIdentity, transactionId, description);
+            if (logger.IsVerbose) logger.Verbose("{0} EndPrepare {1} FAILED: {2}", logIdentity, transactionId, description);
         }
 
         /// <inheritdoc/>
         public async Task Abort(long transactionId)
         {
-            logger.Verbose2("{0} StartAbort {1}", logIdentity, transactionId);
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartAbort {1}", logIdentity, transactionId);
 
             // get a list of changes that are not confirmed to have been cancelled
             var cancellations = storageAdaptor.ConfirmedView.TentativeChanges
@@ -410,13 +417,13 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansException("transactional storage abort notification failed due to conflict");
             }
 
-            logger.Verbose2("{0} EndAbort {1}", logIdentity, transactionId);
+            if (logger.IsVerbose2) logger.Verbose2("{0} EndAbort {1}", logIdentity, transactionId);
         }
 
         /// <inheritdoc/>
         public async Task Commit(long transactionId)
         {
-            logger.Verbose2("{0} StartCommit {1}", logIdentity, transactionId);
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartCommit {1}", logIdentity, transactionId);
 
             // get a list of changes that are not confirmed to have been committed
             var confirmations = storageAdaptor.ConfirmedView.TentativeChanges
@@ -440,7 +447,7 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansException("transactional storage commit notification failed due to conflict");
             }
 
-            logger.Verbose2("{0} EndCommit {1}", logIdentity, transactionId);
+            if (logger.IsVerbose2) logger.Verbose2("{0} EndCommit {1}", logIdentity, transactionId);
         }
 
         #endregion
