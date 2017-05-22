@@ -1,4 +1,5 @@
-﻿using Orleans.Runtime.Configuration;
+﻿using System;
+using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
 using Orleans.Transactions;
 using Test.TransactionsTests;
@@ -15,6 +16,8 @@ namespace Tester.TransactionsTests
         public ConcurrentTransactionsMemoryTests(GoldenPathTransactionMemoryTests.Fixture fixture, ITestOutputHelper output)
             : base(fixture.GrainFactory, output)
         {
-        } 
+        }
+
+        protected override bool VersionZeroRemainsAvailableForReading => false;
     }
 }

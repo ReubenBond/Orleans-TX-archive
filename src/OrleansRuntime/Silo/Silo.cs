@@ -270,12 +270,18 @@ namespace Orleans.Runtime
             services.AddFromExisting<IStorageProviderManager, StorageProviderManager>();
             services.AddFromExisting<IKeyedServiceCollection<string,IStorageProvider>, StorageProviderManager>();
             services.AddSingleton<IStorageProvider>(sp => sp.GetRequiredService<IStorageProviderManager>().GetDefaultProvider());
+            services.AddSingleton<LogConsistencyProviderManager>();
+            services.AddFromExisting<ILogConsistencyProviderManager, LogConsistencyProviderManager>();
+            services.AddFromExisting<IKeyedServiceCollection<string, ILogConsistencyProvider>, LogConsistencyProviderManager>();
+            services.AddSingleton<ILogConsistencyProvider>(sp => sp.GetRequiredService<ILogConsistencyProviderManager>().GetDefaultProvider());
+
 
 
             services.AddSingleton<IGrainRegistrar<GlobalSingleInstanceRegistration>, GlobalSingleInstanceRegistrar>();
             services.AddSingleton<IGrainRegistrar<ClusterLocalRegistration>, ClusterLocalRegistrar>();
             services.AddSingleton<RegistrarManager>();
-            services.AddSingleton(FactoryUtility.Create<Grain, IMultiClusterRegistrationStrategy, ProtocolServices>);
+            services.AddSingleton<ProtocolServicesFactory>();
+            services.AddFromExisting<IProtocolServicesFactory, ProtocolServicesFactory>();
             services.AddSingleton(FactoryUtility.Create<GrainDirectoryPartition>);
 
             // Placement
@@ -620,7 +626,7 @@ namespace Orleans.Runtime
             if (logger.IsVerbose) { logger.Verbose("Storage provider manager created successfully."); }
 
             // Initialize log consistency providers once we have a basic silo runtime environment operating
-            logConsistencyProviderManager = new LogConsistencyProviderManager(grainFactory, Services, siloProviderRuntime);
+            logConsistencyProviderManager = Services.GetRequiredService<LogConsistencyProviderManager>();
             scheduler.QueueTask(
                 () => logConsistencyProviderManager.LoadLogConsistencyProviders(GlobalConfig.ProviderConfigurations),
                 providerManagerSystemTarget.SchedulingContext)

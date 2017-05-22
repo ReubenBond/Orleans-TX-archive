@@ -104,6 +104,7 @@ namespace Orleans.LogConsistency
         /// <summary>
         /// Try to append a range of log entries atomically at the current position of the log.
         /// </summary>
+        /// <param name="entries">the list of entries; must not be empty</param>
         /// <returns>true if the entries were appended successfully, or false 
         /// if there was a concurrency conflict (i.e. some other entries were previously appended).
         /// </returns>

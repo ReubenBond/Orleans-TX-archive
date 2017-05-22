@@ -16,21 +16,19 @@ namespace Tester.TransactionsTests
     /// deterministically using a single-step scheduler grain. This allows us to test 
     /// the concurrency control mechanism and produce specific exceptions.
     /// </summary>
-    public abstract class ConcurrentTransactionsTestRunner
+    public abstract class ConcurrentTransactionsTestRunner : TransactionTestRunnerBase
     {
-        private readonly IGrainFactory grainFactory;
-        private readonly ITestOutputHelper output;
-
-        protected ConcurrentTransactionsTestRunner(IGrainFactory grainFactory, ITestOutputHelper output)
+        protected ConcurrentTransactionsTestRunner(IGrainFactory grainFactory, ITestOutputHelper output, string grainClass = null)
+            : base(grainFactory, output, grainClass)
         {
-            this.output = output;
-            this.grainFactory = grainFactory;
         }
+
+        protected abstract bool VersionZeroRemainsAvailableForReading { get; }
         
         [SkippableFact]
         public virtual async Task ReadTx_then_ReadTx()
         {
-            ITransactionTestGrain grain = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            ITransactionTestGrain grain = RandomTestGrain();
 
             Assert.Equal(0, await grain.Get());
             Assert.Equal(0, await grain.Get());
@@ -39,7 +37,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual async Task ReadTx_then_WriteTx()
         {
-            var grain = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var grain = RandomTestGrain();
 
             Assert.Equal(0, await grain.Get());
             Assert.Equal(10, await grain.Add(10));
@@ -48,7 +46,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual async Task WriteTx_then_ReadTx()
         {
-            var grain = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var grain = RandomTestGrain();
 
             Assert.Equal(10, await grain.Add(10));
             Assert.Equal(10, await grain.Get());
@@ -57,7 +55,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual async Task WriteTx_then_WriteTx()
         {
-            var grain = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var grain = RandomTestGrain();
 
             Assert.Equal(10, await grain.Add(10));
             Assert.Equal(20, await grain.Add(10));
@@ -114,7 +112,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_Separate()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -144,7 +142,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_StartBoth()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -174,7 +172,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_DependentRead()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -205,7 +203,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_DependentWrite()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -235,7 +233,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual async Task TwoSingleObjectReadWriteTransactions_DependentEndFirst()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             await RunTwoTransactions(
 
@@ -266,7 +264,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverReadVersion()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -294,13 +292,12 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverWrittenVersion()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
                 "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
                 "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
-
 
                 new SchedulerStep[]
                 {
@@ -322,7 +319,7 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverWrittenCommittedVersion()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
@@ -350,16 +347,36 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_ReadOverwrittenVersion()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
-                "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "A", "Read", new ITransactionTestGrain[] { x, x },
                 "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
 
 
-                new SchedulerStep[]
-                {
+               VersionZeroRemainsAvailableForReading ?
+
+               // variant 1: can still read version zero after it was overwritten by transaction B
+               new SchedulerStep[]
+               {
+                    new SchedulerStep("A:TxStart"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:Read"),
+                            new SchedulerStep("B:=0"),
+                            new SchedulerStep("B:Add10"),
+                            new SchedulerStep("B:=10"),
+                    new SchedulerStep("A:Read"),
+                    new SchedulerStep("A:=0"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+                    new SchedulerStep("A:TxEnd"),
+                    new SchedulerStep("A:=Success"),
+               }
+               :
+               // variant 2: version is not preserved
+               new SchedulerStep[]
+               {
                     new SchedulerStep("A:TxStart"),
                             new SchedulerStep("B:TxStart"),
                             new SchedulerStep("B:Read"),
@@ -370,22 +387,22 @@ namespace Tester.TransactionsTests
                     new SchedulerStep("A:=OrleansTransactionVersionDeletedException"),
                             new SchedulerStep("B:TxEnd"),
                             new SchedulerStep("B:=Success"),
-            });
+               }
+            );
         }
 
         [SkippableFact]
         public virtual Task TwoSingleObjectReadWriteTransactions_ReadOverwrittenCommittedVersion()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = RandomTestGrain();
 
             return RunTwoTransactions(
 
-                "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "A", "Read", new ITransactionTestGrain[] { x, x },
                 "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
 
-
-                new SchedulerStep[]
-                {
+               new SchedulerStep[]
+               {
                     new SchedulerStep("A:TxStart"),
                             new SchedulerStep("B:TxStart"),
                             new SchedulerStep("B:Read"),
@@ -396,7 +413,8 @@ namespace Tester.TransactionsTests
                             new SchedulerStep("B:=Success"),
                     new SchedulerStep("A:Read"),
                     new SchedulerStep("A:=OrleansTransactionVersionDeletedException"),
-            });
+               }
+           );
         }
 
         [SkippableFact]

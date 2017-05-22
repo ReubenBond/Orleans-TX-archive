@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
-VisualStudioVersion = 15.0.26403.7
+VisualStudioVersion = 15.0.26228.9
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{013DFD29-E1DB-4968-A67B-C2342E6F5B6E}"
 	ProjectSection(SolutionItems) = preProject
@@ -136,6 +136,9 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansCounterControl", "OrleansCounterControl\OrleansCounterControl.csproj", "{606B9647-CC0C-4058-BFBC-B5B7ED4F3C56}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansEventSourcing", "OrleansEventSourcing\OrleansEventSourcing.csproj", "{CF7EE78B-39E1-4660-BEAF-0E2606098F8C}"
+	ProjectSection(ProjectDependencies) = postProject
+		{BC1BD60C-E7D8-4452-A21C-290AEC8E2E74} = {BC1BD60C-E7D8-4452-A21C-290AEC8E2E74}
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansSQLUtils", "OrleansSQLUtils\OrleansSQLUtils.csproj", "{47E9AE37-4EAE-48D5-A778-2C80E9A6375F}"
 EndProject
