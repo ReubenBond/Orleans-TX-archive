@@ -1,19 +1,17 @@
-﻿using Orleans.Concurrency;
-using Orleans.MultiCluster;
-using Orleans.LogConsistency;
+﻿using Orleans.LogConsistency;
 using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Orleans.Storage;
 using Orleans.Transactions;
-using Orleans;
 using Orleans.Runtime;
 using Orleans.Facet;
 using Orleans.Providers;
 using Microsoft.Extensions.DependencyInjection;
-using Orleans.GrainDirectory;
 using Orleans.Runtime.LogConsistency;
+using Orleans.EventSourcing.CustomStorage;
+using Newtonsoft.Json;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -30,7 +28,10 @@ namespace Orleans.EventSourcing.Transactions
         ITransactionalResource,
         ITransactionalJournaledState<TState, TEvent>,
         IConfigurableTransactionalJournaledState,
-        IGrainBinder
+        IGrainBinder,
+        ICustomStorageInterface<StorageModel<TState, TEvent, TransactionalResourceVersion>,
+            StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>
+
         where TState : class, new()
         where TEvent : class
     {
@@ -55,6 +56,9 @@ namespace Orleans.EventSourcing.Transactions
         // it uses lower-layer LState and LEvent types
         private ILogViewAdaptor<StorageModel<TState, TEvent, TransactionalResourceVersion>, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent> storageAdaptor;
 
+        /// <summary>
+        /// Construct a TransactionalJournaledStateFacet. All the arguments are injected.
+        /// </summary>
         public TransactionalJournaledState(
             IServiceProvider serviceProvider,
             ITransactionAgent transactionAgent,
@@ -581,6 +585,130 @@ namespace Orleans.EventSourcing.Transactions
             (grain as IConnectionIssueListener)?.OnConnectionIssueResolved(connectionIssue);
         }
 
+        #endregion
+
+        #region custom storage interface
+        
+        [Serializable]
+        public class MetaData
+        {
+            public int UpdateCount { get; set; }
+
+            public string StableVersion { get; set; }
+
+            public long HighestRead { get; set; }
+        }
+
+        private string eTag;
+
+        private MetaData metaData;
+
+        public async Task<KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>> ReadStateFromStorage()
+        {
+            // get storage handle - for now this is just the grain object
+            var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
+
+            var result = await handle.Load();
+
+            if (string.IsNullOrEmpty(result.JsonMetaData))
+            {
+                // did not exist in storage yet
+                metaData = new MetaData()
+                {
+                    HighestRead = 0,
+                    StableVersion = default(TransactionalResourceVersion).ToString(),
+                    UpdateCount = 0
+                };
+            }
+            else
+            {
+                metaData = JsonConvert.DeserializeObject<MetaData>(result.JsonMetaData);
+            }
+
+            eTag = result.ETag;
+
+            return new KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>
+                (metaData.UpdateCount, new StorageModel<TState, TEvent, TransactionalResourceVersion>()
+                { 
+                    HighestRead = TransactionalResourceVersion.Create(metaData.HighestRead,0),
+                    StableVersion = TransactionalResourceVersion.Parse(metaData.StableVersion),
+                    StableState = result.StableState,
+                    TentativeChanges = result.PreparedEvents.Select(kvp =>  new KeyValuePair<TransactionalResourceVersion, TEvent>(
+                        TransactionalResourceVersion.Parse(kvp.Key), kvp.Value)).ToSortedDictionary()
+                });
+        }
+
+        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent> updates, int expectedversion)
+        {
+            // get storage handle - for now this is just the grain object
+            var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
+
+            if (expectedversion != metaData.UpdateCount)
+            {
+                // somehow we got out of sync with storage
+                return false;
+            }
+
+            var preparedUpdatesInStorage = storageAdaptor.ConfirmedView.TentativeChanges;
+
+            // assemble the batches
+            Dictionary<string, TEvent> prepare = new Dictionary<string, TEvent>();
+            List<string> confirm = new List<string>();
+            HashSet<string> cancel = new HashSet<string>();
+
+            foreach (var e in updates)
+            {
+                if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent readEvent)
+                {
+                    if (readEvent.ReadingTransaction.TransactionId > metaData.HighestRead)
+                        metaData.HighestRead = readEvent.ReadingTransaction.TransactionId;
+                }
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.PrepareEvent prepareEvent)
+                {
+                    prepare.Add(prepareEvent.Version.ToString(), prepareEvent.Event);
+                }
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.ConfirmedEvent confirmEvent)
+                {
+                    // filter duplicates that may be introduced by extra commit calls
+                    if (preparedUpdatesInStorage.ContainsKey(confirmEvent.Version))
+                    {
+                        confirm.Add(confirmEvent.Version.ToString());
+                    }
+                }
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent cancelEvent)
+                {
+                    var key = cancelEvent.Version.ToString();
+                    if (prepare.ContainsKey(key))
+                    {
+                        // cancel out without ever going to storage
+                        prepare.Remove(key);
+                    }
+                    // filter duplicates that may be introduced by extra abort calls
+                    else if (preparedUpdatesInStorage.ContainsKey(cancelEvent.Version))
+                    {
+                        cancel.Add(key);
+                    }
+                }
+            }
+            metaData.UpdateCount += updates.Count;
+
+            // write to storage
+            try
+            {
+                eTag = await handle.UpdateStorage(eTag, JsonConvert.SerializeObject(metaData), prepare, confirm, cancel);
+
+                // all updates were successfully applied to storage.
+                return true;
+            }
+            // storage conflicts are reported by returning false
+            catch (EtagViolationException e)
+            {
+                logger.Info("{0} reload from storage triggered by e-tag mismatch {1}", logIdentity, e);
+
+                return false;
+            }
+            // other exceptions are left for the adaptor to catch and report
+        }
 
 
         #endregion

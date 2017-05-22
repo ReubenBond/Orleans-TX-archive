@@ -139,6 +139,7 @@
     <Compile Include="SlowConsumingGrains\ISlowConsumingGrain.cs" />
     <Compile Include="SQLAdapter\ICustomerGrain.cs" />
     <Compile Include="SQLAdapter\IDeviceGrain.cs" />
+    <Compile Include="Transactions\ICustomTransactionalStorageGrain.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionCoordinatorGrain.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionTestGrain.cs" />
     <Compile Include="Transactions\ITransactionCoordinatorGrain.cs" />
@@ -151,6 +152,10 @@
     <None Include="project.json" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\OrleansEventSourcing\OrleansEventSourcing.csproj">
+      <Project>{cf7ee78b-39e1-4660-beaf-0e2606098f8c}</Project>
+      <Name>OrleansEventSourcing</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\src\OrleansRuntime\OrleansRuntime.csproj">
       <Project>{6ff2004c-cdf8-479c-bf27-c6bfe8ef93e0}</Project>
       <Name>OrleansRuntime</Name>

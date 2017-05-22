@@ -102,6 +102,8 @@
     <Compile Include="TestStreamProviders\TestAzureTableStorageStreamFailureHandler.cs" />
     <Compile Include="TestUtils.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureExternalTransactionManagerTests.cs" />
+    <Compile Include="TransactionsTests\CustomStorage\ConcurrentTransactionsCustomStorageTests.cs" />
+    <Compile Include="TransactionsTests\CustomStorage\GoldenPathTransactionCustomStorageTests.cs" />
     <Compile Include="TransactionsTests\JournaledState\ConcurrentTransactionsJournaledTests.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureTests.cs" />
     <Compile Include="TransactionsTests\Azure\ConcurrentTransactionsAzureTests.cs" />

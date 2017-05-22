@@ -243,6 +243,33 @@ namespace Orleans.Transactions
             return $"{TransactionId}#{WriteNumber}";
         }
 
+        public static bool TryParse(string source, out TransactionalResourceVersion version)
+        {
+            try
+            {
+                var pos = source.IndexOf('#');
+                version = new TransactionalResourceVersion
+                {
+                    TransactionId = long.Parse(source.Substring(0, pos)),
+                    WriteNumber = int.Parse(source.Substring(pos+1))
+                };
+                return true;
+            }
+            catch (Exception)
+            {
+                version = default(TransactionalResourceVersion);
+                return false;
+            }
+        }
+
+        public static TransactionalResourceVersion Parse(string source)
+        {
+            if (!TryParse(source, out var result))
+                throw new FormatException($"cannot convert to {nameof(TransactionalResourceVersion)}: {source}");
+
+            return result;
+        }
+
         #region operators
 
         public static bool operator >(TransactionalResourceVersion operand1, TransactionalResourceVersion operand2)
