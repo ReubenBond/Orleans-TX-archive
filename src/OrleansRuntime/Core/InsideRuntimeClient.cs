@@ -13,6 +13,7 @@ using Orleans.Runtime.ConsistentRing;
 using Orleans.Runtime.GrainDirectory;
 using Orleans.Runtime.Scheduler;
 using Orleans.Serialization;
+using Orleans.Storage;
 using Orleans.Streams;
 using Orleans.Transactions;
 
@@ -353,6 +354,13 @@ namespace Orleans.Runtime
                         // Must abort the transaction on exceptions
                         this.transactionAgent.Abort(TransactionContext.GetTransactionInfo());
                         TransactionContext.GetTransactionInfo().IsAborted = true;
+                    }
+
+                    if (exc1 is InconsistentStateException && target is Grain)
+                    {
+                        var activation = ((Grain)target).Data;
+                        invokeExceptionLogger.Info($"Deactivating {activation} due to inconsistent state.");
+                        this.DeactivateOnIdle(activation.ActivationId);
                     }
 
                     if (message.Direction != Message.Directions.OneWay)

@@ -66,6 +66,7 @@
     <Compile Include="Core\ISiloRuntimeClient.cs" />
     <Compile Include="Facet\FacetedConstructorInfo.cs" />
     <Compile Include="Messaging\ObjectPool.cs" />
+    <Compile Include="Placement\HashBasedPlacementDirector.cs" />
     <Compile Include="Placement\IActivationSelector.cs" />
     <Compile Include="ReminderService\ReminderRegistry.cs" />
     <Compile Include="Services\GrainService.cs" />
@@ -215,6 +216,14 @@
     <Compile Include="Transactions\TransactionServiceProxyFactory.cs" />
     <Compile Include="Timers\TimerRegistry.cs" />
     <Compile Include="Utilities\FactoryUtility.cs" />
+    <Compile Include="Versions\CachedVersionSelectorManager.cs" />
+    <Compile Include="Versions\Compatibility\AllVersionsCompatibilityDirector.cs" />
+    <Compile Include="Versions\Compatibility\BackwardCompatilityDirector.cs" />
+    <Compile Include="Versions\Compatibility\CompatibilityDirectorManager.cs" />
+    <Compile Include="Versions\Selector\AllCompatibleVersionsSelector.cs" />
+    <Compile Include="Versions\Selector\LatestVersionDirector.cs" />
+    <Compile Include="Versions\Selector\MinimumVersionSelector.cs" />
+    <Compile Include="Versions\Selector\VersionDirectorManager.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Orleans\Orleans.csproj">

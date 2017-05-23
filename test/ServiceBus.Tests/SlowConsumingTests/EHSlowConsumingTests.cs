@@ -1,19 +1,18 @@
-﻿using Microsoft.WindowsAzure.Storage.Table;
+﻿using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.WindowsAzure.Storage.Table;
 using Orleans;
 using Orleans.AzureUtils;
-using Orleans.Providers.Streams.Common;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using Orleans.ServiceBus.Providers;
+using Orleans.ServiceBus.Providers.Testing;
 using Orleans.Storage;
 using Orleans.Streams;
 using Orleans.TestingHost;
 using Orleans.TestingHost.Utils;
 using ServiceBus.Tests.TestStreamProviders;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using TestExtensions;
 using UnitTests.GrainInterfaces;
 using UnitTests.Grains.ProgrammaticSubscribe;
@@ -21,6 +20,7 @@ using Xunit;
 
 namespace ServiceBus.Tests.SlowConsumingTests
 {
+    [TestCategory("EventHub"), TestCategory("Streaming")]
     public class EHSlowConsumingTests : OrleansTestingBase, IClassFixture<EHSlowConsumingTests.Fixture>
     {
         private const string StreamProviderName = "EventHubStreamProvider";
@@ -32,8 +32,8 @@ namespace ServiceBus.Tests.SlowConsumingTests
         private static readonly TimeSpan monitorPressureWindowSize = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan timeout = TimeSpan.FromSeconds(30);
         private const double flowControlThredhold = 0.6;
-        public static readonly EventHubStreamProviderSettings ProviderSettings =
-            new EventHubStreamProviderSettings(StreamProviderName);
+        public static readonly EventHubGeneratorStreamProviderSettings ProviderSettings =
+            new EventHubGeneratorStreamProviderSettings(StreamProviderName);
 
         private static readonly Lazy<EventHubSettings> EventHubConfig = new Lazy<EventHubSettings>(() =>
             new EventHubSettings(
@@ -87,6 +87,7 @@ namespace ServiceBus.Tests.SlowConsumingTests
                 var settings = new Dictionary<string, string>();
                 // get initial settings from configs
                 ProviderSettings.WriteProperties(settings);
+                ProviderSettings.WriteDataGeneratingConfig(settings);
                 EventHubConfig.Value.WriteProperties(settings);
                 CheckpointerSettings.WriteProperties(settings);
 
@@ -99,13 +100,16 @@ namespace ServiceBus.Tests.SlowConsumingTests
             }
         }
 
+        private readonly Random seed;
+
         public EHSlowConsumingTests(Fixture fixture)
         {
             this.fixture = fixture;
             fixture.EnsurePreconditionsMet();
+            seed = new Random();
         }
 
-        [SkippableFact, TestCategory("EventHub"), TestCategory("Streaming"), TestCategory("Functional")]
+        [SkippableFact, TestCategory("Functional")]
         public async Task EHSlowConsuming_ShouldFavorSlowConsumer()
         {
             var streamId = new FullStreamIdentity(Guid.NewGuid(), StreamNamespace, StreamProviderName);
@@ -117,11 +121,11 @@ namespace ServiceBus.Tests.SlowConsumingTests
             int healthyConsumerCount = 30;
             var healthyConsumers = await SetUpHealthyConsumerGrain(this.fixture.GrainFactory, streamId.Guid, StreamNamespace, StreamProviderName, healthyConsumerCount);
 
-            //set up producer and start producing
-            var producer = this.fixture.GrainFactory.GetGrain<ITypedProducerGrainProducingInt>(Guid.NewGuid());
-            await producer.BecomeProducer(streamId.Guid, StreamNamespace, StreamProviderName);
-            await producer.StartPeriodicProducing(TimeSpan.FromMilliseconds(100));
-
+            //configure data generator for stream and start producing
+            var mgmtGrain = this.fixture.GrainFactory.GetGrain<IManagementGrain>(0);
+            var randomStreamPlacementArg = new EventDataGeneratorStreamProvider.AdapterFactory.StreamRandomPlacementArg(streamId, this.seed.Next(100));
+            await mgmtGrain.SendControlCommandToProvider(typeof(EHStreamProviderWithCreatedCacheList).FullName, StreamProviderName,
+                (int)EventDataGeneratorStreamProvider.AdapterFactory.Commands.Randomly_Place_Stream_To_Queue, randomStreamPlacementArg);
             //since there's an extreme slow consumer, so the back pressure algorithm should be triggered
             await TestingUtils.WaitUntilAsync(lastTry => AssertCacheBackPressureTriggered(true, lastTry), timeout);
 
@@ -133,8 +137,9 @@ namespace ServiceBus.Tests.SlowConsumingTests
             await TestingUtils.WaitUntilAsync(lastTry => AssertCacheBackPressureTriggered(false, lastTry), timeout);
 
             //clean up test
-            await producer.StopPeriodicProducing();
             await StopHealthyConsumerGrainComing(healthyConsumers);
+            await mgmtGrain.SendControlCommandToProvider(typeof(EHStreamProviderWithCreatedCacheList).FullName, StreamProviderName,
+                (int)EventDataGeneratorStreamProvider.AdapterFactory.Commands.Stop_Producing_On_Stream, streamId);
         }
 
         private async Task<List<ISampleStreaming_ConsumerGrain>> SetUpHealthyConsumerGrain(IGrainFactory GrainFactory, Guid streamId, string streamNameSpace, string streamProvider, int grainCount)
