@@ -108,7 +108,7 @@ namespace Orleans.Transactions
                     }
 
                     // check if we need to do a log write
-                    if (this.storage.State.LastPrepared >= transactionId && this.storage.State.WriteLowerBound >= wlb)
+                    if (this.storage.State.Version.TransactionId >= transactionId && this.storage.State.WriteLowerBound >= wlb)
                     {
                         // Logs already persisted, nothing to do here
                         return true;
@@ -222,9 +222,12 @@ namespace Orleans.Transactions
         /// </summary>
         private TState GetState()
         {
-            Restore();
 
             var info = TransactionContext.GetTransactionInfo();
+
+            if (logger.IsVerbose2) logger.Verbose2("Read {0}", info);
+
+            Restore();
 
             TState state;
             if (this.transactionCopy.TryGetValue(info.TransactionId, out state))
@@ -245,34 +248,7 @@ namespace Orleans.Transactions
                 throw new OrleansTransactionUnstableVersionException(info.TransactionId);
             }
 
-            if (readVersion.TransactionId == info.TransactionId)
-            {
-                // Just reading our own write here.
-                // Sanity check to see if there's a lost write.
-                int resourceWriteNumber;
-                if(info.WriteSet.TryGetValue(transactionalResource, out resourceWriteNumber) && resourceWriteNumber > readVersion.WriteNumber)
-                {
-                    // Context has record of more writes than we have, some writes must be lost.
-                    throw new OrleansTransactionAbortedException(info.TransactionId, "Lost Write");
-                }
-            }
-            else
-            {
-                TransactionalResourceVersion resourceReadVersion;
-                if (info.ReadSet.TryGetValue(transactionalResource, out resourceReadVersion) && resourceReadVersion != readVersion)
-                {
-                    // Uh-oh. Read two different versions of the grain.
-                    throw new OrleansValidationFailedException(info.TransactionId);
-                }
-
-                info.ReadSet[transactionalResource] = readVersion;
-
-                if (readVersion.TransactionId != info.TransactionId &&
-                    readVersion.TransactionId > this.storage.State.StableVersion)
-                {
-                    info.DependentTransactions.Add(readVersion.TransactionId);
-                }
-            }
+            info.RecordRead(transactionalResource, readVersion, this.storage.State.StableVersion);
 
             writeLowerBound = Math.Max(writeLowerBound, info.TransactionId - 1);
 
@@ -292,6 +268,9 @@ namespace Orleans.Transactions
         public void Save()
         {
             var info = TransactionContext.GetTransactionInfo();
+
+            if (logger.IsVerbose2) logger.Verbose2("Write {0}", info);
+
             if (info.IsReadOnly)
             {
                 // For obvious reasons...
@@ -318,14 +297,7 @@ namespace Orleans.Transactions
             //
             // Update Transaction Context
             //
-            int writeNumber;
-            info.WriteSet.TryGetValue(this.transactionalResource, out writeNumber);
-            info.WriteSet[this.transactionalResource] = writeNumber + 1;
-
-            if (this.version.TransactionId != info.TransactionId && this.version.TransactionId > this.stableVersion)
-            {
-                info.DependentTransactions.Add(this.version.TransactionId);
-            }
+            info.RecordWrite(transactionalResource, this.version, this.stableVersion);
 
             //
             // Modify the State
@@ -423,7 +395,6 @@ namespace Orleans.Transactions
                 TransactionalStateRecord<TState> storageState = this.storage.State;
                 storageState.Value = this.value;
                 storageState.Version = this.version;
-                storageState.LastPrepared = this.storage.State.Version.TransactionId;
                 storageState.StableVersion = newStableVersion;
                 storageState.WriteLowerBound = newWriteLowerBound;
 
@@ -493,8 +464,6 @@ namespace Orleans.Transactions
             this.value = storageState.Value;
             RevertToPersistedLog();
 
-            writeLowerBound = 0;
-
             // Rollback any known aborted transactions
             Restore();
         }
@@ -538,6 +507,11 @@ namespace Orleans.Transactions
         {
             return transactionalResource.Equals(other);
         }
+
+        public override string ToString()
+        {
+            return $"{grain}.{this.config.StateName}";
+        }
     }
 
     [Serializable]
@@ -549,9 +523,6 @@ namespace Orleans.Transactions
 
         // The last known committed version
         public long StableVersion { get; set; }
-
-        // The transactionId of the last transaction prepared
-        public long LastPrepared { get; set; }
 
         // Writes of transactions with Id equal or below this will be rejected
         public long WriteLowerBound { get; set; }

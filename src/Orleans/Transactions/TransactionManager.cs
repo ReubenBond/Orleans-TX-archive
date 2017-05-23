@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Orleans.Concurrency;
 using Orleans.Runtime;
 
 namespace Orleans.Transactions
@@ -20,6 +21,7 @@ namespace Orleans.Transactions
 
     public abstract class TransactionManagerBase : ITransactionManager, IDisposable
     {
+        private const int MaxCheckpointBatchSize = 200;
         private readonly TransactionsConfiguration config;
 
         private readonly TransactionLog transactionLog;
@@ -35,6 +37,7 @@ namespace Orleans.Transactions
 
         // Queue of committed transactions in commit order
         private readonly ConcurrentQueue<Transaction> checkpointQueue;
+        private readonly Queue<Transaction> checkpointRetryQueue = new Queue<Transaction>(MaxCheckpointBatchSize);
 
         private long checkpointedLSN;
 
@@ -106,6 +109,13 @@ namespace Orleans.Transactions
             this.BeginCheckpointLoop();
 
             gcTimer.Change(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(-1));
+        }
+
+        public Task StopAsync()
+        {
+            this.Dispose(true);
+
+            return TaskDone.Done;
         }
 
         public long StartTransaction(TimeSpan timeout)
@@ -328,7 +338,7 @@ namespace Orleans.Transactions
             return processed;
         }
 
-        protected bool GroupCommit()
+        protected async Task<bool> GroupCommit()
         {
             bool processed = false;
             int batchSize = groupCommitQueue.Count;
@@ -346,7 +356,7 @@ namespace Orleans.Transactions
 
             try
             {
-                transactionLog.Append(records).Wait();
+                await transactionLog.Append(records);
             }
             catch (Exception e)
             {
@@ -376,58 +386,93 @@ namespace Orleans.Transactions
 
         internal async Task<bool> Checkpoint(Dictionary<ITransactionalResource, long> resources, List<Transaction> transactions)
         {
-            bool processed = false;
-            int batchSize = checkpointQueue.Count;
+            // Rather than continue processing forever, only process the number of transactions which were waiting at invocation time.
+            var total = this.checkpointRetryQueue.Count + checkpointQueue.Count;
+
+            // The maximum number of transactions checkpointed in each batch.
+            int batchSize = Math.Min(total, MaxCheckpointBatchSize);
             long lsn = 0;
-            resources.Clear();
-            transactions.Clear();
-
-            while (batchSize > 0)
-            {
-                processed = true;
-                Transaction tx;
-                checkpointQueue.TryDequeue(out tx);
-                foreach (var resource in tx.Info.WriteSet.Keys)
-                {
-                    resources[resource] = tx.Info.TransactionId;
-                }
-                lsn = tx.LSN;
-                transactions.Add(tx);
-                batchSize--;
-            }
-
-            Task[] tasks = new Task[resources.Count];
-            int i = 0;
-            foreach (var resource in resources)
-            {
-                tasks[i++] = resource.Key.Commit(resource.Value);
-            }
-
+            
             try
             {
-                // Note: These waits can be moved to a separate step in the pipeline if need be.
-                await Task.WhenAll(tasks);
+                var processed = 0;
+                while (processed < total && (this.checkpointRetryQueue.Count > 0 || !checkpointQueue.IsEmpty))
+                {
+                    resources.Clear();
+                    transactions.Clear();
+
+                    // Take a batch of transactions to checkpoint.
+                    var currentBatchSize = 0;
+                    while (currentBatchSize < batchSize)
+                    {
+                        currentBatchSize++;
+                        Transaction tx;
+
+                        // If some previous operation had failed, retry it before proceeding with new work.
+                        if (this.checkpointRetryQueue.Count > 0) tx = this.checkpointRetryQueue.Dequeue();
+                        else if (!checkpointQueue.TryDequeue(out tx)) break;
+
+                        foreach (var resource in tx.Info.WriteSet.Keys)
+                        {
+                            resources[resource] = tx.Info.TransactionId;
+                        }
+
+                        lsn = Math.Max(lsn, tx.LSN);
+                        transactions.Add(tx);
+                    }
+
+                    processed += currentBatchSize;
+
+                    // Send commit notifications to all of the resources involved.
+                    var completion = new MultiTaskCompletionSource(resources.Count);
+                    foreach (var resource in resources)
+                    {
+                        NotifyResourceOfCommit(resource.Key, resource.Value, completion);
+                    }
+                    
+                    // Wait for the commit notifications to be acknowledged by the resources.
+                    await completion.Task;
+
+                    // Mark the transactions as checkpointed.
+                    foreach (var tx in transactions)
+                    {
+                        lock (tx)
+                        {
+                            tx.State = TransactionState.Checkpointed;
+                            tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
+                        }
+                    }
+
+                    // Allow the transaction log to be truncated.
+                    this.checkpointedLSN = lsn;
+                }
             }
             catch (Exception e)
             {
+                // Retry all failed checkpoint operations.
+                foreach (var tx in transactions) this.checkpointRetryQueue.Enqueue(tx);
+
                 this.Logger.Error(0, "Failure during checkpoint", e);
                 throw;
             }
 
-            foreach (var tx in transactions)
-            {
-                lock (tx)
-                {
-                    tx.State = TransactionState.Checkpointed;
-                    tx.HighestActiveTransactionIdAtCheckpoint = activeTransactionsTracker.GetHighestActiveTransactionId();
-                }
-            }
+            return total > 0;
+        }
 
-            if (transactions.Count > 0)
-            {
-                this.checkpointedLSN = lsn;
-            }
-            return processed;
+        private static void NotifyResourceOfCommit(ITransactionalResource resource, long transaction, MultiTaskCompletionSource completionSource)
+        {
+            resource.Commit(transaction)
+                    .ContinueWith(
+                        (result, state) =>
+                        {
+                            var completion = (MultiTaskCompletionSource)state;
+                            if (result.Exception != null) completion.SetException(result.Exception);
+                            else completion.SetOneResult();
+                        },
+                        completionSource,
+                        CancellationToken.None,
+                        TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
         }
 
         private void GC(object args)

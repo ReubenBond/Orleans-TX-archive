@@ -12,16 +12,13 @@ using Xunit.Abstractions;
 
 namespace Tester.TransactionsTests
 {
-    public class GrainDeactivationTransactionTestRunner
+    public class GrainDeactivationTransactionTestRunner : TransactionTestRunnerBase
     {
-        private readonly IGrainFactory grainFactory;
-        private readonly ITestOutputHelper output;
+
 
         public GrainDeactivationTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output)
-        {
-            this.grainFactory = grainFactory;
-            this.output = output;
-        }
+         : base(grainFactory, output)
+        { }
 
         public async Task SingleGrainReadTransaction()
         {

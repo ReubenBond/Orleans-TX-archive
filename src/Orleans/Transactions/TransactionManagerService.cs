@@ -88,5 +88,11 @@ namespace Orleans.Transactions
 
             return Task.FromResult(result);
         }
+
+        public Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
+        {
+            tm.AbortTransaction(transactionId, reason);
+            return TaskDone.Done;
+        }
     }
 }

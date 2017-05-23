@@ -1,12 +1,11 @@
-﻿
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 
 namespace Orleans.Transactions
 {
-    internal class TransactionServiceProxyFactory : ITransactionServiceFactory
+    public class TransactionServiceProxyFactory : ITransactionServiceFactory
     {
         private static readonly IBackoffProvider BackoffPolicy = new ExponentialBackoff(TimeSpan.FromSeconds(1),
             TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(1));

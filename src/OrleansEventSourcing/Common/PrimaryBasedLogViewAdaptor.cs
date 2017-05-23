@@ -366,11 +366,12 @@ namespace Orleans.EventSourcing.Common
 
             if (stats != null) stats.EventCounters["TryAppendCalled"]++;
 
-            Services.Log(Severity.Verbose2, "TryAppend");
-
             var promise = new TaskCompletionSource<bool>();
+            var pos = GetConfirmedVersion() + pending.Count;
 
-            SubmitInternal(DateTime.UtcNow, logEntry, GetConfirmedVersion() + pending.Count, promise);
+            Services.Log(Severity.Verbose2, "TryAppend pos={0} promise={1}", pos, promise.GetHashCode());
+
+            SubmitInternal(DateTime.UtcNow, logEntry, pos, promise);
 
             worker.Notify();
 
@@ -385,17 +386,23 @@ namespace Orleans.EventSourcing.Common
 
             if (stats != null) stats.EventCounters["TryAppendRangeCalled"]++;
 
-            Services.Log(Severity.Verbose2, "TryAppendRange");
 
             var promise = new TaskCompletionSource<bool>();
             var time = DateTime.UtcNow;
             var pos = GetConfirmedVersion() + pending.Count;
+
+            Services.Log(Severity.Verbose2, "TryAppendRange pos={0} promise={1}", pos, promise.GetHashCode());
 
             bool first = true;
             foreach (var e in logEntries)
             {
                 SubmitInternal(time, e, pos++, first ? promise : null);
                 first = false;
+            }
+
+            if (first == true)
+            {
+                throw new ArgumentException(nameof(logEntries), "range is empty");
             }
 
             worker.Notify();
@@ -820,7 +827,10 @@ namespace Orleans.EventSourcing.Common
             {
                 var promise = pending[i].ResultPromise;
                 if (promise != null)
+                {
+                    Services.Log(Severity.Verbose2, "Resolve promise={0} result={1}", promise.GetHashCode(), success);
                     promise.SetResult(success);
+                }
             }
         }
 
@@ -841,7 +851,10 @@ namespace Orleans.EventSourcing.Common
                 {
                     foundFailedConditionalUpdates = true;
                     if (submissionEntry.ResultPromise != null)
+                    {
+                        Services.Log(Severity.Verbose2, "Resolve promise={0} result={1}", submissionEntry.ResultPromise.GetHashCode(), false);
                         submissionEntry.ResultPromise.SetResult(false);
+                    }
                 }
                 pos++;
             }

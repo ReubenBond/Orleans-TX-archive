@@ -11,7 +11,7 @@ using Orleans.Storage;
 
 namespace Orleans.Runtime.LogConsistency
 {
-    internal class LogConsistencyProviderManager : ILogConsistencyProviderManager, ILogConsistencyProviderRuntime
+    internal class LogConsistencyProviderManager : ILogConsistencyProviderManager, ILogConsistencyProviderRuntime, IKeyedServiceCollection<string, ILogConsistencyProvider>
     {
         private ProviderLoader<ILogConsistencyProvider> providerLoader;
         private IProviderRuntime runtime;
@@ -107,5 +107,15 @@ namespace Orleans.Runtime.LogConsistency
             return providerLoader.GetProvider(name, true);
         }
 
+        public ILogConsistencyProvider GetService(string key)
+        {
+            ILogConsistencyProvider provider;
+            return TryGetProvider(key, out provider) ? provider : default(ILogConsistencyProvider);
+        }
+
+        public ILogConsistencyProvider GetDefaultProvider()
+        {
+            return providerLoader.GetDefaultProvider(Constants.DEFAULT_LOG_CONSISTENCY_PROVIDER_NAME);
+        }
     }
 }

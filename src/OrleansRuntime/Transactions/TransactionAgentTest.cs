@@ -54,7 +54,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public void Abort(TransactionInfo transactionInfo)
+        public void Abort(TransactionInfo transactionInfo, OrleansTransactionAbortedException reason)
         {
             abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
         }

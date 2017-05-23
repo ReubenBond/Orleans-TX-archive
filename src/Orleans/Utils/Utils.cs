@@ -122,6 +122,40 @@ namespace Orleans.Runtime
             return (float)TimeSpan.FromTicks((long)ticks).TotalMilliseconds;
         }
 
+
+        public static SortedList<K,V> ToSortedList<K,V>(this IEnumerable<KeyValuePair<K,V>> pairs)
+            where K: IComparable<K>
+        {
+            var list = new SortedList<K, V>();
+            foreach (var kvp in pairs)
+            {
+                list.Add(kvp.Key, kvp.Value);
+            }
+            return list;
+        }
+
+        public static SortedDictionary<K, V> ToSortedDictionary<K, V>(this IEnumerable<KeyValuePair<K, V>> pairs)
+          where K : IComparable<K>
+        {
+            var dictionary = new SortedDictionary<K, V>();
+            foreach (var kvp in pairs)
+            {
+                dictionary.Add(kvp.Key, kvp.Value);
+            }
+            return dictionary;
+        }
+
+        public static SortedSet<K> ToSortedSet<K>(this IEnumerable<K> elements)
+            where K : IComparable<K>
+        {
+            return new SortedSet<K>(elements);      
+        }
+
+        public static HashSet<K> ToHashSet<K>(this IEnumerable<K> elements)
+        {
+            return new HashSet<K>(elements);
+        }
+
         /// <summary>
         /// Parse a Uri as an IPEndpoint.
         /// </summary>

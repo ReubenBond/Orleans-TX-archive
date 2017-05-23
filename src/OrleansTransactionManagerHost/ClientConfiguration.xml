@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ClientConfiguration xmlns="urn:orleans">
+  <Gateway Address="localhost" Port="40000" Proxied="true" />
+  <Tracing DefaultTraceLevel="Info" TraceToConsole="true" TraceToFile="">
+  </Tracing>
+  <Messaging ResponseTimeout="30" MaxResendCount="0"/>
+</ClientConfiguration>

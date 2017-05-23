@@ -10,23 +10,19 @@ using Xunit.Abstractions;
 
 namespace Tester.TransactionsTests
 {
-    public abstract class GoldenPathTransactionTestRunner
+    public abstract class GoldenPathTransactionTestRunner : TransactionTestRunnerBase
     {
-        private readonly IGrainFactory grainFactory;
-        private readonly ITestOutputHelper output;
+      
+        protected GoldenPathTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output, string grainClass = null)
+        : base(grainFactory, output, grainClass) { }
 
-        protected GoldenPathTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output)
-        {
-            this.output = output;
-            this.grainFactory = grainFactory;
-        }
-
+    
         [SkippableFact]
         public virtual async Task SingleGrainReadTransaction()
         {
             const int expected = 0;
 
-            ITransactionTestGrain grain = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            ITransactionTestGrain grain = RandomTestGrain();
             int actual = await grain.Get();
             Assert.Equal(expected, actual);
         }
@@ -35,7 +31,7 @@ namespace Tester.TransactionsTests
         public virtual async Task SingleGrainWriteTransaction()
         {
             const int delta = 5;
-            ITransactionTestGrain grain = this.grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            ITransactionTestGrain grain = RandomTestGrain();
             int original = await grain.Get();
             await grain.Add(delta);
             int expected = original + delta;
@@ -51,7 +47,7 @@ namespace Tester.TransactionsTests
 
             List<ITransactionTestGrain> grains =
                 Enumerable.Range(0, grainCount)
-                    .Select(i => this.grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid()))
+                    .Select(i => RandomTestGrain())
                     .ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
@@ -73,7 +69,7 @@ namespace Tester.TransactionsTests
 
             List<ITransactionTestGrain> grains =
                 Enumerable.Range(0, grainCount)
-                    .Select(i => this.grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid()))
+                    .Select(i => RandomTestGrain())
                     .ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
@@ -95,7 +91,7 @@ namespace Tester.TransactionsTests
             const int delta = 5;
             const int concurrentWrites = 3;
 
-            ITransactionTestGrain grain = this.grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            ITransactionTestGrain grain = RandomTestGrain();
             List<ITransactionTestGrain> grains = Enumerable.Repeat(grain, concurrentWrites).ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());

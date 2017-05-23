@@ -1,77 +1,127 @@
-﻿using System;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Orleans.Runtime;
+using System;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Orleans.Transactions
 {
-    public class OrleansClientTransactionService : MarshalByRefObject
+    /// <summary>
+    /// Orleans Client based implementation of <see cref="ITransactionService"/>.
+    /// </summary>
+    public class OrleansClientTransactionService : ITransactionService, IDisposable
     {
-        private readonly TransactionManager tm;
+        private readonly TimeSpan proxyPublishInterval = TimeSpan.FromSeconds(5);
+
+        private readonly ITransactionManager transactionManager;
+        private readonly IClusterClient orleansClient;
+        private readonly IInternalGrainFactory internalgrainFactory;
         private readonly TransactionManagerProxy[] proxy;
         private readonly ITransactionManagerProxy[] proxyRef;
 
         private readonly Timer proxyPublisher;
-        private volatile bool running;
-        private readonly ManualResetEvent serviceTerminatedEvent;
+
+        private bool isRunning;
 
         /// <summary>
-        /// Termination event used to signal shutdown of this service.
+        /// Default constructor.
         /// </summary>
-        public WaitHandle ServiceTerminatedEvent => serviceTerminatedEvent;
-
-        public OrleansClientTransactionService(TransactionsConfiguration config)
+        /// <param name="transactionManager"><see cref="ITransactionManager"/> instance.</param>
+        /// <param name="orleansClient"><see cref="IClusterClient"/> instance.</param>
+        /// <param name="configuration"><see cref="TransactionConfiguration"/> instance.</param>
+        public OrleansClientTransactionService(ITransactionManager transactionManager, IClusterClient orleansClient, TransactionsConfiguration configuration)
         {
-            //TODO need to use DI to construct this class.
-            tm = new TransactionManager(null, config);
-            proxy = new TransactionManagerProxy[config.TransactionManagerProxyCount];
+            this.transactionManager = transactionManager;
+            this.orleansClient = orleansClient;
+            this.internalgrainFactory = orleansClient.ServiceProvider.GetRequiredService<IInternalGrainFactory>();
 
-            proxyRef = new ITransactionManagerProxy[config.TransactionManagerProxyCount];
+            proxy = new TransactionManagerProxy[configuration.TransactionManagerProxyCount];
+            proxyRef = new ITransactionManagerProxy[configuration.TransactionManagerProxyCount];
 
             for (int i = 0; i < proxy.Length; i++)
             {
-                proxy[i] = new TransactionManagerProxy(tm);
+                proxy[i] = new TransactionManagerProxy(this.transactionManager);
                 proxyRef[i] = null;
             }
 
             proxyPublisher = new Timer(PublishProxy);
-            running = false;
-            serviceTerminatedEvent = new ManualResetEvent(false);
         }
 
-        public void Start()
+        /// <inheritdoc />
+        public async Task Start()
         {
-            CancellationTokenSource cts = new CancellationTokenSource();
-            tm.StartAsync().Wait(cts.Token);
-            running = true;
-            proxyPublisher.Change(TimeSpan.FromMilliseconds(0), TimeSpan.FromMilliseconds(-1));
+            if (isRunning)
+            {
+                return;
+            }
+
+            if (!orleansClient.IsInitialized)
+            {
+                await orleansClient.Connect();
+            }
+
+            await transactionManager.StartAsync();
+
+            isRunning = true;
+
+            //
+            // Signal immediate change
+            //
+
+            proxyPublisher.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         }
 
-        public void Stop()
+        /// <inheritdoc />
+        public async Task Stop()
         {
-            running = false;
-            serviceTerminatedEvent.Set();
-            // TODO: add a Stop method to the TM for graceful shut down?
+            if (!isRunning)
+            {
+                return;
+            }
+
+            // Disable the timer
+            proxyPublisher.Change(Timeout.Infinite, Timeout.Infinite);
+
+            await orleansClient?.Close();
+
+            await transactionManager.StopAsync();
+
+            isRunning = false;
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            this.Dispose(true);
+
+            GC.SuppressFinalize(this);
+        }
+
+        private void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                proxyPublisher?.Dispose();
+            }
         }
 
         private async void PublishProxy(object arg)
         {
-            if (running)
+            if (isRunning)
             {
-                for (int i = 0; i < proxy.Length; i++)
+                for (var i = 0; i < proxy.Length; i++)
                 {
                     if (proxyRef[i] == null)
                     {
-                        proxyRef[i] = ((GrainFactory)GrainClient.GrainFactory).CreateObjectReference<ITransactionManagerProxy>(proxy[i]);
+                        proxyRef[i] = internalgrainFactory.CreateObjectReference<ITransactionManagerProxy>(proxy[i]);
                     }
-                }
 
-                for (int i = 0; i < proxy.Length; i++)
-                {
-                    var directory = GrainClient.GrainFactory.GetGrain <ITMProxyDirectoryGrain>(i);
+                    var directory = orleansClient.GetGrain<ITMProxyDirectoryGrain>(i);
 
                     await directory.SetReference(proxyRef[i]);
                 }
 
-                proxyPublisher.Change(TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(-1));
+                proxyPublisher.Change(proxyPublishInterval, Timeout.InfiniteTimeSpan);
             }
         }
     }

@@ -9,12 +9,14 @@ namespace UnitTests.GrainInterfaces
         Task Set(int newValue);
 
         [Transaction(TransactionOption.Required)]
-        Task Add(int numberToAdd);
+        Task<int> Add(int numberToAdd);
 
         [Transaction(TransactionOption.Required)]
         Task<int> Get();
 
         [Transaction(TransactionOption.Required)]
         Task<int> AddAndThrow(int numberToAdd);
+
+        Task Deactivate();
     }
 }

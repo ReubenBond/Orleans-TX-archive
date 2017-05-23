@@ -115,6 +115,7 @@
     <Compile Include="ReentrantGrain.cs" />
     <Compile Include="ReminderTestGrain.cs" />
     <Compile Include="RequestContextTestGrain.cs" />
+    <Compile Include="SchedulerGrain.cs" />
     <Compile Include="SerializationGenerationGrain.cs" />
     <Compile Include="MessageSerializationGrain.cs" />
     <Compile Include="ServiceType.cs" />
@@ -144,12 +145,15 @@
     <Compile Include="StreamCheckpoint.cs" />
     <Compile Include="StreamInterceptionGrain.cs" />
     <Compile Include="StuckGrain.cs" />
+    <Compile Include="Transactions\CustomTransactionalStorageGrain.cs" />
     <Compile Include="Transactions\DeactivatingTransactionCoordinatorGrain.cs" />
     <Compile Include="Transactions\DeactivatingTransactionState.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionState.cs" />
+    <Compile Include="Transactions\JournaledStateTransactionalGrain.cs" />
     <Compile Include="Transactions\SingleStateDeactivatingTransactionalGrain.cs" />
     <Compile Include="Transactions\SingleStateTransactionalGrain.cs" />
     <Compile Include="Transactions\TransactionCoordinatorGrain.cs" />
+    <Compile Include="Transactions\TransactionTestScheduler.cs" />
     <Compile Include="ValueTypeTestGrain.cs" />
   </ItemGroup>
   <ItemGroup>
