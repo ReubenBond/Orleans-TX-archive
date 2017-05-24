@@ -315,7 +315,7 @@ namespace Orleans.Runtime
             services.AddSingleton<Catalog>();
             services.AddSingleton<GrainCreator>();
             services.AddSingleton<IGrainActivator, DefaultGrainActivator>();
-            services.AddScoped<IGrainActivationContext>(_ => ActivationData.CurrentScopedIGrainActivationContextInitializer.Value);
+            services.AddScoped<IGrainActivationContext>(ActivationData.PopCurrentScopedIGrainActivationContext);
 
             // Transactions
             services.AddSingleton(config.Globals.Transactions);

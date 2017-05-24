@@ -288,7 +288,7 @@ namespace Orleans.Runtime
             this.GrainTypeData = typeData;
             this.serviceScope = grainServices.CreateScope();
 
-            SetGrainActivationContextInScopedServices();
+            SetGrainActivationContextInScopedServices(this.GrainServices, this);
 
             if (typeData != null)
             {
@@ -303,19 +303,36 @@ namespace Orleans.Runtime
             }
         }
 
-        internal static AsyncLocal<IGrainActivationContext> CurrentScopedIGrainActivationContextInitializer = new AsyncLocal<IGrainActivationContext>();
-        private void SetGrainActivationContextInScopedServices()
+        [ThreadStatic]
+        private static IGrainActivationContext currentScopedIGrainActivationContextInitializer;
+        private static void SetGrainActivationContextInScopedServices(IServiceProvider sp, IGrainActivationContext context)
         {
             // TODO: is there a better way to avoid this hack of using a an async local value to force it to initialize the instance?
-            CurrentScopedIGrainActivationContextInitializer.Value = this;
+            if (Interlocked.CompareExchange(ref currentScopedIGrainActivationContextInitializer, context, null) != null)
+            {
+                throw new InvalidOperationException($"Invalid value when setting {nameof(currentScopedIGrainActivationContextInitializer)}");
+            }
             try
             {
-                this.GrainServices.GetRequiredService<IGrainActivationContext>();
+                sp.GetRequiredService<IGrainActivationContext>();
             }
             finally
             {
-                CurrentScopedIGrainActivationContextInitializer.Value = null;
+                if (currentScopedIGrainActivationContextInitializer != null)
+                {
+                    throw new InvalidOperationException($"Value should be null: {nameof(currentScopedIGrainActivationContextInitializer)}");
+                }
             }
+        }
+
+        internal static IGrainActivationContext PopCurrentScopedIGrainActivationContext(IServiceProvider sp)
+        {
+            var currentContext = Interlocked.Exchange(ref currentScopedIGrainActivationContextInitializer, null);
+            if (currentContext == null)
+            {
+                throw new InvalidOperationException($"Unexpected null value when getting {nameof(currentScopedIGrainActivationContextInitializer)}");
+            }
+            return currentContext;
         }
 
         private Streams.StreamDirectory streamDirectory;
