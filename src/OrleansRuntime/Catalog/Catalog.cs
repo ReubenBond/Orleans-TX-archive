@@ -731,10 +731,12 @@ namespace Orleans.Runtime
             
             lock (data)
             {
+                data.SetupContext(grainTypeData, this.serviceProvider);
+
                 object[] parameters = grainTypeData.ConstructorInfo.CreateConstructorParameterFacets(this.services);
                 data.Binders = parameters.OfType<IGrainBinder>().ToArray();
 
-                Grain grain = grainCreator.CreateGrainInstance(grainTypeData, data.Identity, parameters);
+                Grain grain = grainCreator.CreateGrainInstance(data, parameters);
 
                 data.SetGrainInstance(grain);
                 grain.Data = data;
@@ -1217,6 +1219,7 @@ namespace Orleans.Runtime
                 // step 4 - UnregisterMessageTarget and OnFinishedGrainDeactivate
                 foreach (var activationData in list)
                 {
+                    Grain grainInstance = activationData.GrainInstance;
                     try
                     {
                         lock (activationData)
@@ -1238,6 +1241,15 @@ namespace Orleans.Runtime
                         directory.InvalidateCacheEntry(activationData.Address);
 
                         RerouteAllQueuedMessages(activationData, null, "Finished Destroy Activation");
+                        if (grainInstance != null)
+                        {
+                            lock (activationData)
+                            {
+                                grainCreator.Release(activationData, grainInstance);
+                            }
+                        }
+
+                        activationData.Dispose();
                     }
                     catch (Exception exc)
                     {

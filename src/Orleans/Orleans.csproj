@@ -98,6 +98,7 @@
     <Compile Include="Facet\FacetConfiguration.cs" />
     <Compile Include="Facet\IGrainBinder.cs" />
     <Compile Include="Facet\IGrainFacet.cs" />
+    <Compile Include="Runtime\IGrainActivationContext.cs" />
     <Compile Include="LogConsistency\ILogConsistencyDiagnostics.cs" />
     <Compile Include="Configuration\TransactionsConfiguration.cs" />
     <Compile Include="Logging\LoggerExtensions.cs" />

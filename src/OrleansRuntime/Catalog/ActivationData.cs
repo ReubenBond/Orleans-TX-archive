@@ -6,11 +6,13 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Orleans.CodeGeneration;
+using Orleans.Core;
 using Orleans.Facet;
 using Orleans.GrainDirectory;
 using Orleans.Runtime.Configuration;
 using Orleans.Runtime.Scheduler;
 using Orleans.Storage;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Orleans.Runtime
 {
@@ -19,7 +21,7 @@ namespace Orleans.Runtime
     /// MUST lock this object for any concurrent access
     /// Consider: compartmentalize by usage, e.g., using separate interfaces for data for catalog, etc.
     /// </summary>
-    internal class ActivationData : IActivationData, IInvokable
+    internal class ActivationData : IGrainActivationContext, IActivationData, IInvokable, IDisposable
     {
         // This class is used for activations that have extension invokers. It keeps a dictionary of 
         // invoker objects to use with the activation, and extend the default invoker
@@ -161,6 +163,7 @@ namespace Orleans.Runtime
         public readonly TimeSpan CollectionAgeLimit;
         private readonly Logger logger;
         private IGrainMethodInvoker lastInvoker;
+        private IServiceScope serviceScope;
 
         // This is the maximum number of enqueued request messages for a single activation before we write a warning log or reject new requests.
         private LimitValue maxEnqueuedRequestsLimit;
@@ -200,6 +203,12 @@ namespace Orleans.Runtime
             GrainReference = GrainReference.FromGrainId(addr.Grain, runtimeClient, genericArguments, Grain.IsSystemTarget ? addr.Silo : null);
             this.SchedulingContext = new SchedulingContext(this);
         }
+
+        public Type GrainType => GrainTypeData.Type;
+
+        public IGrainIdentity GrainIdentity => this.Identity;
+
+        public IServiceProvider GrainServices => this.serviceScope.ServiceProvider;
 
         #region Method invocation
 
@@ -267,21 +276,45 @@ namespace Orleans.Runtime
             }
         }
 
-        internal Type GrainInstanceType { get; private set; }
+        internal Type GrainInstanceType => GrainTypeData?.Type;
 
         internal void SetGrainInstance(Grain grainInstance)
         {
             GrainInstance = grainInstance;
-            if (grainInstance != null)
+        }
+
+        internal void SetupContext(GrainTypeData typeData, IServiceProvider grainServices)
+        {
+            this.GrainTypeData = typeData;
+            this.serviceScope = grainServices.CreateScope();
+
+            SetGrainActivationContextInScopedServices();
+
+            if (typeData != null)
             {
-                GrainInstanceType = grainInstance.GetType();
+                var grainType = typeData.Type;
 
                 // Don't ever collect system grains or reminder table grain or memory store grains.
-                bool doNotCollect = typeof(IReminderTableGrain).IsAssignableFrom(GrainInstanceType) || typeof(IMemoryStorageGrain).IsAssignableFrom(GrainInstanceType);
+                bool doNotCollect = typeof(IReminderTableGrain).IsAssignableFrom(grainType) || typeof(IMemoryStorageGrain).IsAssignableFrom(grainType);
                 if (doNotCollect)
                 {
                     this.collector = null;
                 }
+            }
+        }
+
+        internal static AsyncLocal<IGrainActivationContext> CurrentScopedIGrainActivationContextInitializer = new AsyncLocal<IGrainActivationContext>();
+        private void SetGrainActivationContextInScopedServices()
+        {
+            // TODO: is there a better way to avoid this hack of using a an async local value to force it to initialize the instance?
+            CurrentScopedIGrainActivationContextInitializer.Value = this;
+            try
+            {
+                this.GrainServices.GetRequiredService<IGrainActivationContext>();
+            }
+            finally
+            {
+                CurrentScopedIGrainActivationContextInitializer.Value = null;
             }
         }
 
@@ -321,11 +354,15 @@ namespace Orleans.Runtime
             get { return Grain; }
         }
 
+        public GrainTypeData GrainTypeData { get; private set; }
+
         public Grain GrainInstance { get; private set; }
 
         public ActivationId ActivationId { get { return Address.Activation; } }
 
         public ActivationAddress Address { get; private set; }
+
+        public IServiceProvider ServiceProvider => this.serviceScope?.ServiceProvider;
 
         public void OnTimerCreated(IGrainTimer timer)
         {
@@ -404,6 +441,7 @@ namespace Orleans.Runtime
 
             CollectionTicket = ticket;
         }
+
 
         #endregion
 
@@ -862,6 +900,13 @@ namespace Orleans.Runtime
         }
 
         #endregion
+
+        public void Dispose()
+        {
+            IDisposable disposable = serviceScope;
+            if (disposable != null) disposable.Dispose();
+            this.serviceScope = null;
+        }
     }
 
     internal static class StreamResourceTestControl
