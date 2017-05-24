@@ -96,6 +96,7 @@
     <Compile Include="Core\StateStorageBridge.cs" />
     <Compile Include="Facet\FacetAttribute.cs" />
     <Compile Include="Facet\FacetConfiguration.cs" />
+    <Compile Include="Facet\FacetUtilities.cs" />
     <Compile Include="Facet\IGrainBinder.cs" />
     <Compile Include="Facet\IGrainFacet.cs" />
     <Compile Include="Runtime\IGrainActivationContext.cs" />

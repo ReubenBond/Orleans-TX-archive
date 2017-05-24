@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orleans.Runtime.LogConsistency;
 using Orleans.EventSourcing.CustomStorage;
 using Newtonsoft.Json;
+using System.Reflection;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -36,6 +37,7 @@ namespace Orleans.EventSourcing.Transactions
         where TEvent : class
     {
         private readonly IServiceProvider serviceProvider;
+        private readonly IGrainActivationContext grainActivationContext;
         private readonly IProtocolServicesFactory protocolServicesFactory;
         private readonly ITransactionAgent transactionAgent;
 
@@ -61,15 +63,38 @@ namespace Orleans.EventSourcing.Transactions
         /// </summary>
         public TransactionalJournaledState(
             IServiceProvider serviceProvider,
+            IGrainActivationContext grainActivationContext,
             ITransactionAgent transactionAgent,
             IProtocolServicesFactory protocolServicesFactory
             )
         {
             this.serviceProvider = serviceProvider;
+            this.grainActivationContext = grainActivationContext;
             this.protocolServicesFactory = protocolServicesFactory;
             this.transactionAgent = transactionAgent;
+
+            this.ConfigureFacet();
         }
-       
+
+        private void ConfigureFacet()
+        {
+            var parameter = FacetUtilities.BindToConstructorParameter(this.grainActivationContext, typeof(ITransactionalJournaledState<TState, TEvent>));
+
+            // TODO: all of this can be simplified, no need for extra steps when configuring
+            var attribute = parameter.GetCustomAttribute<TransactionalJournaledStateAttribute>();
+            if (attribute != null)
+            {
+                var config = new TransactionalJournaledStateConfiguration(attribute.LogConsistencyProviderName, attribute.StorageProviderName, attribute.StateName ?? parameter.Name);
+                this.Configure(config);
+            }
+            else
+            {
+                throw new InvalidOperationException($"Could not find {nameof(TransactionalJournaledStateAttribute)}");
+            }
+
+            this.grainActivationContext.SubscribeToActivation(() => this.BindAsync(this.grainActivationContext.GrainInstance), null);
+        }
+
         public void Configure(TransactionalJournaledStateConfiguration configuration)
         {
             config = configuration;

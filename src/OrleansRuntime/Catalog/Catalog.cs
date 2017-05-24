@@ -733,10 +733,10 @@ namespace Orleans.Runtime
             {
                 data.SetupContext(grainTypeData, this.serviceProvider);
 
-                object[] parameters = grainTypeData.ConstructorInfo.CreateConstructorParameterFacets(this.services);
-                data.Binders = parameters.OfType<IGrainBinder>().ToArray();
+                //object[] parameters = grainTypeData.ConstructorInfo.CreateConstructorParameterFacets(this.services);
+                //data.Binders = parameters.OfType<IGrainBinder>().ToArray();
 
-                Grain grain = grainCreator.CreateGrainInstance(data, parameters);
+                Grain grain = grainCreator.CreateGrainInstance(data);
 
                 data.SetGrainInstance(grain);
                 grain.Data = data;
@@ -906,11 +906,11 @@ namespace Orleans.Runtime
         private async Task SetupActivationState(ActivationData result, string grainType)
         {
             // bind all facets to grain.
-            if (result.Binders.Length != 0)
-            {
-                await Task.WhenAll(result.Binders
-                    .Select( binder => scheduler.RunOrQueueTask(() => binder.BindAsync(result.GrainInstance), result.SchedulingContext)));
-            }
+            //if (result.Binders.Length != 0)
+            //{
+            //    await Task.WhenAll(result.Binders
+            //        .Select( binder => scheduler.RunOrQueueTask(() => binder.BindAsync(result.GrainInstance), result.SchedulingContext)));
+            //}
 
             // if stateful grain, setup storage provider
             var statefulGrain = result.GrainInstance as IStatefulGrain;
@@ -1295,7 +1295,7 @@ namespace Orleans.Runtime
             try
             {
                 RequestContext.Import(requestContextData);
-                await activation.GrainInstance.OnActivateAsync();
+                await activation.OnActivateAsync();
 
                 if (logger.IsVerbose) logger.Verbose(ErrorCode.Catalog_AfterCallingActivate, "Returned from calling {1} grain's OnActivateAsync() method {0}", activation, grainTypeName);
 
@@ -1349,7 +1349,7 @@ namespace Orleans.Runtime
                         activation.State == ActivationState.Deactivating)
                     {
                         RequestContext.Clear(); // Clear any previous RC, so it does not leak into this call by mistake. 
-                        await activation.GrainInstance.OnDeactivateAsync();
+                        await activation.OnDeactivateAsync();
                     }
                     if (logger.IsVerbose) logger.Verbose(ErrorCode.Catalog_AfterCallingDeactivate, "Returned from calling {1} grain's OnDeactivateAsync() method {0}", activation, grainTypeName);
                 }

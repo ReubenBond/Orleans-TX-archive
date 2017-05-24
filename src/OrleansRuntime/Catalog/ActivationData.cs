@@ -210,6 +210,8 @@ namespace Orleans.Runtime
 
         public IServiceProvider GrainServices => this.serviceScope.ServiceProvider;
 
+        public IDictionary<object, object> Items { get; } = new Dictionary<object, object>();
+
         #region Method invocation
 
         private ExtensionInvoker extensionInvoker;
@@ -262,7 +264,7 @@ namespace Orleans.Runtime
 
         public ISchedulingContext SchedulingContext { get; }
 
-        public IGrainBinder[] Binders { get; set; }
+        //public IGrainBinder[] Binders { get; set; }
 
         public string GrainTypeName
         {
@@ -361,10 +363,6 @@ namespace Orleans.Runtime
         }
 
         #region IActivationData
-        GrainReference IActivationData.GrainReference
-        {
-            get { return GrainReference; }
-        }
         
         public GrainId Identity
         {
@@ -390,7 +388,7 @@ namespace Orleans.Runtime
 
         #region Catalog
 
-        internal readonly GrainReference GrainReference;
+        public GrainReference GrainReference { get; }
 
         public SiloAddress Silo { get { return Address.Silo;  } }
 
@@ -922,7 +920,66 @@ namespace Orleans.Runtime
         {
             IDisposable disposable = serviceScope;
             if (disposable != null) disposable.Dispose();
+            this.onActivateDelegates = null;
+            this.onDeactivateDelegates = null;
             this.serviceScope = null;
+        }
+
+        List<Func<Task>> onActivateDelegates;
+        List<Func<Task>> onDeactivateDelegates;
+        public void SubscribeToActivation(Func<Task> onActivate, Func<Task> onDeactivate)
+        {
+            // TODO: add logic (or validation) in case grain is already activated
+            if (onActivate != null)
+            {
+                if (this.onActivateDelegates == null)
+                {
+                    this.onActivateDelegates = new List<Func<Task>>();
+                }
+                this.onActivateDelegates.Add(onActivate);
+            }
+
+            if (onDeactivate != null)
+            {
+                if (this.onDeactivateDelegates == null)
+                {
+                    this.onDeactivateDelegates = new List<Func<Task>>();
+                }
+                this.onDeactivateDelegates.Add(onDeactivate);
+            }
+        }
+
+        public void DeactivateOnIdle()
+        {
+            // TODO!
+        }
+
+        internal async Task OnActivateAsync()
+        {
+            var delegates = Interlocked.Exchange(ref this.onActivateDelegates, null);
+            if (delegates != null)
+            {
+                foreach (var work in delegates)
+                {
+                    await work.Invoke();
+                }
+            }
+
+            await this.GrainInstance.OnActivateAsync();
+        }
+
+        internal async Task OnDeactivateAsync()
+        {
+            var delegates = Interlocked.Exchange(ref this.onDeactivateDelegates, null);
+            if (delegates != null)
+            {
+                foreach (var work in delegates)
+                {
+                    await work.Invoke();
+                }
+            }
+
+            await this.GrainInstance.OnDeactivateAsync();
         }
     }
 

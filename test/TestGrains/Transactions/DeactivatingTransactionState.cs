@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Threading.Tasks;
 using Orleans;
 using Orleans.Facet;
@@ -9,26 +10,31 @@ using UnitTests.GrainInterfaces;
 
 namespace Tester.TransactionsTests
 {
-    public class DeactivatingTransactionState<TState> : TransactionalState<TState>, IDeactivatingTransactionState<TState>, ITransactionalResource, IGrainBinder
+    public class DeactivatingTransactionState<TState> : TransactionalState<TState>, IDeactivatingTransactionState<TState>, ITransactionalResource
         where TState : class, new()
     {
-        private Grain containerGrain;
+        private Grain containerGrain => this.grainActivationContext.GrainInstance;
+        private readonly IGrainActivationContext grainActivationContext;
         private readonly IGrainRuntime runtime;
         private Logger trace;
 
         public TransactionDeactivationPhase DeactivationPhase { get; set; }
 
+
         public new TState State => GetState();
 
-        public DeactivatingTransactionState(IGrainRuntime runtime, ITransactionAgent transactionAgent, SerializationManager serializationManager)
-            : base(transactionAgent, serializationManager)
+        public DeactivatingTransactionState(IGrainActivationContext grainActivationContext, IGrainRuntime runtime, ITransactionAgent transactionAgent, SerializationManager serializationManager)
+            : base(grainActivationContext, transactionAgent, serializationManager)
         {
+            this.grainActivationContext = grainActivationContext;
             this.runtime = runtime;
         }
 
+        protected override Type FacetType => typeof(IDeactivatingTransactionState<TState>);
+
         async Task<bool> ITransactionalResource.Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
         {
-            this.trace.Info($"Grain {this.containerGrain} preparing transaction {transactionId}");
+            this.trace.Info($"Grain {this.grainActivationContext.GrainInstance} preparing transaction {transactionId}");
             bool result = await base.Prepare(transactionId, writeVersion, readVersion);
             if (this.DeactivationPhase == TransactionDeactivationPhase.AfterPrepare)
             {
@@ -51,12 +57,11 @@ namespace Tester.TransactionsTests
             }
         }
 
-        Task IGrainBinder.BindAsync(Grain grain)
+        protected override Task BindAsync()
         {
-            this.trace = this.runtime.GetLogger(grain.GetType().Name).GetSubLogger(GetType().Name);
+            this.trace = this.runtime.GetLogger(this.grainActivationContext.GrainType.Name).GetSubLogger(GetType().Name);
             this.trace.Info($"{GetType().Name} binding to grain {this.containerGrain}.");
-            this.containerGrain = grain;
-            return base.BindAsync(grain);
+            return base.BindAsync();
         }
 
         private TState GetState()

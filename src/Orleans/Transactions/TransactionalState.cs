@@ -10,6 +10,7 @@ using Orleans.Providers;
 using Orleans.Runtime;
 using Orleans.Serialization;
 using Orleans.Storage;
+using System.Reflection;
 
 namespace Orleans.Transactions
 {
@@ -17,14 +18,14 @@ namespace Orleans.Transactions
     /// Stateful facet that respects Orleans transaction semantics
     /// </summary>
     /// <typeparam name="TState"></typeparam>
-    public class TransactionalState<TState> : ITransactionalState<TState>, IConfigurableTransactionalState, ITransactionalResource, IGrainBinder
+    public class TransactionalState<TState> : ITransactionalState<TState>, IConfigurableTransactionalState, ITransactionalResource
         where TState : class, new()
     {
+        private readonly IGrainActivationContext grainActivationContext;
         private readonly ITransactionAgent transactionAgent;
         private readonly SerializationManager serializationManager;
 
         private TransactionalStateConfiguration config;
-        private Grain grain;
         private IStorage<TransactionalStateRecord<TState>> storage;
 
         private Logger logger;
@@ -48,13 +49,39 @@ namespace Orleans.Transactions
 
         public TState State => GetState();
 
-        public TransactionalState(ITransactionAgent transactionAgent, SerializationManager serializationManager)
+        public TransactionalState(IGrainActivationContext grainActivationContext, ITransactionAgent transactionAgent, SerializationManager serializationManager)
         {
+            this.grainActivationContext = grainActivationContext;
+
             this.transactionAgent = transactionAgent;
             this.serializationManager = serializationManager;
             transactionCopy = new Dictionary<long, TState>();
             persistenceLock = new AsyncLock();
             log = new SortedDictionary<long, LogRecord<TState>>();
+
+            ConfigureFacet();
+        }
+        protected virtual Type FacetType => typeof(ITransactionalState<TState>);
+
+        private void ConfigureFacet()
+        {
+            var parameter = FacetUtilities.BindToConstructorParameter(this.grainActivationContext, FacetType);
+
+            // TODO: all of this can be simplified, no need for extra steps when configuring
+            var attribute = parameter.GetCustomAttribute<TransactionalStateAttribute>();
+            if (attribute != null)
+            {
+                var config = new TransactionalStateConfiguration(attribute.StorageProviderName, attribute.StateName ?? parameter.Name);
+                this.Configure(config);
+            }
+            else
+            {
+                var config = new FacetConfiguration(parameter.Name);
+                this.Configure(config);
+            }
+
+
+            this.grainActivationContext.SubscribeToActivation(this.BindAsync, null);
         }
 
         public void Configure(TransactionalStateConfiguration transactionalStateConfiguration)
@@ -412,7 +439,7 @@ namespace Orleans.Transactions
                 catch (Exception)
                 {
                     //TODO: can't call deactivate on idle here, need to throw exception that triggers deactivation. - jbragg
-                    grain.Runtime.DeactivateOnIdle(grain);
+                    this.grainActivationContext.DeactivateOnIdle();
                     throw;
                 }
                 throw;
@@ -471,24 +498,22 @@ namespace Orleans.Transactions
         /// <summary>
         /// Bind facet to grain
         /// </summary>
-        /// <param name="containerGrain"></param>
         /// <returns></returns>
-        public async Task BindAsync(Grain containerGrain)
+        protected virtual async Task BindAsync()
         {
-            this.grain = containerGrain;
-            this.logger = LogManager.GetLogger(grain.GetType().Name).GetSubLogger(GetType().Name);
+            this.logger = LogManager.GetLogger(this.grainActivationContext.GrainType.Name).GetSubLogger(GetType().Name);
 
             // bind extension to grain
-            IProviderRuntime runtime = grain.Runtime.ServiceProvider.GetRequiredService<IProviderRuntime>();
+            IProviderRuntime runtime = this.grainActivationContext.GrainServices.GetRequiredService<IProviderRuntime>();
             Tuple<TransactionalExtension, ITransactionalExtension> boundExtension = await runtime.BindExtension<TransactionalExtension, ITransactionalExtension>(() => new TransactionalExtension());
             boundExtension.Item1.Register(this.config.StateName, this);
             this.transactionalResource = boundExtension.Item2.AsTransactionalResource(this.config.StateName);
 
             // wire up storage provider
             IStorageProvider storageProvider = string.IsNullOrWhiteSpace(this.config.StorageProviderName)
-                ? grain.Runtime.ServiceProvider.GetRequiredService<IStorageProvider>()
-                : grain.Runtime.ServiceProvider.GetServiceByKey<string, IStorageProvider>(this.config.StorageProviderName);
-            this.storage = new StateStorageBridge<TransactionalStateRecord<TState>>(StoredName(), grain.GrainReference, storageProvider);
+                ? this.grainActivationContext.GrainServices.GetRequiredService<IStorageProvider>()
+                : this.grainActivationContext.GrainServices.GetServiceByKey<string, IStorageProvider>(this.config.StorageProviderName);
+            this.storage = new StateStorageBridge<TransactionalStateRecord<TState>>(StoredName(), this.grainActivationContext.GrainReference, storageProvider);
 
             // load inital state
             await this.storage.ReadStateAsync();
@@ -500,7 +525,7 @@ namespace Orleans.Transactions
         private string StoredName()
         {
             // TODO: Improve naming.  FullName includes assembly names and versions if type is generic. - jbragg
-            return $"{this.grain.GetType().FullName}-{this.config.StateName}";
+            return $"{this.grainActivationContext.GrainType.FullName}-{this.config.StateName}";
         }
 
         public bool Equals(ITransactionalResource other)
@@ -510,7 +535,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"{grain}.{this.config.StateName}";
+            return $"{this.grainActivationContext.GrainInstance}.{this.config.StateName}";
         }
     }
 

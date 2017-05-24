@@ -15,11 +15,11 @@ namespace Orleans.Runtime
     {
         private readonly IGrainActivator grainActivator;
 
-        private static readonly Func<GrainTypeData, ObjectFactory> createFactory = CreateFactory;
+        //private static readonly Func<GrainTypeData, ObjectFactory> createFactory = CreateFactory;
 
         private readonly Lazy<IGrainRuntime> grainRuntime;
         
-        private readonly Factory<Grain, IMultiClusterRegistrationStrategy, ProtocolServices> protocolServicesFactory;
+        private readonly IProtocolServicesFactory protocolServicesFactory;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="GrainCreator"/> class.
@@ -41,9 +41,8 @@ namespace Orleans.Runtime
         /// Create a new instance of a grain
         /// </summary>
         /// <param name="context">The <see cref="IGrainActivationContext"/> for the executing action.</param>
-        /// <param name="arguments">Arguments available for grain construction</param>
         /// <returns>The newly created grain.</returns>
-        public Grain CreateGrainInstance(IGrainActivationContext context, object[] arguments)
+        public Grain CreateGrainInstance(IGrainActivationContext context)
         {
             var grain = (Grain)grainActivator.Create(context);
 
@@ -82,9 +81,9 @@ namespace Orleans.Runtime
             this.grainActivator.Release(context, grain);
         }
 
-        private static ObjectFactory CreateFactory(GrainTypeData grainTypeData)
-        {
-            return ActivatorUtilities.CreateFactory(grainTypeData.Type, grainTypeData.ConstructorInfo.FacetParameters);
-        }
+        //private static ObjectFactory CreateFactory(GrainTypeData grainTypeData)
+        //{
+        //    return ActivatorUtilities.CreateFactory(grainTypeData.Type, grainTypeData.ConstructorInfo.FacetParameters);
+        //}
     }
 }

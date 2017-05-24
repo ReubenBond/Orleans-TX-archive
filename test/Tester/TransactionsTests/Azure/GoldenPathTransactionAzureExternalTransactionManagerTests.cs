@@ -29,16 +29,16 @@ namespace Tester.TransactionsTests
 
             public override void Dispose()
             {
-                transactionManagerCancellationTokenSource.Cancel();
+                transactionManagerCancellationTokenSource?.Cancel();
 
                 //
                 // Wait for the graceful shutdown of the Transaction Manager
                 //
 
-                transactionManagerRunTask.GetAwaiter().GetResult();
+                transactionManagerRunTask?.GetAwaiter().GetResult();
 
-                transactionManagerRunTask.Dispose();
-                transactionManagerCancellationTokenSource.Dispose();
+                transactionManagerRunTask?.Dispose();
+                transactionManagerCancellationTokenSource?.Dispose();
 
                 base.Dispose();
             }
