@@ -21,6 +21,8 @@ namespace Tester.TransactionsTests.Memory
             protected override TestCluster CreateTestCluster()
             {
                 var options = new TestClusterOptions();
+                options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
+                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("Default");
                 options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
                 options.ClientConfiguration.UseMemoryTransactionLog();

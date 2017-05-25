@@ -1,11 +1,6 @@
-﻿
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Orleans.Runtime.Configuration;
-using Orleans.TestingHost;
-using Orleans.Transactions;
-using Test.TransactionsTests;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
@@ -13,23 +8,11 @@ using Xunit.Abstractions;
 namespace Tester.TransactionsTests
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
-    public class RecoveryTransactionMemoryTests : OrleansTestingBase, IClassFixture<RecoveryTransactionMemoryTests.Fixture>
+    public class RecoveryTransactionMemoryTests : OrleansTestingBase, IClassFixture<MemoryTransactionsFixture>
     {
         private readonly GrainDeactivationTransactionTestRunner grainDeactivationTestRunner;
 
-        public class Fixture : BaseTestClusterFixture
-        {
-            protected override TestCluster CreateTestCluster()
-            {
-                var options = new TestClusterOptions();
-                options.ClusterConfiguration.UseStartupType<TestStartup>();
-                options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
-                options.ClusterConfiguration.UseMemoryTransactionLog();
-                return new TestCluster(options);
-            }
-        }
-
-        public RecoveryTransactionMemoryTests(Fixture fixture, ITestOutputHelper output)
+        public RecoveryTransactionMemoryTests(MemoryTransactionsFixture fixture, ITestOutputHelper output)
         {
             this.grainDeactivationTestRunner = new GrainDeactivationTransactionTestRunner(fixture.GrainFactory, output);
         }

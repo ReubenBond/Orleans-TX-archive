@@ -13,25 +13,28 @@ namespace Tester.TransactionsTests
     public abstract class GoldenPathTransactionTestRunner : TransactionTestRunnerBase
     {
       
-        protected GoldenPathTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output, string grainClass = null)
-        : base(grainFactory, output, grainClass) { }
+        protected GoldenPathTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output)
+        : base(grainFactory, output) { }
 
-    
-        [SkippableFact]
-        public virtual async Task SingleGrainReadTransaction()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public virtual async Task SingleGrainReadTransaction(string transactionTestGrainClassName)
         {
             const int expected = 0;
 
-            ITransactionTestGrain grain = RandomTestGrain();
+            ITransactionTestGrain grain = RandomTestGrain(transactionTestGrainClassName);
             int actual = await grain.Get();
             Assert.Equal(expected, actual);
         }
 
-        [SkippableFact]
-        public virtual async Task SingleGrainWriteTransaction()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public virtual async Task SingleGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
-            ITransactionTestGrain grain = RandomTestGrain();
+            ITransactionTestGrain grain = RandomTestGrain(transactionTestGrainClassName);
             int original = await grain.Get();
             await grain.Add(delta);
             int expected = original + delta;
@@ -39,15 +42,17 @@ namespace Tester.TransactionsTests
             Assert.Equal(expected, actual);
         }
 
-        [SkippableFact]
-        public virtual async Task MultiGrainWriteTransaction()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public virtual async Task MultiGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int expected = 5;
             const int grainCount = TransactionTestConstants.MaxCoordinatedTransactions;
 
             List<ITransactionTestGrain> grains =
                 Enumerable.Range(0, grainCount)
-                    .Select(i => RandomTestGrain())
+                    .Select(i => RandomTestGrain(transactionTestGrainClassName))
                     .ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
@@ -61,15 +66,17 @@ namespace Tester.TransactionsTests
             }
         }
 
-        [SkippableFact]
-        public virtual async Task MultiGrainReadWriteTransaction()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public virtual async Task MultiGrainReadWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
             const int grainCount = TransactionTestConstants.MaxCoordinatedTransactions;
 
             List<ITransactionTestGrain> grains =
                 Enumerable.Range(0, grainCount)
-                    .Select(i => RandomTestGrain())
+                    .Select(i => RandomTestGrain(transactionTestGrainClassName))
                     .ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
@@ -85,13 +92,15 @@ namespace Tester.TransactionsTests
             }
         }
 
-        [SkippableFact]
-        public virtual async Task MultiWriteToSingleGrainTransaction()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public virtual async Task MultiWriteToSingleGrainTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
             const int concurrentWrites = 3;
 
-            ITransactionTestGrain grain = RandomTestGrain();
+            ITransactionTestGrain grain = RandomTestGrain(transactionTestGrainClassName);
             List<ITransactionTestGrain> grains = Enumerable.Repeat(grain, concurrentWrites).ToList();
 
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());

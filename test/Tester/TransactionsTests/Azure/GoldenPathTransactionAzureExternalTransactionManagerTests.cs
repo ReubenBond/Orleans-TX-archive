@@ -21,6 +21,8 @@ namespace Tester.TransactionsTests
             protected override TestCluster CreateTestCluster()
             {
                 var options = new TestClusterOptions();
+                options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
+                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("Default");
                 options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
                 options.ClientConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);

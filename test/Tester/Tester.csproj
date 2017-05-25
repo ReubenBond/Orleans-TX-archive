@@ -102,16 +102,14 @@
     <Compile Include="TestStreamProviders\FailureInjectionStreamProvider.cs" />
     <Compile Include="TestStreamProviders\TestAzureTableStorageStreamFailureHandler.cs" />
     <Compile Include="TestUtils.cs" />
+    <Compile Include="TransactionsTests\Azure\AzureTransactionsFixture.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureExternalTransactionManagerTests.cs" />
-    <Compile Include="TransactionsTests\CustomStorage\ConcurrentTransactionsCustomStorageTests.cs" />
-    <Compile Include="TransactionsTests\CustomStorage\GoldenPathTransactionCustomStorageTests.cs" />
-    <Compile Include="TransactionsTests\JournaledState\ConcurrentTransactionsJournaledTests.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureTests.cs" />
     <Compile Include="TransactionsTests\Azure\ConcurrentTransactionsAzureTests.cs" />
     <Compile Include="TransactionsTests\Azure\RecoveryTransactionAzureTests.cs" />
     <Compile Include="TransactionsTests\Memory\ConcurrentTransactionsMemoryTests.cs" />
     <Compile Include="TransactionsTests\Memory\GoldenPathTransactionMemoryExternalTransactionManagerTests.cs" />
-    <Compile Include="TransactionsTests\JournaledState\GoldenPathTransactionJournaledTests.cs" />
+    <Compile Include="TransactionsTests\Memory\MemoryTransactionsFixture.cs" />
     <Compile Include="TransactionsTests\Memory\RecoveryTransactionMemoryTests.cs" />
     <Compile Include="TransactionsTests\Runners\GrainDeactivationTransactionTestRunner.cs" />
     <Compile Include="TransactionsTests\Runners\GrainFaultTransactionTestRunner.cs" />
@@ -120,6 +118,7 @@
     <Compile Include="TransactionsTests\Azure\GrainFaultTransactionAzureTests.cs" />
     <Compile Include="TransactionsTests\Memory\GrainFaultTransactionMemoryTests.cs" />
     <Compile Include="TransactionsTests\Runners\ConcurrentTransactionsTestRunner.cs" />
+    <Compile Include="TransactionsTests\Runners\TransactionsStartup.cs" />
     <Compile Include="TransactionsTests\Runners\TransactionTestRunnerBase.cs" />
   </ItemGroup>
   <ItemGroup>

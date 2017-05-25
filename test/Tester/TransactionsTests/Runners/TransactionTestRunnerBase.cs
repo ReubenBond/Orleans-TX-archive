@@ -1,9 +1,7 @@
 ﻿using Orleans;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.EventSourcing.Transactions;
 using UnitTests.GrainInterfaces;
 using Xunit.Abstractions;
 
@@ -13,20 +11,16 @@ namespace Tester.TransactionsTests
     {
         protected readonly IGrainFactory grainFactory;
         protected readonly ITestOutputHelper output;
-        protected readonly string transactionTestGrainClassName;
 
-        protected TransactionTestRunnerBase(IGrainFactory grainFactory, ITestOutputHelper output, string transactionTestGrainClassName = null)
+        protected TransactionTestRunnerBase(IGrainFactory grainFactory, ITestOutputHelper output)
         {
             this.output = output;
             this.grainFactory = grainFactory;
-            this.transactionTestGrainClassName = transactionTestGrainClassName ?? typeof(UnitTests.Grains.SingleStateTransactionalGrain).FullName;
         }
 
-        protected ITransactionTestGrain RandomTestGrain()
+        protected ITransactionTestGrain RandomTestGrain(string transactionTestGrainClassName)
         {
             return grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
         }
- 
-
     }
 }

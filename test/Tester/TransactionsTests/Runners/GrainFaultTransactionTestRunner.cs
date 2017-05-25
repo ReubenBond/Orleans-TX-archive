@@ -19,11 +19,14 @@ namespace Tester.TransactionsTests
         : base(grainFactory, output)
         { }
 
-        public async Task AbortTransactionOnExceptions()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public async Task AbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int expected = 5;
 
-            ITransactionTestGrain grain = RandomTestGrain();
+            ITransactionTestGrain grain = RandomTestGrain(transactionTestGrainClassName);
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
 
             await coordinator.MultiGrainSet(new List<ITransactionTestGrain> { grain }, expected);
@@ -33,15 +36,18 @@ namespace Tester.TransactionsTests
             Assert.Equal(expected, actual);
         }
 
-        public async Task MultiGrainAbortTransactionOnExceptions()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public async Task MultiGrainAbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int grainCount = TransactionTestConstants.MaxCoordinatedTransactions-1;
             const int expected = 5;
 
-            ITransactionTestGrain throwGrain = RandomTestGrain();
+            ITransactionTestGrain throwGrain = RandomTestGrain(transactionTestGrainClassName);
             List<ITransactionTestGrain> grains =
                 Enumerable.Range(0, grainCount)
-                    .Select(i => RandomTestGrain())
+                    .Select(i => RandomTestGrain(transactionTestGrainClassName))
                     .ToList();
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
 
@@ -57,11 +63,14 @@ namespace Tester.TransactionsTests
             }
         }
 
-        public async Task AbortTransactionOnOrphanCalls()
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        public async Task AbortTransactionOnOrphanCalls(string transactionTestGrainClassName)
         {
             const int expected = 5;
 
-            ITransactionTestGrain grain = RandomTestGrain();
+            ITransactionTestGrain grain = RandomTestGrain(transactionTestGrainClassName);
             ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
 
             await grain.Set(expected);

@@ -1,9 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
-using Orleans.Runtime.Configuration;
-using Orleans.TestingHost;
-using Test.TransactionsTests;
+﻿using System.Threading.Tasks;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
@@ -11,23 +6,11 @@ using Xunit.Abstractions;
 namespace Tester.TransactionsTests
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
-    public class RecoveryTransactionAzureTests : OrleansTestingBase, IClassFixture<RecoveryTransactionAzureTests.Fixture>
+    public class RecoveryTransactionAzureTests : OrleansTestingBase, IClassFixture<AzureTransactionsFixture>
     {
         private readonly GrainDeactivationTransactionTestRunner grainDeactivationTestRunner;
 
-        public class Fixture : BaseTestClusterFixture
-        {
-            protected override TestCluster CreateTestCluster()
-            {
-                var options = new TestClusterOptions();
-                options.ClusterConfiguration.UseStartupType<TestStartup>();
-                options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
-                options.ClusterConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
-                return new TestCluster(options);
-            }
-        }
-
-        public RecoveryTransactionAzureTests(Fixture fixture, ITestOutputHelper output)
+        public RecoveryTransactionAzureTests(AzureTransactionsFixture fixture, ITestOutputHelper output)
         {
             this.grainDeactivationTestRunner = new GrainDeactivationTransactionTestRunner(fixture.GrainFactory, output);
         }
@@ -60,15 +43,6 @@ namespace Tester.TransactionsTests
         public Task SingleState_MultiGrainWriteTransaction_DeactivateAfterCommit()
         {
             return grainDeactivationTestRunner.MultiGrainWriteTransaction_DeactivateAfterCommit();
-        }
-
-        private class TestStartup
-        {
-            public IServiceProvider ConfigureServices(IServiceCollection services)
-            {
-                services.AddTransient(typeof(IDeactivatingTransactionState<>), typeof(DeactivatingTransactionState<>));
-                return services.BuildServiceProvider();
-            }
         }
     }
 }

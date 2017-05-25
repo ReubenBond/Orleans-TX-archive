@@ -1,51 +1,15 @@
-﻿using System.Threading.Tasks;
-using Orleans.Runtime.Configuration;
-using Orleans.TestingHost;
-using Test.TransactionsTests;
-using TestExtensions;
-using Xunit;
+﻿using Xunit;
 using Xunit.Abstractions;
 
 namespace Tester.TransactionsTests
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
-    public class GrainFaultTransactionAzureTests : OrleansTestingBase, IClassFixture<GrainFaultTransactionAzureTests.Fixture>
+    public class GrainFaultTransactionAzureTests : GrainFaultTransactionTestRunner, IClassFixture<AzureTransactionsFixture>
     {
-        private readonly GrainFaultTransactionTestRunner grainFaultTestRunner;
-
-        public class Fixture : BaseAzureTestClusterFixture
-        {
-            protected override TestCluster CreateTestCluster()
-            {
-                var options = new TestClusterOptions();
-                options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
-                options.ClusterConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
-                return new TestCluster(options);
-            }
-        }
-
-        public GrainFaultTransactionAzureTests(Fixture fixture, ITestOutputHelper output)
+        public GrainFaultTransactionAzureTests(AzureTransactionsFixture fixture, ITestOutputHelper output)
+            : base(fixture.GrainFactory, output)
         {
             fixture.EnsurePreconditionsMet();
-            this.grainFaultTestRunner = new GrainFaultTransactionTestRunner(fixture.GrainFactory, output);
-        }
-
-        [SkippableFact]
-        public Task AbortTransactionOnExceptions()
-        {
-            return grainFaultTestRunner.AbortTransactionOnExceptions();
-        }
-
-        [SkippableFact]
-        public Task MultiGrainAbortTransactionOnExceptions()
-        {
-            return grainFaultTestRunner.MultiGrainAbortTransactionOnExceptions();
-        }
-
-        [SkippableFact]
-        public Task AbortTransactionOnOrphanCalls()
-        {
-            return grainFaultTestRunner.AbortTransactionOnOrphanCalls();
         }
     }
 }
