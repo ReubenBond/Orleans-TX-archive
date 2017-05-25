@@ -103,8 +103,11 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Abstractions\FeatureInterfaces.cs" />
     <Compile Include="Abstractions\ResultsBase.cs" />
     <Compile Include="Abstractions\TestDefinition.cs" />
+    <Compile Include="Console.cs" />
+    <Compile Include="Templates\FixedRateTemplate.cs" />
     <Compile Include="Utility\Batchworker.cs" />
     <Compile Include="Abstractions\Abstractions.cs" />
     <Compile Include="Configuration\GeoConfigurationSelector.cs" />
@@ -112,7 +115,8 @@
     <Compile Include="Configuration\GeoConfigurations.cs" />
     <Compile Include="Abstractions\ParametersBase.cs" />
     <Compile Include="Configuration\Secrets.cs" />
-    <Compile Include="Utility\Statistics.cs" />
+    <Compile Include="Utility\PowerQueryBuilder.cs" />
+    <Compile Include="Utility\LatencyStatistics.cs" />
     <Compile Include="Utility\TargetDistribution.cs" />
     <Compile Include="Configuration\Config.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

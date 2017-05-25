@@ -15,7 +15,7 @@ using Newtonsoft.Json;
 
 namespace Comp.Benchmarks
 {
-    public class LatencyBenchmark : IBenchmark
+    public class LatencyBenchmark : IBenchmark, ISupportsPowerQuery
     {
         
  
@@ -26,7 +26,7 @@ namespace Comp.Benchmarks
         public IScenario CreateScenarioFromJson(string json)
         {
 
-            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json);
+            var parameters = JsonConvert.DeserializeObject<TLatencyParameters>(json);
 
             switch (parameters.clientname) {
                 case "Query":
@@ -34,13 +34,13 @@ namespace Comp.Benchmarks
 
 #if OnReactiveBranch
                 case "QueryReactive":
-                    return new LatencyScenario<QueryReactiveClient>(parameters);
+                    return new TLatencyScenario<QueryReactiveClient>(parameters);
 
                 case "QueryReactiveDisposed":
-                    return new LatencyScenario<QueryReactiveDisposedClient>(parameters);
+                    return new TLatencyScenario<QueryReactiveDisposedClient>(parameters);
 
                 case "Reactive":
-                    return new LatencyScenario<ReactiveClient>(parameters);
+                    return new TLatencyScenario<ReactiveClient>(parameters);
 #endif
 
                 case "Mutation":
@@ -55,6 +55,42 @@ namespace Comp.Benchmarks
             }
 
             
+        }
+
+        public enum Metrics
+        {
+            propagation,
+            mutation
+        };
+
+
+        public void GeneratePowerQuery(PowerQueryBuilder pq)
+        {
+
+            var allfields = new List<string>();
+
+            // add test context fields
+            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
+
+            // add benchmark parameter fields
+            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
+
+            // add template parameter fields
+            allfields.AddRange(new string[] { "robots", "rate", "duration", "warmup", "cooldown" });
+
+            // add other parameter fields
+            allfields.AddRange(new string[] { "datacenters", "frontends" });
+
+            // add the result fields
+            allfields.AddRange(LatencyStatistics.Stats);
+
+            var fieldlist = string.Join(", ", allfields.Select(f => $"\"{f}\""));
+
+            pq.Transform("Expand Content", "Table.ExpandRecordColumn", $"\"Content\", {{{fieldlist}}}, {{{fieldlist}}}");
+
+            // create separate rows for each metric
+            LatencyStatistics.ExpandAllMetrics(pq);
+
         }
 
  

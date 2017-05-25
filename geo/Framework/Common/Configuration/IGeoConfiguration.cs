@@ -20,10 +20,17 @@ namespace GeoBenchmarks.Common
         string GetConductorEndpoint();
 
         /// <summary>
-        /// The storage account used by the conductor for test results, statistics, etc.
+        /// The storage account used by the conductor for trace files, validation, etc.
         /// </summary>
         /// <returns></returns>
         string GetConductorStorage();
+
+        /// <summary>
+        /// The storage account used for storing result json files
+        /// </summary>
+        /// <returns></returns>
+        string GetResultsStorage();
+
 
         /// <summary>
         /// A list of clusters; each is a pair of string containing (1) the cluster id, 

@@ -434,7 +434,7 @@ namespace Size.Benchmarks
             double min;
             double max;
 
-            Statistics.computestats(latenciesbysecond, warmup, parameters.readers + parameters.writers, parameters.secs, out totalcount, out mean, out q1, out q3, out min, out max, out stddev, out variance, out stderr, out median, out mad);
+            LatencyStatistics.computestats(latenciesbysecond, warmup, parameters.readers + parameters.writers, parameters.secs, out totalcount, out mean, out q1, out q3, out min, out max, out stddev, out variance, out stderr, out median, out mad);
 
             // compute segments
             var diff_overtime = new List<double>();

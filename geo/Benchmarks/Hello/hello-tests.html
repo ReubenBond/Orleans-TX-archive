@@ -27,7 +27,8 @@
 
             var spec =
                 {
-                    "benchmark": "hello",
+                    "benchmarktype": "Hello.Benchmarks.Benchmark",
+                    "benchmarkassembly": "Hello.Benchmarks",
                     "prototype": {},
                     "scenarios": []
                 }
@@ -86,8 +87,6 @@
 
             TCPHello(0);
             TCPHello(100);
-
-
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);

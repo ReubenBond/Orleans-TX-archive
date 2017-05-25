@@ -88,9 +88,6 @@ namespace Orleans.Frontend
             }
             Trace.WriteLine("Portal: Orleans Client Started.");
 
-            // create benchmark list
-            var benchmarklist = new BenchmarkList();
-
             Trace.WriteLine("Portal: Startup complete");
 
             Trace.WriteLine("Portal: Running");
@@ -136,7 +133,7 @@ namespace Orleans.Frontend
 
             var lgid = Config.GetClusterId() + "-" + RoleEnvironment.CurrentRoleInstance.Id;
 
-            var lg = new Orleans.FrontEnd.LoadGenerator(lgid, benchmarklist.ByName);
+            var lg = new Orleans.FrontEnd.LoadGenerator(lgid);
 
             await lg.RunAsync(cancellationToken);
         }      

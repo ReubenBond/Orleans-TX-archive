@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks
+namespace GeoBenchmarks.Common
 {
     /// <summary>
     /// An interactive console for running tests. 
@@ -17,8 +17,6 @@ namespace GeoBenchmarks
     /// </summary>
     public class Console
     {
-        BenchmarkList benchmarks = new BenchmarkList();
-
         private void PrintUsage(Action<string> wl)
         {
             wl("--------------Usage");
@@ -26,7 +24,6 @@ namespace GeoBenchmarks
             wl("- enter a json test specification to execute one or more scenarios. ");
             wl("(this can be repeated to queue multiple test specifications). ");
             wl("--------------Usage (commands)");
-            wl("- enter 'list' to list all available benchmarks");
             wl("- enter 'quit' to exit console (to reconnect, reload in browser afterwards)");
             wl("- enter 'cancel' to stop after the current scenario is finished");
             wl("- enter 'kill' to forcefully stop the current scenario (may leave in bad state)");
@@ -51,7 +48,7 @@ namespace GeoBenchmarks
 
 
 
-        // -------- test definition format used internally, after parsing
+        // -------- test definition format used internally, after parsing, and creating benchmark object
         public class TestSpec
         {
             public string testname;
@@ -70,12 +67,6 @@ namespace GeoBenchmarks
                 if (command == "quit")
                     return null;
 
-                else if (command == "list") {
-                   foreach (var bm in benchmarks.Benchmarks)
-                      wl(bm.Name);
-                   wl("");
-                }
-
                 else if (command.Trim().StartsWith("{"))
                 {
                     // it's a json description
@@ -83,8 +74,9 @@ namespace GeoBenchmarks
                     {
                         var tests = JsonTestSpecification.Parse(command);
 
-                        var bmname = tests.benchmark;
-                        var bm = benchmarks.ByName(bmname);
+                        var bm = (IBenchmark) System.Activator.CreateInstance(tests.benchmarkassembly, tests.benchmarktype).Unwrap();
+                        var bmname = bm.Name;
+                       
                         var testname = string.Format("{1}-{0:o}", DateTime.UtcNow, bmname);
 
                         var scenarios = tests.GetScenarioParameters(testname).ToList();

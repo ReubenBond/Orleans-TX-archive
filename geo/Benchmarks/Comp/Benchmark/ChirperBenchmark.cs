@@ -27,9 +27,6 @@ namespace Comp.Benchmarks
         // name of this benchmark
         public string Name { get { return "chirper"; } }
 
-        // list of built-in scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
-
         private IScenario[] createscenarios()
         {
             return new IScenario[]

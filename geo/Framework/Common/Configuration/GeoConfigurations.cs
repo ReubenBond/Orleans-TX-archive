@@ -28,6 +28,12 @@ namespace GeoBenchmarks.Common.GeoConfigurations
             return "UseDevelopmentStorage=true";
         }
 
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
+        }
+
+
         public Guid GetServiceId()
         {
             return new Guid("c14a1fac-d305-42f8-9bce-81a7d38da9c7");
@@ -54,6 +60,11 @@ namespace GeoBenchmarks.Common.GeoConfigurations
             return Secrets.UsEastConductorStorage;
         }
 
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
+        }
+
         public Guid GetServiceId()
         {
             return new Guid("33d1b937-18ed-4e1c-9d2e-ed37a8b5a463");
@@ -78,6 +89,10 @@ namespace GeoBenchmarks.Common.GeoConfigurations
         public string GetConductorStorage()
         {
             return Secrets.UsCenConductorStorage;
+        }
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
         }
 
         public Guid GetServiceId()
@@ -106,6 +121,11 @@ namespace GeoBenchmarks.Common.GeoConfigurations
             return Secrets.UsWestConductorStorage;
         }
 
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
+        }
+
         public Guid GetServiceId()
         {
             return new Guid("6fc6da81-6db4-41fa-9163-aaa96f49e2df");
@@ -131,6 +151,11 @@ namespace GeoBenchmarks.Common.GeoConfigurations
         public string GetConductorStorage()
         {
             return Secrets.UsWestConductorStorage;
+        }
+
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
         }
 
         public Guid GetServiceId()
@@ -161,6 +186,11 @@ namespace GeoBenchmarks.Common.GeoConfigurations
             return Secrets.UsWestConductorStorage;
         }
 
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
+        }
+
         public Guid GetServiceId()
         {
             return new Guid("56d89c53-ee05-425b-9358-d1315d40a254");
@@ -188,6 +218,11 @@ namespace GeoBenchmarks.Common.GeoConfigurations
         public string GetConductorStorage()
         {
             return Secrets.UsEastConductorStorage;
+        }
+
+        public string GetResultsStorage()
+        {
+            return Secrets.ResultsStorage;
         }
 
         public Guid GetServiceId()

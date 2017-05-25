@@ -28,5 +28,9 @@ namespace GeoBenchmarks.Common
         public const string UsEastConductor = "orleanstpcwconductor1.cloudapp.net";
         public const string UsEastConductorStorage = "DefaultEndpointsProtocol=https;AccountName=orleanstpcwconductor1;AccountKey=V4CQuBv4dtfJAJCs/75JplrAUZK98BtuGu3x6ElgvU+CFbgbG3p8VPDKm5BzHwt/6Cxu+00Bq4PRWURaylMz/w==";
 
+        // results
+
+        public const string ResultsStorage = "DefaultEndpointsProtocol=https;AccountName=orleansgeoresults;AccountKey=V241ZtUIfXXHVo5qBLzts45mIUDBnRG/WShvAzUKaUhBxrn+K0rgpvNOWmHvJ+wxUTHX5zqTfoQTHjsCloKMHA==";
+
     }
 }

@@ -26,7 +26,6 @@ namespace GeoBenchmarks
             Register(new Comp.Benchmarks.ThroughputBenchmark());
             Register(new Comp.Benchmarks.ChirperBenchmark());
 
-
             //----------------------------------------------------------------------------------
         }
 

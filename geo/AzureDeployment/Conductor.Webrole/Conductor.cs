@@ -28,7 +28,7 @@ namespace Conductor.Webrole
         private Conductor() { }
 
 
-        public GeoBenchmarks.Console console;
+        public GeoBenchmarks.Common.Console console;
 
         public CancellationTokenSource canceller;
 
@@ -134,7 +134,7 @@ namespace Conductor.Webrole
 
         private void Run()
         {
-            console = new GeoBenchmarks.Console(WriteLine, ReadLine);
+            console = new GeoBenchmarks.Common.Console(WriteLine, ReadLine);
 
             console.Welcome();
 
@@ -180,6 +180,15 @@ namespace Conductor.Webrole
 
                 var testdirectory = TestResultStorage.GetOrCreateTestDirectory(testname).Result;
                 var resultfiledirectory = TestResultStorage.GetOrCreateResultFileDirectory(testname).Result;
+
+                if (benchmark is ISupportsPowerQuery queryfactory)
+                {
+                    var query = TestResultStorage.GetPowerQueryForResults(testname);
+                    queryfactory.GeneratePowerQuery(query);
+                    var queryblob = resultfiledirectory.GetBlockBlobReference("powerquery.m");
+                    queryblob.Properties.ContentType = "text/plain";
+                    queryblob.UploadText(query.ToString());
+                }
 
                 Broadcast("Start Test", this.testname);
                 var teststopwatch = new Stopwatch();
@@ -228,7 +237,8 @@ namespace Conductor.Webrole
                                     type = "SCENARIO",
                                     testname = testname,
                                     lgname = lg.lgname,
-                                    benchmarkname = benchmark.Name,
+                                    benchmarktype = benchmark.GetType().FullName,
+                                    benchmarkassembly = benchmark.GetType().Assembly.GetName().Name,
                                     scenarioname = scenarioname,
                                     scenarioparameters = sinfo.spec.ToString(),
                                 });
@@ -337,6 +347,8 @@ namespace Conductor.Webrole
                     robots = null;
                     blob.UploadText(consolelog.ToString());
                     consolelog.Clear();
+
+
                 }
 
                 teststopwatch.Stop();

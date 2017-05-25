@@ -30,9 +30,16 @@ namespace GeoBenchmarks.Common
     public class JsonTestSpecification
     {
         /// <summary>
-        /// The name of the benchmark to use for this test
+        /// The full type name of the benchmark to use for this test
         /// </summary>
-        public string benchmark;
+        /// <example>"Hello.Benchmarks.Benchmark"</example>
+        public string benchmarktype;
+
+        /// <summary>
+        /// The assembly containing the benchmark to use for this test
+        /// </summary>
+        /// <example>"Hello.Benchmarks"</example>
+        public string benchmarkassembly;
 
         /// <summary>
         /// A JSON object defining common parameters to use for all scenarios

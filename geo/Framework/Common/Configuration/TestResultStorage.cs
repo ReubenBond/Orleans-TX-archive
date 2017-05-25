@@ -1,4 +1,5 @@
-﻿using Microsoft.WindowsAzure.Storage;
+﻿using GeoBenchmarks.Common;
+using Microsoft.WindowsAzure.Storage;
 using Microsoft.WindowsAzure.Storage.Blob;
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ namespace GeoBenchmarks.Common
 
         public static async Task<CloudBlobDirectory> GetOrCreateResultFileDirectory(string testname)
         {
-            CloudStorageAccount account = Config.GetConductorStorage();
+            CloudStorageAccount account = Config.GetResultsStorage();
             CloudBlobClient blobclient = account.CreateCloudBlobClient();
             CloudBlobContainer container = blobclient.GetContainerReference(RESULTFILE_CONTAINER);
             await container.CreateIfNotExistsAsync();
@@ -41,6 +42,21 @@ namespace GeoBenchmarks.Common
  
         }
 
+        public static PowerQueryBuilder GetPowerQueryForResults(string testname)
+        {
+            var pq = new PowerQueryBuilder();
+
+            var storageaccount = Config.GetResultsStorage().Credentials.AccountName;
+
+            pq.Start("Blob Container", $"AzureStorage.Blobs(\"{storageaccount}\"){{[Name = \"{RESULTFILE_CONTAINER}\"]}}[Data]");
+            pq.Transform("Json Result Files", "Table.SelectRows", "each Text.EndsWith([Name], \".json\")");
+            pq.Transform("Extract Folder Name", "Table.AddColumn", "\"Folder\", each List.First(Text.Split([Name],\"/\"))");
+            pq.Transform("Remove Boring Columns", "Table.RemoveColumns", "{\"Name\", \"Date accessed\", \"Date modified\", \"Date created\", \"Attributes\", \"Extension\", \"Folder Path\"}");
+            pq.Transform("Filter By Folder", "Table.SelectRows", $"each ([Folder] = \"{testname}\")");
+            pq.Transform("Parse JSON Files", "Table.TransformColumns", "{{\"Content\", Json.Document}}");         
+
+            return pq;       
+        }
 
     }
 }

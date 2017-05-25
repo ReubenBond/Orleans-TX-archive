@@ -23,24 +23,13 @@
         // before running the script
 
 
-            function makescenarioall() {
+            function makescenarioall(prototype, thousand) {
 
-                var prototype = {
-                    runClientsInSilo: true,
-                    robots: 10,
-                    clientticks: 1,
-                    startclients: 0,
-                    maxclients: 200,
-                    stepclients: 1,
-                    stepduration: 500,
-                    throughputwindow: 10,
-                    trace: "",
-                    endticks: 100,
-                };
-
+ 
                 var spec =
                 {
-                    "benchmark": "compt",
+                    "benchmarktype": "Comp.Benchmarks.ThroughputBenchmark",
+                    "benchmarkassembly": "Comp.Benchmarks",
                     "prototype": prototype,
                     "scenarios": [],
                 };
@@ -48,7 +37,7 @@
                 var makeseries = function (label, updateratio)
                 {
                     
-                    var push = function (client, delay) {
+                    var push = function (client) {
 
                         var offset = offsetbase++;
 
@@ -57,57 +46,56 @@
                             randomseedoffset: offset,
                             client: client,
                             updateratio: updateratio,
-                            delay: delay
                         };
 
                         if (label == "fanout1")
                         {
                             desc.deps = 1;
-                            desc.items = 20000;
-                            desc.views = 20000;
+                            desc.items = 20 * thousand;
+                            desc.views = 20 * thousand;
                             desc.depmode = "Sequential";
                         }
                         else if (label == "fanout20")
                         {
                             desc.deps = 10;
-                            desc.items = 10000;
-                            desc.views = 20000;
+                            desc.items = 10 * thousand;
+                            desc.views = 20 * thousand;
                             desc.depmode = "Sequential";
                         }
                         else if (label == "fanout200")
                         {
                             desc.deps = 10;
-                            desc.items = 1000;
-                            desc.views = 20000;
-                            desc.maxclients = 100;
+                            desc.items = 1 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.maxclients = prototype.maxclients / 2; // do fewer clients
                             desc.depmode = "Sequential";
                         }
                         else if (label == "fanout1000p") {
                             desc.deps = 50;
-                            desc.items = 1000;
-                            desc.views = 20000;
-                            desc.maxclients = 100;
+                            desc.items = 1 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.maxclients = prototype.maxclients / 2; // do fewer clients
                             desc.depmode = "Parallel";
                         }
                         else if (label == "smaller") {
                             desc.deps = 10;
-                            desc.items = 1000;
-                            desc.views = 2000;
+                            desc.items = 1 * thousand;
+                            desc.views = 2 * thousand;
                         }
 
                         spec.scenarios.push(desc);
                     };
                 
                     
-                    push("Mutation", 30000);
+                    push("Mutation");
 
-                    //push("Pushing", 30000);
+                    //push("Pushing");
 
-                    //push("Polling10000", 30000);
-                    //push("Polling1000", 30000);
-                    //push("Polling5000", 30000);
+                    //push("Polling10000");
+                    //push("Polling1000");
+                    //push("Polling5000");
 
-                    //push("QueryReactive", 30000);
+                    //push("QueryReactive");
                 }
 
                 
@@ -144,7 +132,35 @@
                 return spec;
             }
 
-            var spec = makescenarioall();
+            // local development
+            var spec = makescenarioall({
+                runClientsInSilo: true,
+                robots: 2,
+                clientticks: 1,
+                startclients: 2,
+                maxclients: 10,
+                stepclients: 5,
+                stepduration: 500,
+                throughputwindow: 10,
+                trace: "",
+                endticks: 10,
+                delay: 0
+            }, 1);
+
+            // cloud measurements
+            //var spec = makescenarioall({
+            //    runClientsInSilo: true,
+            //    robots: 10,
+            //    clientticks: 1,
+            //    startclients: 0,
+            //    maxclients: 200,
+            //    stepclients: 1,
+            //    stepduration: 500,
+            //    throughputwindow: 10,
+            //    trace: "",
+            //    endticks: 100,
+            //    delay: 30000
+            //}, 1000);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);

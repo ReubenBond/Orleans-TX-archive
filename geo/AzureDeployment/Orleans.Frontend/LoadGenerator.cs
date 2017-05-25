@@ -16,16 +16,14 @@ namespace Orleans.FrontEnd
     public class LoadGenerator
     {
 
-        public LoadGenerator(string lgid, Func<string,IBenchmark> benchmarkfactory)
+        public LoadGenerator(string lgid)
         {
             this.lgid = lgid;
-            this.benchmarkfactory = benchmarkfactory;
 
             var procs = Environment.ProcessorCount;
             ThreadPool.SetMaxThreads(procs * 2, procs * 2);
         }
         private string lgid;
-        Func<string, IBenchmark> benchmarkfactory;
 
         private ClientWebSocket ws = null;
         public CancellationTokenSource ws_cancel;
@@ -83,12 +81,38 @@ namespace Orleans.FrontEnd
             public int robotcount = 0;
             public Task<string>[] robottasks;
             public string testname;
-            public string benchmarkname;
+            public string benchmarktype;
+            public string benchmarkassembly;
             public string scenarioname;
             public string lgname;
             public string scenarioparameters;
             public IBenchmark benchmark;
             public IScenario scenario;
+            public Dictionary<int, RobotContext> robotcontexts = new Dictionary<int, RobotContext>();
+
+            public void RobotTrace(int i, string msg)
+            {
+                var formattedtime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff");
+                logger.Trace(string.Format("{3} {2} R{0:D6} {1}", i, msg, lgname, formattedtime));
+                System.Diagnostics.Trace.WriteLine(string.Format("{5} {2}.{3} {4} R{0:D6} {1}", i, msg, testname, scenarioname, lgname, formattedtime));
+            }
+
+            public void ScenarioTrace(string msg)
+            {
+                var fmsg = string.Format("{1} {0}", msg, lgname);
+                logger.Trace(fmsg);
+                System.Diagnostics.Trace.WriteLine(fmsg);
+
+            }
+
+            public RobotContext GetRobotContext(int robotnr)
+            {
+                if (! robotcontexts.TryGetValue(robotnr, out var robotcontext))
+                {
+                    robotcontext = robotcontexts[robotnr] = new RobotContext(robotnr, (string msg) => RobotTrace(robotnr, msg));
+                }
+                return robotcontext;
+            }
 
             public async Task shutdown()
             {
@@ -103,12 +127,12 @@ namespace Orleans.FrontEnd
 
                 while (robotcount > 0)
                 {
-                    ScenarioTrace(this, string.Format("Waiting for {0} robots to finish", robotcount));
+                    ScenarioTrace(string.Format("Waiting for {0} robots to finish", robotcount));
                     await Task.Delay(1000);
 
                     if (limit_sec-- == 0)
                     {
-                        ScenarioTrace(this, string.Format("Unclean shutdown, waiting for {0} robots to finish", robotcount));
+                        ScenarioTrace(string.Format("Unclean shutdown, waiting for {0} robots to finish", robotcount));
                         logger.Done();
                     }
                 }
@@ -134,36 +158,23 @@ namespace Orleans.FrontEnd
                     }
                 }
 
-                ScenarioTrace(this, string.Format("Finished robots {0} successfully, {1} with errors, {2} unused", successful, faulted, unused));
+                ScenarioTrace(string.Format("Finished robots {0} successfully, {1} with errors, {2} unused", successful, faulted, unused));
                 if (sample != null)
-                    ScenarioTrace(this, string.Format("Exception sample: {0}", sample));
+                    ScenarioTrace(string.Format("Exception sample: {0}", sample));
 
                 logger.Done();
             }
 
         }
  
-        private static void RobotTrace(ScenarioTracker t, int i, string msg)
-        {
-            var formattedtime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff");
-            t.logger.Trace(string.Format("{3} {2} R{0:D6} {1}", i, msg, t.lgname, formattedtime));
-            System.Diagnostics.Trace.WriteLine(string.Format("{5} {2}.{3} {4} R{0:D6} {1}", i, msg, t.testname, t.scenarioname, t.lgname, formattedtime));
-        }
-
-        private static void ScenarioTrace(ScenarioTracker t, string msg)
-        {
-            var fmsg = string.Format("{1} {0}", msg, t.lgname);
-            t.logger.Trace(fmsg);
-            System.Diagnostics.Trace.WriteLine(fmsg);
-
-        }
+   
  
 
         private void LgTrace(string msg)
         {
             msg = "LoadGenerator: " + msg;
             if (currentscenario != null)
-                ScenarioTrace(currentscenario, msg);
+                currentscenario.ScenarioTrace(msg);
             else 
                 System.Diagnostics.Trace.WriteLine(msg);
         }
@@ -178,26 +189,19 @@ namespace Orleans.FrontEnd
 
                 newscenario.testname = (string)testdata["testname"];
                 newscenario.lgname = (string)testdata["lgname"];
-                newscenario.benchmarkname = (string)testdata["benchmarkname"];
+                newscenario.benchmarktype = (string)testdata["benchmarktype"];
+                newscenario.benchmarkassembly = (string)testdata["benchmarkassembly"];
                 newscenario.scenarioname = (string)testdata["scenarioname"];
                 newscenario.scenarioparameters = (string)testdata["scenarioparameters"];
 
                 var testdir = await TestResultStorage.GetOrCreateTestDirectory(newscenario.testname);
                 var scenariodir = testdir.GetDirectoryReference(newscenario.scenarioname);
-                var blob = scenariodir.GetBlockBlobReference(SecUtility.Escape(newscenario.lgname));
-
-                // CloudStorageAccount account = Config.getBenchmarkStorage();
-                // CloudBlobClient blobclient = account.CreateCloudBlobClient();
-                //  CloudBlobContainer container = blobclient.GetContainerReference("tests");
-                //  await container.CreateIfNotExistsAsync();
-                // CloudBlobDirectory testdir = container.GetDirectoryReference("tests");
-                //  testdir = container.GetDirectoryReference("y");
-                //  var blob = testdir.GetBlockBlobReference("z");
+                var blob = scenariodir.GetBlockBlobReference(SecUtility.Escape(newscenario.lgname));            
 
                 newscenario.logger = new BatchingLogger(blob, () => newscenario.robotcount > 0, newscenario.shutdown);
 
                 // find benchmark
-                newscenario.benchmark = benchmarkfactory(newscenario.benchmarkname);
+                newscenario.benchmark = (IBenchmark)Activator.CreateInstance(newscenario.benchmarkassembly, newscenario.benchmarktype).Unwrap();
 
                 // create scenario
                 newscenario.scenario = newscenario.benchmark.CreateScenarioFromJson(newscenario.scenarioparameters);
@@ -225,13 +229,15 @@ namespace Orleans.FrontEnd
 
             int robotnumber;
             Action<string> tracer;
-
+            
             public int RobotNumber { get { return robotnumber; } }
 
             public void Trace(string info)
             {
                 tracer(info);
             }
+
+            public Object State { get; set; }
         }
 
         private async Task<string> StartRobotAsync(ScenarioTracker scenariotracker, JObject testdata, WebSocket ws, CancellationToken cancellationToken)
@@ -248,10 +254,9 @@ namespace Orleans.FrontEnd
                 bool success = true;
                 string statsBase64 = "";
 
-                Action<string> robottracer = (string msg) =>
-                    RobotTrace(scenariotracker, robotnr, msg);
+                var context = scenariotracker.GetRobotContext(robotnr);
 
-                var context = new RobotContext(robotnr, robottracer);
+                Action<string> robottracer = context.Trace;
 
                 robottracer("Start " + args);
 
@@ -308,7 +313,7 @@ namespace Orleans.FrontEnd
         async Task<string> SendRobotResponse(ScenarioTracker scenariotracker, int robotnr, string rmsg = null)
         {
             Action<string> robottracer = (string msg) =>
-                   RobotTrace(scenariotracker, robotnr, msg);
+                   scenariotracker.RobotTrace(robotnr, msg);
 
             if (rmsg != null) // first time we send this
             {
@@ -485,7 +490,7 @@ namespace Orleans.FrontEnd
 
                                     currentscenario = await StartScenarioAsync(testdata);
 
-                                    ScenarioTrace(currentscenario, "Started Scenario on " + DateTime.UtcNow);
+                                    currentscenario.ScenarioTrace("Started Scenario on " + DateTime.UtcNow);
 
                                     // set trace levels in all silos
                                     if (currentscenario.scenario is IScenarioWithTracing)
@@ -498,12 +503,12 @@ namespace Orleans.FrontEnd
                                             foreach (var kvp in loglevels)
                                             {
                                                 await mgtgrain.SetLogLevel(hosts, kvp.Key, (int)kvp.Value);
-                                                ScenarioTrace(currentscenario, $"Successfully set log level {kvp.Key}={kvp.Value}");
+                                                currentscenario.ScenarioTrace($"Successfully set log level {kvp.Key}={kvp.Value}");
                                             }
                                         }
                                         catch (Exception e)
                                         {
-                                            ScenarioTrace(currentscenario, $"Error setting log level: {e}");
+                                            currentscenario.ScenarioTrace($"Error setting log level: {e}");
                                         }
                                     }
                                 }

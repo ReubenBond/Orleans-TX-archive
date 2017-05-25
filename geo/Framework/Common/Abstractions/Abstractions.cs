@@ -101,15 +101,13 @@ namespace GeoBenchmarks.Common
         /// <summary>
         // trace information to the loadgenerator trace file.
         /// </summary>
-        void Trace(string info);  
+        void Trace(string info);
+
+        /// <summary>
+        /// Can store state in robots, survives between multiple calls to the robot
+        /// </summary>
+        object State { get; set; }
     }
 
-    /// <summary>
-    /// Optionally, a scenario can implement this interface. 
-    /// If it does, then the framework adjusts the log levels of all Orleans instances as specified.
-    /// </summary>
-    public interface IScenarioWithTracing
-    {
-        IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels();
-    }
+ 
 }

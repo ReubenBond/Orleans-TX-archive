@@ -36,7 +36,7 @@ namespace Orleans.Azure.Silos
 
         public WorkerRole()
         {
-            Console.WriteLine("OrleansAzureSilos-Constructor called");
+            System.Console.WriteLine("OrleansAzureSilos-Constructor called");
         }
 
         private GeoBenchmarks.Common.IGeoConfiguration geoconfiguration;

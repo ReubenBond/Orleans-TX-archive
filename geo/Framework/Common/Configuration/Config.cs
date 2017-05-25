@@ -50,7 +50,7 @@ namespace GeoBenchmarks.Common
 
         /// <summary>
         /// Returns Storage account associated with benchmark data
-        /// such as statistics, results, validation
+        /// such as trace files, validation
         /// </summary>
         /// <returns></returns>
         public static CloudStorageAccount GetConductorStorage()
@@ -58,6 +58,14 @@ namespace GeoBenchmarks.Common
             return CloudStorageAccount.Parse(configuration.Value.GetConductorStorage());
         }
 
+        /// <summary>
+        /// Returns Storage account associated with json result files
+        /// </summary>
+        /// <returns></returns>
+        public static CloudStorageAccount GetResultsStorage()
+        {
+            return CloudStorageAccount.Parse(configuration.Value.GetResultsStorage());
+        }
 
         public static string GetConductorStorageConnectionString()
         {
