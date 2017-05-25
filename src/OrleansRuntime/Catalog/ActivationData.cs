@@ -951,7 +951,8 @@ namespace Orleans.Runtime
 
         public void DeactivateOnIdle()
         {
-            // TODO!
+            var grain = this.GrainInstance;
+            grain?.Runtime.DeactivateOnIdle(grain);
         }
 
         internal async Task OnActivateAsync()
@@ -970,16 +971,16 @@ namespace Orleans.Runtime
 
         internal async Task OnDeactivateAsync()
         {
+            await this.GrainInstance.OnDeactivateAsync();
             var delegates = Interlocked.Exchange(ref this.onDeactivateDelegates, null);
             if (delegates != null)
             {
+                delegates.Reverse();
                 foreach (var work in delegates)
                 {
                     await work.Invoke();
                 }
             }
-
-            await this.GrainInstance.OnDeactivateAsync();
         }
     }
 
