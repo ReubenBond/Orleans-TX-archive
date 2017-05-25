@@ -420,8 +420,8 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoObjects_LoseWrite()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
-            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
 
             return RunTwoTransactionsAndDeactivation(
 
@@ -452,8 +452,8 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoObjects_ReloadBetween()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
-            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
 
             return RunTwoTransactionsAndDeactivation(
 
@@ -483,8 +483,8 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoObjects_DeactivateBetweenPrepareAndCommit()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
-            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
 
             return RunTwoTransactionsAndDeactivation(
 
@@ -515,8 +515,8 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoObjects_ViolateWriteLowerBound()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
-            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
 
             return RunTwoTransactions(
 
@@ -544,8 +544,8 @@ namespace Tester.TransactionsTests
         [SkippableFact]
         public virtual Task TwoObjects_ViolatePersistedWriteLowerBound()
         {
-            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
-            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid());
+            var x = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
+            var y = grainFactory.GetGrain<ITransactionTestGrain>(Guid.NewGuid(), transactionTestGrainClassName);
 
             return RunTwoTransactionsAndDeactivation(
 
