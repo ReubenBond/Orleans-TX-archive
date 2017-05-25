@@ -210,6 +210,7 @@ namespace Orleans.Runtime
 
         public IServiceProvider GrainServices => this.serviceScope.ServiceProvider;
 
+        // TODO: maybe ConcurrentDictionary?
         public IDictionary<object, object> Items { get; } = new Dictionary<object, object>();
 
         #region Method invocation
@@ -960,6 +961,7 @@ namespace Orleans.Runtime
             var delegates = Interlocked.Exchange(ref this.onActivateDelegates, null);
             if (delegates != null)
             {
+                // TODO: we could run these in parallel
                 foreach (var work in delegates)
                 {
                     await work.Invoke();

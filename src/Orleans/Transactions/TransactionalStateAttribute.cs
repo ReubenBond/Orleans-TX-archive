@@ -1,11 +1,9 @@
-﻿
-using System;
-using Microsoft.Extensions.DependencyInjection;
-using Orleans.Facet;
+﻿using System;
 
 namespace Orleans.Transactions
 {
-    public class TransactionalStateAttribute : FacetAttribute
+    [AttributeUsage(AttributeTargets.Parameter)]
+    public class TransactionalStateAttribute : Attribute
     {
         public string StorageProviderName { get; }
         public string StateName { get; }
@@ -14,18 +12,6 @@ namespace Orleans.Transactions
         {
             this.StorageProviderName = storageProviderName;
             this.StateName = stateName;
-        }
-
-        public override Factory<object> GetFactory(IServiceProvider serviceProvider, Type parameterType, string parameterName)
-        {
-            var config = new TransactionalStateConfiguration(this.StorageProviderName, this.StateName ?? parameterName);
-            return () =>
-            {
-                object facet = serviceProvider.GetRequiredService(parameterType);
-                IConfigurableTransactionalState configurable = facet as IConfigurableTransactionalState;
-                configurable?.Configure(config);
-                return facet;
-            };
         }
     }
 }

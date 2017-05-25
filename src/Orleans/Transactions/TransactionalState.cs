@@ -18,7 +18,7 @@ namespace Orleans.Transactions
     /// Stateful facet that respects Orleans transaction semantics
     /// </summary>
     /// <typeparam name="TState"></typeparam>
-    public class TransactionalState<TState> : ITransactionalState<TState>, IConfigurableTransactionalState, ITransactionalResource
+    public class TransactionalState<TState> : ITransactionalState<TState>, ITransactionalResource
         where TState : class, new()
     {
         private readonly IGrainActivationContext grainActivationContext;
@@ -67,31 +67,10 @@ namespace Orleans.Transactions
         {
             var parameter = FacetUtilities.BindToConstructorParameter(this.grainActivationContext, FacetType);
 
-            // TODO: all of this can be simplified, no need for extra steps when configuring
             var attribute = parameter.GetCustomAttribute<TransactionalStateAttribute>();
-            if (attribute != null)
-            {
-                var config = new TransactionalStateConfiguration(attribute.StorageProviderName, attribute.StateName ?? parameter.Name);
-                this.Configure(config);
-            }
-            else
-            {
-                var config = new FacetConfiguration(parameter.Name);
-                this.Configure(config);
-            }
-
+            this.config = new TransactionalStateConfiguration(attribute?.StorageProviderName, attribute?.StateName ?? parameter.Name);
 
             this.grainActivationContext.SubscribeToActivation(this.BindAsync, null);
-        }
-
-        public void Configure(TransactionalStateConfiguration transactionalStateConfiguration)
-        {
-            this.config = transactionalStateConfiguration;
-        }
-
-        public void Configure(FacetConfiguration facetConfiguration)
-        {
-            Configure(new TransactionalStateConfiguration(facetConfiguration));
         }
 
         public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion,

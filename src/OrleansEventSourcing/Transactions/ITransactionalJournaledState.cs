@@ -11,7 +11,7 @@ namespace Orleans.EventSourcing.Transactions
     /// </summary>
     /// <typeparam name="TState">The type of the state</typeparam>
     /// <typeparam name="TEvent">A common base class for the events</typeparam>
-    public interface ITransactionalJournaledState<TState, TEvent> : IGrainFacet
+    public interface ITransactionalJournaledState<TState, TEvent>
         where TState : class, new()
         where TEvent : class
     {

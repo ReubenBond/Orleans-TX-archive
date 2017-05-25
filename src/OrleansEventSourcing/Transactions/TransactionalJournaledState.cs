@@ -28,8 +28,6 @@ namespace Orleans.EventSourcing.Transactions
             StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>,
         ITransactionalResource,
         ITransactionalJournaledState<TState, TEvent>,
-        IConfigurableTransactionalJournaledState,
-        IGrainBinder,
         ICustomStorageInterface<StorageModel<TState, TEvent, TransactionalResourceVersion>,
             StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>
 
@@ -80,12 +78,10 @@ namespace Orleans.EventSourcing.Transactions
         {
             var parameter = FacetUtilities.BindToConstructorParameter(this.grainActivationContext, typeof(ITransactionalJournaledState<TState, TEvent>));
 
-            // TODO: all of this can be simplified, no need for extra steps when configuring
             var attribute = parameter.GetCustomAttribute<TransactionalJournaledStateAttribute>();
             if (attribute != null)
             {
-                var config = new TransactionalJournaledStateConfiguration(attribute.LogConsistencyProviderName, attribute.StorageProviderName, attribute.StateName ?? parameter.Name);
-                this.Configure(config);
+                this.config = new TransactionalJournaledStateConfiguration(attribute.LogConsistencyProviderName, attribute.StorageProviderName, attribute.StateName ?? parameter.Name);
             }
             else
             {
@@ -93,11 +89,6 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             this.grainActivationContext.SubscribeToActivation(() => this.BindAsync(this.grainActivationContext.GrainInstance), null);
-        }
-
-        public void Configure(TransactionalJournaledStateConfiguration configuration)
-        {
-            config = configuration;
         }
 
         private TState GetCachedCurrentState()

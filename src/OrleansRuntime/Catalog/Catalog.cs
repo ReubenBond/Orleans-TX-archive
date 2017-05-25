@@ -733,9 +733,6 @@ namespace Orleans.Runtime
             {
                 data.SetupContext(grainTypeData, this.serviceProvider);
 
-                //object[] parameters = grainTypeData.ConstructorInfo.CreateConstructorParameterFacets(this.services);
-                //data.Binders = parameters.OfType<IGrainBinder>().ToArray();
-
                 Grain grain = grainCreator.CreateGrainInstance(data);
 
                 data.SetGrainInstance(grain);
@@ -905,13 +902,6 @@ namespace Orleans.Runtime
 
         private async Task SetupActivationState(ActivationData result, string grainType)
         {
-            // bind all facets to grain.
-            //if (result.Binders.Length != 0)
-            //{
-            //    await Task.WhenAll(result.Binders
-            //        .Select( binder => scheduler.RunOrQueueTask(() => binder.BindAsync(result.GrainInstance), result.SchedulingContext)));
-            //}
-
             // if stateful grain, setup storage provider
             var statefulGrain = result.GrainInstance as IStatefulGrain;
             if (statefulGrain != null)

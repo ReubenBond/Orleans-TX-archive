@@ -6,7 +6,7 @@ namespace Orleans.Transactions
     /// <summary>
     /// Stateful facet that respects Orleans transaction semantics
     /// </summary>
-    public interface ITransactionalState<out TState> : IGrainFacet
+    public interface ITransactionalState<out TState>
         where TState : class, new()
     {
         TState State { get; }
