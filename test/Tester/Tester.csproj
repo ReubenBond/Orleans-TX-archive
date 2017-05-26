@@ -49,8 +49,9 @@
     <Compile Include="CollectionFixtures.cs" />
     <Compile Include="DependencyInjectionDisambiguationTests.cs" />
     <Compile Include="Facets\StorageFacetGrain.cs" />
+    <Compile Include="Facets\StorageFacetImplementations.cs" />
     <Compile Include="Facets\StorageFacetTests.cs" />
-    <Compile Include="Facets\PolymorphicStorageFacet.cs" />
+    <Compile Include="Facets\IStorageFacet.cs" />
     <Compile Include="GrainActivatorTests.cs" />
     <Compile Include="EventSourcingTests\AccountGrainTests.cs" />
     <Compile Include="EventSourcingTests\ChatGrainTests.cs" />
