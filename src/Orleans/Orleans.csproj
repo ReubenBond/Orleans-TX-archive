@@ -95,6 +95,7 @@
     <Compile Include="Core\ClusterClient.cs" />
     <Compile Include="Core\StateStorageBridge.cs" />
     <Compile Include="Facet\FacetUtilities.cs" />
+    <Compile Include="Facet\IActivationLifeycleListener.cs" />
     <Compile Include="Runtime\IGrainActivationContext.cs" />
     <Compile Include="LogConsistency\ILogConsistencyDiagnostics.cs" />
     <Compile Include="Configuration\TransactionsConfiguration.cs" />

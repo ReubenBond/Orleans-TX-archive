@@ -39,8 +39,11 @@ namespace Tester.Facets
             var attribute = parameter.GetCustomAttribute<StorageFacetAttribute>();
 
             this.storageFacet = factory.Create(attribute?.StorageProviderName, attribute?.StateName ?? parameter.Name);
-
-            //context.SubscribeToActivation(this.BindAsync, null);
+            var listener = this.storageFacet as IActivationLifeycleListener;
+            if (listener != null)
+            {
+                context.SubscribeToActivation(listener.OnActivateAsync, listener.OnDeactivateAsync);
+            }
         }
 
         // decorate all IStorageFacet methods
@@ -89,8 +92,10 @@ namespace Tester.Facets
         }
     }
 
-    public class TableStorageFacet : IStorageFacet
+    public class TableStorageFacet : IStorageFacet, IActivationLifeycleListener
     {
+        private bool activateCalled;
+
         public TableStorageFacet(string name)
         {
             this.Name = name;
@@ -106,7 +111,18 @@ namespace Tester.Facets
 
         public string GetExtendedInfo()
         {
-            return $"Table:{this.Name}";
+            return $"Table:{this.Name}-ActivateCalled:{this.activateCalled}";
+        }
+
+        public Task OnActivateAsync(IGrainActivationContext context)
+        {
+            this.activateCalled = true;
+            return Task.CompletedTask;
+        }
+
+        public Task OnDeactivateAsync(IGrainActivationContext context)
+        {
+            return Task.CompletedTask;
         }
     }
 }

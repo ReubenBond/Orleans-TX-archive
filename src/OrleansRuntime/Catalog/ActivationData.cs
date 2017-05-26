@@ -926,16 +926,16 @@ namespace Orleans.Runtime
             this.serviceScope = null;
         }
 
-        List<Func<Task>> onActivateDelegates;
-        List<Func<Task>> onDeactivateDelegates;
-        public void SubscribeToActivation(Func<Task> onActivate, Func<Task> onDeactivate)
+        List<Func<IGrainActivationContext, Task>> onActivateDelegates;
+        List<Func<IGrainActivationContext, Task>> onDeactivateDelegates;
+        public void SubscribeToActivation(Func<IGrainActivationContext, Task> onActivate, Func<IGrainActivationContext, Task> onDeactivate)
         {
             // TODO: add logic (or validation) in case grain is already activated
             if (onActivate != null)
             {
                 if (this.onActivateDelegates == null)
                 {
-                    this.onActivateDelegates = new List<Func<Task>>();
+                    this.onActivateDelegates = new List<Func<IGrainActivationContext, Task>>();
                 }
                 this.onActivateDelegates.Add(onActivate);
             }
@@ -944,7 +944,7 @@ namespace Orleans.Runtime
             {
                 if (this.onDeactivateDelegates == null)
                 {
-                    this.onDeactivateDelegates = new List<Func<Task>>();
+                    this.onDeactivateDelegates = new List<Func<IGrainActivationContext, Task>>();
                 }
                 this.onDeactivateDelegates.Add(onDeactivate);
             }
@@ -964,7 +964,7 @@ namespace Orleans.Runtime
                 // TODO: we could run these in parallel
                 foreach (var work in delegates)
                 {
-                    await work.Invoke();
+                    await work.Invoke(this);
                 }
             }
 
@@ -980,7 +980,7 @@ namespace Orleans.Runtime
                 delegates.Reverse();
                 foreach (var work in delegates)
                 {
-                    await work.Invoke();
+                    await work.Invoke(this);
                 }
             }
         }

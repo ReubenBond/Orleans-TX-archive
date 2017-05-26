@@ -57,11 +57,11 @@ namespace Tester.TransactionsTests
             }
         }
 
-        protected override Task BindAsync()
+        protected override Task BindAsync(IGrainActivationContext context)
         {
             this.trace = this.runtime.GetLogger(this.grainActivationContext.GrainType.Name).GetSubLogger(GetType().Name);
             this.trace.Info($"{GetType().Name} binding to grain {this.containerGrain}.");
-            return base.BindAsync();
+            return base.BindAsync(context);
         }
 
         private TState GetState()

@@ -88,7 +88,7 @@ namespace Orleans.EventSourcing.Transactions
                 throw new InvalidOperationException($"Could not find {nameof(TransactionalJournaledStateAttribute)}");
             }
 
-            this.grainActivationContext.SubscribeToActivation(() => this.BindAsync(this.grainActivationContext.GrainInstance), null);
+            this.grainActivationContext.SubscribeToActivation(this.BindAsync, null);
         }
 
         private TState GetCachedCurrentState()
@@ -484,9 +484,9 @@ namespace Orleans.EventSourcing.Transactions
         /// <summary>
         /// Bind facet to grain
         /// </summary>
-        public async Task BindAsync(Grain containerGrain)
+        public async Task BindAsync(IGrainActivationContext context)
         {
-            this.grain = containerGrain;
+            this.grain = context.GrainInstance;
 
             // bind extension to grain
             IProviderRuntime runtime = serviceProvider.GetRequiredService<IProviderRuntime>();
@@ -498,7 +498,7 @@ namespace Orleans.EventSourcing.Transactions
             this.logger = loggerFactory(grain.GetType().Name).GetSubLogger(config.StateName);
             this.logIdentity = transactionalResource.ToShortString();
 
-            logger.Verbose2("{0} Bind {1} {2}", logIdentity, containerGrain, config.StateName);
+            logger.Verbose2("{0} Bind {1} {2}", logIdentity, grain, config.StateName);
 
             // get log consistency provider
             ILogConsistencyProvider logConsistencyProvider = string.IsNullOrWhiteSpace(config.LogConsistencyProviderName)
@@ -516,7 +516,7 @@ namespace Orleans.EventSourcing.Transactions
 
             // create the protocol services
             // TODO: hook these services up so messages can actually be sent and received
-            protocolServices = protocolServicesFactory.Create(containerGrain, logger.GetSubLogger("Adaptor"), logIdentity);
+            protocolServices = protocolServicesFactory.Create(grain, logger.GetSubLogger("Adaptor"), logIdentity);
 
             // create the adaptor
             storageAdaptor = logConsistencyProvider.MakeLogViewAdaptor<StorageModel<TState, TEvent, TransactionalResourceVersion>, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>(

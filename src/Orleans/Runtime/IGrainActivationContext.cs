@@ -31,7 +31,7 @@ namespace Orleans.Runtime
         /// <summary>Subscribe to the grain activation lifecycle.</summary>
         /// <param name="onActivate">Function to call when activating the grain.</param>
         /// <param name="onDeactivate">Function to call when deactivating the grain.</param>
-        void SubscribeToActivation(Func<Task> onActivate, Func<Task> onDeactivate);
+        void SubscribeToActivation(Func<IGrainActivationContext, Task> onActivate, Func<IGrainActivationContext, Task> onDeactivate);
 
         void DeactivateOnIdle();
     }

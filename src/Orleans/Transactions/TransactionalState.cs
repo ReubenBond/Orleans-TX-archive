@@ -478,7 +478,7 @@ namespace Orleans.Transactions
         /// Bind facet to grain
         /// </summary>
         /// <returns></returns>
-        protected virtual async Task BindAsync()
+        protected virtual async Task BindAsync(IGrainActivationContext context)
         {
             this.logger = LogManager.GetLogger(this.grainActivationContext.GrainType.Name).GetSubLogger(GetType().Name);
 

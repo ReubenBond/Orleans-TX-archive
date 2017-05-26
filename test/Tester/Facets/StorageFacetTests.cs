@@ -8,19 +8,39 @@ using Xunit;
 
 namespace Tester.Facets
 {
-    public class StorageFacetTests : TestClusterPerTest
+    public class StorageFacetTests : IClassFixture<StorageFacetTests.Fixture>
     {
-        public override TestCluster CreateTestCluster()
+        private Fixture fixture;
+
+        public class Fixture : BaseTestClusterFixture
         {
-            var options = new TestClusterOptions();
-            options.ClusterConfiguration.UseStartupType<TestStartup>();
-            return new TestCluster(options);
+            protected override TestCluster CreateTestCluster()
+            {
+                var options = new TestClusterOptions();
+                options.ClusterConfiguration.UseStartupType<TestStartup>();
+                return new TestCluster(options);
+            }
+
+            private class TestStartup
+            {
+                public IServiceProvider ConfigureServices(IServiceCollection services)
+                {
+                    services.AddSingleton<StorageFacetFactory>();
+                    services.AddTransient<IStorageFacet, AttributedStorageFacet>();
+                    return services.BuildServiceProvider();
+                }
+            }
+        }
+
+        public StorageFacetTests(Fixture fixture)
+        {
+            this.fixture = fixture;
         }
 
         [Fact, TestCategory("BVT"), TestCategory("Functional"), TestCategory("Facet")]
         public async Task UserFacetHappyPath()
         {
-            IStorageFacetGrain grain = this.GrainFactory.GetGrain<IStorageFacetGrain>(0);
+            IStorageFacetGrain grain = this.fixture.GrainFactory.GetGrain<IStorageFacetGrain>(0);
             string[] names = await grain.GetNames();
             Assert.Equal(2, names.Length);
             Assert.Equal("FirstState", names[0]);
@@ -30,21 +50,11 @@ namespace Tester.Facets
         [Fact, TestCategory("BVT"), TestCategory("Functional"), TestCategory("Facet")]
         public async Task GetExtendedInfoFromFacets()
         {
-            IStorageFacetGrain grain = this.GrainFactory.GetGrain<IStorageFacetGrain>(0);
+            IStorageFacetGrain grain = this.fixture.GrainFactory.GetGrain<IStorageFacetGrain>(0);
             string[] info = await grain.GetExtendedInfo();
             Assert.Equal(2, info.Length);
             Assert.Equal("Blob:FirstState", info[0]);
-            Assert.Equal("Table:second", info[1]);
-        }
-
-        private class TestStartup
-        {
-            public IServiceProvider ConfigureServices(IServiceCollection services)
-            {
-                services.AddSingleton<StorageFacetFactory>();
-                services.AddTransient<IStorageFacet, AttributedStorageFacet>();
-                return services.BuildServiceProvider();
-            }
+            Assert.Equal("Table:second-ActivateCalled:True", info[1]);
         }
     }
 }
