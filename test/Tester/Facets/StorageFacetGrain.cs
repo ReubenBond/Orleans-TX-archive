@@ -12,14 +12,14 @@ namespace Tester.Facets
 
     public class StorageFacetGrain : Grain, IStorageFacetGrain
     {
-        private readonly IStorageFacet first;
-        private readonly IStorageFacet second;
+        private readonly IStorageFacet<string> first;
+        private readonly IStorageFacet<string> second;
 
         public StorageFacetGrain(
             [StorageFacet("Blob", stateName: "FirstState")]
-            IStorageFacet first,
+            IStorageFacet<string> first,
             [StorageFacet("Table")]
-            IStorageFacet second)
+            IStorageFacet<string> second)
         {
             this.first = first;
             this.second = second;

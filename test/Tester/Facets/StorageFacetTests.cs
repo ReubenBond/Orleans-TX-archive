@@ -25,8 +25,8 @@ namespace Tester.Facets
             {
                 public IServiceProvider ConfigureServices(IServiceCollection services)
                 {
-                    services.AddSingleton<StorageFacetFactory>();
-                    services.AddTransient<IStorageFacet, AttributedStorageFacet>();
+                    services.AddSingleton(typeof(StorageFacetFactory<>));
+                    services.AddTransient(typeof(IStorageFacet<>), typeof(AttributedStorageFacet<>));
                     return services.BuildServiceProvider();
                 }
             }

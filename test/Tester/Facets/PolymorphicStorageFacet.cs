@@ -6,9 +6,11 @@ using System.Threading.Tasks;
 
 namespace Tester.Facets
 {
-    public interface IStorageFacet
+    public interface IStorageFacet<TState>
     {
         string Name { get; }
+
+        TState State { get; set; }
 
         Task SaveAsync();
 
@@ -28,13 +30,13 @@ namespace Tester.Facets
         }
     }
 
-    public class AttributedStorageFacet : IStorageFacet
+    public class AttributedStorageFacet<TState> : IStorageFacet<TState>
     {
-        private readonly IStorageFacet storageFacet;
+        private readonly IStorageFacet<TState> storageFacet;
 
-        public AttributedStorageFacet(StorageFacetFactory factory, IGrainActivationContext context)
+        public AttributedStorageFacet(StorageFacetFactory<TState> factory, IGrainActivationContext context)
         {
-            var parameter = FacetUtilities.BindToConstructorParameter(context, typeof(IStorageFacet));
+            var parameter = FacetUtilities.BindToConstructorParameter(context, typeof(IStorageFacet<TState>));
 
             var attribute = parameter.GetCustomAttribute<StorageFacetAttribute>();
 
@@ -48,30 +50,30 @@ namespace Tester.Facets
 
         // decorate all IStorageFacet methods
         public string Name => storageFacet.Name;
-
+        public TState State { get { return storageFacet.State; } set { storageFacet.State = value; } }
         public Task SaveAsync() => storageFacet.SaveAsync();
         public string GetExtendedInfo() => storageFacet.GetExtendedInfo();
     }
 
-    public class StorageFacetFactory
+    public class StorageFacetFactory<TState>
     {
-        public IStorageFacet Create(string storageProviderName, string stateName)
+        public IStorageFacet<TState> Create(string storageProviderName, string stateName)
         {
             // this would look for registered storage providers, and create the bridge accordingly
             if (storageProviderName.StartsWith("Blob"))
             {
-                return new BlobStorageFacet(stateName);
+                return new BlobStorageFacet<TState>(stateName);
             }
             else if(storageProviderName.StartsWith("Table"))
             {
-                return new TableStorageFacet(stateName);
+                return new TableStorageFacet<TState>(stateName);
             }
 
             throw new InvalidOperationException($"Provider with name {storageProviderName} not found.");
         }
     }
 
-    public class BlobStorageFacet : IStorageFacet
+    public class BlobStorageFacet<TState> : IStorageFacet<TState>
     {
         public BlobStorageFacet(string name)
         {
@@ -79,6 +81,7 @@ namespace Tester.Facets
         }
 
         public string Name { get; }
+        public TState State { get; set; }
 
         public Task SaveAsync()
         {
@@ -92,7 +95,7 @@ namespace Tester.Facets
         }
     }
 
-    public class TableStorageFacet : IStorageFacet, IActivationLifeycleListener
+    public class TableStorageFacet<TState> : IStorageFacet<TState>, IActivationLifeycleListener
     {
         private bool activateCalled;
 
@@ -102,6 +105,7 @@ namespace Tester.Facets
         }
 
         public string Name { get; }
+        public TState State { get; set; }
 
         public Task SaveAsync()
         {
