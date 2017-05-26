@@ -8,6 +8,7 @@ using GeoBenchmarks.Common;
 using System.Diagnostics;
 using Comp.Benchmarks;
 using System.Threading;
+using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Grains
 {
@@ -25,13 +26,12 @@ namespace Comp.Grains
         protected Stopwatch stopwatch;
 
         protected Random random;
-        protected volatile int aactionStarted;
-        protected volatile int aactionFinished;
-        protected volatile int aactionFailed;
         protected CancellationToken token;
         protected int number;
 
         protected ChirperParameters parameters;
+
+        protected IThroughputRecorder throughputRecorder;
 
         public Task Task { get; private set; }
 
@@ -40,39 +40,26 @@ namespace Comp.Grains
 
         private static Action<string> nulltracer = (s) => { };
 
-        public int GetActionStarted()
-        {
-            return aactionStarted;
-        }
-
-        public int GetActionFinished()
-        {
-            return aactionFinished;
-        }
-
-        public int GetActionFailed()
-        {
-            return aactionFailed;
-        }
-
+     
         protected void Start(string msg)
         {
             MTracer($"{msg} Start");
-            Interlocked.Increment(ref aactionStarted);
+            throughputRecorder.RecordStarted();
         }
         protected void Fail(string msg, string details = "")
         {
             MTracer($"{msg} Fail {details}");
-            Interlocked.Increment(ref aactionFailed);
+            throughputRecorder.RecordFailed();
         }
 
         protected void Finish(string msg, long milliseconds)
         {
             MTracer($"{msg} Finish {milliseconds}");
-            Interlocked.Increment(ref aactionFinished);
+            throughputRecorder.RecordFinished();
         }
 
-        public void Initialize(string username, string[] users, Random random, ChirperParameters parameters, Action<string> tracer, CancellationToken token)
+        public void Initialize(string username, string[] users, Random random, ChirperParameters parameters, 
+            Action<string> tracer, CancellationToken token, IThroughputRecorder throughputRecorder)
         {
             this.user = GrainClient.GrainFactory.GetGrain<IChirperUserGrain>(username);
             this.random = random;
@@ -81,6 +68,7 @@ namespace Comp.Grains
             this.parameters = parameters;
             this.token = token;
             this.Tracer = tracer;
+            this.throughputRecorder = throughputRecorder;
 
             this.MTracer = parameters.trace.Contains("M") ? tracer : nulltracer;
 
@@ -99,9 +87,6 @@ namespace Comp.Grains
             MTracer("ClientStop");
 
         }
-
-
-
 
         public Task PerformAction()
         {

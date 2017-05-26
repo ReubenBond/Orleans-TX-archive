@@ -1,4 +1,5 @@
 ﻿using Comp.Benchmarks;
+using GeoBenchmarks.Common.Templates;
 using Orleans;
 using System;
 using System.Collections.Generic;
@@ -11,12 +12,9 @@ namespace Comp.Interfaces
 {
     public interface IChirperClient
     {
-        void Initialize(string username, string[] users, Random random, ChirperParameters parameters, Action<string> tracer, CancellationToken token);
-
-
-        int GetActionStarted();
-        int GetActionFinished();
-        int GetActionFailed();
+        void Initialize(string username, 
+            string[] users, Random random, ChirperParameters parameters, 
+            Action<string> tracer, CancellationToken token, IThroughputRecorder recorder);
 
 
         Task Task { get;}

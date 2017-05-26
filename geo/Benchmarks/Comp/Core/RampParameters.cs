@@ -7,33 +7,24 @@ using System.Threading.Tasks;
 namespace Comp.Benchmarks
 {
     [Serializable]
-    public class RampParameters : BaseParameters
+    public class RampParameters : CompParameters
     {
-        // number of minirobots to start with
-        public int startclients { get; set; }
+        public int startload { get; set; }
 
-        // maximum number of minirobots per robot to run
-        public int maxclients { get; set; }
+        public int maxload { get; set; }
 
-        // number of additional minirobots to start after each clientticks*stepduration
-        public int stepclients { get; set; }
+        public int rampduration { get; set; }
 
-        // the duration of a step (ms)
-        public int stepduration { get; set; }
+        public int holdduration { get; set; }
 
-        // the window (= number of steps) to count the number of requests in
+        public int resolution { get; set; }
+
         public int throughputwindow { get; set; }
 
-        // the number of steps in between minirobot creation
-        public int clientticks { get; set; }
-
-        //  number of extra ticks to run once maxclients are reached
-        public int endticks { get; set; }
 
         public TimeSpan EstimatedDuration()
         {
-            return TimeSpan.FromMilliseconds((((maxclients - startclients) / stepclients) * clientticks + endticks) * stepduration);
+            return TimeSpan.FromSeconds(rampduration + holdduration);
         }
-
     }
 }

@@ -75,7 +75,7 @@ namespace GeoBenchmarks.Common
                             o[kvp.Key] = kvp.Value;
 
                 // copy the testname into the scenario parameter
-                o[nameof(ParametersBase.testname)] = testname;
+                o[nameof(BaseParameters.testname)] = testname;
 
                 yield return o;
             }

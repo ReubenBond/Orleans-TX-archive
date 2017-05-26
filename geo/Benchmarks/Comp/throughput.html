@@ -135,31 +135,25 @@
             // local development
             var spec = makescenarioall({
                 runClientsInSilo: true,
-                robots: 2,
-                clientticks: 1,
-                startclients: 2,
-                maxclients: 10,
-                stepclients: 5,
-                stepduration: 500,
-                throughputwindow: 10,
+                startload: 2,
+                maxload: 10,
+                rampduration: 5,
+                holdduration: 5,
+                resolution: 500,
+                throughputwindow: 5,
                 trace: "",
-                endticks: 10,
-                delay: 0
             }, 1);
 
             // cloud measurements
             //var spec = makescenarioall({
             //    runClientsInSilo: true,
-            //    robots: 10,
-            //    clientticks: 1,
-            //    startclients: 0,
-            //    maxclients: 200,
-            //    stepclients: 1,
-            //    stepduration: 500,
-            //    throughputwindow: 10,
+            //    startload: 0,
+            //    maxload: 200,
+            //    rampduration: 100,
+            //    holdduration: 50,
+            //    resolution: 500,
+            //    throughputwindow: 5,
             //    trace: "",
-            //    endticks: 100,
-            //    delay: 30000
             //}, 1000);
 
             // output result both using multiple lines and

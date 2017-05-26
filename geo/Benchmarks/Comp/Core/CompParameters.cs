@@ -12,15 +12,12 @@ namespace Comp.Benchmarks
 {
     [Serializable]
     // common parameters for all comp benchmark scenarios
-    public class BaseParameters : ParametersBase
+    public class CompParameters : BaseParameters
     {
         // what kind of client to use :
         // Latency/ThroughputBenchmark: "PollingNNN" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
         // ChirperBenchmark: "ChirperPollingNNN" | "ChirperPushing" | "ChirperReactive"
         public string client { get; set; }
-
-        // number of robots used
-        public int robots { get; set; }
 
         // number of item grains
         public int items { get; set; }

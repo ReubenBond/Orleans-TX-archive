@@ -26,7 +26,7 @@ namespace Comp.Benchmarks
         public IScenario CreateScenarioFromJson(string json)
         {
 
-            var parameters = JsonConvert.DeserializeObject<TLatencyParameters>(json);
+            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json);
 
             switch (parameters.clientname) {
                 case "Query":

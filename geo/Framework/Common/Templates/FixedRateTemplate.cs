@@ -10,20 +10,21 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common.Templates
 {
+   
 
     public abstract class FixedRateTemplate<RobotState> : IScenario
         where RobotState : new()
     {
-        #region specified by subclass
+        #region parameters
 
         // name of this benchmark
         public abstract string Name { get; }
 
         // list of latency metrics to collect
-        public abstract IEnumerable<string> LatencyCategories { get; }
+        public abstract IEnumerable<string> LatencyMetrics { get; }
 
-        // a json object containing the parameters to include in the results
-        public abstract string JsonParameters { get; }
+        // base parameters
+        public abstract BaseParameters BaseParameters { get; }
 
         // how many robots to run
         public abstract int NumRobots { get; }
@@ -52,21 +53,24 @@ namespace GeoBenchmarks.Common.Templates
         // timeout for cleanup
         public virtual TimeSpan CleanupTimeout { get { return TimeSpan.FromMinutes(15); } }
 
+        #endregion
 
-        public interface IRobotContext {
+        #region template specialization by subclass
+
+        public interface IRobotContext  {
 
             int RobotNumber { get; }
 
-            void RecordLatency(string metric, float latency);
-
             void Trace(string msg);
+
+            void RecordLatency(string metric, float latency);
         }
 
         public abstract Task<RobotState> RobotSetup(IRobotContext context);
 
-        public abstract Task RobotRequest(IRobotContext context, RobotState state);
+        public abstract Task RobotRequest(RobotState state);
 
-        public abstract Task RobotCleanup(IRobotContext context, RobotState state);
+        public abstract Task RobotCleanup(RobotState state);
 
         #endregion
 
@@ -127,7 +131,7 @@ namespace GeoBenchmarks.Common.Templates
         {
             // organize latency results into arrays by rounds
             var latencies = new Dictionary<string, double[,]>();
-            foreach (var m in LatencyCategories)
+            foreach (var m in LatencyMetrics)
             {
                 latencies.Add(m, new double[rounds, NumRobots]);
             }
@@ -147,7 +151,7 @@ namespace GeoBenchmarks.Common.Templates
                     throw new Exception(msg);
                 }
 
-                foreach (var m in LatencyCategories)
+                foreach (var m in LatencyMetrics)
                 {
                     float[] measurements = response[m];
                     for (int j = 0; j < measurements.Length; j++)
@@ -158,7 +162,7 @@ namespace GeoBenchmarks.Common.Templates
             }
 
             // include parameters in results
-            JObject results = JsonConvert.DeserializeObject<JObject>(JsonParameters);
+            JObject results = JsonConvert.DeserializeObject<JObject>(BaseParameters.ToJson());
 
             // add statistics for each latency metric into the results
 
@@ -213,7 +217,7 @@ namespace GeoBenchmarks.Common.Templates
                     recorder = (m, l) => throw new InvalidOperationException("cannot record latency during cleanup")
                 };
                 var state = (RobotState)context.State;
-                await RobotCleanup (wrapper, state).WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
+                await RobotCleanup(state).WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
                 return "ok";
             }
 
@@ -237,7 +241,7 @@ namespace GeoBenchmarks.Common.Templates
             var requesttimer = new Stopwatch();
             var result = new Dictionary<string, List<float>>();
 
-            foreach (var m in LatencyCategories)
+            foreach (var m in LatencyMetrics)
                 result.Add(m, new List<float>());
             
             ratetimer.Start();
@@ -261,10 +265,10 @@ namespace GeoBenchmarks.Common.Templates
 
                     var state = (RobotState)context.State;
 
-                    await RobotRequest(wrapper, state).WithTimeout(RequestTimeout, $"robot R{robotnumber:D6} request {numrequests}");
+                    await RobotRequest(state).WithTimeout(RequestTimeout, $"robot R{robotnumber:D6} request {numrequests}");
 
                     // append measured latency / latencies
-                    foreach(var m in LatencyCategories)
+                    foreach(var m in LatencyMetrics)
                     {
                         result[m].Add(measured.ContainsKey(m) ? measured[m] : 0);
                     }
@@ -296,10 +300,7 @@ namespace GeoBenchmarks.Common.Templates
         }
 
 
-        public static void AddLatencyColumns(PowerQueryBuilder pq, IEnumerable<string> latencyCategories)
-        {
-        }
-
+    
 
         #endregion
     }

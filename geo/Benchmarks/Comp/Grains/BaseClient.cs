@@ -26,7 +26,7 @@ namespace Comp.Benchmarks
         protected int viewnumber;
         protected int count;
         protected IItemGrain[] deps;
-        protected BaseParameters parameters;
+        protected CompParameters parameters;
         protected Dictionary<int, int> tags = new Dictionary<int, int>();
 
 
@@ -37,7 +37,7 @@ namespace Comp.Benchmarks
 
         public async Task<Dictionary<int, int>> Initialize(
             int viewnumber,
-            BaseParameters parameters,
+            CompParameters parameters,
             IItemGrain[] deps)
         {
 

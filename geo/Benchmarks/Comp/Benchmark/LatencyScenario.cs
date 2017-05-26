@@ -17,9 +17,10 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    class LatencyScenario<Client> : FixedRateTemplate<LatencyScenario<Client>.State>, IScenario, IScenarioWithTracing where Client : IClient, new()
+    class LatencyScenario<Client> : FixedRateTemplate<LatencyScenario<Client>.State>, IScenarioWithTracing 
+        where Client : IClient, new()
     {
-        public TLatencyParameters parameters;
+        public LatencyParameters parameters;
 
         // standard parameters for the fixed-rate template
         public override int NumRobots { get { return parameters.robots; } }
@@ -29,7 +30,7 @@ namespace Comp.Benchmarks
         public override TimeSpan Cooldown { get { return TimeSpan.FromSeconds(parameters.cooldown); } }
 
 
-        public LatencyScenario(TLatencyParameters parameters, int? seed = null)
+        public LatencyScenario(LatencyParameters parameters, int? seed = null)
         {
             this.parameters = parameters;
             parameters.InitRandomSeed();
@@ -40,10 +41,9 @@ namespace Comp.Benchmarks
             get { return parameters.ToString(); }
         }
  
-        public override string JsonParameters => JsonConvert.SerializeObject(parameters);
-
+        public override BaseParameters BaseParameters => parameters;
         
-        public override IEnumerable<string> LatencyCategories { get { return Enum.GetNames(typeof(LatencyBenchmark.Metrics));  } }
+        public override IEnumerable<string> LatencyMetrics { get { return Enum.GetNames(typeof(LatencyBenchmark.Metrics));  } }
 
 
         // use relatively short timeouts for all of these
@@ -72,6 +72,7 @@ namespace Comp.Benchmarks
 
         public class State 
         {
+            public IRobotContext context;
 
             public Random random;
  
@@ -85,6 +86,7 @@ namespace Comp.Benchmarks
         {
             var state = new State();
 
+            state.context = context;
             state.random = new Random(context.RobotNumber ^ parameters.randomseed);
             state.deps = GetDependencies(parameters, state.random).ToArray();
 
@@ -109,28 +111,28 @@ namespace Comp.Benchmarks
            return state;
         }
 
-         public override async Task RobotRequest(IRobotContext context, State state)
+         public override async Task RobotRequest(State state)
         {
             try
             {
                 var randomitem = state.deps[state.random.Next(state.deps.Length)];
 
                 if (parameters.trace.Contains("M"))
-                    context.Trace(string.Format("mutating {0}: on {1}", context.RobotNumber, randomitem));
+                    state.context.Trace(string.Format("mutating {0}: on {1}", state.context.RobotNumber, randomitem));
 
-                var pair = await state.client.Mutate(randomitem).WithTimeout(TimeSpan.FromSeconds(25), "mutate");                
+                var pair = await state.client.Mutate(randomitem).WithTimeout(TimeSpan.FromSeconds(25), "mutate");
 
-                context.RecordLatency(nameof(LatencyBenchmark.Metrics.mutation), (float)pair.Key.TotalMilliseconds);
-                context.RecordLatency(nameof(LatencyBenchmark.Metrics.propagation), (float)pair.Value.TotalMilliseconds);
+                state.context.RecordLatency(nameof(LatencyBenchmark.Metrics.mutation), (float)pair.Key.TotalMilliseconds);
+                state.context.RecordLatency(nameof(LatencyBenchmark.Metrics.propagation), (float)pair.Value.TotalMilliseconds);
             }
             catch (Exception e)
             {
-                context.Trace("Exception in request: " + e);
+                state.context.Trace("Exception in request: " + e);
                 throw e;
             }
         }
 
-        public override async Task RobotCleanup(IRobotContext context, State state)
+        public override async Task RobotCleanup(State state)
         {
 
             await state.client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
@@ -138,7 +140,7 @@ namespace Comp.Benchmarks
         }
 
 
-        public static List<IItemGrain> GetDependencies(BaseParameters parameters, Random random)
+        public static List<IItemGrain> GetDependencies(CompParameters parameters, Random random)
         {
             var deps = new List<IItemGrain>();
             for (int i = 0; i < parameters.deps; i++)

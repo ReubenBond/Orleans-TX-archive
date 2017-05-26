@@ -247,7 +247,7 @@ namespace Conductor.Webrole
                             }
 
                             // determine datacenters to be used
-                            datacenters = sinfo.spec[nameof(ParametersBase.datacenters)].Select(t => t.ToString()).ToArray();
+                            datacenters = sinfo.spec[nameof(BaseParameters.datacenters)].Select(t => t.ToString()).ToArray();
 
                                 for (int i = 0; i < datacenters.Length; i++)
                                     if (!lgs.ContainsKey(datacenters[i]))
@@ -255,7 +255,7 @@ namespace Conductor.Webrole
 
 
                             // determine number of load generators per data center to use
-                            frontends = int.Parse(sinfo.spec[nameof(ParametersBase.frontends)].ToString());
+                            frontends = int.Parse(sinfo.spec[nameof(BaseParameters.frontends)].ToString());
 
                             // assign robots to load generators using nested round-robin
                             for (int i = 0; i < sinfo.scenario.NumRobots; i++)
@@ -398,14 +398,14 @@ namespace Conductor.Webrole
 
             foreach (var spec in specs)
             {
-                if (spec.Property(nameof(ParametersBase.datacenters)) == null)
+                if (spec.Property(nameof(BaseParameters.datacenters)) == null)
                 {
-                    spec[nameof(ParametersBase.datacenters)] = new JArray(datacenters);
+                    spec[nameof(BaseParameters.datacenters)] = new JArray(datacenters);
                 }
 
-                if (spec.Property(nameof(ParametersBase.frontends)) == null)
+                if (spec.Property(nameof(BaseParameters.frontends)) == null)
                 {
-                    spec[nameof(ParametersBase.frontends)] = frontends;
+                    spec[nameof(BaseParameters.frontends)] = frontends;
                 }
 
                 yield return new ScenarioInfo {

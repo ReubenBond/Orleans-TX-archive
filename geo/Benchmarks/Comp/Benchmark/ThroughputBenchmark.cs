@@ -24,50 +24,6 @@ namespace Comp.Benchmarks
         // name of this benchmark
         public string Name { get { return "compt"; } }
 
-          /*
-
-      // list of built-in scenarios for this benchmark
-        public IEnumerable<IScenario> BuiltinScenarios { get { return scenarios; } }
-
-        private IScenario[] scenarios = new IScenario[]
-        {
-#if OnReactiveBranch
-            // standing reactive query
-            CreateScenarioForLocalDebugging<QueryReactiveClient>("QueryReactive"),
-#endif
-            // no propaagation at all - serves as baseline as it creates no overhead
-            CreateScenarioForLocalDebugging<MutationClient>("Mutation"),
-
-            // manual pushing
-            CreateScenarioForLocalDebugging<PushingClient>("Pushing"),
-
-            // polling
-            CreateScenarioForLocalDebugging<PollingClient>("Polling100"),
-        };
-
-
-        private static ThroughputScenario<C> CreateScenarioForLocalDebugging<C>(string client) where C : IClient, new()
-        {
-            return new ThroughputScenario<C>(new ThroughputParameters()
-            {
-                client = client,
-                robots = 2,
-                items = 10,
-                deps = 3,
-                depmode = DepMode.Parallel,
-                trace = "MV",
-                runClientsInSilo = true,
-                startclients = 10,
-                maxclients = 20,
-                stepclients = 2,
-                stepduration = 100,
-                clientticks = 5,
-                views = 10,
-                updateratio = 50,
-                throughputwindow = 3,
-            });
-        }
-        */
 
         public IScenario CreateScenarioFromJson(string json)
         {

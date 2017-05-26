@@ -13,7 +13,7 @@ namespace GeoBenchmarks.Common
     /// Is used for JSON test specifications.
     /// </summary>
     [Serializable]
-    public class ParametersBase
+    public class BaseParameters
     {
         /// <summary>
         /// The name of the test, as specified by the test definition
@@ -42,6 +42,12 @@ namespace GeoBenchmarks.Common
         /// (if not specified, a number of front ends that is available on all datacenters is used).
         /// </summary>
         public int frontends { get; set; }
+
+
+        public virtual string ToJson()
+        {
+            return JsonConvert.SerializeObject(this);
+        }
 
     }
 }

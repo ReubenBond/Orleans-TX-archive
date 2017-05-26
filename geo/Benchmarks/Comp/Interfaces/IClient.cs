@@ -14,7 +14,7 @@ namespace Comp.Benchmarks
 
         Task<Dictionary<int, int>> Initialize(
             int clientnumber,
-            BaseParameters parameters,
+            CompParameters parameters,
             IItemGrain[] deps
             );
 

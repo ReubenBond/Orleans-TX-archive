@@ -17,7 +17,7 @@ namespace Size.Benchmarks
 {
     class SizeScenario : IScenario
     {
-        public class Params : ParametersBase
+        public class Params : BaseParameters
         {
             // how many reader and writer robots
             public int readers { get; set; }
