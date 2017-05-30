@@ -17,7 +17,7 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    class ChirperScenario<Client> : LoadRampTemplate<ChirperScenario<Client>.State>
+    class ChirperScenario<Client> : LoadRampTemplate
         where Client : IChirperClient, new()
     {
         public ChirperParameters parameters;
@@ -57,60 +57,65 @@ namespace Comp.Benchmarks
         public override BaseParameters BaseParameters => parameters;
 
 
-        public class State
+        public class Robot : IRobot
         {
-            public IRobotContext context;
+            public int numRobots;
+            public IRobotContext robotContext;
             public List<string> users;
             public Random random;
             public List<IChirperClient> clients;
+            public ChirperParameters parameters;
+
+            private string GetUserid(int number, int nr)
+            {
+                return parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
+            }
+
+            public void StartMiniRobot(IMiniRobotContext context)
+            {
+                // each minirobot operates a client
+                var client = new Client();
+                var userid = GetUserid(robotContext.RobotNumber, context.MiniRobotNumber);
+                lock (clients)
+                {
+                    if (!context.CancellationToken.IsCancellationRequested)
+                    {
+                        client.Initialize(userid, users.ToArray(), random, parameters, MakeClientTracer(robotContext, userid), context.CancellationToken, context);
+                        clients.Add(client);
+                    }
+                }
+                // add all users from up to two steps back
+                if (context.MiniRobotNumber > 2)
+                    lock (users)
+                        for (int i = 0; i < numRobots; i++)
+                            users.Add(GetUserid(i, context.MiniRobotNumber));
+            }
+
+            public Task Cleanup()
+            {
+                robotContext.Trace($"RobotWait for {clients.Count} clients");
+
+                return Task.WhenAll(clients.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(3), "stop minirobots");
+            }
+
         }
 
 
-        public override Task<State> InitializeRobot(IRobotContext context)
+        public override Task<IRobot> InitializeRobot(IRobotContext context)
         {
-            return Task.FromResult(new State()
+            return Task.FromResult((IRobot) new Robot()
             {
-                context = context,
+                numRobots = NumRobots,
+                robotContext = context,
                 users = new List<string>(),
                 random = new Random(context.RobotNumber ^ parameters.randomseed),
                 clients = new List<IChirperClient>(parameters.maxload),
+                parameters = parameters
             });
         }
 
-        public override void StartMiniRobot(IMiniRobotContext context)
-        {
-            var state = context.RobotState;
-
-            // each minirobot operates a client
-            var client = new Client();
-            var userid = GetUserid(context.RobotState.context.RobotNumber, context.MiniRobotNumber);
-            lock (state.clients)
-            {
-                if (!context.CancellationToken.IsCancellationRequested)
-                {
-                    client.Initialize(userid, state.users.ToArray(), state.random, parameters, MakeClientTracer(state.context, userid), context.CancellationToken, context);
-                    state.clients.Add(client);
-                }
-            }
-            // add all users from up to two steps back
-            if (context.MiniRobotNumber > 2)
-                lock (state.users)
-                    for (int i = 0; i < NumRobots; i++)
-                        state.users.Add(GetUserid(i, context.MiniRobotNumber));
-        }
-
-        public override Task CleanupRobot(State state)
-        {
-            // wait for all clients to be shut down
-            state.context.Trace($"RobotWait for {state.clients.Count} clients");
-
-            return Task.WhenAll(state.clients.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(3), "stop minirobots");
-        }
-
-        private string GetUserid(int number, int nr)
-        {
-            return parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
-        }
+    
+       
 
         private static Action<string> MakeClientTracer(IRobotContext context, string userid)
         {

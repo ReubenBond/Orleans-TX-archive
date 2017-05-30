@@ -10,19 +10,9 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common.Templates
 {
-    public interface IThroughputRecorder
-    {
-        void RecordStarted();
+ 
 
-        void RecordFinished();
-
-        void RecordFailed();
-
-    }
-
-
-    public abstract class LoadRampTemplate<RobotState> : IScenario
-        where RobotState : new()
+    public abstract class LoadRampTemplate : IScenario
     {
 
         #region parameters
@@ -67,22 +57,32 @@ namespace GeoBenchmarks.Common.Templates
 
         #region template specialization by subclass
 
+        public abstract Task<IRobot> InitializeRobot(IRobotContext context);
+
+        public interface IRobot
+        {
+            void StartMiniRobot(IMiniRobotContext context);
+
+            Task Cleanup();
+        }
+ 
         public interface IMiniRobotContext : IThroughputRecorder
         {
-            RobotState RobotState { get; }
-
             int MiniRobotNumber { get; }
 
-            void Trace(string msg);
-
             CancellationToken CancellationToken { get; }
+
+            void Trace(string msg);
         }
 
-        public abstract Task<RobotState> InitializeRobot(IRobotContext context);
+        public interface IThroughputRecorder
+        {
+            void RecordStarted();
 
-        public abstract void StartMiniRobot(IMiniRobotContext context);
+            void RecordFinished();
 
-        public abstract Task CleanupRobot(RobotState robotState);
+            void RecordFailed();
+        }
 
         #endregion
 
@@ -237,7 +237,7 @@ namespace GeoBenchmarks.Common.Templates
             public IRobotContext RobotContext { get; set; }
             public int MiniRobotNumber { get; set; }
 
-            public RobotState RobotState { get; set; }
+            public IRobot Robot { get; set; }
 
             public CancellationToken CancellationToken { get; set; }
 
@@ -280,8 +280,8 @@ namespace GeoBenchmarks.Common.Templates
 
             else if (args == "cleanup")
             {
-                var state = (RobotState)context.State;
-                await CleanupRobot(state).WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
+                var robot = (IRobot)context.State;
+                await robot.Cleanup().WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
                 return "ok";
             }
             else
@@ -293,7 +293,7 @@ namespace GeoBenchmarks.Common.Templates
 
         public async Task<string> Run(Common.IRobotContext context, int robotnumber)
         {
-            RobotState state = (RobotState) context.State;
+            IRobot robot = (IRobot) context.State;
 
             var minirobots = new List<MiniRobotWrapper>(MaxLoad);
             var robotscreated = 0.0;
@@ -315,11 +315,10 @@ namespace GeoBenchmarks.Common.Templates
                 {
                     MiniRobotNumber = nr,
                     RobotContext = context,
-                    RobotState = state,
                     CancellationToken = cts.Token
                 };
                 minirobots.Add(c);
-                StartMiniRobot(c);
+                robot.StartMiniRobot(c);
             };
 
             context.Trace("RobotStart");
@@ -376,7 +375,7 @@ namespace GeoBenchmarks.Common.Templates
                         int curcount;
                         int toadd;
 
-                        lock(state)
+                        lock(robot)
                         {
                             curcount = (int)robotscreated;
                             robotscreated += robotsperstep;

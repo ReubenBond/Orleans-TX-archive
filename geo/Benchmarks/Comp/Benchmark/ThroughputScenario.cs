@@ -18,7 +18,7 @@ using Orleans.Runtime;
 
 namespace Comp.Benchmarks
 {
-    class ThroughputScenario<Client> : LoadRampTemplate<ThroughputScenario<Client>.State>
+    class ThroughputScenario<Client> : LoadRampTemplate
         where Client : IClient, new()
     {
         public ThroughputParameters parameters;
@@ -87,26 +87,56 @@ namespace Comp.Benchmarks
         }
 
 
-        public class State
+        public class Robot : IRobot
         {
             public IRobotContext context;
             public Random random;
             public List<Tuple<int, IClient, IItemGrain[]>> views;
+            public ThroughputParameters parameters;
+
+            public void StartMiniRobot(IMiniRobotContext context)
+            {
+                var viewid = context.MiniRobotNumber % views.Count;
+                var viewtuple = views[viewid];
+                var view = viewtuple.Item2;
+                var deps = viewtuple.Item3;
+
+                // Start a mini-robot that generates reads/updates
+                new MiniRobot(this, context, view, deps, parameters, 1500);
+            }
+
+            public Task Cleanup()
+            {
+                var asyncpipeline = new AsyncPipeline(10);
+
+                foreach (var tuple in views)
+                {
+                    context.Trace("deactivating view " + tuple.Item2);
+
+                    asyncpipeline.Add(tuple.Item2.Deactivate());
+
+                }
+                asyncpipeline.Wait(); // ok to block here... single robot per load generator
+
+                return TaskDone.Done;
+            }
+
         }
 
 
-        public override Task<State> InitializeRobot(IRobotContext context)
+        public override Task<IRobot> InitializeRobot(IRobotContext context)
         {
-            var state = new State()
+            var robot = new Robot()
             {
                 context = context,
                 random = new Random(context.RobotNumber ^ parameters.randomseed),
                 views = CreateLocalViewAndItemReferences(context.RobotNumber),
+                parameters = parameters
             };
 
             var asyncpipeline = new AsyncPipeline(10);
 
-            foreach (var tuple in state.views)
+            foreach (var tuple in robot.views)
             {
                 context.Trace("creating view " + tuple.Item2);
 
@@ -118,45 +148,15 @@ namespace Comp.Benchmarks
 
             asyncpipeline.Wait(); // ok to block here... single robot per load generator
 
-            return Task.FromResult(state);
+            return Task.FromResult((IRobot) robot);
         }
-
-     
-
-        public override void StartMiniRobot(IMiniRobotContext context)
-        {
-            var viewid = context.MiniRobotNumber % context.RobotState.views.Count;
-            var viewtuple = context.RobotState.views[viewid];
-            var view = viewtuple.Item2;
-            var deps = viewtuple.Item3;
-
-            // Start a mini-robot that generates reads/updates
-            new MiniRobot(context, view, deps, parameters, 1500);
-        }
-
-        public override Task CleanupRobot(State state)
-        {
-            var asyncpipeline = new AsyncPipeline(10);
-
-            foreach (var tuple in state.views)
-            {
-                state.context.Trace("deactivating view " + tuple.Item2);
-
-                asyncpipeline.Add(tuple.Item2.Deactivate());
-
-            }
-            asyncpipeline.Wait(); // ok to block here... single robot per load generator
-
-            return TaskDone.Done;
-        }
-
 
         public class MiniRobot
         {
+            Robot robot;
             IMiniRobotContext context;
             Stopwatch stopwatch;
             int maxduration;
-            int robot;
             int number;
             IClient view;
             IItemGrain[] items;
@@ -168,12 +168,12 @@ namespace Comp.Benchmarks
             public Task Task { get; private set; }
 
 
-            public MiniRobot(IMiniRobotContext context, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration)
+            public MiniRobot(Robot robot, IMiniRobotContext context, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration)
             {
+                this.robot = robot;
                 this.items = items;
                 this.view = view;
                 this.parameters = parameters;
-                this.robot = context.RobotState.context.RobotNumber;
                 this.number = context.MiniRobotNumber;
 
                 this.random = new Random(number ^ parameters.randomseed);

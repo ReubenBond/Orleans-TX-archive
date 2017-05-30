@@ -14,7 +14,7 @@ namespace Comp.Interfaces
     {
         void Initialize(string username, 
             string[] users, Random random, ChirperParameters parameters, 
-            Action<string> tracer, CancellationToken token, IThroughputRecorder recorder);
+            Action<string> tracer, CancellationToken token, LoadRampTemplate.IThroughputRecorder recorder);
 
 
         Task Task { get;}

@@ -31,7 +31,7 @@ namespace Comp.Grains
 
         protected ChirperParameters parameters;
 
-        protected IThroughputRecorder throughputRecorder;
+        protected LoadRampTemplate.IThroughputRecorder throughputRecorder;
 
         public Task Task { get; private set; }
 
@@ -59,7 +59,7 @@ namespace Comp.Grains
         }
 
         public void Initialize(string username, string[] users, Random random, ChirperParameters parameters, 
-            Action<string> tracer, CancellationToken token, IThroughputRecorder throughputRecorder)
+            Action<string> tracer, CancellationToken token, LoadRampTemplate.IThroughputRecorder throughputRecorder)
         {
             this.user = GrainClient.GrainFactory.GetGrain<IChirperUserGrain>(username);
             this.random = random;
