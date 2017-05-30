@@ -36,7 +36,7 @@ namespace Comp.Benchmarks
         public override TimeSpan HoldDuration { get { return TimeSpan.FromSeconds(parameters.holdduration); } }
 
         // granularity of steps
-        public override TimeSpan Resolution { get { return TimeSpan.FromMilliseconds(parameters.resolution); } }
+        public override int Resolution { get { return parameters.resolution; } }
 
         // how many steps to include for smoothing throughput result
         public override TimeSpan ThroughputWindow { get { return TimeSpan.FromSeconds(parameters.throughputwindow); } }

@@ -12,9 +12,9 @@ namespace GeoBenchmarks.Common.Templates
 {
    
 
-    public abstract class FixedRateTemplate<RobotState> : IScenario
-        where RobotState : new()
+    public abstract class FixedRateTemplate : IScenario
     {
+
         #region parameters
 
         // name of this benchmark
@@ -57,7 +57,10 @@ namespace GeoBenchmarks.Common.Templates
 
         #region template specialization by subclass
 
-        public interface IRobotContext  {
+        public abstract Task<IRobot> CreateRobot(IRobotContext context);
+
+        public interface IRobotContext
+        {
 
             int RobotNumber { get; }
 
@@ -66,13 +69,54 @@ namespace GeoBenchmarks.Common.Templates
             void RecordLatency(string metric, float latency);
         }
 
-        public abstract Task<RobotState> RobotSetup(IRobotContext context);
+        public interface IRobot
+        {
+            Task IssueRequest();
 
-        public abstract Task RobotRequest(RobotState state);
-
-        public abstract Task RobotCleanup(RobotState state);
+            Task Cleanup();
+        }
 
         #endregion
+
+        #region results
+
+        public static void GeneratePowerQueryForResults(PowerQueryBuilder pq, IEnumerable<string> resultFields)
+        {
+            var allfields = new List<string>();
+
+            allfields.AddRange(resultFields);
+            allfields.AddRange(LatencyStatistics.Stats);
+
+            var fieldlist = string.Join(", ", allfields.Select(f => $"\"{f}\""));
+
+            pq.Transform("Expand Content", "Table.ExpandRecordColumn", $"\"Content\", {{{fieldlist}}}, {{{fieldlist}}}");
+
+            //    #"Added Custom" = Table.AddColumn(#"Expanded Content", "Custom", each Table.FromColumns({[m1], [m2]})),
+            var statcollist = LatencyStatistics.Stats.Select(s => $"[{s}]");
+            pq.Transform("Expand Metrics (1/4)", "Table.AddColumn", $"\"mtable\", each Table.FromColumns({{{string.Join(", ", statcollist)}}})");
+
+            //    #"Expanded Custom" = Table.ExpandTableColumn(#"Added Custom", "Custom", {"Column1", "Column2"}, {"Custom.Column1", "Custom.Column2"}),
+            var defaultcols = LatencyStatistics.Stats.Select((s, i) => $"\"Column{i + 1}\"");
+            var tempcols = LatencyStatistics.Stats.Select((s, i) => $"\"Custom.Column{i + 1}\"");
+            pq.Transform("Expand Metrics (2/4)", "Table.ExpandTableColumn", $"\"mtable\", {{{string.Join(", ", defaultcols)}}}, {{{string.Join(", ", tempcols)}}} ");
+
+            //    #"Removed Columns" = Table.RemoveColumns(#"Expanded Custom",{"m1", "m2"}),
+            var statcolnames = LatencyStatistics.Stats.Select((s) => $"\"{s}\"");
+            pq.Transform("Expand Metrics (3/4)", "Table.RemoveColumns", $"{{{string.Join(", ", statcolnames)}}}");
+
+            //    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"Custom.Column1", "m1"}, {"Custom.Column2", "m2"}}),
+            var renamepairs = Enumerable.Zip<string, string, string>(tempcols, statcolnames, (a, b) => $"{{{a}, {b}}}");
+            pq.Transform("Expand Metrics (4/4)", "Table.RenameColumns", $"{{{string.Join(",", renamepairs)}}}");
+
+            pq.Transform("Add Column - Space", "Table.AddColumn", "\"Space\", each [min]");
+            pq.Transform("Add Column - LeftWhisker", "Table.AddColumn", "\"LeftWhisker\", each [q1]-[min]");
+            pq.Transform("Add Column - LeftBox", "Table.AddColumn", "\"LeftBox\", each [median]-[q1]");
+            pq.Transform("Add Column - RightBox", "Table.AddColumn", "\"RightBox\", each [q3]-[median]");
+            pq.Transform("Add Column - RightWhisker", "Table.AddColumn", "\"RightWhisker\", each [max]-[q3]");
+        }
+
+        #endregion
+
 
         #region implementation
 
@@ -179,7 +223,7 @@ namespace GeoBenchmarks.Common.Templates
 
             public int RobotNumber => context.RobotNumber;
 
-            public RobotState State => (RobotState) context.State;
+            public IRobot Robot => (IRobot) context.State;
 
             public void Trace(string msg)
             {
@@ -201,7 +245,7 @@ namespace GeoBenchmarks.Common.Templates
                     context = context,
                     recorder = (m,l) => throw new InvalidOperationException("cannot record latency during setup")
                 };
-                context.State = await RobotSetup(wrapper).WithTimeout(SetupTimeout, $"setup robot R{robotnumber:D6}");
+                context.State = await CreateRobot(wrapper).WithTimeout(SetupTimeout, $"create robot R{robotnumber:D6}");
                 return "ok";
             }
             else if (args == "run")
@@ -216,8 +260,8 @@ namespace GeoBenchmarks.Common.Templates
                     context = context,
                     recorder = (m, l) => throw new InvalidOperationException("cannot record latency during cleanup")
                 };
-                var state = (RobotState)context.State;
-                await RobotCleanup(state).WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
+                var robot = (IRobot)context.State;
+                await robot.Cleanup().WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
                 return "ok";
             }
 
@@ -263,9 +307,9 @@ namespace GeoBenchmarks.Common.Templates
                         }
                     };
 
-                    var state = (RobotState)context.State;
+                    var robot = (IRobot)context.State;
 
-                    await RobotRequest(state).WithTimeout(RequestTimeout, $"robot R{robotnumber:D6} request {numrequests}");
+                    await robot.IssueRequest().WithTimeout(RequestTimeout, $"robot R{robotnumber:D6} request {numrequests}");
 
                     // append measured latency / latencies
                     foreach(var m in LatencyMetrics)
@@ -298,8 +342,6 @@ namespace GeoBenchmarks.Common.Templates
             };
             return JsonConvert.SerializeObject(result, serializerSettings);
         }
-
-
     
 
         #endregion

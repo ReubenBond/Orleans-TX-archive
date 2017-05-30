@@ -396,8 +396,12 @@ namespace Conductor.Webrole
                 frontends = lgs.Select(grouping => grouping.Count()).Min();
             }
 
+            int count = 0;
+
             foreach (var spec in specs)
             {
+                spec[nameof(BaseParameters.scenarioindex)] = count++;
+
                 if (spec.Property(nameof(BaseParameters.datacenters)) == null)
                 {
                     spec[nameof(BaseParameters.datacenters)] = new JArray(datacenters);

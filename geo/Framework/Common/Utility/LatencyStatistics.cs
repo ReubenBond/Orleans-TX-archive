@@ -146,31 +146,6 @@ namespace GeoBenchmarks.Common
         }
 
       
-        public static void ExpandAllMetrics(PowerQueryBuilder pq)
-        {
-            //    #"Added Custom" = Table.AddColumn(#"Expanded Content", "Custom", each Table.FromColumns({[m1], [m2]})),
-            var statcollist = Stats.Select(s => $"[{s}]");
-            pq.Transform("Expand Metrics (1/4)", "Table.AddColumn", $"\"mtable\", each Table.FromColumns({{{string.Join(", ", statcollist)}}})");
-
-            //    #"Expanded Custom" = Table.ExpandTableColumn(#"Added Custom", "Custom", {"Column1", "Column2"}, {"Custom.Column1", "Custom.Column2"}),
-            var defaultcols = Stats.Select((s,i) => $"\"Column{i+1}\"");
-            var tempcols = Stats.Select((s, i) => $"\"Custom.Column{i + 1}\"");
-            pq.Transform("Expand Metrics (2/4)", "Table.ExpandTableColumn", $"\"mtable\", {{{string.Join(", ", defaultcols)}}}, {{{string.Join(", ", tempcols)}}} ");
-
-            //    #"Removed Columns" = Table.RemoveColumns(#"Expanded Custom",{"m1", "m2"}),
-            var statcolnames = Stats.Select((s) => $"\"{s}\"");
-            pq.Transform("Expand Metrics (3/4)", "Table.RemoveColumns", $"{{{string.Join(", ", statcolnames)}}}");
-
-            //    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"Custom.Column1", "m1"}, {"Custom.Column2", "m2"}}),
-            var renamepairs = Enumerable.Zip<string,string,string>(tempcols, statcolnames, (a, b) => $"{{{a}, {b}}}");
-            pq.Transform("Expand Metrics (4/4)", "Table.RenameColumns", $"{{{string.Join(",", renamepairs)}}}");
-
-            pq.Transform("Add Column - Space", "Table.AddColumn", "\"Space\", each [min]");
-            pq.Transform("Add Column - LeftWhisker", "Table.AddColumn", "\"LeftWhisker\", each [q1]-[min]");
-            pq.Transform("Add Column - LeftBox", "Table.AddColumn", "\"LeftBox\", each [median]-[q1]");
-            pq.Transform("Add Column - RightBox", "Table.AddColumn", "\"RightBox\", each [q3]-[median]");
-            pq.Transform("Add Column - RightWhisker", "Table.AddColumn", "\"RightWhisker\", each [max]-[q3]");
-        }
 
         public static void computestats(double[,] latenciesbyround, int skip, int robots, int rounds, out int count, out double mean, out double q1, out double q3, out double min, out double max, out double stddev, out double variance, out double stderr, out double median, out double mad)
         {

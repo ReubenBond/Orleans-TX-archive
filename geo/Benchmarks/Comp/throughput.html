@@ -89,11 +89,11 @@
                     
                     push("Mutation");
 
-                    //push("Pushing");
+                    push("Pushing");
 
                     //push("Polling10000");
                     //push("Polling1000");
-                    //push("Polling5000");
+                    push("Polling5000");
 
                     //push("QueryReactive");
                 }
@@ -108,10 +108,10 @@
                 //makeseries("smaller", 1);
                 //makeseries("smaller", 1);
 
-                //makeseries("fanout20", 100);
-                //makeseries("fanout20", 10);
-                //makeseries("fanout20", 1);
-                //makeseries("fanout20", 0.1);
+                makeseries("fanout20", 100);
+                makeseries("fanout20", 10);
+                makeseries("fanout20", 1);
+                makeseries("fanout20", 0.1);
 
                 //makeseries("fanout200", 0.1);
                 //makeseries("fanout200", 1);
@@ -123,38 +123,38 @@
                 //makeseries("fanout1000p", 100);
 
 
-                makeseries("fanout1", 50);
-                makeseries("fanout1", 70);
-                makeseries("fanout1", 90);
+                //makeseries("fanout1", 50);
+                //makeseries("fanout1", 70);
+                //makeseries("fanout1", 90);
                
 
 
                 return spec;
             }
 
-            // local development
-            var spec = makescenarioall({
-                runClientsInSilo: true,
-                startload: 2,
-                maxload: 10,
-                rampduration: 5,
-                holdduration: 5,
-                resolution: 500,
-                throughputwindow: 5,
-                trace: "",
-            }, 1);
-
-            // cloud measurements
+            //// local development
             //var spec = makescenarioall({
             //    runClientsInSilo: true,
-            //    startload: 0,
-            //    maxload: 200,
-            //    rampduration: 100,
-            //    holdduration: 50,
-            //    resolution: 500,
+            //    startload: 2,
+            //    maxload: 10,
+            //    rampduration: 5,
+            //    holdduration: 5,
+            //    resolution: 2,
             //    throughputwindow: 5,
             //    trace: "",
-            //}, 1000);
+            //}, 1);
+
+            // cloud measurements
+            var spec = makescenarioall({
+                runClientsInSilo: true,
+                startload: 0,
+                maxload: 2000,
+                rampduration: 100,
+                holdduration: 50,
+                resolution: 10,
+                throughputwindow: 5,
+                trace: "",
+            }, 1000);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);

@@ -9,6 +9,7 @@ using GeoBenchmarks.Common;
 using Comp.Interfaces;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
+using GeoBenchmarks.Common.Templates;
 
 
 #pragma warning disable 1998
@@ -81,16 +82,7 @@ namespace Comp.Benchmarks
             // add other parameter fields
             allfields.AddRange(new string[] { "datacenters", "frontends" });
 
-            // add the result fields
-            allfields.AddRange(LatencyStatistics.Stats);
-
-            var fieldlist = string.Join(", ", allfields.Select(f => $"\"{f}\""));
-
-            pq.Transform("Expand Content", "Table.ExpandRecordColumn", $"\"Content\", {{{fieldlist}}}, {{{fieldlist}}}");
-
-            // create separate rows for each metric
-            LatencyStatistics.ExpandAllMetrics(pq);
-
+            FixedRateTemplate.GeneratePowerQueryForResults(pq, allfields);
         }
 
  

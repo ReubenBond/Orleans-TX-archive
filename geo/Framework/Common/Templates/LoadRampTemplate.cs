@@ -45,8 +45,11 @@ namespace GeoBenchmarks.Common.Templates
         // time to stay at max load
         public virtual TimeSpan HoldDuration { get { return TimeSpan.FromSeconds(10); } }
 
-        // granularity of steps
-        public virtual TimeSpan Resolution { get { return TimeSpan.FromMilliseconds(500); } }
+        // load step between reported data
+        public virtual int Resolution { get; }
+
+        // granularity of collection steps
+        public virtual TimeSpan SamplingPeriod { get { return TimeSpan.FromMilliseconds(500); } }
 
         // how many steps to include for smoothing throughput result
         public virtual TimeSpan ThroughputWindow { get { return TimeSpan.FromSeconds(3); } }
@@ -188,31 +191,29 @@ namespace GeoBenchmarks.Common.Templates
 
 
             // calculate the sliding windows
-            var throughputwindow = Math.Min(vectorlength - 1, (int)(ThroughputWindow.TotalMilliseconds / Resolution.TotalMilliseconds));
-            var windowStarts = new long[vectorlength - throughputwindow];
-            var windowSuccesses = new long[vectorlength - throughputwindow];
-            var windowFailures = new long[vectorlength - throughputwindow];
-            var windowClients = new long[vectorlength - throughputwindow];
+            var throughputwindow = Math.Min(vectorlength - 1, (int)(ThroughputWindow.TotalMilliseconds / SamplingPeriod.TotalMilliseconds));
+            var windowWidthInSeconds = throughputwindow * SamplingPeriod.TotalSeconds;
+            var windowStarts = new double[vectorlength - throughputwindow];
+            var windowSuccesses = new double[vectorlength - throughputwindow];
+            var windowFailures = new double[vectorlength - throughputwindow];
+            var windowClients = new int[vectorlength - throughputwindow];
+            var buckets = Math.Min(vectorlength - throughputwindow, 100);
+
             for (int end = throughputwindow; end < vectorlength; end++)
             {
                 var start = end - throughputwindow;
 
                 // number of requests that started in the window
-                windowStarts[start] = startedall[end] - startedall[start];
+                windowStarts[start] = (startedall[end] - startedall[start]) / windowWidthInSeconds;
 
                 // number of requests that succeeded in the window
-                windowSuccesses[start] = finishedall[end] - finishedall[start];
+                windowSuccesses[start] = (finishedall[end] - finishedall[start]) / windowWidthInSeconds;
 
                 // number of requests that failed in the window
-                windowFailures[start] = failedall[end] - failedall[start];
+                windowFailures[start] = (failedall[end] - failedall[start]) / windowWidthInSeconds;
 
-                // average number of clients in window
-                windowClients[start] = 0;
-                for (var t = start; t < end; t++)
-                {
-                    windowClients[start] += clientall[t];
-                }
-                windowClients[start] = windowClients[start] / throughputwindow;
+                // attribute to median of clients in window, rounded to next resolution step
+                windowClients[start] = RoundToMultiple(clientall[(start + end)/ 2], Resolution);
             }
 
             // include parameters in results
@@ -223,6 +224,11 @@ namespace GeoBenchmarks.Common.Templates
             results["failed"] = JToken.FromObject(windowFailures);
 
             return results.ToString();
+        }
+
+        private int RoundToMultiple(double what, int resolution)
+        {
+            return resolution * (int)Math.Round(what / resolution);
         }
 
         private class MiniRobotWrapper : IMiniRobotContext
@@ -291,7 +297,7 @@ namespace GeoBenchmarks.Common.Templates
 
             var minirobots = new List<MiniRobotWrapper>(MaxLoad);
             var robotscreated = 0.0;
-            var endticks = HoldDuration.TotalMilliseconds / Resolution.TotalMilliseconds;
+            var endticks = HoldDuration.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
             var reqstarted = new List<long[]>();
             var reqfinished = new List<long[]>();
             var reqfailed = new List<long[]>();
@@ -301,7 +307,7 @@ namespace GeoBenchmarks.Common.Templates
 
             var startclients = (StartLoad / NumRobots);
 
-            var robotsperstep = (Resolution.TotalMilliseconds * (MaxLoad - StartLoad) / RampDuration.TotalMilliseconds / NumRobots);
+            var robotsperstep = (SamplingPeriod.TotalMilliseconds * (MaxLoad - StartLoad) / RampDuration.TotalMilliseconds / NumRobots);
 
             Action<int> startclient = (nr) =>
             {
@@ -359,7 +365,7 @@ namespace GeoBenchmarks.Common.Templates
                         }
 
                         // End of scenario
-                        if (robotscreated >= MaxLoad)
+                        if (robotscreated >= (MaxLoad / BaseParameters.frontends))
                         {
                             if (endticks-- <= 0)
                                 tcs.TrySetResult(true);
@@ -405,7 +411,7 @@ namespace GeoBenchmarks.Common.Templates
                 }
             }))
             {
-                timer.Change(0, (int) Resolution.TotalMilliseconds);
+                timer.Change(0, (int) SamplingPeriod.TotalMilliseconds);
 
                 await tcs.Task.WithTimeout(RunTimeout, "run ticks");
 

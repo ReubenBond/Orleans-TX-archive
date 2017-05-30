@@ -17,7 +17,7 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    class LatencyScenario<Client> : FixedRateTemplate<LatencyScenario<Client>.State>, IScenarioWithTracing 
+    class LatencyScenario<Client> : FixedRateTemplate, IScenarioWithTracing 
         where Client : IClient, new()
     {
         public LatencyParameters parameters;
@@ -69,88 +69,87 @@ namespace Comp.Benchmarks
             }
         }
 
+        public override async Task<IRobot> CreateRobot(IRobotContext context)
+        {
+            var robot = new Robot()
+            {
+                context = context,
+                random = new Random(),
+                parameters = parameters
+            };
 
-        public class State 
+            await robot.Setup();
+
+            return robot;
+        }
+
+
+        public class Robot : IRobot
         {
             public IRobotContext context;
-
             public Random random;
- 
-            public IItemGrain[] deps;
+            public LatencyParameters parameters;
 
+            public List<IItemGrain> deps;
             public IClient client;
 
-        }
-        
-        public override async Task<State> RobotSetup(IRobotContext context)
-        {
-            var state = new State();
+            public async Task Setup()
+            { 
+                // compute dependencies
+                deps = new List<IItemGrain>();
+                for (int i = 0; i < parameters.deps; i++)
+                {
+                    var depkey = random.Next(parameters.items);
+                    deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>((parameters.randomseed + depkey).ToString()));
+                }
 
-            state.context = context;
-            state.random = new Random(context.RobotNumber ^ parameters.randomseed);
-            state.deps = GetDependencies(parameters, state.random).ToArray();
+                // create client
+                if (parameters.runClientsInSilo)
+                {
+                    client = GrainClient.GrainFactory.GetGrain<IClient>((random.Next() + context.RobotNumber).ToString(), "Comp.Benchmarks." + parameters.clientname + "Client");
+                }
+                else
+                {
+                    client = new Client();
+                }
 
-            if (parameters.runClientsInSilo)
-            {
-                state.client = GrainClient.GrainFactory.GetGrain<IClient>((state.random.Next() + context.RobotNumber).ToString(), "Comp.Benchmarks." + parameters.clientname + "Client");
+                // initialize client
+                var initresult = await client.Initialize(
+                       context.RobotNumber,
+                       parameters,
+                       deps.ToArray()).WithTimeout(TimeSpan.FromSeconds(30), "init");
+
+                context.Trace(string.Format("initialized result={0} deps={1}",
+                    string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
+                    string.Join(",", deps.Select(d => d.ToString()))));
             }
-            else
+
+            public async Task IssueRequest()
             {
-                state.client = new Client();
+                try
+                {
+                    var randomitem = deps[random.Next(deps.Count)];
+
+                    if (parameters.trace.Contains("M"))
+                        context.Trace(string.Format("mutating {0}: on {1}", context.RobotNumber, randomitem));
+
+                    var pair = await client.Mutate(randomitem).WithTimeout(TimeSpan.FromSeconds(25), "mutate");
+
+                   context.RecordLatency(nameof(LatencyBenchmark.Metrics.mutation), (float)pair.Key.TotalMilliseconds);
+                   context.RecordLatency(nameof(LatencyBenchmark.Metrics.propagation), (float)pair.Value.TotalMilliseconds);
+                }
+                catch (Exception e)
+                {
+                    context.Trace("Exception in request: " + e);
+                    throw e;
+                }
             }
 
-            var initresult = await state.client.Initialize(
-                   context.RobotNumber,
-                   parameters,
-                   state.deps).WithTimeout(TimeSpan.FromSeconds(30), "init");
-
-            context.Trace(string.Format("initialized result={0} deps={1}",
-                string.Join(",", initresult.Select(p => string.Format("{0}:{1}", p.Key, p.Value))),
-                string.Join(",", state.deps.Select(d => d.ToString()))));
-
-           return state;
-        }
-
-         public override async Task RobotRequest(State state)
-        {
-            try
+            public Task Cleanup()
             {
-                var randomitem = state.deps[state.random.Next(state.deps.Length)];
-
-                if (parameters.trace.Contains("M"))
-                    state.context.Trace(string.Format("mutating {0}: on {1}", state.context.RobotNumber, randomitem));
-
-                var pair = await state.client.Mutate(randomitem).WithTimeout(TimeSpan.FromSeconds(25), "mutate");
-
-                state.context.RecordLatency(nameof(LatencyBenchmark.Metrics.mutation), (float)pair.Key.TotalMilliseconds);
-                state.context.RecordLatency(nameof(LatencyBenchmark.Metrics.propagation), (float)pair.Value.TotalMilliseconds);
+                return client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
             }
-            catch (Exception e)
-            {
-                state.context.Trace("Exception in request: " + e);
-                throw e;
-            }
-        }
 
-        public override async Task RobotCleanup(State state)
-        {
-
-            await state.client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
-
-        }
-
-
-        public static List<IItemGrain> GetDependencies(CompParameters parameters, Random random)
-        {
-            var deps = new List<IItemGrain>();
-            for (int i = 0; i < parameters.deps; i++)
-            {
-                var depkey = random.Next(parameters.items);
-                deps.Add(GrainClient.GrainFactory.GetGrain<IItemGrain>((parameters.randomseed + depkey).ToString()));
-            }
-            return deps;
-        }
-
-
+          }
     }
 }
