@@ -13,11 +13,6 @@ namespace Comp.Benchmarks
         // bias of geometric distribution (0-100) 0=(no bias) 100-(everybody picks 0)
         public int bias { get; set; }
 
-
-        // if nonzero, kill a silo once the given number of clients is reached
-        public int silokill { get; set; }
-
-
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {

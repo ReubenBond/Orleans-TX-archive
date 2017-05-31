@@ -132,29 +132,29 @@
                 return spec;
             }
 
-            //// local development
-            //var spec = makescenarioall({
-            //    runClientsInSilo: true,
-            //    startload: 2,
-            //    maxload: 10,
-            //    rampduration: 5,
-            //    holdduration: 5,
-            //    resolution: 2,
-            //    throughputwindow: 5,
-            //    trace: "",
-            //}, 1);
-
-            // cloud measurements
+            // local development
             var spec = makescenarioall({
                 runClientsInSilo: true,
-                startload: 0,
-                maxload: 2000,
-                rampduration: 100,
-                holdduration: 50,
-                resolution: 10,
+                startload: 2,
+                maxload: 10,
+                rampduration: 5,
+                holdduration: 5,
+                resolution: 2,
                 throughputwindow: 5,
                 trace: "",
-            }, 1000);
+            }, 1);
+
+            //// cloud measurements
+            //var spec = makescenarioall({
+            //    runClientsInSilo: true,
+            //    startload: 0,
+            //    maxload: 2000,
+            //    rampduration: 100,
+            //    holdduration: 50,
+            //    resolution: 10,
+            //    throughputwindow: 5,
+            //    trace: "",
+            //}, 1000);
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);

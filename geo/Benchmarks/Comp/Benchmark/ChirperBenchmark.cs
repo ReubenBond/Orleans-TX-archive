@@ -10,6 +10,7 @@ using Comp.Interfaces;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
 using Comp.Grains;
+using GeoBenchmarks.Common.Templates;
 
 
 #pragma warning disable 1998
@@ -64,7 +65,28 @@ namespace Comp.Benchmarks
                     throw new Exception("unknown client " + parameters.clientname);
             }
         }
-        
+
+        public void GeneratePowerQuery(PowerQueryBuilder pq)
+        {
+
+            var allfields = new List<string>();
+
+            // add test context fields
+            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
+
+            // add benchmark parameter fields
+            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
+            allfields.AddRange(new string[] { "bias" });
+
+            // add template parameter fields
+            allfields.AddRange(new string[] { "startload", "maxload", "rampduration", "holdduration", "resolution", "throughputwindow" });
+
+            // add other parameter fields
+            allfields.AddRange(new string[] { "datacenters", "frontends" });
+
+            LoadRampTemplate.GeneratePowerQueryForResults(pq, allfields);
+        }
+
     }
 
 

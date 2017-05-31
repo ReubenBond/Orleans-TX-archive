@@ -9,13 +9,14 @@ using GeoBenchmarks.Common;
 using Comp.Interfaces;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
+using GeoBenchmarks.Common.Templates;
 
 
 #pragma warning disable 1998
 
 namespace Comp.Benchmarks
 {
-    public class ThroughputBenchmark : IBenchmark
+    public class ThroughputBenchmark : IBenchmark, ISupportsPowerQuery
     {
         public ThroughputBenchmark()
         {
@@ -55,8 +56,30 @@ namespace Comp.Benchmarks
 
         }
 
+        public void GeneratePowerQuery(PowerQueryBuilder pq)
+        {
 
-   
+            var allfields = new List<string>();
+
+            // add test context fields
+            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
+
+            // add benchmark parameter fields
+            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
+            allfields.AddRange(new string[] { "views", "updateratio" });
+
+            // add template parameter fields
+            allfields.AddRange(new string[] { "startload", "maxload", "rampduration", "holdduration", "resolution", "throughputwindow" });
+
+            // add other parameter fields
+            allfields.AddRange(new string[] { "datacenters", "frontends" });
+
+            LoadRampTemplate.GeneratePowerQueryForResults(pq, allfields);
+        }
+
+
+
+
     }
 
 
