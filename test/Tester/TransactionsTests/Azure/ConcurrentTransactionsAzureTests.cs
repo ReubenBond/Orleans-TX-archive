@@ -1,7 +1,8 @@
-﻿using Xunit;
+﻿using Tester.TransactionsTests.Runners;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Azure
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class ConcurrentTransactionsAzureTests : ConcurrentTransactionsTestRunner, IClassFixture<AzureTransactionsFixture>
@@ -11,6 +12,5 @@ namespace Tester.TransactionsTests
         {
         }
 
-        protected override bool VersionZeroRemainsAvailableForReading => false;
     }
 }

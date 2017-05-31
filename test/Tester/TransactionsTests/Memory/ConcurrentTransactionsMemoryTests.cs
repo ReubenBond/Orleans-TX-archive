@@ -1,7 +1,8 @@
-﻿using Xunit;
+﻿using Tester.TransactionsTests.Runners;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Memory
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class ConcurrentTransactionsMemoryTests : ConcurrentTransactionsTestRunner, IClassFixture<MemoryTransactionsFixture>
@@ -11,6 +12,5 @@ namespace Tester.TransactionsTests
         {
         }
 
-        protected override bool VersionZeroRemainsAvailableForReading => false;
     }
 }

@@ -10,7 +10,7 @@ using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Runners
 {
     public class GrainFaultTransactionTestRunner : TransactionTestRunnerBase
     {
@@ -22,6 +22,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public async Task AbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int expected = 5;
@@ -32,13 +33,17 @@ namespace Tester.TransactionsTests
             await coordinator.MultiGrainSet(new List<ITransactionTestGrain> { grain }, expected);
             await Assert.ThrowsAsync<OrleansTransactionAbortedException>(() => coordinator.AddAndThrow(grain, expected));
 
-            int actual = await grain.Get();
-            Assert.Equal(expected, actual);
+            await TestAfterDustSettles(async () =>
+            {
+                int actual = await grain.Get();
+                Assert.Equal(expected, actual);
+            });
         }
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public async Task MultiGrainAbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int grainCount = TransactionTestConstants.MaxCoordinatedTransactions-1;
@@ -56,16 +61,21 @@ namespace Tester.TransactionsTests
             await Assert.ThrowsAsync<OrleansTransactionAbortedException>(() => coordinator.MultiGrainAddAndThrow(throwGrain, grains, expected));
 
             grains.Add(throwGrain);
-            foreach (var grain in grains)
+
+            await TestAfterDustSettles(async () =>
             {
-                int actual = await grain.Get();
-                Assert.Equal(expected, actual);
-            }
+                foreach (var grain in grains)
+                {
+                    int actual = await grain.Get();
+                    Assert.Equal(expected, actual);
+                }
+            });
         }
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public async Task AbortTransactionOnOrphanCalls(string transactionTestGrainClassName)
         {
             const int expected = 5;
@@ -75,10 +85,31 @@ namespace Tester.TransactionsTests
 
             await grain.Set(expected);
             await Assert.ThrowsAsync<OrleansOrphanCallException>(() => coordinator.OrphanCallTransaction(grain));
-            await Task.Delay(20000); // give time for GC
 
-            int actual = await grain.Get();
-            Assert.Equal(expected, actual);
+            //await Task.Delay(20000); // give time for GC
+
+            await TestAfterDustSettles(async () =>
+            {
+                int actual = await grain.Get();
+                Assert.Equal(expected, actual);
+            });
+        }
+
+        public async Task TestAfterDustSettles(Func<Task> what)
+        {
+            int tries = 2;
+            while (tries-- > 0)
+            {
+                try
+                {
+                    await what();
+                }
+                catch (OrleansCascadingAbortException)
+                {
+                    // due to optimistic reading we may read state of aborted transactions
+                    // which causes cascading abort
+                }
+            }
         }
     }
 }

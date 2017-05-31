@@ -316,7 +316,7 @@ namespace Orleans.EventSourcing.Transactions
                      }));
 
                 // cached state is now invalid. We'll just throw it away and reconstruct when needed.
-                cachedCurrentState = null;
+                InvalidateCachedCurrentState();
             }
 
             var garbage = preparationTasks.TakeWhile(kvp => transactionAgent.IsAborted(kvp.Key)).ToList();
@@ -385,7 +385,7 @@ namespace Orleans.EventSourcing.Transactions
             // check if someone else has written to our storage (can happen with duplicate activations)
             if (tasks.Any(task => task.Result == false))
             {
-                cachedCurrentState = null;
+                InvalidateCachedCurrentState();
                 LogPreparationFailure(transactionId, "storage conflict");
                 return false;
             }
@@ -419,6 +419,8 @@ namespace Orleans.EventSourcing.Transactions
             {
                 return;
             }
+
+            InvalidateCachedCurrentState();
 
             var success = await storageAdaptor.TryAppendRange(cancellations);
 

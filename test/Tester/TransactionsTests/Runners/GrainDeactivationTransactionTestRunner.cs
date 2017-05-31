@@ -10,7 +10,7 @@ using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Runners
 {
     public class GrainDeactivationTransactionTestRunner : TransactionTestRunnerBase
     {

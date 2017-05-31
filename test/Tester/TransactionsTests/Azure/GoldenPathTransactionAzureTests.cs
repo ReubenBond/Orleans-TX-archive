@@ -1,7 +1,8 @@
-﻿using Xunit;
+﻿using Tester.TransactionsTests.Runners;
+using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Azure
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
     public class GoldenPathTransactionAzureTests : GoldenPathTransactionTestRunner, IClassFixture<AzureTransactionsFixture>

@@ -7,6 +7,7 @@ using Test.TransactionsTests;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
+using Tester.TransactionsTests.Runners;
 
 namespace Tester.TransactionsTests.Memory
 {
@@ -22,7 +23,8 @@ namespace Tester.TransactionsTests.Memory
             {
                 var options = new TestClusterOptions();
                 options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
-                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("Default");
+                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
+                options.ClusterConfiguration.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionTestConstants.CustomStorageLogConsistency);
                 options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
                 options.ClientConfiguration.UseMemoryTransactionLog();

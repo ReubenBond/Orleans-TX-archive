@@ -5,7 +5,7 @@ using Orleans.EventSourcing.Transactions;
 using UnitTests.GrainInterfaces;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Runners
 {
     public class TransactionTestRunnerBase
     {

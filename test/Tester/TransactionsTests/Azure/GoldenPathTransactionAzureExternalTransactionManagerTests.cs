@@ -7,8 +7,9 @@ using Xunit.Abstractions;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
 using Orleans.Transactions;
+using Tester.TransactionsTests.Runners;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Azure
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
     public class GoldenPathTransactionAzureExternalTransactionManagerTests : GoldenPathTransactionTestRunner, IClassFixture<GoldenPathTransactionAzureExternalTransactionManagerTests.Fixture>
@@ -22,7 +23,8 @@ namespace Tester.TransactionsTests
             {
                 var options = new TestClusterOptions();
                 options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
-                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("Default");
+                options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
+                options.ClusterConfiguration.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionTestConstants.CustomStorageLogConsistency);
                 options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
                 options.ClientConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);

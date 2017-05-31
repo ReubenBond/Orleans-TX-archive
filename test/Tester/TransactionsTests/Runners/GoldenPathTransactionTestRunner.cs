@@ -8,7 +8,7 @@ using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Runners
 {
     public abstract class GoldenPathTransactionTestRunner : TransactionTestRunnerBase
     {
@@ -19,6 +19,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task SingleGrainReadTransaction(string transactionTestGrainClassName)
         {
             const int expected = 0;
@@ -31,6 +32,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task SingleGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
@@ -45,6 +47,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task MultiGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int expected = 5;
@@ -69,6 +72,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task MultiGrainReadWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
@@ -95,6 +99,7 @@ namespace Tester.TransactionsTests
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task MultiWriteToSingleGrainTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;

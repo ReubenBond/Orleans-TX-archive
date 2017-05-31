@@ -5,8 +5,9 @@ using Orleans.TestingHost;
 using Orleans.Transactions;
 using Test.TransactionsTests;
 using TestExtensions;
+using Tester.TransactionsTests.Runners;
 
-namespace Tester.TransactionsTests
+namespace Tester.TransactionsTests.Memory
 {
     public class MemoryTransactionsFixture : BaseTestClusterFixture
     {
@@ -14,7 +15,8 @@ namespace Tester.TransactionsTests
         {
             var options = new TestClusterOptions();
             options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
-            options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("Default");
+            options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
+            options.ClusterConfiguration.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionTestConstants.CustomStorageLogConsistency);
             options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
             options.ClusterConfiguration.UseMemoryTransactionLog();
 
@@ -24,6 +26,7 @@ namespace Tester.TransactionsTests
             foreach (var o in options.ClusterConfiguration.Overrides)
             {
                 o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2));
             }
 
             return new TestCluster(options);
