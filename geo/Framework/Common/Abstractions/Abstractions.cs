@@ -17,14 +17,14 @@ namespace GeoBenchmarks.Common
     public interface IBenchmark
     {
         /// <summary>
-        /// the name of this benchmark. Must be unique among all defined benchmarks.
+        /// the name of this benchmark. Used as a prefix for automatically generated testnames.
         /// </summary>
         string Name { get; }
 
         /// <summary>
-        /// factory for making a scenario based on a parameter object in json format
+        /// factory for making a scenario 
         /// </summary>
-        IScenario CreateScenarioFromJson(string json);
+        IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates);
 
     }
 
@@ -34,13 +34,6 @@ namespace GeoBenchmarks.Common
     /// </summary>
     public interface IScenario
     {
-        /// <summary>
-        /// A name for this scenario. 
-        /// It's used for naming trace files and the like, i.e. meant to indicate to humans 
-        /// the important characteristics of this scenario (e.g. most important parameters)
-        /// </summary>
-        string Name { get; }
-
         /// <summary>
         /// The number of robots used by this scenario. The deployment framework distributes
         /// these robots over all load generators in all datacenters.
@@ -63,7 +56,6 @@ namespace GeoBenchmarks.Common
         /// <param name="robotnumber">the number of the robot called</param>
         /// <param name="parameters">parameters, e.g. a JSON string</param>
         Task<string> RobotScript(IRobotContext context, int robotnumber, string parameters);
-
     }
 
     

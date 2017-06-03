@@ -12,7 +12,7 @@ namespace Comp.Benchmarks
 {
     [Serializable]
     // common parameters for all comp benchmark scenarios
-    public class CompParameters : BaseParameters
+    public class CompParameters 
     {
         // what kind of client to use :
         // Latency/ThroughputBenchmark: "PollingNNN" | "Pushing" | "Reactive" | "Query" | "QueryReactive" | "QueryReactiveDisposed" | "Mutation" |
@@ -82,11 +82,11 @@ namespace Comp.Benchmarks
         /// Initializes the random seed to use for the scenario
         /// Subclasses can override
         /// </summary>
-        public virtual void InitRandomSeed()
+        public virtual void InitRandomSeed(TestCoordinates coordinates)
         {
             if (randomseed == 0)
             {
-                randomseed = new Random(testname.GetHashCode() + randomseedoffset).Next();
+                randomseed = new Random(coordinates.testname.GetHashCode() + randomseedoffset).Next();
             }
         }
 

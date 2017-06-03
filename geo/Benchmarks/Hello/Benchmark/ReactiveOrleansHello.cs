@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace Hello.Benchmarks
 {
 
-    public class ReactiveOrleansHello : IScenario
+    public class ReactiveOrleansHello : IScenario, IScenarioWithDescriptiveName
     {
         public class Parameters : HelloParameters
         {

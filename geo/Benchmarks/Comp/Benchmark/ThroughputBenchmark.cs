@@ -26,28 +26,28 @@ namespace Comp.Benchmarks
         public string Name { get { return "compt"; } }
 
 
-        public IScenario CreateScenarioFromJson(string json)
+        public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
 
-            var parameters = JsonConvert.DeserializeObject<ThroughputParameters>(json);
+            var parameters = JsonConvert.DeserializeObject<ThroughputParameters>(jsonParameters);
 
             switch (parameters.clientname)
             {
 
 #if OnReactiveBranch
                 case "QueryReactive":
-                    return new ThroughputScenario<QueryReactiveClient>(parameters, seed);
+                    return new ThroughputScenario<QueryReactiveClient>(parameters, specification.configuration, coordinates);
 #endif
 
                 case "Mutation":
-                    return new ThroughputScenario<MutationClient>(parameters);
+                    return new ThroughputScenario<MutationClient>(parameters, configuration, coordinates);
 
 
                 case "Pushing":
-                    return new ThroughputScenario<PushingClient>(parameters);
+                    return new ThroughputScenario<PushingClient>(parameters, configuration, coordinates);
 
                 case "Polling":
-                    return new ThroughputScenario<PollingClient>(parameters);
+                    return new ThroughputScenario<PollingClient>(parameters, configuration, coordinates);
 
                 default:
                     throw new ArgumentException("invalid client type for throughput scenario");
@@ -58,23 +58,7 @@ namespace Comp.Benchmarks
 
         public void GeneratePowerQuery(PowerQueryBuilder pq)
         {
-
-            var allfields = new List<string>();
-
-            // add test context fields
-            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
-
-            // add benchmark parameter fields
-            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
-            allfields.AddRange(new string[] { "views", "updateratio" });
-
-            // add template parameter fields
-            allfields.AddRange(new string[] { "startload", "maxload", "rampduration", "holdduration", "resolution", "throughputwindow" });
-
-            // add other parameter fields
-            allfields.AddRange(new string[] { "datacenters", "frontends" });
-
-            LoadRampTemplate.GeneratePowerQueryForResults(pq, allfields);
+            LoadRampTemplate.GeneratePowerQueryForResults(pq);
         }
 
 

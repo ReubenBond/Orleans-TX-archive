@@ -15,9 +15,9 @@ using Newtonsoft.Json.Converters;
 
 namespace Size.Benchmarks
 {
-    class SizeScenario : IScenario
+    class SizeScenario : IScenario, IScenarioWithDescriptiveName
     {
-        public class Params : BaseParameters
+        public class Params 
         {
             // how many reader and writer robots
             public int readers { get; set; }
@@ -66,6 +66,8 @@ namespace Size.Benchmarks
             // delay before sending back robot results
             public int sendbackdelay { get; set; }
 
+            public string label { get; set; }
+
             // grain selection method
             [JsonConverter(typeof(StringEnumConverter))]
             public TargetDistribution.Kind targetdistribution { get; set; }
@@ -100,11 +102,11 @@ namespace Size.Benchmarks
             /// Initializes the random seed to use for the scenario
             /// Subclasses can override
             /// </summary>
-            public virtual void InitRandomSeed()
+            public virtual void InitRandomSeed(TestCoordinates coordinates)
             {
                 if (randomseed == 0)
                 {
-                    randomseed = new Random(testname.GetHashCode() + randomseedoffset).Next();
+                    randomseed = new Random(coordinates.GetHashCode() + randomseedoffset).Next();
                 }
             }
 
@@ -121,10 +123,13 @@ namespace Size.Benchmarks
 
         public Params parameters;
 
-        public SizeScenario(string json)
+        private TestConfiguration configuration;
+
+        public SizeScenario(string json, TestConfiguration configuration, TestCoordinates coordinates)
         {
             this.parameters = JsonConvert.DeserializeObject<Params>(json);
-            parameters.InitRandomSeed();
+            this.configuration = configuration;
+            parameters.InitRandomSeed(coordinates);
         }
 
 
@@ -181,7 +186,7 @@ namespace Size.Benchmarks
                 JObject results = null;
                 string returnedresult = null;
 
-                var dcs = parameters.datacenters;
+                var dcs = configuration.datacenters;
                 if (dcs.Length < 1)
                     return "error ; no data centers";
 

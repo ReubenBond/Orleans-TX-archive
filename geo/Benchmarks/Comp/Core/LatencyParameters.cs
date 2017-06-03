@@ -28,8 +28,8 @@ namespace Comp.Benchmarks
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format("{0}{1}-{2}{8}robots-{3}x{4}rounds-{5}items-{6}dep-{7}",
-               string.IsNullOrEmpty(label) ? "" : (label + "-"),
+            return string.Format("{1}-{2}{8}robots-{3}x{4}rounds-{5}items-{6}dep-{7}",
+                0,
                client, robots, duration, rate, items, deps, depmode.ToString().Substring(0, 3), runClientsInSilo ? "silo" : "client");
         }
 

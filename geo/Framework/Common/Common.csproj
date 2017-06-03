@@ -104,8 +104,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Abstractions\FeatureInterfaces.cs" />
-    <Compile Include="Abstractions\ResultsBase.cs" />
-    <Compile Include="Abstractions\TestDefinition.cs" />
+    <Compile Include="TestData\TestConfiguration.cs" />
+    <Compile Include="TestData\TestCoordinates.cs" />
+    <Compile Include="TestData\TestSummary.cs" />
+    <Compile Include="TestData\BenchmarkSelection.cs" />
+    <Compile Include="TestData\TestSpecification.cs" />
     <Compile Include="Console.cs" />
     <Compile Include="Templates\FixedRateTemplate.cs" />
     <Compile Include="Templates\LoadRampTemplate.cs" />
@@ -114,7 +117,6 @@
     <Compile Include="Configuration\GeoConfigurationSelector.cs" />
     <Compile Include="Configuration\IGeoConfiguration.cs" />
     <Compile Include="Configuration\GeoConfigurations.cs" />
-    <Compile Include="Abstractions\BaseParameters.cs" />
     <Compile Include="Configuration\Secrets.cs" />
     <Compile Include="Utility\PowerQueryBuilder.cs" />
     <Compile Include="Utility\LatencyStatistics.cs" />

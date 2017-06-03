@@ -175,7 +175,7 @@ namespace Conductor.Webrole
                     }
                 }
 
-                this.scenarios = ParseScenarios(testspec.scenarios).ToList();
+                this.scenarios = ParseScenarios(testspec.spec).ToList();
 
 
                 var testdirectory = TestResultStorage.GetOrCreateTestDirectory(testname).Result;
@@ -194,7 +194,6 @@ namespace Conductor.Webrole
                 var teststopwatch = new Stopwatch();
                 teststopwatch.Start();
 
-                int scenariocount = 0;
                 int fileswritten = 0;
 
                 foreach (var sinfo in scenarios)
@@ -202,9 +201,9 @@ namespace Conductor.Webrole
                     if (polite_cancellation)
                         break;
 
-                    this.scenarioindex = scenariocount++;
+                    this.scenarioindex = sinfo.coordinates.scenarioindex;
 
-                    this.scenarioname = string.Format("{0:D3}-{1}", scenarioindex, sinfo.scenario.Name);
+                    this.scenarioname = sinfo.coordinates.scenarioname;
 
                     var scenariodirectory = testdirectory.GetDirectoryReference(scenarioname);
 
@@ -235,19 +234,18 @@ namespace Conductor.Webrole
                                 JObject message = JObject.FromObject(new
                                 {
                                     type = "SCENARIO",
-                                    testname = testname,
                                     lgname = lg.lgname,
-                                    benchmarktype = benchmark.GetType().FullName,
-                                    benchmarkassembly = benchmark.GetType().Assembly.GetName().Name,
-                                    scenarioname = scenarioname,
-                                    scenarioparameters = sinfo.spec.ToString(),
+                                    benchmark = JsonConvert.SerializeObject(testspec.spec.benchmark),
+                                    coordinates = JsonConvert.SerializeObject(sinfo.coordinates),
+                                    configuration = JsonConvert.SerializeObject(sinfo.configuration),
+                                    parameters = sinfo.parameters.ToString(),
                                 });
 
                                 SendToLoadGenerator(lg, message.ToString());
                             }
 
                             // determine datacenters to be used
-                            datacenters = sinfo.spec[nameof(BaseParameters.datacenters)].Select(t => t.ToString()).ToArray();
+                            datacenters = sinfo.configuration.datacenters.Select(t => t.ToString()).ToArray();
 
                                 for (int i = 0; i < datacenters.Length; i++)
                                     if (!lgs.ContainsKey(datacenters[i]))
@@ -255,7 +253,7 @@ namespace Conductor.Webrole
 
 
                             // determine number of load generators per data center to use
-                            frontends = int.Parse(sinfo.spec[nameof(BaseParameters.frontends)].ToString());
+                            frontends = sinfo.configuration.frontends;
 
                             // assign robots to load generators using nested round-robin
                             for (int i = 0; i < sinfo.scenario.NumRobots; i++)
@@ -274,7 +272,7 @@ namespace Conductor.Webrole
                         if (canceller.IsCancellationRequested)
                             throw new Exception("Canceled");
 
-                        var scenariotask = RunScenario(sinfo.scenario, canceller.Token);
+                        var scenariotask = RunScenario(sinfo, canceller.Token);
 
 
                         scenariotask.Wait(canceller.Token);
@@ -283,49 +281,49 @@ namespace Conductor.Webrole
                             throw new Exception("Canceled");
 
                         var result = scenariotask.Result;
-                        JObject json = null;
-                        string result_displayed = result;
+                        JObject measurements = null;
+                        string result_displayed = null;
 
                         try
                         {
-                            json = JsonConvert.DeserializeObject<JObject>(result);
+                            measurements = JsonConvert.DeserializeObject<JObject>(result);
                         }
                         catch (Exception)
                         {
                         }
 
-                        if (json == null)
+                        if (measurements == null)
                         {
-                            // just display the result in the console.
+                            // just display the result string in the console.
                             result_displayed = result ?? "null";
                         }
                         else
                         {
                             // display the result
-                            result_displayed = json.ToString(Formatting.Indented);
+                            result_displayed = JsonConvert.SerializeObject(measurements, Formatting.Indented);
 
-                            // and then save it in a Azure blob, adding all relevant information
-
-                            var id = (testname + scenarioname).GetHashCode().ToString("X");
-                            var blobname = string.Format("result-{0}.json", id);
-
-                            // add coordinates to the result
-                            json.Add("benchmark", benchmark.Name);
-                            json.Add("scenarioname", scenarioname);
-                            json.Add("id", id);
-
-                            // add all parameters to the result
-                            AddFieldsIfNotExist(json, sinfo.spec);
-
-                            { // save in tests directory
+                            // and then save it in a Azure blob, along with all relevant information
+                            var report = new TestSummary()
+                            {
+                                configuration = sinfo.configuration,
+                                coordinates = sinfo.coordinates,
+                                results = measurements,
+                                parameters = sinfo.parameters,
+                                benchmark = testspec.spec.benchmark,
+                            };
+                            var jsonReport = JsonConvert.SerializeObject(report, Formatting.Indented);
+                            var blobname = string.Format("result-{0}.json", sinfo.coordinates.id);
+                            { 
+                                // save in tests directory
                                 var resultblob = scenariodirectory.GetBlockBlobReference(blobname);
                                 resultblob.Properties.ContentType = "application/json";
-                                resultblob.UploadText(json.ToString());
+                                resultblob.UploadText(jsonReport);
                             }
-                            { // save in resultfile directory
+                            { 
+                                // save in resultfile directory
                                 var resultblob = resultfiledirectory.GetBlockBlobReference(blobname);
                                 resultblob.Properties.ContentType = "application/json";
-                                resultblob.UploadText(json.ToString());
+                                resultblob.UploadText(jsonReport);
                             }
 
                             fileswritten++;
@@ -378,14 +376,15 @@ namespace Conductor.Webrole
 
         private class ScenarioInfo
         {
-            public JObject spec;
             public IScenario scenario;
+            public TestCoordinates coordinates;
+            public TestConfiguration configuration;
+            public JObject parameters;
         }
 
-        private IEnumerable<ScenarioInfo> ParseScenarios(IReadOnlyList<JObject> specs)
+        private IEnumerable<ScenarioInfo> ParseScenarios(TestSpecification tests)
         {
             // first, check available resources to use as defaults
-
             string[] datacenters;
             int frontends;
 
@@ -398,25 +397,41 @@ namespace Conductor.Webrole
 
             int count = 0;
 
-            foreach (var spec in specs)
+            foreach (var sc in tests.scenarios)
             {
-                spec[nameof(BaseParameters.scenarioindex)] = count++;
+                var jsonParameters = sc.ToString();
 
-                if (spec.Property(nameof(BaseParameters.datacenters)) == null)
-                {
-                    spec[nameof(BaseParameters.datacenters)] = new JArray(datacenters);
-                }
-
-                if (spec.Property(nameof(BaseParameters.frontends)) == null)
-                {
-                    spec[nameof(BaseParameters.frontends)] = frontends;
-                }
-
-                yield return new ScenarioInfo {
-                    spec = spec,
-                    scenario = this.benchmark.CreateScenarioFromJson(spec.ToString())
+                var coordinates = new TestCoordinates() {
+                    benchmark = this.benchmark.Name,
+                    scenarioindex = count++,
+                    testname = testname,
+                    id = Guid.NewGuid().GetHashCode().ToString("X")
                 };
 
+                var configuration = new TestConfiguration()
+                {
+                    datacenters = datacenters,
+                    frontends = frontends
+                };
+
+                var scenario = benchmark.CreateScenario(jsonParameters, configuration, coordinates);
+
+                // use subconfiguration if specified
+                if (scenario is IScenarioWithSubConfiguration s)
+                {
+                    configuration = s.SubConfiguration;
+                }
+                
+                // fill in name as generated by scenario
+                coordinates.scenarioname = (scenario is IScenarioWithDescriptiveName name) ?
+                             $"{coordinates.scenarioindex:D3}-{name.Name}" : $"scenario-{coordinates.scenarioindex:D3}";
+
+                yield return new ScenarioInfo {
+                    scenario = scenario,
+                    coordinates = coordinates,
+                    configuration = configuration,
+                    parameters = sc
+                };
             }
         }
         
@@ -568,13 +583,13 @@ namespace Conductor.Webrole
             }
         }
 
-        private async Task<string> RunScenario(IScenario scenario, CancellationToken token)
+        private async Task<string> RunScenario(ScenarioInfo sinfo, CancellationToken token)
         {
             try
             {
-                Broadcast("Start Scenario", benchmark.Name + "." + scenario.Name);
+                Broadcast("Start Scenario", sinfo.coordinates.scenarioname);
 
-                return await scenario.ConductorScript(this, token);
+                return await sinfo.scenario.ConductorScript(this, token);
             }
             catch (Exception e)
             {
@@ -582,7 +597,7 @@ namespace Conductor.Webrole
             }
             finally
             {
-                Broadcast("End Scenario", benchmark.Name + "." + scenario.Name);
+                Broadcast("End Scenario", sinfo.coordinates.scenarioname);
             }
         }
 

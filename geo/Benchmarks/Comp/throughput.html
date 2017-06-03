@@ -2,7 +2,7 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Comp Latency Experiments</title>
+    <title>Comp Throughput Experiments</title>
 </head>
 <body>
     <h3>These tests compare latency of mutations and propagations, under low load, for various mechanisms</h3>
@@ -27,12 +27,14 @@
 
  
                 var spec =
-                {
-                    "benchmarktype": "Comp.Benchmarks.ThroughputBenchmark",
-                    "benchmarkassembly": "Comp.Benchmarks",
-                    "prototype": prototype,
-                    "scenarios": [],
-                };
+                    {
+                        "benchmark": {
+                            "type": "Comp.Benchmarks.ThroughputBenchmark",
+                            "assembly": "Comp.Benchmarks"
+                        },
+                        "prototype": prototype,
+                        "scenarios": []
+                    };
                 
                 var makeseries = function (label, updateratio)
                 {
@@ -67,14 +69,14 @@
                             desc.deps = 10;
                             desc.items = 1 * thousand;
                             desc.views = 20 * thousand;
-                            desc.maxclients = prototype.maxclients / 2; // do fewer clients
+                            desc.maxload = prototype.maxload / 2; // do fewer clients
                             desc.depmode = "Sequential";
                         }
                         else if (label == "fanout1000p") {
                             desc.deps = 50;
                             desc.items = 1 * thousand;
                             desc.views = 20 * thousand;
-                            desc.maxclients = prototype.maxclients / 2; // do fewer clients
+                            desc.maxload = prototype.maxload / 2; // do fewer clients
                             desc.depmode = "Parallel";
                         }
                         else if (label == "smaller") {

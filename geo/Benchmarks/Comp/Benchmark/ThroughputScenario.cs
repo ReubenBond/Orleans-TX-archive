@@ -18,10 +18,12 @@ using Orleans.Runtime;
 
 namespace Comp.Benchmarks
 {
-    class ThroughputScenario<Client> : LoadRampTemplate
+    class ThroughputScenario<Client> : LoadRampTemplate, IScenarioWithDescriptiveName
         where Client : IClient, new()
     {
         public ThroughputParameters parameters;
+
+        private TestConfiguration configuration;
 
         // standard parameters for the fixed-rate template
 
@@ -45,18 +47,19 @@ namespace Comp.Benchmarks
 
 
 
-        public ThroughputScenario(ThroughputParameters parameters, int? seed = null)
+        public ThroughputScenario(ThroughputParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
             this.parameters = parameters;
-            parameters.InitRandomSeed();
+            this.configuration = configuration;
+            parameters.InitRandomSeed(coordinates);
         }
 
-        public override string Name
+        public string Name
         {
             get { return parameters.ToString(); }
         }
 
-        public override BaseParameters BaseParameters => parameters;
+        public override TestConfiguration Configuration => configuration;
 
 
         public static List<IItemGrain> GetDependencies(CompParameters parameters, Random random)

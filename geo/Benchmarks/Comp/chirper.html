@@ -2,7 +2,7 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Comp Latency Experiments</title>
+    <title>Comp Chirper Experiments</title>
 </head>
 <body>
     <h3>These tests compare latency of mutations and propagations, under low load, for various mechanisms</h3>
@@ -25,12 +25,14 @@
             function makescenarioall(prototype) {
 
                 var spec =
-                {
-                    "benchmarktype": "Comp.Benchmarks.ChirperBenchmark",
-                    "benchmarkassembly": "Comp.Benchmarks",
-                    "prototype": prototype,
-                    "scenarios": []
-                };
+                    {
+                        "benchmark": {
+                            "type": "Comp.Benchmarks.ChirperBenchmark",
+                            "assembly": "Comp.Benchmarks"
+                        },
+                        "prototype": prototype,
+                        "scenarios": []
+                    };
 
                 var makeseries = function (client) {
                     spec.scenarios.push({
@@ -60,7 +62,7 @@
             // small test for running locally 
 
             var spec = makescenarioall({
-                label: "chirper",
+                label: "local",
                 bias: 80,
                 startload: 10,
                 maxload: 30,
@@ -76,7 +78,7 @@
             //// tests for running in cloud
             ////
             //var spec = makescenarioall({
-            //    label: "chirper",
+            //    label: "cloud",
             //    bias: 90,
             //    startload: 200,
             //    maxload: 10200,

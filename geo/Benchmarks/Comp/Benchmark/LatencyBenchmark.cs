@@ -24,35 +24,35 @@ namespace Comp.Benchmarks
         public string Name { get { return "compl"; } }
  
         
-        public IScenario CreateScenarioFromJson(string json)
+        public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
 
-            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(json);
+            var parameters = JsonConvert.DeserializeObject<LatencyParameters>(jsonParameters);
 
             switch (parameters.clientname) {
                 case "Query":
-                    return new LatencyScenario<QueryClient>(parameters);
+                    return new LatencyScenario<QueryClient>(parameters, coordinates);
 
 #if OnReactiveBranch
                 case "QueryReactive":
-                    return new TLatencyScenario<QueryReactiveClient>(parameters);
+                    return new TLatencyScenario<QueryReactiveClient>(parameters, coordinates);
 
                 case "QueryReactiveDisposed":
-                    return new TLatencyScenario<QueryReactiveDisposedClient>(parameters);
+                    return new TLatencyScenario<QueryReactiveDisposedClient>(parameters, coordinates);
 
                 case "Reactive":
-                    return new TLatencyScenario<ReactiveClient>(parameters);
+                    return new TLatencyScenario<ReactiveClient>(parameters, coordinates);
 #endif
 
                 case "Mutation":
-                    return new LatencyScenario<MutationClient>(parameters);
+                    return new LatencyScenario<MutationClient>(parameters, coordinates);
 
                 case "Pushing":
-                    return new LatencyScenario<PushingClient>(parameters);
+                    return new LatencyScenario<PushingClient>(parameters, coordinates);
 
                 case "Polling":
                 default:
-                    return new LatencyScenario<PollingClient>(parameters);
+                    return new LatencyScenario<PollingClient>(parameters, coordinates);
             }
 
             
@@ -67,22 +67,7 @@ namespace Comp.Benchmarks
 
         public void GeneratePowerQuery(PowerQueryBuilder pq)
         {
-
-            var allfields = new List<string>();
-
-            // add test context fields
-            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
-
-            // add benchmark parameter fields
-            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
-
-            // add template parameter fields
-            allfields.AddRange(new string[] { "robots", "rate", "duration", "warmup", "cooldown" });
-
-            // add other parameter fields
-            allfields.AddRange(new string[] { "datacenters", "frontends" });
-
-            FixedRateTemplate.GeneratePowerQueryForResults(pq, allfields);
+            FixedRateTemplate.GeneratePowerQueryForResults(pq);
         }
 
  

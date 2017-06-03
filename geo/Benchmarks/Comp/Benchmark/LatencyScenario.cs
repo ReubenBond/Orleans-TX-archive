@@ -17,7 +17,7 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    class LatencyScenario<Client> : FixedRateTemplate, IScenarioWithTracing 
+    class LatencyScenario<Client> : FixedRateTemplate, IScenarioWithTracing, IScenarioWithDescriptiveName
         where Client : IClient, new()
     {
         public LatencyParameters parameters;
@@ -30,19 +30,17 @@ namespace Comp.Benchmarks
         public override TimeSpan Cooldown { get { return TimeSpan.FromSeconds(parameters.cooldown); } }
 
 
-        public LatencyScenario(LatencyParameters parameters, int? seed = null)
+        public LatencyScenario(LatencyParameters parameters, TestCoordinates coordinates)
         {
             this.parameters = parameters;
-            parameters.InitRandomSeed();
+            parameters.InitRandomSeed(coordinates);
         }
 
-        public override string Name
+        public string Name
         {
             get { return parameters.ToString(); }
         }
- 
-        public override BaseParameters BaseParameters => parameters;
-        
+         
         public override IEnumerable<string> LatencyMetrics { get { return Enum.GetNames(typeof(LatencyBenchmark.Metrics));  } }
 
 

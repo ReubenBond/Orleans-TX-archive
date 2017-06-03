@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GeoBenchmarks.Common;
+using Newtonsoft.Json;
 
 namespace Orleans.FrontEnd
 {
@@ -80,12 +81,10 @@ namespace Orleans.FrontEnd
             public BatchingLogger logger = null;
             public int robotcount = 0;
             public Task<string>[] robottasks;
-            public string testname;
-            public string benchmarktype;
-            public string benchmarkassembly;
-            public string scenarioname;
+            public string parameters;
+            public TestConfiguration configuration;
+            public TestCoordinates coordinates;
             public string lgname;
-            public string scenarioparameters;
             public IBenchmark benchmark;
             public IScenario scenario;
             public Dictionary<int, RobotContext> robotcontexts = new Dictionary<int, RobotContext>();
@@ -94,7 +93,7 @@ namespace Orleans.FrontEnd
             {
                 var formattedtime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 logger.Trace(string.Format("{3} {2} R{0:D6} {1}", i, msg, lgname, formattedtime));
-                System.Diagnostics.Trace.WriteLine(string.Format("{5} {2}.{3} {4} R{0:D6} {1}", i, msg, testname, scenarioname, lgname, formattedtime));
+                System.Diagnostics.Trace.WriteLine(string.Format("{5} {2}.{3} {4} R{0:D6} {1}", i, msg, coordinates.testname, coordinates.scenarioname, lgname, formattedtime));
             }
 
             public void ScenarioTrace(string msg)
@@ -185,26 +184,21 @@ namespace Orleans.FrontEnd
             var newscenario = new ScenarioTracker();
 
             try
-            {
-
-                newscenario.testname = (string)testdata["testname"];
+            {              
                 newscenario.lgname = (string)testdata["lgname"];
-                newscenario.benchmarktype = (string)testdata["benchmarktype"];
-                newscenario.benchmarkassembly = (string)testdata["benchmarkassembly"];
-                newscenario.scenarioname = (string)testdata["scenarioname"];
-                newscenario.scenarioparameters = (string)testdata["scenarioparameters"];
+                newscenario.benchmark = JsonConvert.DeserializeObject<BenchmarkSelection>((string)testdata["benchmark"]).Create();
+                newscenario.coordinates = JsonConvert.DeserializeObject<TestCoordinates>((string)testdata["coordinates"]);
+                newscenario.parameters =  (string)testdata["parameters"];
+                newscenario.configuration = JsonConvert.DeserializeObject<TestConfiguration>((string)testdata["configuration"]);
 
-                var testdir = await TestResultStorage.GetOrCreateTestDirectory(newscenario.testname);
-                var scenariodir = testdir.GetDirectoryReference(newscenario.scenarioname);
+                var testdir = await TestResultStorage.GetOrCreateTestDirectory(newscenario.coordinates.testname);
+                var scenariodir = testdir.GetDirectoryReference(newscenario.coordinates.scenarioname);
                 var blob = scenariodir.GetBlockBlobReference(SecUtility.Escape(newscenario.lgname));            
 
                 newscenario.logger = new BatchingLogger(blob, () => newscenario.robotcount > 0, newscenario.shutdown);
 
-                // find benchmark
-                newscenario.benchmark = (IBenchmark)Activator.CreateInstance(newscenario.benchmarkassembly, newscenario.benchmarktype).Unwrap();
-
                 // create scenario
-                newscenario.scenario = newscenario.benchmark.CreateScenarioFromJson(newscenario.scenarioparameters);
+                newscenario.scenario = newscenario.benchmark.CreateScenario(newscenario.parameters, newscenario.configuration, newscenario.coordinates);
                
                 newscenario.robottasks = new Task<string>[newscenario.scenario.NumRobots];
          
@@ -212,7 +206,7 @@ namespace Orleans.FrontEnd
             }
             catch (Exception e)
             {
-                var errmsg = string.Format("Could not find/construct scenario {0}, exception {1}", newscenario.scenarioname ?? "?", e);
+                var errmsg = string.Format("Could not find/construct scenario {0}, exception {1}", newscenario.coordinates?.scenarioname ?? "?", e);
                 LgTrace(errmsg);
 
                 return null;
@@ -528,8 +522,8 @@ namespace Orleans.FrontEnd
                                     var robotnrs = robotnrsstring.Split(',').Select(s => int.Parse(s));
 
                                     if (currentscenario != null &&
-                                        testname == currentscenario.testname &&
-                                        scenarioname == currentscenario.scenarioname)
+                                        testname == currentscenario.coordinates.testname &&
+                                        scenarioname == currentscenario.coordinates.scenarioname)
 
                                         foreach (var x in robotnrs)
                                             currentscenario.robottasks[x] = SendRobotResponse(currentscenario, x);

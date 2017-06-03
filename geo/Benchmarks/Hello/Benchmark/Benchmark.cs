@@ -17,10 +17,10 @@ namespace Hello.Benchmarks
         // name of this benchmark
         public string Name { get { return "hello"; } }
 
-        public IScenario CreateScenarioFromJson(string json)
+        public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
             // json deserialization of the parameters gives us a factory to create the benchmark
-            var parameters = HelloParameters.Parse(json);
+            var parameters = HelloParameters.Parse(jsonParameters);
             return parameters.CreateScenario();
         }
     }

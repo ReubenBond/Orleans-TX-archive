@@ -19,8 +19,8 @@ namespace Comp.Benchmarks
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format("{0}{1}-{2}percent",
-               string.IsNullOrEmpty(label) ? "" : (label + "-"),
+            return string.Format("{1}-{2}percent",
+               0,
                client, updateratio);
         }
 

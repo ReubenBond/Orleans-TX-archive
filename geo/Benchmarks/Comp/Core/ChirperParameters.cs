@@ -16,8 +16,7 @@ namespace Comp.Benchmarks
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format("{0}{1}-bias{2}",
-               string.IsNullOrEmpty(label) ? "" : (label + "-"),
+            return string.Format("{0}-bias{1}",
                client,
                bias);
         }

@@ -15,6 +15,23 @@ namespace GeoBenchmarks.Common
         IEnumerable<KeyValuePair<string, Orleans.Runtime.Severity>> GetLogLevels();
     }
 
+    /// <summary>
+    /// Optionally, a scenario can implement this interface. 
+    /// If it does, then the framework uses the given subconfiguration
+    /// </summary>
+    public interface IScenarioWithSubConfiguration
+    {
+        TestConfiguration SubConfiguration { get;  }
+    }
+
+    /// <summary>
+    /// Optionally, a scenario can implement this interface. 
+    /// If it does, then the framework uses the given subconfiguration
+    /// </summary>
+    public interface IScenarioWithDescriptiveName
+    {
+        string Name { get; }
+    }
 
     /// <summary>
     /// Optionally, a benchmark can implement this interface. 
@@ -25,4 +42,6 @@ namespace GeoBenchmarks.Common
     {
         void GeneratePowerQuery(PowerQueryBuilder start);
     }
+
+
 }

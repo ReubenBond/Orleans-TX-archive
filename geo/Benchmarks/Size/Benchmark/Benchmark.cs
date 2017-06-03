@@ -20,9 +20,9 @@ namespace Size.Benchmarks
         public string Name { get { return "size"; } }
 
 
-        public IScenario CreateScenarioFromJson(string json)
+        public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
-            return new SizeScenario(json);
+            return new SizeScenario(jsonParameters, configuration, coordinates);
         }
 
  

@@ -31,13 +31,15 @@
             function makescenarioall(prototype) {
 
                 var spec =
-                {
-                    "benchmarktype": "Comp.Benchmarks.LatencyBenchmark",
-                    "benchmarkassembly": "Comp.Benchmarks",
-                    "prototype": prototype,
-                    "scenarios": []
-                };
-
+                    {
+                        "benchmark": {
+                            "type": "Comp.Benchmarks.LatencyBenchmark",
+                            "assembly": "Comp.Benchmarks"
+                        },
+                        "prototype": prototype,
+                        "scenarios": []
+                    };
+ 
                 var makeseries = function (client, depmode, runClientsInSilo) {
 
                     spec.scenarios.push({
@@ -80,16 +82,16 @@
             }
  
 
-            // instance used in cloud
-            var spec = makescenarioall({
-                label: "cloud", robots: 20, rate: 2, items: 300, deps: 4, duration: 150, warmup: 5, cooldown: 5
-            });
-
-
-            //// small instance for local debugging
+            //// instance used in cloud
             //var spec = makescenarioall({
-            //    label: "local", robots: 6, rate: 2, items: 2, deps: 2, duration: 15, warmup: 1, cooldown: 1
+            //    robots: 20, rate: 2, items: 300, deps: 4, duration: 150, warmup: 5, cooldown: 5
             //});
+
+
+            // small instance for local debugging
+            var spec = makescenarioall({
+                robots: 6, rate: 2, items: 2, deps: 2, duration: 15, warmup: 1, cooldown: 1
+            });
 
 
 

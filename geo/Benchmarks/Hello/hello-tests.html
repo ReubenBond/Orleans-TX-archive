@@ -27,12 +27,13 @@
 
             var spec =
                 {
-                    "benchmarktype": "Hello.Benchmarks.Benchmark",
-                    "benchmarkassembly": "Hello.Benchmarks",
-                    "prototype": {},
+                    "benchmark": {
+                        "type": "Hello.Benchmarks.Benchmark",
+                        "assembly": "Hello.Benchmarks"
+                    },
                     "scenarios": []
-                }
-
+                };
+ 
             function WorkerHello(numrobots, numreqs) {
                 spec.scenarios.push({
                     $type: "Hello.Benchmarks.WorkerHello+Parameters, Hello.Benchmarks",

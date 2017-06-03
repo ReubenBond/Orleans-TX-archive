@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace Hello.Benchmarks
 {
 
-    public class WorkerHello : IScenario
+    public class WorkerHello : IScenario, IScenarioWithDescriptiveName
     {
         public class Parameters : HelloParameters
         {

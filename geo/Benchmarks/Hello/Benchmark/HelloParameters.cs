@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Hello.Benchmarks
 {
-    public abstract class HelloParameters : BaseParameters
+    public abstract class HelloParameters  
     {
         public abstract IScenario CreateScenario();
 

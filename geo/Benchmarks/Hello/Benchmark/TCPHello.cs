@@ -17,7 +17,7 @@ using Orleans.Runtime;
 namespace Hello.Benchmarks
 {
 
-    public class TCPHello : IScenario
+    public class TCPHello : IScenario, IScenarioWithDescriptiveName
     {
         public class Parameters : HelloParameters
         {

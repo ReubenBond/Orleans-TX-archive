@@ -17,7 +17,7 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    public class ChirperBenchmark : IBenchmark
+    public class ChirperBenchmark : IBenchmark, ISupportsPowerQuery
     {
 
         public ChirperBenchmark()
@@ -37,10 +37,10 @@ namespace Comp.Benchmarks
 
         private IScenario[] scenarios;
 
-        public IScenario CreateScenarioFromJson(string json)
+        public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
 
-            var parameters = JsonConvert.DeserializeObject<ChirperParameters>(json);
+            var parameters = JsonConvert.DeserializeObject<ChirperParameters>(jsonParameters);
 
             switch (parameters.clientname)
             {
@@ -48,17 +48,17 @@ namespace Comp.Benchmarks
 #if OnReactiveBranch
 
                 case "ClientReactive":
-                    return new ChirperScenario<ChirperReactiveClient>(parameters, seed);
+                    return new ChirperScenario<ChirperReactiveClient>(parameters, specification.configuration, coordinates);
 
                 case "Reactive":
-                    return new ChirperScenario<ChirperReactiveObserverClient>(parameters, seed);
+                    return new ChirperScenario<ChirperReactiveObserverClient>(parameters, specification.configuration, coordinates);
 
 #endif
                 case "Polling":
-                    return new ChirperScenario<ChirperPollingClient>(parameters);
+                    return new ChirperScenario<ChirperPollingClient>(parameters, configuration, coordinates);
 
                 case "Pushing":
-                    return new ChirperScenario<ChirperPushingClient>(parameters);
+                    return new ChirperScenario<ChirperPushingClient>(parameters, configuration, coordinates);
 
 
                 default:
@@ -68,23 +68,7 @@ namespace Comp.Benchmarks
 
         public void GeneratePowerQuery(PowerQueryBuilder pq)
         {
-
-            var allfields = new List<string>();
-
-            // add test context fields
-            allfields.AddRange(new string[] { "testname", "scenarioname", "label", "id" });
-
-            // add benchmark parameter fields
-            allfields.AddRange(new string[] { "client", "items", "dep", "depmode", "runClientsInSilo", "trace" });
-            allfields.AddRange(new string[] { "bias" });
-
-            // add template parameter fields
-            allfields.AddRange(new string[] { "startload", "maxload", "rampduration", "holdduration", "resolution", "throughputwindow" });
-
-            // add other parameter fields
-            allfields.AddRange(new string[] { "datacenters", "frontends" });
-
-            LoadRampTemplate.GeneratePowerQueryForResults(pq, allfields);
+            LoadRampTemplate.GeneratePowerQueryForResults(pq);
         }
 
     }

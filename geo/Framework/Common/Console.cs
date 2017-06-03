@@ -53,10 +53,10 @@ namespace GeoBenchmarks.Common
         {
             public string testname;
             public IBenchmark benchmark;
-            public IReadOnlyList<JObject> scenarios;
+            public TestSpecification spec;
         }
    
-
+      
 
         public TestSpec SelectScenario()
         {
@@ -72,20 +72,29 @@ namespace GeoBenchmarks.Common
                     // it's a json description
                     try
                     {
-                        var tests = JsonTestSpecification.Parse(command);
+                        var tests = JsonConvert.DeserializeObject<TestSpecification>(command);
 
-                        var bm = (IBenchmark) System.Activator.CreateInstance(tests.benchmarkassembly, tests.benchmarktype).Unwrap();
+                        var bm = tests.benchmark.Create();
                         var bmname = bm.Name;
                        
                         var testname = string.Format("{1}-{0:o}", DateTime.UtcNow, bmname);
 
-                        var scenarios = tests.GetScenarioParameters(testname).ToList();
+                        if (tests.prototype != null)
+                        {
+                            foreach (var o in tests.scenarios)
+                            {
+                                // copy all the parameters from the prototype that are not already defined
+                                foreach (var kvp in tests.prototype)
+                                    if (o.Property(kvp.Key) == null)
+                                        o[kvp.Key] = kvp.Value;
+                            }
+                        }
 
                         return new TestSpec()
                         {
                             testname = testname,
                             benchmark = bm,
-                            scenarios = scenarios
+                            spec = tests
                         };
                     }
                     catch (JsonReaderException jre)

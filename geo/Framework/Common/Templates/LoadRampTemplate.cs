@@ -17,11 +17,8 @@ namespace GeoBenchmarks.Common.Templates
 
         #region parameters
 
-        // name of this benchmark
-        public abstract string Name { get; }
-
-        // base parameters
-        public abstract BaseParameters BaseParameters { get; }
+        // the configuration in which this scenario is running
+        public abstract TestConfiguration Configuration { get; }
 
         // starting load (= # of minirobots = # concurrent requests)
         public abstract int StartLoad { get; }
@@ -44,11 +41,14 @@ namespace GeoBenchmarks.Common.Templates
         // how many steps to include for smoothing throughput result
         public virtual TimeSpan ThroughputWindow { get { return TimeSpan.FromSeconds(3); } }
 
+        // cooldown time
+        public virtual TimeSpan Cooldown { get { return TimeSpan.FromSeconds(2); } }
+
         // timeout for robot setup
         public virtual TimeSpan SetupTimeout { get { return TimeSpan.FromMinutes(15); } }
 
         // timeout for experiment
-        public virtual TimeSpan RunTimeout { get { return RampDuration + HoldDuration + TimeSpan.FromMinutes(15); } }
+        public virtual TimeSpan RunTimeout { get { return RampDuration + HoldDuration + Cooldown + TimeSpan.FromMinutes(15); } }
 
         // timeout for cleanup
         public virtual TimeSpan CleanupTimeout { get { return TimeSpan.FromMinutes(15); } }
@@ -88,39 +88,20 @@ namespace GeoBenchmarks.Common.Templates
 
         #region results
 
-        public static void GeneratePowerQueryForResults(PowerQueryBuilder pq, IEnumerable<string> resultFields)
+        public static void GeneratePowerQueryForResults(PowerQueryBuilder pq)
         {
+            var tpstats = new string[] { "time", "load", "started", "finished", "failed" };
 
-            var tpstats = new string[] { "load", "started", "finished", "failed" };
-            var allfields = new List<string>();
+            // expand columns
+            pq.ExpandColumn("Content", nameof(TestSummary.coordinates), nameof(TestSummary.parameters), nameof(TestSummary.results));
+            pq.ExpandColumn("coordinates", nameof(TestCoordinates.scenarioname));
+            pq.ExpandColumn("results", tpstats);
 
-            allfields.AddRange(resultFields);
-            allfields.Add("load");
-            allfields.Add("started");
-            allfields.Add("finished");
-            allfields.Add("failed");
+            pq.ExpandVectors(tpstats);
 
-            var fieldlist = string.Join(", ", allfields.Select(f => $"\"{f}\""));
+            pq.SetToNumberType(tpstats);
 
-            pq.Transform("Expand Content", "Table.ExpandRecordColumn", $"\"Content\", {{{fieldlist}}}, {{{fieldlist}}}");
-
-            //    #"Added Custom" = Table.AddColumn(#"Expanded Content", "Custom", each Table.FromColumns({[m1], [m2]})),
-            var statcollist = tpstats.Select(s => $"[{s}]");
-            pq.Transform("Expand Metrics (1/4)", "Table.AddColumn", $"\"mtable\", each Table.FromColumns({{{string.Join(", ", statcollist)}}})");
-
-            //    #"Expanded Custom" = Table.ExpandTableColumn(#"Added Custom", "Custom", {"Column1", "Column2"}, {"Custom.Column1", "Custom.Column2"}),
-            var defaultcols = tpstats.Select((s, i) => $"\"Column{i + 1}\"");
-            var tempcols = tpstats.Select((s, i) => $"\"Custom.Column{i + 1}\"");
-            pq.Transform("Expand Metrics (2/4)", "Table.ExpandTableColumn", $"\"mtable\", {{{string.Join(", ", defaultcols)}}}, {{{string.Join(", ", tempcols)}}} ");
-
-            //    #"Removed Columns" = Table.RemoveColumns(#"Expanded Custom",{"m1", "m2"}),
-            var statcolnames = tpstats.Select((s) => $"\"{s}\"");
-            pq.Transform("Expand Metrics (3/4)", "Table.RemoveColumns", $"{{{string.Join(", ", statcolnames)}}}");
-
-            //    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"Custom.Column1", "m1"}, {"Custom.Column2", "m2"}}),
-            var renamepairs = Enumerable.Zip<string, string, string>(tempcols, statcolnames, (a, b) => $"{{{a}, {b}}}");
-            pq.Transform("Expand Metrics (4/4)", "Table.RenameColumns", $"{{{string.Join(",", renamepairs)}}}");
-
+            pq.SortBy(nameof(TestCoordinates.scenarioname), "time");
         }
 
         #endregion
@@ -129,7 +110,7 @@ namespace GeoBenchmarks.Common.Templates
         #region implementation
 
         // one robot per front end
-        public int NumRobots { get { return BaseParameters.frontends * BaseParameters.datacenters.Length; } }
+        public int NumRobots { get { return Configuration.frontends * Configuration.datacenters.Length; } }
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
@@ -149,7 +130,7 @@ namespace GeoBenchmarks.Common.Templates
             }
             string result;
             {
-                context.Trace($"Starting load experiment (estimated duration: {RampDuration + HoldDuration})...");
+                context.Trace($"Starting load experiment (estimated duration: {RampDuration + HoldDuration + Cooldown})...");
                 var tasks = new Task<string>[NumRobots];
                 for (int i = 0; i < tasks.Length; i++)
                     tasks[i] = context.RunRobot(i, "run");
@@ -233,6 +214,7 @@ namespace GeoBenchmarks.Common.Templates
             // calculate the sliding windows
             var throughputwindow = Math.Min(vectorlength - 1, (int)(ThroughputWindow.TotalMilliseconds / SamplingPeriod.TotalMilliseconds));
             var windowWidthInSeconds = throughputwindow * SamplingPeriod.TotalSeconds;
+            var windowTime = new double[vectorlength - throughputwindow];
             var windowStarts = new double[vectorlength - throughputwindow];
             var windowSuccesses = new double[vectorlength - throughputwindow];
             var windowFailures = new double[vectorlength - throughputwindow];
@@ -242,6 +224,9 @@ namespace GeoBenchmarks.Common.Templates
             for (int end = throughputwindow; end < vectorlength; end++)
             {
                 var start = end - throughputwindow;
+
+                // time (take end of window)
+                windowTime[start] = SamplingPeriod.TotalMilliseconds * end;
 
                 // number of requests that started in the window
                 windowStarts[start] = (startedall[end] - startedall[start]) / windowWidthInSeconds;
@@ -256,8 +241,8 @@ namespace GeoBenchmarks.Common.Templates
                 windowClients[start] = RoundToMultiple(clientall[(start + end)/ 2], Resolution);
             }
 
-            // include parameters in results
-            JObject results = JsonConvert.DeserializeObject<JObject>(BaseParameters.ToJson());
+            JObject results = new JObject();
+            results["time"] = JToken.FromObject(windowTime);
             results["load"] = JToken.FromObject(windowClients);
             results["started"] = JToken.FromObject(windowStarts);
             results["finished"] = JToken.FromObject(windowSuccesses);
@@ -338,6 +323,7 @@ namespace GeoBenchmarks.Common.Templates
             var minirobots = new List<MiniRobotWrapper>(MaxLoad);
             var robotscreated = 0.0;
             var endticks = HoldDuration.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
+            var cooldownticks = Cooldown.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
             var reqstarted = new List<long[]>();
             var reqfinished = new List<long[]>();
             var reqfailed = new List<long[]>();
@@ -380,34 +366,40 @@ namespace GeoBenchmarks.Common.Templates
                     try
                     {
                         // Get the intermediate results from the mini-robots
-                        lock (reqstarted)
-                        {
-
-                            // get results
-                            var c = minirobots.Count;
-
-                            var started = new long[c];
-                            var finished = new long[c];
-                            var failed = new long[c];
-
-                            for (var i = 0; i < c; i++)
+                        if (endticks >= 0)
+                            lock (reqstarted)
                             {
-                                started[i] = minirobots[i].reqstarted;
-                                finished[i] = minirobots[i].reqfinished;
-                                failed[i] = minirobots[i].reqfailed;
+
+                                // get results
+                                var c = minirobots.Count;
+
+                                var started = new long[c];
+                                var finished = new long[c];
+                                var failed = new long[c];
+
+                                for (var i = 0; i < c; i++)
+                                {
+                                    started[i] = minirobots[i].reqstarted;
+                                    finished[i] = minirobots[i].reqfinished;
+                                    failed[i] = minirobots[i].reqfailed;
+                                }
+
+                                reqstarted.Add(started);
+                                reqfinished.Add(finished);
+                                reqfailed.Add(failed);
+                                numclients.Add(c);
                             }
 
-                            reqstarted.Add(started);
-                            reqfinished.Add(finished);
-                            reqfailed.Add(failed);
-                            numclients.Add(c);
-                        }
-
                         // End of scenario
-                        if (robotscreated >= (MaxLoad / BaseParameters.frontends))
+                        if (robotscreated >= (MaxLoad / Configuration.frontends))
                         {
                             if (endticks-- <= 0)
-                                tcs.TrySetResult(true);
+                            {
+                                if (cooldownticks-- <= 0)
+                                {
+                                   tcs.TrySetResult(true);
+                                }
+                            }
 
                             return;
                         }

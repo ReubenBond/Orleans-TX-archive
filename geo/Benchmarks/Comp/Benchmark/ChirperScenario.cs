@@ -17,10 +17,11 @@ using GeoBenchmarks.Common.Templates;
 
 namespace Comp.Benchmarks
 {
-    class ChirperScenario<Client> : LoadRampTemplate
+    class ChirperScenario<Client> : LoadRampTemplate, IScenarioWithDescriptiveName
         where Client : IChirperClient, new()
     {
         public ChirperParameters parameters;
+        private TestConfiguration configuration;
 
         // standard parameters for the fixed-rate template
 
@@ -43,19 +44,19 @@ namespace Comp.Benchmarks
 
 
 
-        public ChirperScenario(ChirperParameters parameters, int? seed = null)
+        public ChirperScenario(ChirperParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
             this.parameters = parameters;
-            parameters.InitRandomSeed();
+            this.configuration = configuration;
+            parameters.InitRandomSeed(coordinates);
         }
 
-        public override string Name
+        public string Name
         {
             get { return parameters.ToString(); }
         }
 
-        public override BaseParameters BaseParameters => parameters;
-
+        public override TestConfiguration Configuration => configuration;
 
         public class Robot : IRobot
         {
