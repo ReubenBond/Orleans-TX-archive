@@ -34,9 +34,10 @@ namespace Orleans.Transactions
         // Transactions that have validated dependencies.
         private readonly ConcurrentQueue<Transaction> dependencyQueue;
 
+        // Transactions that are waiting on group commit.
         private readonly ConcurrentQueue<Tuple<CommitRecord, Transaction>> groupCommitQueue;
 
-        // Queue of committed transactions in commit order
+        // Queue of committed transactions in commit order.
         private readonly ConcurrentQueue<Transaction> checkpointQueue;
         private readonly Queue<Transaction> checkpointRetryQueue = new Queue<Transaction>(MaxCheckpointBatchSize);
 
@@ -560,6 +561,9 @@ namespace Orleans.Transactions
                             // The oldest active transaction started after this transaction was checkpointed
                             // so no in progress transaction is going to take a dependency on this transaction
                             // which means we can safely forget about it.
+
+                            // When receiving an arbitrarily delayed message, a transaction that may have committed
+                            // will appear to have aborted, causing the delayed transaction to abort.
                             Transaction temp;
                             transactionsTable.TryRemove(txRecord.Key, out temp);
                         }
