@@ -6,7 +6,7 @@ namespace Orleans.Transactions
 {
     /// <summary>
     /// This class represents the durable Transaction Log.
-    /// Olreans Transaction Log has 2 types of entries:
+    /// Orleans Transaction Log has 2 types of entries:
     ///     1- StartRecord: There is exactly 1 entry of this type in the log. It logs the
     ///         number of started transactions so far.
     ///     2- CommitRecord: An entry is appended to the log when a transaction commits.

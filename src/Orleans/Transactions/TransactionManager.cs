@@ -31,6 +31,7 @@ namespace Orleans.Transactions
         // Index of transactions by transactionId.
         private readonly ConcurrentDictionary<long, Transaction> transactionsTable;
 
+        // Transactions that have validated dependencies.
         private readonly ConcurrentQueue<Transaction> dependencyQueue;
 
         private readonly ConcurrentQueue<Tuple<CommitRecord, Transaction>> groupCommitQueue;
@@ -181,12 +182,15 @@ namespace Orleans.Transactions
                         tx.Info = transactionInfo;
 
                         // Check our dependent transactions.
-                        // - If all dependent transactions committed, put in validating queue
-                        // - If at least one dependent transaction aborted, abort
-                        // - If at least one dependent transaction is still pending, put in 
-                        //   pending queue
+                        // - If all dependent transactions committed, put transaction in validating queue 
+                        //   (dependencyQueue)
+                        // - If at least one dependent transaction aborted, abort.
+                        // - If at least one dependent transaction is still pending, put in pending queue
+                        //   (dependentTx.WaitingTransactions)
                         foreach (var dependentId in tx.Info.DependentTransactions)
                         {
+                            // Transaction does not exist in the transaction table; 
+                            // therefore, presumed abort.
                             Transaction dependentTx;
                             if (!transactionsTable.TryGetValue(dependentId, out dependentTx))
                             {
@@ -199,6 +203,7 @@ namespace Orleans.Transactions
                             // the locks in proper order and there is no risk of deadlock.
                             lock (dependentTx)
                             {
+                                // Dependent transactions has aborted; therefore, abort.
                                 if (dependentTx.State == TransactionState.Aborted)
                                 {
                                     abort = true;
@@ -206,6 +211,7 @@ namespace Orleans.Transactions
                                     break;
                                 }
 
+                                // Dependent transaction is still executing or has a pending dependency.
                                 if (dependentTx.State == TransactionState.Started ||
                                     dependentTx.State == TransactionState.PendingDependency)
                                 {
@@ -309,8 +315,12 @@ namespace Orleans.Transactions
                 this.SignalGroupCommitEnqueued();
 
                 // We don't need to hold the transaction lock any more to access
-                // the WaitingTransactions queue, since nothing can be added to it
+                // the WaitingTransactions set, since nothing can be added to it
                 // after this point.
+
+                // If a transaction is waiting on us, decrement their waiting count;
+                //  - if they are no longer waiting, mark as validated.
+                // TODO: Can't we clear WaitingTransactions here and no longer track it?
                 foreach (var waiting in tx.WaitingTransactions)
                 {
                     bool signal = false;
