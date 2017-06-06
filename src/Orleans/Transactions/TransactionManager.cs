@@ -359,10 +359,17 @@ namespace Orleans.Transactions
             {
                 processed = true;
                 Tuple<CommitRecord, Transaction> t;
-                groupCommitQueue.TryDequeue(out t);
-                records.Add(t.Item1);
-                transactions.Add(t.Item2);
-                batchSize--;
+                if (groupCommitQueue.TryDequeue(out t))
+                {
+                    records.Add(t.Item1);
+                    transactions.Add(t.Item2);
+                    batchSize--;
+                }
+                else
+                {
+                    break;
+                }
+                
             }
 
             try
