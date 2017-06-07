@@ -30,7 +30,7 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
+        Task<bool> Prepare(TransactionId transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
 
         /// <summary>
         /// Notification of a transaction abort on a resource managed by this extension.
@@ -39,7 +39,7 @@ namespace Orleans.Transactions
         /// <param name="resourceId">Id of resource aborted</param>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task Abort(long transactionId, string resourceId);
+        Task Abort(TransactionId transactionId, string resourceId);
 
         /// <summary>
         /// Performs the second phase of the commit protocol on a resource managed by this
@@ -55,7 +55,7 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task Commit(long transactionId, string resourceId);
+        Task Commit(TransactionId transactionId, string resourceId);
     }
 
     public static class TransactionalExtensionExtensions
@@ -78,17 +78,17 @@ namespace Orleans.Transactions
                 this.resourceId = resourceId;
             }
 
-            public Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+            public Task<bool> Prepare(TransactionId transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
             {
                 return this.extension.Prepare(transactionId, resourceId, writeVersion, readVersion);
             }
 
-            public Task Abort(long transactionId)
+            public Task Abort(TransactionId transactionId)
             {
                 return this.extension.Abort(transactionId, resourceId);
             }
 
-            public Task Commit(long transactionId)
+            public Task Commit(TransactionId transactionId)
             {
                 return this.extension.Commit(transactionId, resourceId);
             }

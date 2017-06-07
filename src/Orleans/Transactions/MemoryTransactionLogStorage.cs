@@ -8,7 +8,7 @@ namespace Orleans.Transactions
     {
         private static readonly Task<CommitRecord> NullCommitRecordTask = Task.FromResult<CommitRecord>(null);
 
-        private long startRecordValue;
+        private TransactionId startRecordValue;
 
         private readonly List<CommitRecord> log;
 
@@ -20,7 +20,7 @@ namespace Orleans.Transactions
         {
             log = new List<CommitRecord>();
 
-            startRecordValue = 0;
+            startRecordValue = new TransactionId(0);
             lastLogRecordIndex = 0;
         }
 
@@ -61,14 +61,14 @@ namespace Orleans.Transactions
             return Task.FromResult(log[lastLogRecordIndex++]);
         }
 
-        public Task<long> GetStartRecord()
+        public Task<TransactionId> GetStartRecord()
         {
-            startRecordValue = 50000;
+            startRecordValue = new TransactionId(50000);
 
             return Task.FromResult(startRecordValue);
         }
 
-        public Task UpdateStartRecord(long transactionId)
+        public Task UpdateStartRecord(TransactionId transactionId)
         {
             startRecordValue = transactionId;
 

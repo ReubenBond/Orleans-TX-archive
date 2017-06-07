@@ -25,7 +25,7 @@ namespace Orleans.Transactions
         /// Transaction is automatically aborted if it does not complete within timeout
         /// </param>
         /// <returns>Id of the started transaction</returns>
-        long StartTransaction(TimeSpan timeout);
+        TransactionId StartTransaction(TimeSpan timeout);
 
         /// <summary>
         /// Initiates Transaction Commit.
@@ -46,7 +46,7 @@ namespace Orleans.Transactions
         /// <remarks>
         /// If called after CommitTransaction was called for the transaction it will be ignored.
         /// </remarks>
-        void AbortTransaction(long transactionId, OrleansTransactionAbortedException reason);
+        void AbortTransaction(TransactionId transactionId, OrleansTransactionAbortedException reason);
 
         /// <summary>
         /// Get the state of the transaction.
@@ -54,12 +54,12 @@ namespace Orleans.Transactions
         /// <param name="transactionId"></param>
         /// <param name="abortingException">If the transaction aborted, returns the exception that caused the abort</param>
         /// <returns>Transaction state</returns>
-        TransactionStatus GetTransactionStatus(long transactionId, out OrleansTransactionAbortedException abortingException);
+        TransactionStatus GetTransactionStatus(TransactionId transactionId, out OrleansTransactionAbortedException abortingException);
 
         /// <summary>
         /// Return a safe TransactionId for read-only snapshot isolation.
         /// </summary>
-        long GetReadOnlyTransactionId();
+        TransactionId GetReadOnlyTransactionId();
     }
 
    public enum TransactionStatus

@@ -120,7 +120,7 @@ namespace Orleans.Transactions
 
         private void CheckpointLoop()
         {
-            Dictionary<ITransactionalResource, long> resources = new Dictionary<ITransactionalResource, long>();
+            Dictionary<ITransactionalResource, TransactionId> resources = new Dictionary<ITransactionalResource, TransactionId>();
             List<Transaction> transactions = new List<Transaction>();
             while (isRunning)
             {

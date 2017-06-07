@@ -26,7 +26,7 @@ namespace Tester.TransactionsTests
             this.runtime = runtime;
         }
 
-        async Task<bool> ITransactionalResource.Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        async Task<bool> ITransactionalResource.Prepare(TransactionId transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
         {
             this.trace.Info($"Grain {this.containerGrain} preparing transaction {transactionId}");
             bool result = await base.Prepare(transactionId, writeVersion, readVersion);
@@ -39,7 +39,7 @@ namespace Tester.TransactionsTests
             return result;
         }
 
-        async Task ITransactionalResource.Commit(long transactionId)
+        async Task ITransactionalResource.Commit(TransactionId transactionId)
         {
             this.trace.Info($"Grain {this.containerGrain} commiting transaction {transactionId}");
             await base.Commit(transactionId);

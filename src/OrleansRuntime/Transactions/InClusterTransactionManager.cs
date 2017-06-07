@@ -9,7 +9,7 @@ namespace Orleans.Transactions
         private readonly InterlockedExchangeLock dependencyLock;
         private readonly InterlockedExchangeLock commitLock;
         private readonly InterlockedExchangeLock checkpointLock;
-        private readonly Dictionary<ITransactionalResource, long> resources;
+        private readonly Dictionary<ITransactionalResource, TransactionId> resources;
         private readonly List<Transaction> transactions;
 
         public InClusterTransactionManager(TransactionLog transactionLog, TransactionsConfiguration config)
@@ -18,7 +18,7 @@ namespace Orleans.Transactions
             this.dependencyLock = new InterlockedExchangeLock();
             this.commitLock = new InterlockedExchangeLock();
             this.checkpointLock = new InterlockedExchangeLock();
-            this.resources = new Dictionary<ITransactionalResource, long>();
+            this.resources = new Dictionary<ITransactionalResource, TransactionId>();
             this.transactions = new List<Transaction>();
         }
 

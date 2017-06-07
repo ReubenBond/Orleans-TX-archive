@@ -29,7 +29,7 @@ namespace Orleans.Transactions
         private readonly ActiveTransactionsTracker activeTransactionsTracker;
 
         // Index of transactions by transactionId.
-        private readonly ConcurrentDictionary<long, Transaction> transactionsTable;
+        private readonly ConcurrentDictionary<TransactionId, Transaction> transactionsTable;
 
         // Transactions that have validated dependencies.
         private readonly ConcurrentQueue<Transaction> dependencyQueue;
@@ -54,7 +54,7 @@ namespace Orleans.Transactions
 
             activeTransactionsTracker = new ActiveTransactionsTracker(config, this.transactionLog, LogManager.GetLogger);
 
-            transactionsTable = new ConcurrentDictionary<long, Transaction>(2, 1000000);
+            transactionsTable = new ConcurrentDictionary<TransactionId, Transaction>(2, 1000000);
 
             dependencyQueue = new ConcurrentQueue<Transaction>();
             groupCommitQueue = new ConcurrentQueue<Tuple<CommitRecord, Transaction>>();
@@ -120,7 +120,7 @@ namespace Orleans.Transactions
             return TaskDone.Done;
         }
 
-        public long StartTransaction(TimeSpan timeout)
+        public TransactionId StartTransaction(TimeSpan timeout)
         {
             var transactionId = activeTransactionsTracker.GetNewTransactionId();
 
@@ -135,7 +135,7 @@ namespace Orleans.Transactions
             return tx.TransactionId;
         }
 
-        public void AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
+        public void AbortTransaction(TransactionId transactionId, OrleansTransactionAbortedException reason)
         {
             Transaction tx;
             if (transactionsTable.TryGetValue(transactionId, out tx))
@@ -172,7 +172,7 @@ namespace Orleans.Transactions
             if (transactionsTable.TryGetValue(transactionInfo.TransactionId, out tx))
             {
                 bool abort = false;
-                long cascadingDependentId = 0;
+                TransactionId cascadingDependentId = new TransactionId(0);
 
                 bool pending = false;
                 bool signal = false;
@@ -252,7 +252,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public TransactionStatus GetTransactionStatus(long transactionId, out OrleansTransactionAbortedException abortingException)
+        public TransactionStatus GetTransactionStatus(TransactionId transactionId, out OrleansTransactionAbortedException abortingException)
         {
             abortingException = null;
             Transaction tx;
@@ -278,13 +278,16 @@ namespace Orleans.Transactions
             return TransactionStatus.Unknown;
         }
 
-        public long GetReadOnlyTransactionId()
+        public TransactionId GetReadOnlyTransactionId()
         {
-            long readId = activeTransactionsTracker.GetSmallestActiveTransactionId();
+            // Create a copy of the last active transaction identifier and decrement it's value.
+            TransactionId readId = activeTransactionsTracker.GetSmallestActiveTransactionId().Clone();
+
             if (readId > 0)
             {
-                readId--;
+                readId.decrement();
             }
+
             return readId;
         }
 
@@ -402,7 +405,7 @@ namespace Orleans.Transactions
             return processed;
         }
 
-        internal async Task<bool> Checkpoint(Dictionary<ITransactionalResource, long> resources, List<Transaction> transactions)
+        internal async Task<bool> Checkpoint(Dictionary<ITransactionalResource, TransactionId> resources, List<Transaction> transactions)
         {
             // Rather than continue processing forever, only process the number of transactions which were waiting at invocation time.
             var total = this.checkpointRetryQueue.Count + checkpointQueue.Count;
@@ -477,7 +480,7 @@ namespace Orleans.Transactions
             return total > 0;
         }
 
-        private static void NotifyResourceOfCommit(ITransactionalResource resource, long transaction, MultiTaskCompletionSource completionSource)
+        private static void NotifyResourceOfCommit(ITransactionalResource resource, TransactionId transaction, MultiTaskCompletionSource completionSource)
         {
             resource.Commit(transaction)
                     .ContinueWith(
@@ -526,8 +529,8 @@ namespace Orleans.Transactions
             //
             // Find the oldest active transaction
             //
-            long lowestActiveId = activeTransactionsTracker.GetSmallestActiveTransactionId();
-            long highestActiveId = activeTransactionsTracker.GetHighestActiveTransactionId();
+            TransactionId lowestActiveId = activeTransactionsTracker.GetSmallestActiveTransactionId();
+            TransactionId highestActiveId = activeTransactionsTracker.GetHighestActiveTransactionId();
             while (lowestActiveId <= highestActiveId)
             {
                 Transaction tx = null;
@@ -541,7 +544,7 @@ namespace Orleans.Transactions
                     }
                 }
 
-                lowestActiveId++;
+                lowestActiveId.increment();
                 activeTransactionsTracker.PopSmallestActiveTransactionId();
             }
 

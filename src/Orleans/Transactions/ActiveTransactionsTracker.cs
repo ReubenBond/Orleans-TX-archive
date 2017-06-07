@@ -1,6 +1,6 @@
-﻿using System;
+﻿using Orleans.Runtime;
+using System;
 using System.Threading;
-using Orleans.Runtime;
 
 namespace Orleans.Transactions
 {
@@ -13,10 +13,10 @@ namespace Orleans.Transactions
         private readonly Thread allocationThread;
         private readonly AutoResetEvent allocationEvent;
 
-        private long smallestActiveTransactionId;
-        private long highestActiveTransactionId;
+        private TransactionId smallestActiveTransactionId;
+        private TransactionId highestActiveTransactionId;
 
-        private long maxAllocatedTransactionId;
+        private TransactionId maxAllocatedTransactionId;
         private volatile bool disposed;
 
         public ActiveTransactionsTracker(TransactionsConfiguration config, TransactionLog transactionLog, Factory<string, Logger> logFactory)
@@ -30,7 +30,7 @@ namespace Orleans.Transactions
             allocationThread = new Thread(AllocateTransactionId);
         }
 
-        public void Start(long initialTransactionId)
+        public void Start(TransactionId initialTransactionId)
         {
             smallestActiveTransactionId = initialTransactionId + 1;
             highestActiveTransactionId = initialTransactionId;
@@ -39,9 +39,14 @@ namespace Orleans.Transactions
             allocationThread.Start();
         }
 
-        public long GetNewTransactionId()
+        public TransactionId GetNewTransactionId()
         {
-            var id = Interlocked.Increment(ref highestActiveTransactionId);
+            TransactionId id;
+
+            lock (highestActiveTransactionId)
+            {
+                id = highestActiveTransactionId.increment();
+            }
 
             if (maxAllocatedTransactionId - highestActiveTransactionId <= config.AvailableTransactionIdThreshold)
             {
@@ -62,29 +67,34 @@ namespace Orleans.Transactions
             return id;
         }
 
-        public long GetSmallestActiveTransactionId()
+        public TransactionId GetSmallestActiveTransactionId()
         {
             // NOTE: this result is not strictly correct if there are NO active transactions
             // but for all purposes in which this is used it is still valid.
             // TODO: consider renaming this or handling the no active transactions case.
-            return Interlocked.Read(ref smallestActiveTransactionId);
+            lock(smallestActiveTransactionId)
+            {
+                return smallestActiveTransactionId;
+            }
         }
 
-        public long GetHighestActiveTransactionId()
+        public TransactionId GetHighestActiveTransactionId()
         {
             // NOTE: this result is not strictly correct if there are NO active transactions
             // but for all purposes in which this is used it is still valid.
             // TODO: consider renaming this or handling the no active transactions case.
             lock (lockObj)
             {
-                return Math.Min(highestActiveTransactionId, maxAllocatedTransactionId);
+                return TransactionId.Min(highestActiveTransactionId, maxAllocatedTransactionId);
             }
         }
 
-
         public void PopSmallestActiveTransactionId()
         {
-            Interlocked.Increment(ref smallestActiveTransactionId);
+            lock(smallestActiveTransactionId)
+            {
+                smallestActiveTransactionId.increment();
+            }
         }
 
         private void AllocateTransactionId(object args)

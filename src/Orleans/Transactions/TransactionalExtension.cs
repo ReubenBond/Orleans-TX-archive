@@ -8,7 +8,7 @@ namespace Orleans.Transactions
     {
         private readonly Dictionary<string, ITransactionalResource> transactionalResources = new Dictionary<string, ITransactionalResource>();
 
-        public async Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        public async Task<bool> Prepare(TransactionId transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
         {
             ITransactionalResource transactionalResource;
             if(transactionalResources.TryGetValue(resourceId, out transactionalResource))
@@ -18,7 +18,7 @@ namespace Orleans.Transactions
             return false;
         }
 
-        public async Task Abort(long transactionId, string resourceId)
+        public async Task Abort(TransactionId transactionId, string resourceId)
         {
             ITransactionalResource transactionalResource;
             if (transactionalResources.TryGetValue(resourceId, out transactionalResource))
@@ -27,7 +27,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public async Task Commit(long transactionId, string resourceId)
+        public async Task Commit(TransactionId transactionId, string resourceId)
         {
             ITransactionalResource transactionalResource;
             if (transactionalResources.TryGetValue(resourceId, out transactionalResource))

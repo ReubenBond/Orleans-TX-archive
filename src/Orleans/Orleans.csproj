@@ -211,6 +211,7 @@
     <Compile Include="Transactions\TransactionalState.cs" />
     <Compile Include="Transactions\TransactionalStateAttribute.cs" />
     <Compile Include="Transactions\TransactionalStateConfiguration.cs" />
+    <Compile Include="Transactions\TransactionId.cs" />
     <Compile Include="Transactions\TransactionManager.cs" />
     <Compile Include="Transactions\TransactionManagerService.cs" />
     <Compile Include="Transactions\TransactionLog.cs" />

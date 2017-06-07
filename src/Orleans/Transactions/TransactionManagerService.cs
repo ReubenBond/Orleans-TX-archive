@@ -17,7 +17,7 @@ namespace Orleans.Transactions
 
         public Task<StartTransactionsResponse> StartTransactions(List<TimeSpan> timeouts)
         {
-            var result = new StartTransactionsResponse { TransactionId = new List<long>() };
+            var result = new StartTransactionsResponse { TransactionId = new List<TransactionId>() };
 
             foreach (var timeout in timeouts)
             {
@@ -30,11 +30,11 @@ namespace Orleans.Transactions
             return Task.FromResult(result);
         }
 
-        public Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<long> queries)
+        public Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<TransactionId> queries)
         {
             List<Task> tasks = new List<Task>();
 
-            var result = new CommitTransactionsResponse { CommitResult = new Dictionary<long, CommitResult>() };
+            var result = new CommitTransactionsResponse { CommitResult = new Dictionary<TransactionId, CommitResult>() };
 
             foreach (var ti in transactions)
             {
@@ -89,7 +89,7 @@ namespace Orleans.Transactions
             return Task.FromResult(result);
         }
 
-        public Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
+        public Task AbortTransaction(TransactionId transactionId, OrleansTransactionAbortedException reason)
         {
             tm.AbortTransaction(transactionId, reason);
             return TaskDone.Done;

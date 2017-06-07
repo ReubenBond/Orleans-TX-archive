@@ -38,14 +38,14 @@ namespace Orleans.Transactions
         /// <remarks>
         /// This method helps to ensure that a given transaction id is never issued more than once.
         /// </remarks>
-        Task<long> GetStartRecord();
+        Task<TransactionId> GetStartRecord();
 
         /// <summary>
         /// Update the start record with the <paramref name="transactionId"/> value.
         /// </summary>
         /// <param name="transactionId">Id of the transaction to update the start record with.</param>
         /// <returns></returns>
-        Task UpdateStartRecord(long transactionId);
+        Task UpdateStartRecord(TransactionId transactionId);
 
         /// <summary>
         /// Append the given records to the log in order

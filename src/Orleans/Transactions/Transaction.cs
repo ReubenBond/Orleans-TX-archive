@@ -8,7 +8,7 @@ namespace Orleans.Transactions
 {
     internal class Transaction
     {
-        public long TransactionId { get; set; }
+        public TransactionId TransactionId { get; set; }
 
         public TransactionState State { get; set; }
 
@@ -27,20 +27,20 @@ namespace Orleans.Transactions
         // Number of transactions this transaction is waiting for an outcome of.
         public int PendingCount { get; set; }
 
-        public long HighestActiveTransactionIdAtCheckpoint { get; set; }
+        public TransactionId HighestActiveTransactionIdAtCheckpoint { get; set; }
 
         // Time the transaction was completed (i.e. either committed or aborted)
         public long CompletionTime { get; set; }
 
         public OrleansTransactionAbortedException AbortingException { get; set; }
 
-        public Transaction(long transactionId)
+        public Transaction(TransactionId transactionId)
         {
             TransactionId = transactionId;
             WaitingTransactions = new HashSet<Transaction>();
             PendingCount = 0;
             LSN = 0;
-            HighestActiveTransactionIdAtCheckpoint = 0; 
+            HighestActiveTransactionIdAtCheckpoint = new TransactionId(0); 
         }
     }
 }

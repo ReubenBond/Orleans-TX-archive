@@ -12,8 +12,8 @@ namespace Orleans.Transactions
 
     public interface ITransactionCommitService
     {
-        Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<long> queries);
-        Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason);
+        Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<TransactionId> queries);
+        Task AbortTransaction(TransactionId transactionId, OrleansTransactionAbortedException reason);
     }
 
     public interface ITransactionManagerService : ITransactionStartService , ITransactionCommitService
@@ -29,8 +29,8 @@ namespace Orleans.Transactions
     [Serializable]
     public abstract class TransactionManagerResponse
     {
-        public long ReadOnlyTransactionId { get; set; }
-        public long AbortLowerBound { get; set; }
+        public TransactionId ReadOnlyTransactionId { get; set; }
+        public TransactionId AbortLowerBound { get; set; }
     }
 
     [Serializable]
@@ -44,12 +44,12 @@ namespace Orleans.Transactions
     [Serializable]
     public class CommitTransactionsResponse : TransactionManagerResponse
     {
-        public Dictionary<long, CommitResult> CommitResult { get; set; }
+        public Dictionary<TransactionId, CommitResult> CommitResult { get; set; }
     }
 
     [Serializable]
     public class StartTransactionsResponse : TransactionManagerResponse
     {
-        public List<long> TransactionId { get; set; }
+        public List<TransactionId> TransactionId { get; set; }
     }
 }

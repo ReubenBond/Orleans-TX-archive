@@ -26,7 +26,7 @@ namespace Orleans.Transactions
 
         private TransactionLogOperatingMode currentLogMode;
 
-        private long lastStartRecordValue;
+        private TransactionId lastStartRecordValue;
 
         public TransactionLog(ITransactionLogStorage transactionLogStorage)
         {
@@ -86,7 +86,7 @@ namespace Orleans.Transactions
             return TaskDone.Done;
         }
 
-        public async Task<long> GetStartRecord()
+        public async Task<TransactionId> GetStartRecord()
         {
             ThrowIfNotInMode(TransactionLogOperatingMode.AppendMode);
 
@@ -95,7 +95,7 @@ namespace Orleans.Transactions
             return lastStartRecordValue;
         }
 
-        public Task UpdateStartRecord(long transactionId)
+        public Task UpdateStartRecord(TransactionId transactionId)
         {
             ThrowIfNotInMode(TransactionLogOperatingMode.AppendMode);
 

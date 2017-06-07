@@ -113,7 +113,7 @@ namespace UnitTests.TransactionsTests
             }
         }
 
-        private async Task WaitForTransactionCommit(long transactionId)
+        private async Task WaitForTransactionCommit(TransactionId transactionId)
         {
             TimeSpan timeout = TimeSpan.FromSeconds(15);
 

@@ -11,7 +11,7 @@ namespace Orleans.Transactions
             Resources = new HashSet<ITransactionalResource>();
         }
 
-        public long TransactionId { get; set; }
+        public TransactionId TransactionId { get; set; }
         public long LSN { get; set; }
 
         public HashSet<ITransactionalResource> Resources { get; set; }

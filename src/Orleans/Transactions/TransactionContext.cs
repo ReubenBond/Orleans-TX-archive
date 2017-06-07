@@ -61,15 +61,15 @@ namespace Orleans.Transactions
     [Serializable]
     public class TransactionInfo
     {
-        public TransactionInfo(long id, bool readOnly = false)
+        public TransactionInfo(TransactionId transactionId, bool readOnly = false)
         {
-            TransactionId = id;
+            TransactionId = transactionId;
             IsReadOnly = readOnly;
             IsAborted = false;
             PendingCalls = 0;
             ReadSet = new Dictionary<ITransactionalResource, TransactionalResourceVersion>();
             WriteSet = new Dictionary<ITransactionalResource, int>();
-            DependentTransactions = new HashSet<long>();
+            DependentTransactions = new HashSet<TransactionId>();
         }
 
         /// <summary>
@@ -84,10 +84,10 @@ namespace Orleans.Transactions
             PendingCalls = 0;
             ReadSet = new Dictionary<ITransactionalResource, TransactionalResourceVersion>();
             WriteSet = new Dictionary<ITransactionalResource, int>();
-            DependentTransactions = new HashSet<long>();
+            DependentTransactions = new HashSet<TransactionId>();
         }
 
-        public long TransactionId { get; }
+        public TransactionId TransactionId { get; }
 
         public bool IsReadOnly { get; }
 
@@ -97,7 +97,7 @@ namespace Orleans.Transactions
 
         public Dictionary<ITransactionalResource, TransactionalResourceVersion> ReadSet { get; }
         public Dictionary<ITransactionalResource, int> WriteSet { get; }
-        public HashSet<long> DependentTransactions { get; }
+        public HashSet<TransactionId> DependentTransactions { get; }
 
         public void Union(TransactionInfo other)
         {
@@ -143,7 +143,7 @@ namespace Orleans.Transactions
         }
 
 
-        public void RecordRead(ITransactionalResource transactionalResource, TransactionalResourceVersion readVersion, long stableVersion)
+        public void RecordRead(ITransactionalResource transactionalResource, TransactionalResourceVersion readVersion, TransactionId stableVersion)
         {
             if (readVersion.TransactionId == TransactionId)
             {
@@ -177,7 +177,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public void RecordWrite(ITransactionalResource transactionalResource, TransactionalResourceVersion latestVersion, long stableVersion)
+        public void RecordWrite(ITransactionalResource transactionalResource, TransactionalResourceVersion latestVersion, TransactionId stableVersion)
         {
             int writeNumber;
             WriteSet.TryGetValue(transactionalResource, out writeNumber);
@@ -207,7 +207,7 @@ namespace Orleans.Transactions
 
     public interface ITransactionId
     {
-        long TransactionId { get; }
+        TransactionId TransactionId { get; }
     }
 
 
@@ -218,10 +218,10 @@ namespace Orleans.Transactions
         IComparable<TransactionalResourceVersion>,
         ITransactionId
     {
-        public long TransactionId { get; private set; }
+        public TransactionId TransactionId { get; private set; }
         public int WriteNumber { get; private set; }
 
-        public static TransactionalResourceVersion Create(long transactionId, int writeNumber)
+        public static TransactionalResourceVersion Create(TransactionId transactionId, int writeNumber)
         {
             return new TransactionalResourceVersion
             {
@@ -252,7 +252,7 @@ namespace Orleans.Transactions
                 var pos = source.IndexOf('#');
                 version = new TransactionalResourceVersion
                 {
-                    TransactionId = long.Parse(source.Substring(0, pos)),
+                    TransactionId = new TransactionId(long.Parse(source.Substring(0, pos))),
                     WriteNumber = int.Parse(source.Substring(pos+1))
                 };
                 return true;

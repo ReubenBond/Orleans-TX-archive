@@ -10,19 +10,25 @@ namespace Orleans.Transactions
     internal class TransactionAgentTest : SystemTarget, ITransactionAgent, ITransactionAgentSystemTarget /*, ISiloShutdownParticipant*/
     {
 
-        public long ReadOnlyTransactionId { get; private set; }
+        public TransactionId ReadOnlyTransactionId { get; private set; }
 
         public TransactionAgentTest(GrainId grain, SiloAddress currentSilo) : base(grain, currentSilo) { }
 
         public Task Start()
         {
-            ReadOnlyTransactionId = 0;
+            ReadOnlyTransactionId = new TransactionId(0);
             return TaskDone.Done;
         }
 
         public Task<TransactionInfo> StartTransaction(bool readOnly, TimeSpan timeout)
         {
-            long id = Interlocked.Increment(ref currentTransactionId);
+            TransactionId id;
+
+            lock (currentTransactionId)
+            {
+                // Create a copy of the current executing transaction identifier and increment for the next transaction.
+                id = currentTransactionId.Clone().increment();
+            }
             var info = new TransactionInfo(id, readOnly);
             return Task.FromResult<TransactionInfo>(info);
         }
@@ -59,14 +65,14 @@ namespace Orleans.Transactions
             abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
         }
 
-        public bool IsAborted(long transactionId)
+        public bool IsAborted(TransactionId transactionId)
         {
             return abortedTransactions.ContainsKey(transactionId);
         }
 
 
-        private long currentTransactionId = 0;
-        private ConcurrentDictionary<long, long> abortedTransactions = new ConcurrentDictionary<long, long>();
+        private TransactionId currentTransactionId = new TransactionId(0);
+        private ConcurrentDictionary<TransactionId, long> abortedTransactions = new ConcurrentDictionary<TransactionId, long>();
 
     }
 }

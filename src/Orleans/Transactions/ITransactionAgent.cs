@@ -60,8 +60,8 @@ namespace Orleans.Transactions
         /// did not learn about the outcome yet.
         /// This method is exception-free.
         /// </remarks>
-        bool IsAborted(long transactionId);
+        bool IsAborted(TransactionId transactionId);
 
-        long ReadOnlyTransactionId { get; }
+        TransactionId ReadOnlyTransactionId { get; }
     }
 }

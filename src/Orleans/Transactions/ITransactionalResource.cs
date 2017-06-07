@@ -25,13 +25,13 @@ namespace Orleans.Transactions
         /// transaction which has aborted) then it can proceed to rollback the aborted
         /// transaction.
         /// </remarks>
-        Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
+        Task<bool> Prepare(TransactionId transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
 
         /// <summary>
         /// Notification of a transaction abort.
         /// </summary>
         /// <param name="transactionId">Id of the aborted transaction</param>
-        Task Abort(long transactionId);
+        Task Abort(TransactionId transactionId);
 
         /// <summary>
         /// Second phase of the commit protocol.
@@ -43,6 +43,6 @@ namespace Orleans.Transactions
         /// must durably remember that this transaction committed so that it does
         /// not query for its status.
         /// </remarks>
-        Task Commit(long transactionId);
+        Task Commit(TransactionId transactionId);
     }
 }

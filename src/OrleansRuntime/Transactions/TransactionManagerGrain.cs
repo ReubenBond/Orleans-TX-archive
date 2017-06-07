@@ -36,12 +36,12 @@ namespace Orleans.Transactions
             return this.transactionManagerService.StartTransactions(timeouts);
         }
 
-        public Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<long> queries)
+        public Task<CommitTransactionsResponse> CommitTransactions(List<TransactionInfo> transactions, HashSet<TransactionId> queries)
         {
             return this.transactionManagerService.CommitTransactions(transactions, queries);
         }
 
-        public Task AbortTransaction(long transactionId, OrleansTransactionAbortedException reason)
+        public Task AbortTransaction(TransactionId transactionId, OrleansTransactionAbortedException reason)
         {
             return this.transactionManagerService.AbortTransaction(transactionId, reason);
         }

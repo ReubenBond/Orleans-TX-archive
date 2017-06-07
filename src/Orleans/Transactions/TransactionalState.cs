@@ -31,7 +31,7 @@ namespace Orleans.Transactions
         private ITransactionalResource transactionalResource;
 
         // For each transaction, the copy of the state it is currently acting upon.
-        private readonly Dictionary<long, TState> transactionCopy;
+        private readonly Dictionary<TransactionId, TState> transactionCopy;
 
         // Access to base.State must always be protected by this lock.
         // Prevent multiple concurrent writes to persistence store.
@@ -39,12 +39,12 @@ namespace Orleans.Transactions
         private readonly AsyncLock persistenceLock;
 
         // In-memory version of the persistent state.
-        private readonly SortedDictionary<long, LogRecord<TState>> log;
+        private readonly SortedDictionary<TransactionId, LogRecord<TState>> log;
         private TState value;
         private TransactionalResourceVersion version;
-        private long stableVersion;
+        private TransactionId stableVersion;
 
-        private long writeLowerBound;
+        private TransactionId writeLowerBound;
 
         public TState State => GetState();
 
@@ -52,9 +52,9 @@ namespace Orleans.Transactions
         {
             this.transactionAgent = transactionAgent;
             this.serializationManager = serializationManager;
-            transactionCopy = new Dictionary<long, TState>();
+            transactionCopy = new Dictionary<TransactionId, TState>();
             persistenceLock = new AsyncLock();
-            log = new SortedDictionary<long, LogRecord<TState>>();
+            log = new SortedDictionary<TransactionId, LogRecord<TState>>();
         }
 
         public void Configure(TransactionalStateConfiguration transactionalStateConfiguration)
@@ -67,15 +67,15 @@ namespace Orleans.Transactions
             Configure(new TransactionalStateConfiguration(facetConfiguration));
         }
 
-        public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion,
+        public async Task<bool> Prepare(TransactionId transactionId, TransactionalResourceVersion? writeVersion,
             TransactionalResourceVersion? readVersion)
         {
             this.transactionCopy.Remove(transactionId);
 
-            long wlb = 0;
+            TransactionId wlb = new TransactionId(0);
             if (readVersion.HasValue)
             {
-                this.writeLowerBound = Math.Max(this.writeLowerBound, readVersion.Value.TransactionId - 1);
+                this.writeLowerBound = TransactionId.Max(this.writeLowerBound, readVersion.Value.TransactionId - 1);
                 wlb = this.writeLowerBound;
             }
 
@@ -136,7 +136,7 @@ namespace Orleans.Transactions
         /// <summary>
         /// Implementation of ITransactionalGrain Abort method. See interface documentation for more details.
         /// </summary>
-        public Task Abort(long transactionId)
+        public Task Abort(TransactionId transactionId)
         {
             // Rollback t if it has changed the grain
             if (this.log.ContainsKey(transactionId))
@@ -149,7 +149,7 @@ namespace Orleans.Transactions
         /// <summary>
         /// Implementation of ITransactionalGrain Commit method. See interface documentation for more details.
         /// </summary>
-        public async Task Commit(long transactionId)
+        public async Task Commit(TransactionId transactionId)
         {
             // Learning that t is committed implies that all pending transactions before t also committed
             if (transactionId > this.stableVersion)
@@ -165,7 +165,7 @@ namespace Orleans.Transactions
                     // Trim the logs to remove old versions. 
                     // Note that we try to keep the highest version that is below or equal to the ReadOnlyTransactionId
                     // so that we can use it to serve read only transactions.
-                    long highestKey = transactionId;
+                    TransactionId highestKey = transactionId;
                     foreach (var key in this.log.Keys)
                     {
                         if (key > this.transactionAgent.ReadOnlyTransactionId)
@@ -178,7 +178,7 @@ namespace Orleans.Transactions
 
                     if (this.log.Count != 0)
                     {
-                        List<KeyValuePair<long, LogRecord<TState>>> records = this.log.TakeWhile(kvp => kvp.Key < highestKey).ToList();
+                        List<KeyValuePair<TransactionId, LogRecord<TState>>> records = this.log.TakeWhile(kvp => kvp.Key < highestKey).ToList();
                         records.ForEach(kvp => this.log.Remove(kvp.Key));
                     }
 
@@ -193,14 +193,14 @@ namespace Orleans.Transactions
         /// We enforce reads in transaction id order, hence we find the version written by the highest 
         /// transaction less than or equal to this one
         /// </summary>
-        private bool TryGetVersion(long transactionId, out TState readState, out TransactionalResourceVersion readVersion)
+        private bool TryGetVersion(TransactionId transactionId, out TState readState, out TransactionalResourceVersion readVersion)
         {
             readState = this.value;
             readVersion = this.version;
             bool versionAvailable = this.version.TransactionId <= transactionId;
 
             LogRecord<TState> logRecord = null;
-            foreach (KeyValuePair<long, LogRecord<TState>> kvp in this.log)
+            foreach (KeyValuePair<TransactionId, LogRecord<TState>> kvp in this.log)
             {
                 if (kvp.Key > transactionId)
                 {
@@ -250,7 +250,7 @@ namespace Orleans.Transactions
 
             info.RecordRead(transactionalResource, readVersion, this.storage.State.StableVersion);
 
-            writeLowerBound = Math.Max(writeLowerBound, info.TransactionId - 1);
+            writeLowerBound = TransactionId.Max(writeLowerBound, info.TransactionId - 1);
 
             var copy = (TState) this.serializationManager.DeepCopy(readState);
 
@@ -320,10 +320,10 @@ namespace Orleans.Transactions
         /// <summary>
         /// Undo writes to restore state to pre transaction value.
         /// </summary>
-        private void Rollback(long transactionId)
+        private void Rollback(TransactionId transactionId)
         {
-            List<KeyValuePair<long,LogRecord<TState>>> records = this.log.SkipWhile(kvp => kvp.Key < transactionId).ToList();
-            foreach(KeyValuePair<long, LogRecord<TState>> kvp in records)
+            List<KeyValuePair<TransactionId, LogRecord<TState>>> records = this.log.SkipWhile(kvp => kvp.Key < transactionId).ToList();
+            foreach(KeyValuePair<TransactionId, LogRecord<TState>> kvp in records)
             {
                 this.log.Remove(kvp.Key);
                 this.transactionCopy.Remove(kvp.Key);
@@ -337,7 +337,7 @@ namespace Orleans.Transactions
             }
             else
             {
-                this.version = TransactionalResourceVersion.Create(0, 0);
+                this.version = TransactionalResourceVersion.Create(new TransactionId(0), 0);
                 this.value = new TState();
             }
         }
@@ -363,7 +363,7 @@ namespace Orleans.Transactions
         private void RecordInPersistedLog()
         {
             this.storage.State.Logs.Clear();
-            foreach (KeyValuePair<long, LogRecord<TState>> kvp in this.log)
+            foreach (KeyValuePair<TransactionId, LogRecord<TState>> kvp in this.log)
             {
                 this.storage.State.Logs[kvp.Key] = kvp.Value.NewVal;
             }
@@ -375,7 +375,7 @@ namespace Orleans.Transactions
         private void RevertToPersistedLog()
         {
             this.log.Clear();
-            foreach (KeyValuePair<long, TState> kvp in this.storage.State.Logs)
+            foreach (KeyValuePair<TransactionId, TState> kvp in this.storage.State.Logs)
             {
                 this.log[kvp.Key] = new LogRecord<TState>
                 {
@@ -385,7 +385,7 @@ namespace Orleans.Transactions
             }
         }
 
-        private async Task Persist(long newStableVersion, long newWriteLowerBound)
+        private async Task Persist(TransactionId newStableVersion, TransactionId newWriteLowerBound)
         {
             try
             {
@@ -429,7 +429,7 @@ namespace Orleans.Transactions
             return this.log.TryGetValue(writeVersion.Value.TransactionId, out logRecord) && logRecord.Version == writeVersion.Value;
         }
 
-        private bool ValidateRead(long transactionId, TransactionalResourceVersion? readVersion)
+        private bool ValidateRead(TransactionId transactionId, TransactionalResourceVersion? readVersion)
         {
             if (!readVersion.HasValue)
                 return true;
@@ -522,12 +522,12 @@ namespace Orleans.Transactions
         public TransactionalResourceVersion Version { get; set; }
 
         // The last known committed version
-        public long StableVersion { get; set; }
+        public TransactionId StableVersion { get; set; }
 
         // Writes of transactions with Id equal or below this will be rejected
-        public long WriteLowerBound { get; set; }
+        public TransactionId WriteLowerBound { get; set; }
 
-        public SortedDictionary<long, TState> Logs { get; set; } = new SortedDictionary<long, TState>();
+        public SortedDictionary<TransactionId, TState> Logs { get; set; } = new SortedDictionary<TransactionId, TState>();
 
         public TState Value { get; set; } = new TState();
     }

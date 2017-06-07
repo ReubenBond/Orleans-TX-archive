@@ -50,7 +50,7 @@ namespace Orleans.EventSourcing.Transactions
         private TState cachedCurrentState;
 
         // keep per-transaction information for preparation purposes
-        private SortedDictionary<long, List<Task<bool>>> preparationTasks = new SortedDictionary<long, List<Task<bool>>>();
+        private SortedDictionary<TransactionId, List<Task<bool>>> preparationTasks = new SortedDictionary<TransactionId, List<Task<bool>>>();
 
         // the log view adaptor we use for persisting the state & metadata for this transactional grain
         // it uses lower-layer LState and LEvent types
@@ -326,7 +326,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         /// <inheritdoc/>
-        public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        public async Task<bool> Prepare(TransactionId transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
         {
 
             if (logger.IsVerbose2) logger.Verbose2("{0} StartPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
@@ -396,13 +396,13 @@ namespace Orleans.EventSourcing.Transactions
         }
 
 
-        private void LogPreparationFailure(long transactionId, string description)
+        private void LogPreparationFailure(TransactionId transactionId, string description)
         {
             if (logger.IsVerbose) logger.Verbose("{0} EndPrepare {1} FAILED: {2}", logIdentity, transactionId, description);
         }
 
         /// <inheritdoc/>
-        public async Task Abort(long transactionId)
+        public async Task Abort(TransactionId transactionId)
         {
             if (logger.IsVerbose2) logger.Verbose2("{0} StartAbort {1}", logIdentity, transactionId);
 
@@ -432,7 +432,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         /// <inheritdoc/>
-        public async Task Commit(long transactionId)
+        public async Task Commit(TransactionId transactionId)
         {
             if (logger.IsVerbose2) logger.Verbose2("{0} StartCommit {1}", logIdentity, transactionId);
 
@@ -603,7 +603,7 @@ namespace Orleans.EventSourcing.Transactions
 
             public string StableVersion { get; set; }
 
-            public long HighestRead { get; set; }
+            public TransactionId HighestRead { get; set; }
         }
 
         private string eTag;
@@ -622,7 +622,7 @@ namespace Orleans.EventSourcing.Transactions
                 // did not exist in storage yet
                 metaData = new MetaData()
                 {
-                    HighestRead = 0,
+                    HighestRead = new TransactionId(0),
                     StableVersion = default(TransactionalResourceVersion).ToString(),
                     UpdateCount = 0
                 };

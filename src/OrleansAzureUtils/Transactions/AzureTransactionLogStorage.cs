@@ -26,7 +26,7 @@ namespace Orleans.Transactions
         // Azure Tables objects for persistent storage
         private CloudTable table;
 
-        private long startRecordValue;
+        private TransactionId startRecordValue;
         private long nextLogSequenceNumber;
 
         // Log iteration indexes, reused between operations
@@ -68,12 +68,12 @@ namespace Orleans.Transactions
             {
                 // This is a fresh deployment, the StartRecord isn't created yet.
                 // Create it here.
-                var row = new StartRow(0);
+                var row = new StartRow(new TransactionId(0));
                 var operation = TableOperation.Insert(row);
 
                 await table.ExecuteAsync(operation).ConfigureAwait(false);
 
-                startRecordValue = 0;
+                startRecordValue = new TransactionId(0);
             }
             else
             {
@@ -147,12 +147,12 @@ namespace Orleans.Transactions
             return currentTransaction;
         }
 
-        public Task<long> GetStartRecord()
+        public Task<TransactionId> GetStartRecord()
         {
             return Task.FromResult(startRecordValue);
         }
 
-        public async Task UpdateStartRecord(long transactionId)
+        public async Task UpdateStartRecord(TransactionId transactionId)
         {
             var tableOperation = TableOperation.Replace(new StartRow(transactionId));
 
@@ -258,11 +258,11 @@ namespace Orleans.Transactions
 
         private byte[] SerializeCommitRecords(List<CommitRecord> commitRecords)
         {
-            var serializableList = new List<Tuple<long, long, HashSet<ITransactionalResource>>>(commitRecords.Count);
+            var serializableList = new List<Tuple<long, TransactionId, HashSet<ITransactionalResource>>>(commitRecords.Count);
 
             foreach (var commitRecord in commitRecords)
             {
-                serializableList.Add(new Tuple<long, long, HashSet<ITransactionalResource>>(commitRecord.LSN, commitRecord.TransactionId, commitRecord.Resources));
+                serializableList.Add(new Tuple<long, TransactionId, HashSet<ITransactionalResource>>(commitRecord.LSN, commitRecord.TransactionId, commitRecord.Resources));
             }
 
             var streamWriter = new BinaryTokenStreamWriter();
@@ -281,7 +281,7 @@ namespace Orleans.Transactions
 
             var streamReader = new BinaryTokenStreamReader(serializerCommitRecords);
 
-            var deserializedList = serializationManager.Deserialize<List<Tuple<long, long, HashSet<ITransactionalResource>>>>(streamReader);
+            var deserializedList = serializationManager.Deserialize<List<Tuple<long, TransactionId, HashSet<ITransactionalResource>>>>(streamReader);
 
             var commitRecords = new List<CommitRecord>(deserializedList.Count);
 
@@ -316,7 +316,7 @@ namespace Orleans.Transactions
 
         private class StartRow : TableEntity
         {
-            public StartRow(long transactionId)
+            public StartRow(TransactionId transactionId)
             {
                 // only row in the table with this partition key
                 PartitionKey = StartRowPartitionKey;
@@ -329,7 +329,7 @@ namespace Orleans.Transactions
             {
             }
 
-            public long AllocatedTransactionIds { get; set; }
+            public TransactionId AllocatedTransactionIds { get; set; }
         }
     }
 }

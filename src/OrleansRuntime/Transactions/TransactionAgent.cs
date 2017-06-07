@@ -20,13 +20,13 @@ namespace Orleans.Transactions
         private volatile ITransactionCommitService tmCommitProxy;
 
         //private long abortSequenceNumber;
-        private long abortLowerBound;
-        private readonly ConcurrentDictionary<long, long> abortedTransactions;
+        private TransactionId abortLowerBound;
+        private readonly ConcurrentDictionary<TransactionId, long> abortedTransactions;
 
-        private readonly ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<long>>> transactionStartQueue;
+        private readonly ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<TransactionId>>> transactionStartQueue;
         private readonly ConcurrentQueue<TransactionInfo> transactionCommitQueue;
-        private readonly ConcurrentDictionary<long, TaskCompletionSource<bool>> commitCompletions;
-        private readonly HashSet<long> outstandingCommits;
+        private readonly ConcurrentDictionary<TransactionId, TaskCompletionSource<bool>> commitCompletions;
+        private readonly HashSet<TransactionId> outstandingCommits;
 
         private readonly Logger logger;
 
@@ -34,7 +34,7 @@ namespace Orleans.Transactions
         private Task startTransactionsTask = TaskDone.Done;
         private Task commitTransactionsTask = TaskDone.Done;
 
-        public long ReadOnlyTransactionId { get; private set; }
+        public TransactionId ReadOnlyTransactionId { get; private set; }
 
         public TransactionAgent(ILocalSiloDetails siloDetails, ITransactionServiceFactory serviceFactory)
             : base(Constants.TransactionAgentSystemTargetId, siloDetails.SiloAddress)
@@ -43,16 +43,16 @@ namespace Orleans.Transactions
             this.serviceFactory = serviceFactory;
             tmStartProxy = null;
             tmCommitProxy = null;
-            ReadOnlyTransactionId = 0;
+            ReadOnlyTransactionId = new TransactionId(0);
             //abortSequenceNumber = 0;
-            abortLowerBound = 0;
+            abortLowerBound = new TransactionId(0);
 
 
-            abortedTransactions = new ConcurrentDictionary<long, long>();
-            transactionStartQueue = new ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<long>>>();
+            abortedTransactions = new ConcurrentDictionary<TransactionId, long>();
+            transactionStartQueue = new ConcurrentQueue<Tuple<TimeSpan, TaskCompletionSource<TransactionId>>>();
             transactionCommitQueue = new ConcurrentQueue<TransactionInfo>();
-            commitCompletions = new ConcurrentDictionary<long, TaskCompletionSource<bool>>();
-            outstandingCommits = new HashSet<long>();
+            commitCompletions = new ConcurrentDictionary<TransactionId, TaskCompletionSource<bool>>();
+            outstandingCommits = new HashSet<TransactionId>();
         }
 
         #region ITransactionAgent
@@ -65,10 +65,10 @@ namespace Orleans.Transactions
             }
 
             TransactionsStatisticsGroup.OnTransactionStartRequest();
-            var completion = new TaskCompletionSource<long>();
-            transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<long>>(timeout, completion));
+            var completion = new TaskCompletionSource<TransactionId>();
+            transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<TransactionId>>(timeout, completion));
 
-            long id = await completion.Task;
+            TransactionId id = await completion.Task;
             return new TransactionInfo(id);
         }
 
@@ -143,7 +143,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public bool IsAborted(long transactionId)
+        public bool IsAborted(TransactionId transactionId)
         {
             if (transactionId <= abortLowerBound)
             {
@@ -163,7 +163,7 @@ namespace Orleans.Transactions
 
             List<TransactionInfo> committingTransactions = new List<TransactionInfo>();
             List<TimeSpan> startingTransactions = new List<TimeSpan>();
-            List<TaskCompletionSource<long>> startCompletions = new List<TaskCompletionSource<long>>();
+            List<TaskCompletionSource<TransactionId>> startCompletions = new List<TaskCompletionSource<TransactionId>>();
             
             while (transactionCommitQueue.Count > 0 || transactionStartQueue.Count > 0 || outstandingCommits.Count > 0)
             {
@@ -175,7 +175,7 @@ namespace Orleans.Transactions
                 int startCount = transactionStartQueue.Count;
                 while (startCount > 0 && startTransactionsTask.IsCompleted)
                 {
-                    Tuple<TimeSpan, TaskCompletionSource<long>> elem;
+                    Tuple<TimeSpan, TaskCompletionSource<TransactionId>> elem;
                     transactionStartQueue.TryDequeue(out elem);
                     startingTransactions.Add(elem.Item1);
                     startCompletions.Add(elem.Item2);
@@ -216,8 +216,8 @@ namespace Orleans.Transactions
                                 }
 
                                 // Refresh cached values using new values from TM.
-                                this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, startResponse.ReadOnlyTransactionId);
-                                this.abortLowerBound = Math.Max(this.abortLowerBound, startResponse.AbortLowerBound);
+                                this.ReadOnlyTransactionId = TransactionId.Max(this.ReadOnlyTransactionId, startResponse.ReadOnlyTransactionId);
+                                this.abortLowerBound = TransactionId.Max(this.abortLowerBound, startResponse.AbortLowerBound);
                                 logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
                             }
                             catch (Exception e)
@@ -281,8 +281,8 @@ namespace Orleans.Transactions
                                 }
 
                                 // Refresh cached values using new values from TM.
-                                this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, commitResponse.ReadOnlyTransactionId);
-                                this.abortLowerBound = Math.Max(this.abortLowerBound, commitResponse.AbortLowerBound);
+                                this.ReadOnlyTransactionId = TransactionId.Max(this.ReadOnlyTransactionId, commitResponse.ReadOnlyTransactionId);
+                                this.abortLowerBound = TransactionId.Max(this.abortLowerBound, commitResponse.AbortLowerBound);
                                 logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
                             }
                             catch (Exception e)
