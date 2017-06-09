@@ -98,6 +98,8 @@ namespace Orleans.Transactions
         public Dictionary<ITransactionalResource, TransactionalResourceVersion> ReadSet { get; }
         public Dictionary<ITransactionalResource, int> WriteSet { get; }
         public HashSet<long> DependentTransactions { get; }
+        public DateTime Timestamp { get; set; }
+
 
         public void Union(TransactionInfo other)
         {
@@ -140,10 +142,16 @@ namespace Orleans.Transactions
             }
 
             DependentTransactions.UnionWith(other.DependentTransactions);
+
+            if (Timestamp < other.Timestamp)
+                Timestamp = other.Timestamp; 
         }
 
 
-        public void RecordRead(ITransactionalResource transactionalResource, TransactionalResourceVersion readVersion, long stableVersion)
+        public void RecordRead(ITransactionalResource transactionalResource, 
+            TransactionalResourceVersion readVersion,
+            DateTime? versionTimestamp,
+            bool recordDependency)
         {
             if (readVersion.TransactionId == TransactionId)
             {
@@ -169,21 +177,30 @@ namespace Orleans.Transactions
 
                 ReadSet[transactionalResource] = readVersion;
 
-                if (readVersion.TransactionId != TransactionId && 
-                    readVersion.TransactionId > stableVersion)
+                if (versionTimestamp.HasValue)
+                    Timestamp = new DateTime(Math.Max(Timestamp.Ticks, versionTimestamp.Value.Ticks));
+
+                if (recordDependency)
                 {
                     DependentTransactions.Add(readVersion.TransactionId);
                 }
             }
         }
 
-        public void RecordWrite(ITransactionalResource transactionalResource, TransactionalResourceVersion latestVersion, long stableVersion)
+        public void RecordWrite(
+            ITransactionalResource transactionalResource, 
+            TransactionalResourceVersion latestVersion, 
+            DateTime? versionTimestamp,
+            bool recordDependency)
         {
             int writeNumber;
             WriteSet.TryGetValue(transactionalResource, out writeNumber);
             WriteSet[transactionalResource] = writeNumber + 1;
-           
-            if (latestVersion.TransactionId != TransactionId && latestVersion.TransactionId > stableVersion)
+
+            if (versionTimestamp.HasValue)
+                Timestamp = new DateTime(Math.Max(Timestamp.Ticks, versionTimestamp.Value.Ticks));
+
+            if (latestVersion.TransactionId != TransactionId && recordDependency)
             {
                 DependentTransactions.Add(latestVersion.TransactionId);
             }

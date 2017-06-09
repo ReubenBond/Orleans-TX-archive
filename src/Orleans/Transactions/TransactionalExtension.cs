@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -8,12 +9,12 @@ namespace Orleans.Transactions
     {
         private readonly Dictionary<string, ITransactionalResource> transactionalResources = new Dictionary<string, ITransactionalResource>();
 
-        public async Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        public async Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timeStamp)
         {
             ITransactionalResource transactionalResource;
             if(transactionalResources.TryGetValue(resourceId, out transactionalResource))
             {
-                return await transactionalResource.Prepare(transactionId, writeVersion, readVersion);
+                return await transactionalResource.Prepare(transactionId, writeVersion, readVersion, timeStamp);
             }
             return false;
         }

@@ -22,7 +22,7 @@ namespace Orleans.Runtime
         /// <param name="putInBrackets">Puts elements within brackets</param>
         /// <returns>A string assembled by wrapping the string descriptions of the individual
         /// elements with square brackets and separating them with commas.</returns>
-        public static string EnumerableToString<T>(IEnumerable<T> collection, Func<T, string> toString = null, 
+        public static string EnumerableToString<T>(IEnumerable<T> collection, Func<T, string> toString = null,
                                                         string separator = ", ", bool putInBrackets = true)
         {
             if (collection == null)

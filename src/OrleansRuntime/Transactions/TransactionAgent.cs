@@ -34,6 +34,8 @@ namespace Orleans.Transactions
         private Task startTransactionsTask = TaskDone.Done;
         private Task commitTransactionsTask = TaskDone.Done;
 
+        private HybridLogicalClock clock = new HybridLogicalClock();
+
         public long ReadOnlyTransactionId { get; private set; }
 
         public TransactionAgent(ILocalSiloDetails siloDetails, ITransactionServiceFactory serviceFactory)
@@ -69,7 +71,12 @@ namespace Orleans.Transactions
             transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<long>>(timeout, completion));
 
             long id = await completion.Task;
-            return new TransactionInfo(id);
+            var info = new TransactionInfo(id);
+
+            // the transaction cannot commit before it starts.
+            info.Timestamp = clock.Read();
+
+            return info;
         }
 
         public async Task Commit(TransactionInfo transactionInfo)
@@ -84,6 +91,9 @@ namespace Orleans.Transactions
             var completion = new TaskCompletionSource<bool>();
             bool canCommit = true;
 
+            // move local clock past last access, and get timestamp
+            DateTime timeStamp = clock.MergeAndRead(transactionInfo.Timestamp);
+   
             List<Task<bool>> prepareTasks = new List<Task<bool>>(transactionInfo.WriteSet.Count);
             foreach (var g in transactionInfo.WriteSet.Keys)
             {
@@ -94,13 +104,13 @@ namespace Orleans.Transactions
                     read = transactionInfo.ReadSet[g];
                     transactionInfo.ReadSet.Remove(g);
                 }
-                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, write, read));
+                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, write, read, timeStamp));
             }
 
             foreach (var g in transactionInfo.ReadSet.Keys)
             {
                 TransactionalResourceVersion read = transactionInfo.ReadSet[g];
-                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, null, read));
+                prepareTasks.Add(g.Prepare(transactionInfo.TransactionId, null, read, timeStamp));
             }
 
             await Task.WhenAll(prepareTasks);

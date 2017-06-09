@@ -1,6 +1,7 @@
 ﻿
 using Orleans.Facet;
 using System;
+using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -18,13 +19,13 @@ namespace Orleans.EventSourcing.Transactions
         /// <summary>
         /// The current state of the facet. 
         /// </summary>
-        TState State { get; }
+        Task<TState> GetState();
 
         /// <summary>
-        /// Raise an event. Increments the version and applies the event to the state.
+        /// Raise an event. Applies the event to the state.
         /// </summary>
         /// <param name="event">The event to raise</param>
-        void RaiseEvent(TEvent @event);
+        Task RaiseEvent(TEvent @event);
 
         /// <summary>
         /// The function that is called to apply an event to a state, mutating the state.  

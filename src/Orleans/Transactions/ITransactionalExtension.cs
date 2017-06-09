@@ -30,7 +30,7 @@ namespace Orleans.Transactions
         /// </remarks>
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
+        Task<bool> Prepare(long transactionId, string resourceId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timeStamp);
 
         /// <summary>
         /// Notification of a transaction abort on a resource managed by this extension.
@@ -78,9 +78,9 @@ namespace Orleans.Transactions
                 this.resourceId = resourceId;
             }
 
-            public Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+            public Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timeStamp)
             {
-                return this.extension.Prepare(transactionId, resourceId, writeVersion, readVersion);
+                return this.extension.Prepare(transactionId, resourceId, writeVersion, readVersion, timeStamp);
             }
 
             public Task Abort(long transactionId)

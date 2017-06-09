@@ -13,26 +13,56 @@ namespace Orleans.EventSourcing.Transactions
     /// The lower-layer state. Contains both a stable checkpoint and a log of active transactions.
     /// </summary>
     [Serializable]
-    public class StorageModel<TState, TEvent, TVersion>
+    public class StorageModel<TState, TEvent>
          where TState : class, new()
          where TEvent : class
-         where TVersion: struct, IComparable<TVersion>
     {
         public TState StableState { get; set; } = new TState();
 
-        public TVersion StableVersion { get; set; }
+        public TransactionalResourceVersion StableVersion { get; set; }
 
-        public SortedDictionary<TVersion, TEvent> TentativeChanges { get; set; } 
-            = new SortedDictionary<TVersion, TEvent>();
+        public DateTime StableTimestamp { get; set; }
 
-        public TVersion HighestRead { get; set; }
+        public DateTime LastPrepared { get; set; }
 
-        public TVersion HighestVersionWritten {
-            get {
-                return TentativeChanges.Count > 0 ? TentativeChanges.Last().Key : StableVersion;
+        public List<PrepareEvent> PreparationRecords { get; set; }
+            = new List<PrepareEvent>();
+
+ 
+        public PrepareEvent LastPreparedWrite
+        {
+            get
+            {
+                if (PreparationRecords.Count == 0)
+                {
+                    return null;
+                }
+                else
+                {
+                    return PreparationRecords[PreparationRecords.Count - 1];
+                }
             }
         }
 
+        public TransactionalResourceVersion TentativeVersion
+        {
+            get
+            {
+                var x = LastPreparedWrite;
+                return (x != null) ? 
+                    TransactionalResourceVersion.Create(x.TransactionId, x.Events.Count) 
+                    : StableVersion;
+            }
+        }
+
+        public DateTime TentativeTimestamp
+        {
+            get
+            {
+                var x = LastPreparedWrite;
+                return (x != null) ?  x.Timestamp : StableTimestamp;
+            }
+        }
 
         #region transactional state events
 
@@ -40,20 +70,29 @@ namespace Orleans.EventSourcing.Transactions
         /// All events that update the transactional storage model must implement this
         /// </summary>
         public interface IEvent {
-            void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction);
+            void Apply(StorageModel<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction);
         }
 
         [Serializable]
         [Immutable]
         public class PrepareEvent : IEvent
         {
-            public TVersion Version { get; set; }
+            public long TransactionId { get; set; }
 
-            public TEvent Event { get; set; }
+            public List<TEvent> Events { get; set; } = new List<TEvent>();
 
-            public void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction)
+            public DateTime Timestamp { get; set; }
+
+            public void Apply(StorageModel<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                state.TentativeChanges[Version] = Event;
+                // we are keeping preparation records in storage only if the transaction did at least one write
+                if (Events.Count > 0)
+                {
+                    state.PreparationRecords.Add(this);
+                }
+
+                if (state.LastPrepared < Timestamp)
+                    state.LastPrepared = Timestamp;
             }
         }
 
@@ -61,11 +100,13 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class CancelledEvent : IEvent
         {
-            public TVersion Version { get; set; }
+            public long TransactionId { get; set; }
 
-            public void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction)
+            public void Apply(StorageModel<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                state.TentativeChanges.Remove(Version);  
+                var pos = state.PreparationRecords.FindIndex(pe => pe.TransactionId == TransactionId);
+                if (pos != -1)
+                    state.PreparationRecords.RemoveAt(pos); 
             }
         }
 
@@ -73,44 +114,36 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class ConfirmedEvent : IEvent
         {
-            public TVersion Version { get; set; }
+            public long TransactionId { get; set; }
 
-            public void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction)
+            public void Apply(StorageModel<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                if (Version.CompareTo(state.StableVersion) > 0)
+                if (state.PreparationRecords.Count == 0 
+                    || state.PreparationRecords[0].TransactionId != TransactionId)
                 {
-                    // remove the event from TentativeChanges
-                    var change = state.TentativeChanges[Version];
-                    state.TentativeChanges.Remove(Version);
-
-                    // apply it to stable state
-                    ApplicationFunction(state.StableState, change);
-                    state.StableVersion = Version;
+                    return; // must have already been confirmed.  
                 }
+
+                var record = state.PreparationRecords[0];
+                state.PreparationRecords.RemoveAt(0);
+
+                // apply changes to stable state
+                foreach (var change in record.Events)
+                    ApplicationFunction(state.StableState, change);
+
+                state.StableTimestamp = record.Timestamp;
+
+                state.StableVersion = TransactionalResourceVersion.Create(record.TransactionId, record.Events.Count);
             }
         }
-
-        [Serializable]
-        [Immutable]
-        public class ReadEvent : IEvent
-        {
-            public TVersion ReadingTransaction { get; set; }
-
-            public void Apply(StorageModel<TState, TEvent, TVersion> state, Action<TState, TEvent> ApplicationFunction)
-            {
-                if (ReadingTransaction.CompareTo(state.HighestRead) > 0)
-                    state.HighestRead = ReadingTransaction;
-            }
-        }
+ 
 
         #endregion
 
         public override string ToString()
         {
             return string.Join("",
-                $"stable={StableVersion}",
-                $" tentative=[{string.Join(",", TentativeChanges.Keys)}]",
-                $" highestRead={HighestRead}"
+                $" tentative=[{string.Join(",", PreparationRecords.Select(e => e.TransactionId))}]"
             );
         }
     }

@@ -35,7 +35,7 @@ namespace Orleans.Transactions
             foreach (var g in transactionInfo.WriteSet.Keys)
             {
                 TransactionalResourceVersion write = TransactionalResourceVersion.Create(transactionInfo.TransactionId, transactionInfo.WriteSet[g]);
-                prepareTasks[index++] = g.Prepare(transactionInfo.TransactionId, write, null);
+                prepareTasks[index++] = g.Prepare(transactionInfo.TransactionId, write, null, DateTime.UtcNow);
             }
 
             await Task.WhenAll(prepareTasks);

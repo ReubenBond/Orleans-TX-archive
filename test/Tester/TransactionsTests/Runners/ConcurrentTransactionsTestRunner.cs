@@ -187,8 +187,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoSingleObjectReadWriteTransactions_DependentRead(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -220,9 +218,75 @@ namespace Tester.TransactionsTests.Runners
         }
 
         [SkippableTheory]
-        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        public virtual Task TwoSingleObjectReadWriteTransactions_BlockedDependentRead(string transactionTestGrainClassName)
+        {
+            var x = RandomTestGrain(transactionTestGrainClassName);
+
+            return RunTwoTransactions(
+
+                "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
+
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:Read"),
+                    new SchedulerStep("A:=0"),
+                    new SchedulerStep("A:Add10"),
+                    new SchedulerStep("A:=10"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:Read"), //blocks
+                    new SchedulerStep("A:TxEnd"),
+                            new SchedulerStep("B:Release"), //can finish after A ends
+                    new SchedulerStep("A:=Success"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:Add10"),
+                            new SchedulerStep("B:=20"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+
+            });
+        }
+
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        public virtual Task TwoSingleObjectReadWriteTransactions_BlockRead(string transactionTestGrainClassName)
+        {
+            var x = RandomTestGrain(transactionTestGrainClassName);
+
+            return RunTwoTransactions(
+
+                "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
+
+
+                new SchedulerStep[]
+                {
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:Read"),
+                    new SchedulerStep("A:=0"),
+                            new SchedulerStep("B:TxStart"),
+                            new SchedulerStep("B:Read"), //blocks
+                    new SchedulerStep("A:Add10"),
+                    new SchedulerStep("A:=10"),
+                    new SchedulerStep("A:TxEnd"),
+                            new SchedulerStep("B:Release"), //can finish after A ends
+                    new SchedulerStep("A:=Success"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:Add10"),
+                            new SchedulerStep("B:=20"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+
+            });
+        }
+
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         public virtual Task TwoSingleObjectReadWriteTransactions_DependentWrite(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -255,8 +319,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual async Task TwoSingleObjectReadWriteTransactions_DependentEndFirst(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -289,8 +351,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverReadVersion(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -318,10 +378,10 @@ namespace Tester.TransactionsTests.Runners
             });
         }
 
+
+
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverWrittenVersion(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -350,8 +410,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoSingleObjectReadWriteTransactions_WriteOverWrittenCommittedVersion(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -381,8 +439,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, false)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, true)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, true)]
         public virtual Task TwoSingleObjectReadWriteTransactions_ReadOverwrittenVersion(string transactionTestGrainClassName, bool versionZeroRemainsAvailableForReading)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -529,8 +585,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, true)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, false)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, false)]
         public virtual Task TwoObjects_DeactivateBetweenPrepareAndCommit(string transactionTestGrainClassName, bool canSucceed)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -584,8 +638,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoObjects_ViolateWriteLowerBound(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
@@ -616,8 +668,6 @@ namespace Tester.TransactionsTests.Runners
 
         [SkippableTheory]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         public virtual Task TwoObjects_ViolatePersistedWriteLowerBound(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);

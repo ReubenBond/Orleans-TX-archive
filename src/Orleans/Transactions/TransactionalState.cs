@@ -68,7 +68,7 @@ namespace Orleans.Transactions
         }
 
         public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion,
-            TransactionalResourceVersion? readVersion)
+            TransactionalResourceVersion? readVersion, DateTime timeStamp)
         {
             this.transactionCopy.Remove(transactionId);
 
@@ -248,7 +248,7 @@ namespace Orleans.Transactions
                 throw new OrleansTransactionUnstableVersionException(info.TransactionId);
             }
 
-            info.RecordRead(transactionalResource, readVersion, this.storage.State.StableVersion);
+            info.RecordRead(transactionalResource, readVersion, DateTime.UtcNow,  this.storage.State.StableVersion < readVersion.TransactionId);
 
             writeLowerBound = Math.Max(writeLowerBound, info.TransactionId - 1);
 
@@ -297,7 +297,7 @@ namespace Orleans.Transactions
             //
             // Update Transaction Context
             //
-            info.RecordWrite(transactionalResource, this.version, this.stableVersion);
+            info.RecordWrite(transactionalResource, this.version, DateTime.UtcNow, this.storage.State.StableVersion < this.version.TransactionId);
 
             //
             // Modify the State

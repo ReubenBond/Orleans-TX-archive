@@ -6,6 +6,7 @@ using Orleans.Runtime;
 using Orleans.Serialization;
 using Orleans.Transactions;
 using UnitTests.GrainInterfaces;
+using System;
 
 namespace Tester.TransactionsTests
 {
@@ -26,10 +27,10 @@ namespace Tester.TransactionsTests
             this.runtime = runtime;
         }
 
-        async Task<bool> ITransactionalResource.Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        async Task<bool> ITransactionalResource.Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timestamp)
         {
             this.trace.Info($"Grain {this.containerGrain} preparing transaction {transactionId}");
-            bool result = await base.Prepare(transactionId, writeVersion, readVersion);
+            bool result = await base.Prepare(transactionId, writeVersion, readVersion, timestamp);
             if (this.DeactivationPhase == TransactionDeactivationPhase.AfterPrepare)
             {
                 this.runtime.DeactivateOnIdle(containerGrain);

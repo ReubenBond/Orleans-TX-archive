@@ -1,4 +1,5 @@
 ﻿using Orleans;
+using Orleans.Concurrency;
 using Orleans.EventSourcing.Transactions;
 using System;
 using System.Collections.Generic;
@@ -10,6 +11,7 @@ using UnitTests.GrainInterfaces;
 
 namespace UnitTests.Grains
 {
+    [Reentrant]
     public class JournaledStateTransactionalGrainCustomStorage : JournaledStateTransactionalGrain, ITransactionTestGrain,
 
        // very simple temporary solution : grain implements the storage API directly 

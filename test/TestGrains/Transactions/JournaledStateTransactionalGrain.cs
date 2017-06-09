@@ -7,6 +7,7 @@ using Orleans.Transactions;
 using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Orleans.EventSourcing.Transactions;
+using Orleans.Concurrency;
 
 namespace UnitTests.Grains
 {
@@ -38,6 +39,7 @@ namespace UnitTests.Grains
     public class SetEvent : IJournaledGrainDataEvent { public int NewValue { get; set; } }
 
 
+    [Reentrant]
     public class JournaledStateTransactionalGrain : Grain, ITransactionTestGrain
     {
         private readonly ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data;
@@ -58,15 +60,15 @@ namespace UnitTests.Grains
             return Task.CompletedTask;
         }
 
-        public Task<int> Add(int numberToAdd)
+        public async Task<int> Add(int numberToAdd)
         {
-            data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
-            return Task.FromResult(data.State.Value);
+            await data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            return  (await data.GetState()).Value;
         }
 
-        public Task<int> Get()
+        public async Task<int> Get()
         {
-            return Task.FromResult<int>(this.data.State.Value);
+            return (await this.data.GetState()).Value;
         }
 
         public Task<int> AddAndThrow(int numberToAdd)

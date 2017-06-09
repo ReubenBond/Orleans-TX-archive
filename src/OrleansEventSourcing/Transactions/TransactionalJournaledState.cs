@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orleans.Runtime.LogConsistency;
 using Orleans.EventSourcing.CustomStorage;
 using Newtonsoft.Json;
+using System.Threading;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -23,14 +24,14 @@ namespace Orleans.EventSourcing.Transactions
     /// <typeparam name="TEvent">A common base class for the events</typeparam>
     /// </summary>
     public class TransactionalJournaledState<TState, TEvent> :
-        ILogViewAdaptorHost<StorageModel<TState, TEvent, TransactionalResourceVersion>,
-            StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>,
+        ILogViewAdaptorHost<StorageModel<TState, TEvent>,
+            StorageModel<TState, TEvent>.IEvent>,
         ITransactionalResource,
         ITransactionalJournaledState<TState, TEvent>,
         IConfigurableTransactionalJournaledState,
         IGrainBinder,
-        ICustomStorageInterface<StorageModel<TState, TEvent, TransactionalResourceVersion>,
-            StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>
+        ICustomStorageInterface<StorageModel<TState, TEvent>,
+            StorageModel<TState, TEvent>.IEvent>
 
         where TState : class, new()
         where TEvent : class
@@ -49,12 +50,73 @@ namespace Orleans.EventSourcing.Transactions
         // cached state 
         private TState cachedCurrentState;
 
-        // keep per-transaction information for preparation purposes
-        private SortedDictionary<long, List<Task<bool>>> preparationTasks = new SortedDictionary<long, List<Task<bool>>>();
+
+
+        // the lock used for 2-phase locking concurrency control
+        private long? currentTransaction;
+        private SemaphoreSlim waitList = new SemaphoreSlim(1);
+        private Task lockBreakerTask;
+
+        // operations belonging to current unprepared transaction
+        private List<TEvent> events = new List<TEvent>();
+
+
+        private async Task EnterLock(long transactionId)
+        {
+            if (currentTransaction != transactionId)
+            {
+                await waitList.WaitAsync();
+
+                currentTransaction = transactionId;
+
+                if (lockBreakerTask == null)
+                    lockBreakerTask = LockBreaker();
+            }
+        }
+
+        private bool ExitLock(long transactionId)
+        {
+            if (currentTransaction == transactionId)
+            {
+                currentTransaction = null;
+
+                events = new List<TEvent>();
+
+                waitList.Release();
+
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private void BreakLockIfTransactionIsAborted()
+        {
+            var cur = currentTransaction;
+
+            if (cur != null && transactionAgent.IsAborted(cur.Value))
+            {
+                ExitLock(cur.Value);
+            }
+        }
+
+        private async Task LockBreaker()
+        {
+            while(currentTransaction != null)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30));
+
+                BreakLockIfTransactionIsAborted();                       
+            }
+
+            lockBreakerTask = null;
+        }
 
         // the log view adaptor we use for persisting the state & metadata for this transactional grain
         // it uses lower-layer LState and LEvent types
-        private ILogViewAdaptor<StorageModel<TState, TEvent, TransactionalResourceVersion>, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent> storageAdaptor;
+        private ILogViewAdaptor<StorageModel<TState, TEvent>, StorageModel<TState, TEvent>.IEvent> storageAdaptor;
 
         /// <summary>
         /// Construct a TransactionalJournaledStateFacet. All the arguments are injected.
@@ -79,8 +141,14 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (cachedCurrentState == null)
             {
-                var current = storageAdaptor.TentativeView;
-                cachedCurrentState = ReconstructVersion(current.StableState, current.TentativeChanges);
+                var tentativeStorageView = storageAdaptor.TentativeView;
+
+                var changes = tentativeStorageView.PreparationRecords
+                      .SelectMany(r => r.Events) // use all the prepared events
+                      .Concat(events) // plus the events done by the current transaction, if any
+                      .ToList();
+
+                cachedCurrentState = ConstructVersion(tentativeStorageView.StableState, changes);
             }
             return cachedCurrentState;
         }
@@ -98,17 +166,37 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private TState ReconstructVersion(TState from, IEnumerable<KeyValuePair<TransactionalResourceVersion, TEvent>> changes)
+        private TState ConstructVersion(TState from, List<TEvent> changes)
         {
+            if (changes.Count == 0)
+            {
+                return from;
+            }
+
             var copy = (TState)protocolServices.SerializationManager.DeepCopy(from);
 
-            foreach (var change in changes)
-                ApplyUserTransitionFunction(copy, change.Value);
+            foreach (var c in changes)
+            {
+                ApplyUserTransitionFunction(copy, c);
+            }
 
             return copy;
         }
 
-        #region user operations
+        // wrap user application function in try-catch block that logs exception
+        private void ApplyUserTransitionFunction(TState state, TEvent @event)
+        {
+            try
+            {
+                ApplicationFunction(state, @event);
+            }
+            catch (Exception e)
+            {
+                protocolServices.CaughtUserCodeException(nameof(ApplicationFunction), nameof(ApplyUserTransitionFunction), e);
+            }
+        }
+
+         #region user operations
 
         /// <inheritdoc/>
         public Action<TState, TEvent> ApplicationFunction { get; set; } = DefaultApplicationFunction;
@@ -120,14 +208,13 @@ namespace Orleans.EventSourcing.Transactions
             s.Apply(e);
         }
 
+ 
         /// <inheritdoc/>
-        public void RaiseEvent(TEvent @event)
+        public async Task RaiseEvent(TEvent @event)
         {
             if (@event == null) throw new ArgumentNullException("event");
 
             var info = TransactionContext.GetTransactionInfo();
-
-            if (logger.IsVerbose2) logger.Verbose2("{0} StartWrite {1}", logIdentity, info);
 
             if (info.IsReadOnly)
             {
@@ -136,160 +223,123 @@ namespace Orleans.EventSourcing.Transactions
 
             Restore(); // remove updates by transactions that have already aborted
 
-            var state = storageAdaptor.TentativeView;
-            var latestversion = state.HighestVersionWritten;
+            await EnterLock(info.TransactionId);
 
-            // do not allow writes belonging to transactions older than highest read or write
-            if (latestversion.TransactionId > info.TransactionId
-                || state.HighestRead.TransactionId > info.TransactionId)
-            {
-                throw new OrleansTransactionWaitDieException(info.TransactionId);
-            }
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartWrite {1}", logIdentity, info);
 
-            // we must record this as a read because the system currently assumes all writes are preceded 
-            // by a read
-            TState readState;
-            TransactionalResourceVersion readVersion;
-            GetVersion(info, state, latestversion, out readState, out readVersion);
-            info.RecordRead(transactionalResource, readVersion, state.StableVersion.TransactionId);
-
-
-            TransactionalResourceVersion nextVersion = TransactionalResourceVersion.Create(info.TransactionId,
-                              latestversion.TransactionId == info.TransactionId ? latestversion.WriteNumber + 1 : 1);
-
-            // record write in transaction info
-            info.RecordWrite(transactionalResource, latestversion, state.StableVersion.TransactionId);
-
-            // get the list of preparation tasks for this transaction
-            List<Task<bool>> tasks;
-            if (!preparationTasks.TryGetValue(info.TransactionId, out tasks))
-                tasks = preparationTasks[info.TransactionId] = new List<Task<bool>>();
-
-            // immediately send the prepare event to storage - this saves us time on prepare later
-            tasks.Add(storageAdaptor.TryAppend(new StorageModel<TState, TEvent, TransactionalResourceVersion>.PrepareEvent()
-            {
-                Version = nextVersion,
-                Event = @event
-            }));
-
+            RecordAccess(info, true);
+                
+            // add to list of events by this transaction
+            events.Add(@event);
+ 
             // update the cached state
             UpdateCachedCurrentState(@event);
 
-            if (logger.IsVerbose2) logger.Verbose2("{0} EndWrite {1} {2}", logIdentity, nextVersion, info);
+            if (logger.IsVerbose2) logger.Verbose2("{0} EndWrite {1} {2}", logIdentity, 
+                TransactionalResourceVersion.Create(info.TransactionId, events.Count + 1), info);
         }
 
-
-
-        /// <summary>
-        /// Find the appropriate version of the state to serve for this transaction.
-        /// We enforce reads in transaction id order, hence we find the version written by the highest 
-        /// transaction less than or equal to this one
+         /// <summary>
+        /// Read the current state.
         /// </summary>
-        private void GetVersion(TransactionInfo info, StorageModel<TState,TEvent,TransactionalResourceVersion> current, TransactionalResourceVersion currentVersion, out TState readState, out TransactionalResourceVersion readVersion)
+        public async Task<TState> GetState()
         {
-            // first, check if the current version is the one we need. This is the most common case.
-            if (info.TransactionId >= currentVersion.TransactionId)
+            var info = TransactionContext.GetTransactionInfo();
+ 
+            Restore(); // remove updates by transactions that have already aborted
+
+            if (info.IsReadOnly)
             {
-                readState = GetCachedCurrentState();
-                readVersion = currentVersion;
-                return;
+                return ReadSnapshot(info);
+            }
+
+            await EnterLock(info.TransactionId);
+
+            if (logger.IsVerbose2) logger.Verbose2("{0} StartRead {1}", logIdentity, info);
+
+            RecordAccess(info, false);
+
+            if (logger.IsVerbose2)
+            {
+                logger.Verbose2("{0} EndRead {1} {2}", logIdentity,
+                     events.Count == 0 ? storageAdaptor.TentativeView.TentativeVersion
+                     : TransactionalResourceVersion.Create(info.TransactionId, events.Count), info);
+            }
+
+            return GetCachedCurrentState();
+        }
+
+        private void RecordAccess(TransactionInfo info, bool isWrite)
+        {
+            var view = storageAdaptor.TentativeView;
+            if (events.Count > 0)
+            {
+                // we are reading our own write
+                var currentVersion = TransactionalResourceVersion.Create(info.TransactionId, events.Count);
+                info.RecordRead(transactionalResource, currentVersion, info.Timestamp, false);
+                if (isWrite)
+                    info.RecordWrite(transactionalResource, currentVersion, info.Timestamp, false);
+            }
+            else
+            {
+                var w = view.LastPreparedWrite;
+
+                if (w == null)
+                {
+                    // we are reading the stable version
+                    info.RecordRead(transactionalResource, view.StableVersion, view.StableTimestamp, false);
+                    if (isWrite)
+                        info.RecordWrite(transactionalResource, view.StableVersion, view.StableTimestamp, false);
+                }
+                else
+                {
+                    // we are reading a prepared version
+                    var currentVersion = TransactionalResourceVersion.Create(w.TransactionId, w.Events.Count);
+                    info.RecordRead(transactionalResource, currentVersion, w.Timestamp, true);
+                    if (isWrite)
+                        info.RecordWrite(transactionalResource, currentVersion, w.Timestamp, true);
+                }
+            }
+        }
+
+        private TState ReadSnapshot(TransactionInfo info)
+        {
+            var tentativeStorageView = storageAdaptor.TentativeView;
+
+            // first, check if the current version is the one we need. This is the most common case.
+            if (info.Timestamp >= tentativeStorageView.TentativeTimestamp)
+            {
+                return GetCachedCurrentState();
             }
 
             // next, check if we can recover the version by forwarding from the current stable state
-            if (info.TransactionId > current.StableVersion.TransactionId)
+            if (info.Timestamp > tentativeStorageView.StableTimestamp)
             {
                 // construct version by rolling forward from stable state
-                var changesSinceStable = current.TentativeChanges.Where(kvp => kvp.Key.TransactionId <= info.TransactionId).ToList();
+                var changesSinceStable = tentativeStorageView.PreparationRecords
+                    .Where(r => r.Timestamp <= info.Timestamp)
+                    .SelectMany(r => r.Events)
+                    .ToList();
 
-                if (changesSinceStable.Count == 0)
-                {
-                    readState = current.StableState;
-                    readVersion = current.StableVersion;
-                    return;
-                }
-                else
-                {
-                    readState = ReconstructVersion(current.StableState, changesSinceStable);
-                    readVersion = changesSinceStable.Last().Key;
-                    return;
-                }
+                return ConstructVersion(tentativeStorageView.StableState, changesSinceStable);
             }
 
             // last straw, maybe we can forwarding from the last confirmed stable state
-            var persisted = storageAdaptor.ConfirmedView;
-            if (info.TransactionId > persisted.StableVersion.TransactionId)
+            var confirmedStorageView = storageAdaptor.ConfirmedView;
+            if (info.Timestamp > confirmedStorageView.StableTimestamp)
             {
                 // construct version by rolling forward from stable state
-                var changesSinceStable = persisted.TentativeChanges.Where(kvp => kvp.Key.TransactionId <= info.TransactionId).ToList();
+                var changesSinceStable = confirmedStorageView.PreparationRecords
+                    .Where(r => r.Timestamp <= info.Timestamp)
+                    .SelectMany(r => r.Events)
+                    .ToList();
 
-                if (changesSinceStable.Count == 0)
-                {
-                    readState = persisted.StableState;
-                    readVersion = persisted.StableVersion;
-                    return;
-                }
-                else
-                {
-                    readState = ReconstructVersion(persisted.StableState, changesSinceStable);
-                    readVersion = changesSinceStable.Last().Key;
-                    return;
-                }
+                return ConstructVersion(confirmedStorageView.StableState, changesSinceStable);
             }
 
             // sorry, we can no longer get ahold of this version.
             throw new OrleansTransactionVersionDeletedException(info.TransactionId);
         }
-
-
-
-        /// <summary>
-        /// Read the current state.
-        /// </summary>
-        public TState State
-        {
-            get
-            {
-                var info = TransactionContext.GetTransactionInfo();
-
-                if (logger.IsVerbose2) logger.Verbose2("{0} StartRead {1}", logIdentity, info);
-
-                Restore(); // remove updates by transactions that have already aborted
-
-                var state = storageAdaptor.TentativeView;
-                var latestversion = state.HighestVersionWritten;
-
-                // retrieve a suitable version for reading
-                TState readState;
-                TransactionalResourceVersion readVersion;
-                GetVersion(info, state, latestversion, out readState, out readVersion);
-
-                // record the read in the transaction info
-                info.RecordRead(transactionalResource, readVersion, storageAdaptor.TentativeView.StableVersion.TransactionId);
-
-                if (!info.IsReadOnly)
-                {
-                    // get the list of preparation tasks for this transaction
-                    List<Task<bool>> tasks;
-                    if (!preparationTasks.TryGetValue(info.TransactionId, out tasks))
-                        tasks = preparationTasks[info.TransactionId] = new List<Task<bool>>();
-
-                    // record read for preparation if either nothing in flight, or if version higher than current
-                    if (tasks.Count == 0
-                        || storageAdaptor.TentativeView.HighestRead.TransactionId < info.TransactionId)
-                    {
-                        tasks.Add(storageAdaptor.TryAppend(new StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent()
-                        {
-                            ReadingTransaction = TransactionalResourceVersion.Create(info.TransactionId, 0)
-                        }));
-                    }
-                }
-
-                if (logger.IsVerbose2) logger.Verbose2("{0} EndRead {1} {2}", logIdentity, readVersion, info);
-
-                return readState;
-            }
-        }
-
 
         #endregion
 
@@ -297,93 +347,67 @@ namespace Orleans.EventSourcing.Transactions
 
         /// <summary>
         /// Check with the transaction agent and rollback all events belonging to aborted transactions.
-        /// Also, clean up prepare records that are garbage.
+        /// Also, remove the lock if it belongs to an aborted transaction.
         /// </summary>
         private void Restore()
         {
             var agent = transactionAgent;
 
-            var cancelledChanges = storageAdaptor.TentativeView.TentativeChanges.Keys
-                .Where(version => agent.IsAborted(version.TransactionId))
+            var toCancel = storageAdaptor.TentativeView.PreparationRecords
+                .Where(pr => agent.IsAborted(pr.TransactionId))
+                .Select(pr => pr.TransactionId)
+                .Select(id =>
+                     new StorageModel<TState, TEvent>.CancelledEvent()
+                     {
+                         TransactionId = id
+                     })
                 .ToList();
 
-            if (cancelledChanges.Count() > 0)
+            if (toCancel.Count() > 0)
             {
-                storageAdaptor.SubmitRange(cancelledChanges.Select(version =>
-                     new StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent()
-                     {
-                         Version = version
-                     }));
+                storageAdaptor.SubmitRange(toCancel);
 
                 // cached state is now invalid. We'll just throw it away and reconstruct when needed.
                 InvalidateCachedCurrentState();
             }
 
-            var garbage = preparationTasks.TakeWhile(kvp => transactionAgent.IsAborted(kvp.Key)).ToList();
-
-            foreach (var kvp in garbage)
-                preparationTasks.Remove(kvp.Key);
+            BreakLockIfTransactionIsAborted();
         }
 
         /// <inheritdoc/>
-        public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
+        public async Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timestamp)
         {
 
             if (logger.IsVerbose2) logger.Verbose2("{0} StartPrepare {1} writeVersion={2} readVersion={3}", logIdentity, transactionId, writeVersion, readVersion);
 
-            // get the list of prepare tasks
-            List<Task<bool>> tasks;
-            if (!preparationTasks.TryGetValue(transactionId, out tasks) || tasks.Count == 0)
+            // create a preparation record
+            var prepareEvent = new StorageModel<TState, TEvent>.PrepareEvent()
             {
-                LogPreparationFailure(transactionId, "no prepare tasks");
+                TransactionId = transactionId,
+                Events = events,
+                Timestamp = timestamp
+            };
+
+            // release the lock
+            if (!ExitLock(transactionId))
+            {
+                // the lock was lost due to multiple activations. Prepare must fail.
+                LogPreparationFailure(transactionId, "lost lock");
                 return false;
             }
-            preparationTasks.Remove(transactionId);
 
-            var state = storageAdaptor.TentativeView;
-
-            //TODO: I think the validation below is possibly superfluous... it may already be covered
-            // by our storage conflict detection
-
-            // validate the write version
-            if (writeVersion.HasValue)
+            // validate write version
+            if (prepareEvent.Events.Count != (writeVersion.HasValue ? writeVersion.Value.WriteNumber : 0))
             {
-                // find all the writes by this transaction
-                var writesByThisTx = state.TentativeChanges
-                    .Where(kvp => kvp.Key.TransactionId == writeVersion.Value.TransactionId).ToArray();
-
-                if (writesByThisTx.Length != writeVersion.Value.WriteNumber)
-                {
-                    LogPreparationFailure(transactionId, "lost some writes");
-                    return false;  
-                }
-
-                for (int i = 0; i < writesByThisTx.Length; i++)
-                    if (writesByThisTx[i].Key.WriteNumber != i + 1)
-                    {
-                        LogPreparationFailure(transactionId, "events have wrong write numbers");
-                        return false;  
-                    }
+                LogPreparationFailure(transactionId, "lost some writes");
+                return false;
             }
 
-            // validate the read version
-            if (readVersion.HasValue)
-            {
-                // if this transaction only reads, it must have been recorded 
-                // - because it freezes the read version
-                if (state.HighestRead.TransactionId < readVersion.Value.TransactionId
-                    && !writeVersion.HasValue)
-                {
-                    LogPreparationFailure(transactionId, "read was not recorded");
-                    return false;
-                }
-            }
+            // append to storage, wait for confirmation 
+            var success = await storageAdaptor.TryAppend(prepareEvent);
 
-            // all the prepare tasks have already been sent.. we just need to wait for them
-            await Task.WhenAll(tasks);
-
-            // check if someone else has written to our storage (can happen with duplicate activations)
-            if (tasks.Any(task => task.Result == false))
+            // if we lost a race to storage, we must have duplicate activations. Prepare must fail.
+            if (!success)
             {
                 InvalidateCachedCurrentState();
                 LogPreparationFailure(transactionId, "storage conflict");
@@ -407,27 +431,31 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2) logger.Verbose2("{0} StartAbort {1}", logIdentity, transactionId);
 
             // get a list of changes that are not confirmed to have been cancelled
-            var cancellations = storageAdaptor.ConfirmedView.TentativeChanges
-                .Where(kvp => kvp.Key.TransactionId >= transactionId)
-                .Select(kvp => new StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent()
+            var preparationRecords = storageAdaptor.ConfirmedView.PreparationRecords;
+
+            int pos = preparationRecords.Count - 1;
+
+            while (pos >= 0 && preparationRecords[pos].TransactionId != transactionId)
+                pos--;
+
+            if (pos >= 0)
+            {
+                InvalidateCachedCurrentState();
+
+                var toCancel = preparationRecords.GetRange(pos, preparationRecords.Count - pos)
+                    .Select(r => new StorageModel<TState, TEvent>.CancelledEvent()
+                    {
+                        TransactionId = r.TransactionId
+                    })
+                   .ToList();
+
+                var success = await storageAdaptor.TryAppendRange(toCancel);
+
+                if (!success)
                 {
-                    Version = kvp.Key
-                })
-               .ToList();
-
-            if (cancellations.Count == 0)
-            {
-                return;
-            }
-
-            InvalidateCachedCurrentState();
-
-            var success = await storageAdaptor.TryAppendRange(cancellations);
-
-            if (!success)
-            {
-                // someone else wrote to storage and beat us to it, e.g. duplicate grain. Fail and rely on retry.
-                throw new OrleansException("transactional storage abort notification failed due to conflict");
+                    // someone else wrote to storage and beat us to it, e.g. duplicate grain. Fail and rely on retry.
+                    throw new OrleansException("transactional storage abort notification failed due to conflict");
+                }
             }
 
             if (logger.IsVerbose2) logger.Verbose2("{0} EndAbort {1}", logIdentity, transactionId);
@@ -438,26 +466,30 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (logger.IsVerbose2) logger.Verbose2("{0} StartCommit {1}", logIdentity, transactionId);
 
-            // get a list of changes that are not confirmed to have been committed
-            var confirmations = storageAdaptor.ConfirmedView.TentativeChanges
-               .Where(kvp => kvp.Key.TransactionId <= transactionId)
-               .Select(kvp => new StorageModel<TState, TEvent, TransactionalResourceVersion>.ConfirmedEvent()
+            // get a list of changes that are not confirmed to have been cancelled
+            var preparationRecords = storageAdaptor.ConfirmedView.PreparationRecords;
+
+            int pos = 0;
+
+            while (pos < preparationRecords.Count && preparationRecords[pos].TransactionId != transactionId)
+                pos++;
+
+            if (pos < preparationRecords.Count) 
+            {
+                var toConfirm = preparationRecords.GetRange(0, pos + 1)
+               .Select(r => new StorageModel<TState, TEvent>.ConfirmedEvent()
                {
-                   Version = kvp.Key
+                   TransactionId = r.TransactionId
                })
                .ToList();
 
-            if (confirmations.Count == 0)
-            {
-                return;
-            }
+                var success = await storageAdaptor.TryAppendRange(toConfirm);
 
-            var success = await storageAdaptor.TryAppendRange(confirmations);
-
-            if (!success)
-            {
-                // someone else wrote to storage and beat us to it, e.g. duplicate grain. Fail and rely on retry.
-                throw new OrleansException("transactional storage commit notification failed due to conflict");
+                if (!success)
+                {
+                    // someone else wrote to storage and beat us to it, e.g. duplicate grain. Fail and rely on retry.
+                    throw new OrleansException("transactional storage commit notification failed due to conflict");
+                }
             }
 
             if (logger.IsVerbose2) logger.Verbose2("{0} EndCommit {1}", logIdentity, transactionId);
@@ -505,9 +537,9 @@ namespace Orleans.EventSourcing.Transactions
             protocolServices = protocolServicesFactory.Create(containerGrain, logger.GetSubLogger("Adaptor"), logIdentity);
 
             // create the adaptor
-            storageAdaptor = logConsistencyProvider.MakeLogViewAdaptor<StorageModel<TState, TEvent, TransactionalResourceVersion>, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>(
+            storageAdaptor = logConsistencyProvider.MakeLogViewAdaptor<StorageModel<TState, TEvent>, StorageModel<TState, TEvent>.IEvent>(
                 this,
-                new StorageModel<TState, TEvent, TransactionalResourceVersion>(),
+                new StorageModel<TState, TEvent>(),
                 grain.GetType().FullName,
                 storageProvider,
                 protocolServices
@@ -548,29 +580,17 @@ namespace Orleans.EventSourcing.Transactions
         /// </summary>
         /// <param name="view">log view</param>
         /// <param name="entry">log entry</param>
-        void ILogViewAdaptorHost<StorageModel<TState, TEvent, TransactionalResourceVersion>,
-            StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>.UpdateView(StorageModel<TState, TEvent, TransactionalResourceVersion> view, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent entry)
+        void ILogViewAdaptorHost<StorageModel<TState, TEvent>,
+            StorageModel<TState, TEvent>.IEvent>.UpdateView(StorageModel<TState, TEvent> view, StorageModel<TState, TEvent>.IEvent entry)
         {
             entry.Apply(view, ApplyUserTransitionFunction);
         }
 
-        // wrap user application function in try-catch block that logs exception
-        private void ApplyUserTransitionFunction(TState state, TEvent @event)
-        {
-            try
-            {
-                ApplicationFunction(state, @event);
-            }
-            catch (Exception e)
-            {
-                protocolServices.CaughtUserCodeException(nameof(ApplicationFunction), nameof(ApplyUserTransitionFunction), e);
-            }
-        }
-
+ 
         /// <summary>
         /// called by adaptor on state change. 
         /// </summary>
-        void ILogViewAdaptorHost<StorageModel<TState, TEvent, TransactionalResourceVersion>, StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent>.OnViewChanged(bool tentative, bool confirmed)
+        void ILogViewAdaptorHost<StorageModel<TState, TEvent>, StorageModel<TState, TEvent>.IEvent>.OnViewChanged(bool tentative, bool confirmed)
         {
             // currently we ignore all notifications... 
             // we will possibly revisit when designing geo-replicated transaction algorithms
@@ -605,14 +625,27 @@ namespace Orleans.EventSourcing.Transactions
 
             public string StableVersion { get; set; }
 
-            public long HighestRead { get; set; }
+            public DateTime StableTimestamp { get; set; }
+
+            public DateTime LastPrepared { get; set; }
         }
 
         private string eTag;
 
         private MetaData metaData;
 
-        public async Task<KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>> ReadStateFromStorage()
+        private string ToStringKey(DateTime dt, TransactionalResourceVersion tv)
+        {
+            return $"{tv}:{dt:o}";
+        }
+        private void FromStringKey(string text, out DateTime dt, out TransactionalResourceVersion tv)
+        {
+            var pos = text.IndexOf(':');
+            tv = TransactionalResourceVersion.Parse(text.Substring(0, pos));
+            dt = DateTime.Parse(text.Substring(pos + 1));
+        }
+
+        public async Task<KeyValuePair<int, StorageModel<TState, TEvent>>> ReadStateFromStorage()
         {
             // get storage handle - for now this is just the grain object
             var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
@@ -624,7 +657,7 @@ namespace Orleans.EventSourcing.Transactions
                 // did not exist in storage yet
                 metaData = new MetaData()
                 {
-                    HighestRead = 0,
+                    LastPrepared = default(DateTime),
                     StableVersion = default(TransactionalResourceVersion).ToString(),
                     UpdateCount = 0
                 };
@@ -636,18 +669,40 @@ namespace Orleans.EventSourcing.Transactions
 
             eTag = result.ETag;
 
-            return new KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>
-                (metaData.UpdateCount, new StorageModel<TState, TEvent, TransactionalResourceVersion>()
+            var preparationRecords = result.PreparedEvents
+                .Select(kvp =>
+                {
+                    FromStringKey(kvp.Key, out var timestamp, out var version);
+                    return new
+                    {
+                        Id = version.TransactionId,
+                        WriteNumber = version.WriteNumber,
+                        Timestamp = timestamp,
+                        Event = kvp.Value
+                    };
+                })
+                .GroupBy(x => x.Id)
+                .Select(x =>   
+                new StorageModel<TState, TEvent>.PrepareEvent()
+                {
+                    TransactionId = x.Key,
+                    Timestamp = x.First().Timestamp,
+                    Events = x.OrderBy(y => y.WriteNumber).Select(y => y.Event).ToList()
+                })
+                .ToList();
+
+            return new KeyValuePair<int, StorageModel<TState, TEvent>>
+                (metaData.UpdateCount, new StorageModel<TState, TEvent>()
                 { 
-                    HighestRead = TransactionalResourceVersion.Create(metaData.HighestRead,0),
-                    StableVersion = TransactionalResourceVersion.Parse(metaData.StableVersion),
                     StableState = result.StableState,
-                    TentativeChanges = result.PreparedEvents.Select(kvp =>  new KeyValuePair<TransactionalResourceVersion, TEvent>(
-                        TransactionalResourceVersion.Parse(kvp.Key), kvp.Value)).ToSortedDictionary()
+                    StableVersion = TransactionalResourceVersion.Parse(metaData.StableVersion),
+                    StableTimestamp = metaData.StableTimestamp,
+                    LastPrepared = metaData.LastPrepared,
+                    PreparationRecords = preparationRecords
                 });
         }
 
-        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent> updates, int expectedversion)
+        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel<TState, TEvent>.IEvent> updates, int expectedversion)
         {
             // get storage handle - for now this is just the grain object
             var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
@@ -658,7 +713,14 @@ namespace Orleans.EventSourcing.Transactions
                 return false;
             }
 
-            var preparedUpdatesInStorage = storageAdaptor.ConfirmedView.TentativeChanges;
+            var inStorage = storageAdaptor.ConfirmedView.PreparationRecords
+                .ToDictionary(r => r.TransactionId);
+
+            var canceledTransactions = updates
+                .Select(u => u as StorageModel<TState, TEvent>.CancelledEvent)
+                .Where(u => u != null)
+                .Select(u => u.TransactionId)
+                .ToHashSet();
 
             // assemble the batches
             Dictionary<string, TEvent> prepare = new Dictionary<string, TEvent>();
@@ -667,39 +729,49 @@ namespace Orleans.EventSourcing.Transactions
 
             foreach (var e in updates)
             {
-                var readEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent;
-                var prepareEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.PrepareEvent;
-                var confirmEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.ConfirmedEvent;
-                var cancelEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent;
-                if (readEvent != null)
+                if (e is StorageModel<TState, TEvent>.PrepareEvent prepareEvent)
                 {
-                    if (readEvent.ReadingTransaction.TransactionId > metaData.HighestRead)
-                        metaData.HighestRead = readEvent.ReadingTransaction.TransactionId;
-                }
-                else if (prepareEvent != null)
-                {
-                    prepare.Add(prepareEvent.Version.ToString(), prepareEvent.Event);
-                }
-                else if (confirmEvent != null)
-                {
-                    // filter duplicates that may be introduced by extra commit calls
-                    if (preparedUpdatesInStorage.ContainsKey(confirmEvent.Version))
+                   if (prepareEvent.Timestamp > metaData.LastPrepared)
+                         metaData.LastPrepared = prepareEvent.Timestamp;
+
+                    if (!canceledTransactions.Contains(prepareEvent.TransactionId))
                     {
-                        confirm.Add(confirmEvent.Version.ToString());
+                        for (int i = 0; i < prepareEvent.Events.Count; i++)
+                        {
+                            var evt = prepareEvent.Events[i];
+                            var version = TransactionalResourceVersion.Create(prepareEvent.TransactionId, i + 1);
+                            var key = ToStringKey(prepareEvent.Timestamp, version);
+                            prepare.Add(key, evt);
+                        }
                     }
                 }
-                else if (cancelEvent != null)
+                else if (e is StorageModel<TState, TEvent>.ConfirmedEvent confirmEvent)
                 {
-                    var key = cancelEvent.Version.ToString();
-                    if (prepare.ContainsKey(key))
+                    // create an individual key for each event in the transaction
+                    if (inStorage.TryGetValue(confirmEvent.TransactionId, out var r))
                     {
-                        // cancel out without ever going to storage
-                        prepare.Remove(key);
+                        for (int i = 0; i < r.Events.Count; i++)
+                        {
+                            var evt = r.Events[i];
+                            var version = TransactionalResourceVersion.Create(r.TransactionId, i + 1);
+                            var key = ToStringKey(r.Timestamp, version);
+                            confirm.Add(key);
+                        }
                     }
-                    // filter duplicates that may be introduced by extra abort calls
-                    else if (preparedUpdatesInStorage.ContainsKey(cancelEvent.Version))
+                
+                }
+                else if (e is StorageModel<TState, TEvent>.CancelledEvent cancelEvent)
+                {
+                    // create an individual key for each event in the transaction
+                    if (inStorage.TryGetValue(cancelEvent.TransactionId, out var r))
                     {
-                        cancel.Add(key);
+                        for (int i = 0; i < r.Events.Count; i++)
+                        {
+                            var evt = r.Events[i];
+                            var version = TransactionalResourceVersion.Create(r.TransactionId, i + 1);
+                            var key = ToStringKey(r.Timestamp, version);
+                            cancel.Add(key);
+                        }
                     }
                 }
             }

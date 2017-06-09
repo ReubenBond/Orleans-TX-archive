@@ -25,7 +25,7 @@ namespace Orleans.Transactions
         /// transaction which has aborted) then it can proceed to rollback the aborted
         /// transaction.
         /// </remarks>
-        Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion);
+        Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion, DateTime timeStamp);
 
         /// <summary>
         /// Notification of a transaction abort.
