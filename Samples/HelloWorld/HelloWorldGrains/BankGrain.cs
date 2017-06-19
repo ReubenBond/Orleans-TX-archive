@@ -14,9 +14,21 @@ namespace HelloWorld.Grains
     {
       
 
-        public Task<bool> TryTransfer(Guid fromAccount, Guid toAccount, int ammount)
+        public async Task<bool> TryTransfer(Guid fromAccount, Guid toAccount, int ammount)
         {
-            throw new NotImplementedException();
+            var AccountToWithdrawFrom = GrainClient.GrainFactory.GetGrain<IAccountGrain>(fromAccount);
+            var AccountToDepostTo = GrainClient.GrainFactory.GetGrain<IAccountGrain>(toAccount);
+            
+            if (await AccountToWithdrawFrom.TryWithdraw(ammount))
+            {
+                await AccountToDepostTo.Deposit(ammount);
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+
         }
 
        

@@ -52,10 +52,9 @@ namespace HelloWorld.Grains
         }
 
         //deposit method
-        public Task Deposit(int amount)
+        public async Task Deposit(int amount)
         {
             storageAdaptor.RaiseEvent(new UpdateEvent() { Change = amount });
-            return Task.CompletedTask;
         }
 
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using HelloWorld.Interfaces;
@@ -55,6 +56,18 @@ namespace OrleansClient
                 }
             }
         }
+        private async Task DOthings()
+        {
+            var AccountToWithdrawFrom = GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid());
+            var AccountToDepostTo = GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid());
+
+            var task1 = AccountToWithdrawFrom.Deposit(100);
+            var task2 = AccountToDepostTo.Deposit(100);
+
+            await task1;
+            await task2;
+        }
+
 
         private static async Task DoClientWork()
         {
@@ -70,10 +83,18 @@ namespace OrleansClient
             var AccountToDepostTo = GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid());
 
             //Set initial balances for the accounts to 100.
-            await AccountToWithdrawFrom.Deposit(100);
-            await AccountToDepostTo.Deposit(100);
+            var task1 = AccountToWithdrawFrom.Deposit(100);
+            var task2 = AccountToDepostTo.Deposit(100);
 
+            await task1;
+            await task2;
 
+           // var tasks = new List<Task>();
+           // for (int i = 0; i < 10; i++)
+           // {
+           //     tasks.Add(DOthings);
+           // }
+           // await Task.WhenAll(tasks);
 
             Console.WriteLine("Welcome to the Orleans bank, a bank with only two accounts with 100 dollars each, where one can only transfer money from one another ;)");
             Console.WriteLine("Initial balance in Accounts is 100, how much would you like to transfer (This bank only takes integer values as an input)?");
@@ -82,12 +103,13 @@ namespace OrleansClient
             if (int.TryParse(readLine, out amountToTransfer))
             {
 
-                Task<bool> result = CentralBank.TryTransfer(AccountToWithdrawFrom.GetPrimaryKey(), AccountToDepostTo.GetPrimaryKey(), amountToTransfer);
-                if (result.Result) {
-                    Console.WriteLine("Transfer completed succesfully")}
+                bool result = await CentralBank.TryTransfer(AccountToWithdrawFrom.GetPrimaryKey(), AccountToDepostTo.GetPrimaryKey(), amountToTransfer);
+                if (result) {
+                    Console.WriteLine("Transfer completed succesfully");
+                }
                 else
                 {
-                    Console.WriteLine("Transfer Failed! did you have enough money?")
+                    Console.WriteLine("Transfer Failed! did you have enough money?");
                 }
             }
 
