@@ -1,5 +1,7 @@
 ﻿using System;
 using Orleans.Runtime.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.EventSourcing.Transactions;
 
 namespace OrleansSiloHost
 {
@@ -27,11 +29,25 @@ namespace OrleansSiloHost
         {
             // define the cluster configuration
             var config = ClusterConfiguration.LocalhostPrimarySilo();
+
+            // add providers
             config.AddMemoryStorageProvider("Default");
             config.AddStateStorageBasedLogConsistencyProvider("Default");
 
+            // add startup class
+            config.UseStartupType<Program.Startup>();
+
             hostWrapper = new OrleansHostWrapper(config, args);
             return hostWrapper.Run();
+        }
+
+        public class Startup
+        {
+            public IServiceProvider ConfigureServices(IServiceCollection services)
+            {
+                services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+                return services.BuildServiceProvider();
+            }
         }
 
         private static int ShutdownSilo()
