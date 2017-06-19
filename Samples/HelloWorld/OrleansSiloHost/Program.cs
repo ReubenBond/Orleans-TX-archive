@@ -2,6 +2,7 @@
 using Orleans.Runtime.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
+using Orleans.Transactions;
 
 namespace OrleansSiloHost
 {
@@ -30,8 +31,10 @@ namespace OrleansSiloHost
             // define the cluster configuration
             var config = ClusterConfiguration.LocalhostPrimarySilo();
 
-            // add providers
+            // use memory storage provider as the default
             config.AddMemoryStorageProvider("Default");
+
+            // use state-based log-consistency-provider as the default
             config.AddStateStorageBasedLogConsistencyProvider("Default");
 
             // add startup class
@@ -45,7 +48,12 @@ namespace OrleansSiloHost
         {
             public IServiceProvider ConfigureServices(IServiceCollection services)
             {
+                // we need the transactional journaled state facets
                 services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+
+                // we use the memory transaction log storage
+                services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));
+
                 return services.BuildServiceProvider();
             }
         }
