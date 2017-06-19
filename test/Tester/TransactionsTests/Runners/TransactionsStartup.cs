@@ -8,7 +8,7 @@ namespace Tester.TransactionsTests.Runners
     {
         public IServiceProvider ConfigureServices(IServiceCollection services)
         {
-            services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+            services.AddTransactionalJournaledState();
             services.AddTransient(typeof(IDeactivatingTransactionState<>), typeof(DeactivatingTransactionState<>));
             return services.BuildServiceProvider();
         }
