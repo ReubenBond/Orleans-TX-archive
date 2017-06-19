@@ -27,7 +27,8 @@ namespace OrleansSiloHost
         {
             // define the cluster configuration
             var config = ClusterConfiguration.LocalhostPrimarySilo();
-            config.AddMemoryStorageProvider();
+            config.AddMemoryStorageProvider("Default");
+            config.AddStateStorageBasedLogConsistencyProvider("Default");
 
             hostWrapper = new OrleansHostWrapper(config, args);
             return hostWrapper.Run();

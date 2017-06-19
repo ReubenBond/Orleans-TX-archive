@@ -19,6 +19,17 @@ namespace OrleansClient
             try
             {
                 InitializeWithRetries(config, initializeAttemptsBeforeFailing: 5);
+
+                //Create a bank account grain that will take care of transfering money from one account to the other.
+                var CentralBank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
+
+                //Create two bank account grains, that will be used in the sample to transfer from and to.
+                var AccountToWithdrawFrom = GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid());
+                var AccountToDepostTo = GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid());
+
+                //Set initial balances for the accounts to 100.
+                AccountToWithdrawFrom.Deposit(100);
+                AccountToDepostTo.Deposit(100);
             }
             catch (Exception ex)
             {
@@ -29,7 +40,8 @@ namespace OrleansClient
             }
 
             DoClientWork().Wait();
-            Console.WriteLine("Press Enter to terminate...");
+            Console.WriteLine("Welcome to the Orleans bank, a bank with only two accounts with 100 dollars each, where one can only transfer money from one another ;)");
+            Console.WriteLine("Initial balance in Accounts is 100, how much would you like to transfer ");
             Console.ReadLine();
             return 0;
         }
