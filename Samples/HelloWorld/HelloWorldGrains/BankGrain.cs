@@ -14,7 +14,7 @@ namespace HelloWorld.Grains
     {
       
 
-        public Task<bool> TryTransfer(Guid fromAccount, Guid toAccount)
+        public Task<bool> TryTransfer(Guid fromAccount, Guid toAccount, int ammount)
         {
             throw new NotImplementedException();
         }

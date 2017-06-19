@@ -11,7 +11,7 @@ namespace HelloWorld.Interfaces
     public interface IBankGrain : Orleans.IGrainWithIntegerKey
     {
         [Transaction(TransactionOption.Required)]
-        Task<bool> TryTransfer(Guid fromAccount, Guid toAccount);
+        Task<bool> TryTransfer(Guid fromAccount, Guid toAccount, int ammount);
     }
 }
  
