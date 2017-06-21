@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using HelloWorld.Interfaces;
@@ -29,7 +30,7 @@ namespace OrleansClient
                 return 1;
             }
 
-         DoClientWork().Wait();
+            DoClientWork().Wait();
             return 0;
         }
 
@@ -68,12 +69,12 @@ namespace OrleansClient
         //    await task2;
         //}
 
-        private async Task CheckBalance(IAccountGrain account, int expected)
+        private static async Task CheckBalance(IAccountGrain account, int expected)
         {
             var actual = await account.CheckBalance();
             if (actual != expected)
             {
-                 throw new Exception($"Something went wrong: An account has {actual} in it, and should have {expected}");
+                throw new Exception($"Something went wrong: An account has {actual} in it, and should have {expected}");
             }
         }
 
@@ -121,71 +122,54 @@ namespace OrleansClient
             Console.WriteLine("Checking now that all the balances have the ammount just deposited...");
             foreach (var account in Accounts)
             {
-                checkBalanceTasks.Add(account.CheckBalance());
+                checkBalanceTasks.Add(CheckBalance(account, initialBalance));
             }
             await Task.WhenAll(checkBalanceTasks);
-            // ...and check
-            bool allBalancesCorrect = true;
-            foreach (Task<int> balance in checkBalanceTasks)
+            Console.WriteLine("Done checking account balance with correct results: all of them have {0} in them", initialBalance);
+
+            Console.WriteLine("Now performing the transfers...");
+            // now perform the transfers...\
+            Random random = new Random();
+            int posAccToWithdrawFrom, posAccToDepositTo;
+            var transferTasks = new List<Task>();
+            for (int i = 0; i < transferNum; i++)
             {
-                if (balance.Result != initialBalance)
-                {
-                    allBalancesCorrect = false;
-                    Console.WriteLine("Something went wrong: An account has {0} in it, and should have {1}", balance.Result, initialBalance);
-                    break;
-                }
+                // chose two different accounts at random from the account list
+                // (the destination account is the next in the list).
+                posAccToWithdrawFrom = random.Next(0, accountNum);
+                // make sure not to go out of the bounds of the array.
+                posAccToDepositTo = (posAccToWithdrawFrom + 1) % (accountNum - 1);
+                // add the transfer to be run async.
+                transferTasks.Add(CentralBank.TryTransfer(Accounts[posAccToWithdrawFrom].GetPrimaryKey(), Accounts[posAccToDepositTo].GetPrimaryKey(), transferAmmount));
             }
-            if (allBalancesCorrect)
+            Console.WriteLine("Sent all transfer requests... Waiting for them to finish...");
+            await Task.WhenAll(transferTasks);
+            Console.WriteLine("Done.");
+
+            Console.WriteLine("Check that money was not lost in the process, or created out of thin air...");
+            // for that we first read the balances in parallel...
+            List<Task<int>> checkFinalBalanceTasks = new List<Task<int>>();
+            foreach (var account in Accounts)
             {
-                Console.WriteLine("Done checking account balance with correct results: all of them have {0} in them", initialBalance);
-                Console.WriteLine("Now performing the transfers...");
-                // now perform the transfers...\
-                Random random = new Random();
-                int posAccToWithdrawFrom, posAccToDepositTo;
-                var transferTasks = new List<Task>();
-                for (int i = 0; i < transferNum; i++)
-                {
-                    // chose two different accounts at random from the account list
-                    // (the destination account is the next in the list).
-                    posAccToWithdrawFrom = random.Next(0, accountNum);
-                    // make sure not to go out of the bounds of the array.
-                    posAccToDepositTo = (posAccToWithdrawFrom + 1) % (accountNum - 1);
-                    // add the transfer to be run async.
-                    transferTasks.Add(CentralBank.TryTransfer(Accounts[posAccToWithdrawFrom].GetPrimaryKey(), Accounts[posAccToDepositTo].GetPrimaryKey(), transferAmmount));
-                }
-                Console.WriteLine("Sent all transfer requests... Waiting for them to finish...");
-                await Task.WhenAll(transferTasks);
-                Console.WriteLine("Done.");
+                checkFinalBalanceTasks.Add(account.CheckBalance());
+            }
+            await Task.WhenAll(checkFinalBalanceTasks);
 
-                Console.WriteLine("Check that money was not lost in the process, or created out of thin air...");
-                // for that we first read the balances in parallel...
-                List<Task> checkFinalBalanceTasks = new List<Task>();
-                foreach (var account in Accounts)
-                {
-                    checkFinalBalanceTasks.Add(account.CheckBalance());
-                }
-                await Task.WhenAll(checkFinalBalanceTasks);
-                int finalMoneyInBank = 0;
-                // and sum up the individual balance accounts.
-                foreach (Task<int> finalAccountBalance in checkFinalBalanceTasks)
-                {
-                    finalMoneyInBank += finalAccountBalance.Result;
-                }
-                // now check that the total amount equals what was initially deposited in them.
-                if (finalMoneyInBank == (accountNum * initialBalance))
-                {
-                    Console.WriteLine("SUCCESS: All transfer transactions were executed without money leacks...");
-                }
-                else
-                {
-                    Console.WriteLine("ERROR: The bank should have {0} and has {1}", (accountNum * initialBalance), finalMoneyInBank);
-                }
+            var finalMoneyInBank = checkFinalBalanceTasks
+                 .Select(t => t.Result)
+                 .Sum();
 
+            // now check that the total amount equals what was initially deposited in them.
+            if (finalMoneyInBank == (accountNum * initialBalance))
+            {
+                Console.WriteLine("SUCCESS: All transfer transactions were executed without money leacks...");
             }
             else
             {
-                Console.WriteLine("I've tried to add money to each account and check their balance, but something along the way FAILED...");
+                Console.WriteLine("ERROR: The bank should have {0} and has {1}", (accountNum * initialBalance), finalMoneyInBank);
             }
+
+
         }
     }
 }
