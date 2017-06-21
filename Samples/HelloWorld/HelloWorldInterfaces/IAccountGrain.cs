@@ -10,15 +10,15 @@ namespace HelloWorld.Interfaces
     public interface IAccountGrain : Orleans.IGrainWithGuidKey
     {
 
-        // The name of the person owning the bank account.
-        Task<string> OwnerName();
-        // It can be set. 
-        Task SetName(string Name);
-
         [Transaction(TransactionOption.Required)]
         Task Deposit(int amount);
 
         [Transaction(TransactionOption.Required)]
+        Task<int> CheckBalance();
+
+        [Transaction(TransactionOption.Required)]
         Task<bool> TryWithdraw(int amount);
+
+
     }
 }

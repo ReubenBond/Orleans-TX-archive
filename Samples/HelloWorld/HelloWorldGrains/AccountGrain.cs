@@ -13,7 +13,7 @@ namespace HelloWorld.Grains
     [Serializable]
     public class AccountState
     {
-        public int Balance { get; set; }
+        public int Balance { get; set; } = 0;
 
 
         public void Apply(UpdateEvent updateEvent)
@@ -29,11 +29,6 @@ namespace HelloWorld.Grains
 
     public class AccountGrain : Grain, IAccountGrain
     {
-
-        // the name of the owner of the bank account
-        string ownerName;
-
-
 
         // this is the facet representing the persisted state of this account
         private readonly ITransactionalJournaledState<AccountState, UpdateEvent> storageAdaptor;
@@ -51,24 +46,16 @@ namespace HelloWorld.Grains
             this.storageAdaptor = storageAdaptor;
         }
 
+        public Task<int> CheckBalance()
+        {
+            var currentBalance = storageAdaptor.State.Balance;
+            return Task.FromResult(currentBalance);
+        }
+
         //deposit method
         public async Task Deposit(int amount)
         {
             storageAdaptor.RaiseEvent(new UpdateEvent() { Change = amount });
-        }
-
-
-        //returns the name of the owner of the account
-        public Task<string> OwnerName()
-        {
-            return Task.FromResult(this.ownerName);
-        }
-
-        //changes the name of the owner of the account
-        public Task SetName(string ownerName)
-        {
-            this.ownerName = ownerName;
-            return Task.CompletedTask;
         }
 
         //withdrawal method
