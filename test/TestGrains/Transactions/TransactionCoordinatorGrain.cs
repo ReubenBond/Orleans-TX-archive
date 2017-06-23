@@ -5,9 +5,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Orleans;
 using UnitTests.GrainInterfaces;
+using Orleans.Concurrency;
 
 namespace UnitTests.Grains
 {
+    [StatelessWorker]
+    [Reentrant]
     public class TransactionCoordinatorGrain : Grain, ITransactionCoordinatorGrain
     {
         public Task MultiGrainSet(List<ITransactionTestGrain> grains, int newValue)
@@ -47,6 +50,34 @@ namespace UnitTests.Grains
         {
             int value = await grain.Get();
             await grain.Add(value);
+        }
+
+        public async Task<bool> Transfer(ITransactionTestGrain from, ITransactionTestGrain to, int amount)
+        {
+            int available = await from.Get();
+            if (available >= amount)
+            {
+                await Task.WhenAll(
+                   from.Set(available - amount),
+                   to.Add(amount)
+                );
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        public async Task<int> ComputeSum(List<ITransactionTestGrain> grains, int maxConcurrency)
+        {
+            var tasks = new ThrottledTaskList<Task<int>>(maxConcurrency);
+            foreach (var g in grains)
+            {
+                await tasks.AddAsync(g.Get());
+            }
+            await Task.WhenAll(tasks);
+            return tasks.Select(t => t.Result).Sum();
         }
     }
 }

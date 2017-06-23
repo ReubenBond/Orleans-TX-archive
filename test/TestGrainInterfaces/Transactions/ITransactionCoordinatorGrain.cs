@@ -24,5 +24,12 @@ namespace UnitTests.GrainInterfaces
 
         [Transaction(TransactionOption.RequiresNew)]
         Task MultiGrainAddAndThrow(ITransactionTestGrain grain, List<ITransactionTestGrain> grains, int numberToAdd);
+
+        [Transaction(TransactionOption.RequiresNew)]
+        Task<bool> Transfer(ITransactionTestGrain from, ITransactionTestGrain to, int amount);
+
+        [Transaction(TransactionOption.RequiresNew, ReadOnly = true)]
+        Task<int> ComputeSum(List<ITransactionTestGrain> grains, int maxConcurrency);
+
     }
 }
