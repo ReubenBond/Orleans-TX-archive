@@ -141,8 +141,6 @@
   <ItemGroup>
     <Compile Include="IAccountGrain.cs" />
     <Compile Include="IBankGrain.cs" />
-    <Compile Include="IHello.cs" />
-    <Compile Include="IHelloArchive.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -211,13 +211,13 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\HelloWorldGrains\HelloWorldGrains.csproj">
+    <ProjectReference Include="..\HelloWorldGrains\BankTransferTxGrains.csproj">
       <Project>{943794e3-f54e-4678-b225-b45018344aec}</Project>
-      <Name>HelloWorldGrains</Name>
+      <Name>BankTransferTxGrains</Name>
     </ProjectReference>
-    <ProjectReference Include="..\HelloWorldInterfaces\HelloWorldInterfaces.csproj">
+    <ProjectReference Include="..\HelloWorldInterfaces\BankTransferTxInterfaces.csproj">
       <Project>{3bd01348-acc3-4378-a49e-4d62fb0bd3d0}</Project>
-      <Name>HelloWorldInterfaces</Name>
+      <Name>BankTransferTxInterfaces</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>

@@ -1,11 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 14
-VisualStudioVersion = 14.0.25420.1
+# Visual Studio 15
+VisualStudioVersion = 15.0.26403.3
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HelloWorldInterfaces", "HelloWorldInterfaces\HelloWorldInterfaces.csproj", "{3BD01348-ACC3-4378-A49E-4D62FB0BD3D0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BankTransferTxInterfaces", "HelloWorldInterfaces\BankTransferTxInterfaces.csproj", "{3BD01348-ACC3-4378-A49E-4D62FB0BD3D0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HelloWorldGrains", "HelloWorldGrains\HelloWorldGrains.csproj", "{943794E3-F54E-4678-B225-B45018344AEC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BankTransferTxGrains", "HelloWorldGrains\BankTransferTxGrains.csproj", "{943794E3-F54E-4678-B225-B45018344AEC}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrleansClient", "OrleansClient\OrleansClient.csproj", "{05CB5084-F694-4CD1-A4A3-C08ABE8B4476}"
 EndProject

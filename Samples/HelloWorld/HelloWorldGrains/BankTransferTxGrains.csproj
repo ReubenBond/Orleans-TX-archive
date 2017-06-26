@@ -148,14 +148,12 @@
   <ItemGroup>
     <Compile Include="AccountGrain.cs" />
     <Compile Include="BankGrain.cs" />
-    <Compile Include="HelloArchiveGrain.cs" />
-    <Compile Include="HelloGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\HelloWorldInterfaces\HelloWorldInterfaces.csproj">
+    <ProjectReference Include="..\HelloWorldInterfaces\BankTransferTxInterfaces.csproj">
       <Project>{3BD01348-ACC3-4378-A49E-4D62FB0BD3D0}</Project>
-      <Name>HelloWorldInterfaces</Name>
+      <Name>BankTransferTxInterfaces</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
