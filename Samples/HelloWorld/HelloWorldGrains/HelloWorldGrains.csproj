@@ -148,6 +148,9 @@
   <ItemGroup>
     <Compile Include="AccountGrain.cs" />
     <Compile Include="BankGrain.cs" />
+    <Compile Include="Generic\GenericCoordinatorGrain.cs" />
+    <Compile Include="Generic\GenericStorageGrain.cs" />
+    <Compile Include="Generic\GenericTxStorageGrain.cs" />
     <Compile Include="HelloArchiveGrain.cs" />
     <Compile Include="HelloGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

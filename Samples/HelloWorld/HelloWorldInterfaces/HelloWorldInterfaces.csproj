@@ -139,6 +139,15 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Generic\ComposedOperation.cs" />
+    <Compile Include="Generic\IGenericCoordinatorGrain.cs" />
+    <Compile Include="Generic\IGenericStorageGrain.cs" />
+    <Compile Include="Generic\IGenericTxStorageGrain.cs" />
+    <Compile Include="Generic\Operation.cs" />
+    <Compile Include="Generic\StaticHelper.cs" />
+    <Compile Include="Generic\StorageOperation.cs" />
+    <Compile Include="Generic\StorageReadOperation.cs" />
+    <Compile Include="Generic\StorageUpdateOperation.cs" />
     <Compile Include="IAccountGrain.cs" />
     <Compile Include="IBankGrain.cs" />
     <Compile Include="IHello.cs" />
