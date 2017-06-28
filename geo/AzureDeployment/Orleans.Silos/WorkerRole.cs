@@ -25,6 +25,9 @@ using Orleans.Runtime.Configuration;
 using Orleans.Runtime.Host;
 using static Orleans.Runtime.Configuration.GlobalConfiguration;
 using GeoBenchmarks.Common;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.EventSourcing.Transactions;
+using Orleans.Transactions;
 
 namespace Orleans.Azure.Silos
 {
@@ -97,10 +100,16 @@ namespace Orleans.Azure.Silos
             config.AddMemoryStorageProvider();
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
+            config.AddAzureTableStorageProvider("Default", localstorageaccount);
 
             // configure log-consistency providers
             config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
             config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
+            config.AddStateStorageBasedLogConsistencyProvider("Default");
+
+            // add startup class
+            config.UseStartupType<Startup>();
+
 
             // It is IMPORTANT to start the silo not in OnStart but in Run.
             // Azure may not have the firewalls open yet (on the remote silos) at the OnStart phase.
@@ -110,6 +119,20 @@ namespace Orleans.Azure.Silos
             Trace.WriteLine("OrleansAzureSilos-Run Orleans silo started ok=" + ok, "Information");
 
             orleansAzureSilo.Run(); // Call will block until silo is shutdown
+        }
+
+        public class Startup
+        {
+            public IServiceProvider ConfigureServices(IServiceCollection services)
+            {
+                // we need the transactional journaled state facets
+                services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+
+                // we use the memory transaction log storage
+                services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));
+
+                return services.BuildServiceProvider();
+            }
         }
 
         public override void OnStop()

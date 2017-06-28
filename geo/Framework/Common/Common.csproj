@@ -206,6 +206,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Utility\SecUtility.cs" />
     <Compile Include="Configuration\TestResultStorage.cs" />
+    <Compile Include="Utility\ThrottledTaskList.cs" />
     <Compile Include="Utility\Util.cs" />
   </ItemGroup>
   <ItemGroup>

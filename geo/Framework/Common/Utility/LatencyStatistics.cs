@@ -68,7 +68,9 @@ namespace GeoBenchmarks.Common
                             for (int i = 0; i < clients; i++)
                             {
                                 var x = latenciesbyround[j, i];
-                                if (x >= 0)
+
+                                // only positive measurements count - zero means we did not get a result
+                                if (x > 0)
                                 {
                                     sum += x;
                                     count++;

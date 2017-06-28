@@ -28,24 +28,24 @@ namespace Comp.Benchmarks
         // standard parameters for the fixed-rate template
 
         // starting load (= # of minirobots = # concurrent requests)
-        public override int StartLoad { get { return parameters.startload; } }
+        public override int StartLoad => parameters.startload;
 
         // time to go from zero to max load
-        public override TimeSpan RampDuration { get { return TimeSpan.FromSeconds(parameters.rampduration); } }
+        public override TimeSpan RampDuration => TimeSpan.FromSeconds(parameters.rampduration); 
 
         // maximum load (= # of minirobots = # concurrent requests)
-        public override int MaxLoad { get { return parameters.maxload; } }
+        public override int MaxLoad => parameters.maxload; 
 
         // time to stay at max load
-        public override TimeSpan HoldDuration { get { return TimeSpan.FromSeconds(parameters.holdduration); } }
+        public override TimeSpan HoldDuration => TimeSpan.FromSeconds(parameters.holdduration); 
 
         // granularity of steps
-        public override int Resolution { get { return parameters.resolution; } }
+        public override int Resolution => parameters.resolution; 
 
         // how many steps to include for smoothing throughput result
-        public override TimeSpan ThroughputWindow { get { return TimeSpan.FromSeconds(parameters.throughputwindow); } }
+        public override TimeSpan ThroughputWindow => TimeSpan.FromSeconds(parameters.throughputwindow);
 
-
+        public override TimeSpan RequestLoopShutdownTimeout => TimeSpan.FromMinutes(3);
 
         public ThroughputScenario(ThroughputParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
@@ -54,10 +54,7 @@ namespace Comp.Benchmarks
             parameters.InitRandomSeed(coordinates);
         }
 
-        public string Name
-        {
-            get { return parameters.ToString(); }
-        }
+        public string Name => parameters.ToString(); 
 
         public override TestConfiguration Configuration => configuration;
 
@@ -97,15 +94,16 @@ namespace Comp.Benchmarks
             public List<Tuple<int, IClient, IItemGrain[]>> views;
             public ThroughputParameters parameters;
 
-            public void StartMiniRobot(IMiniRobotContext context)
+            public Task StartNewRequestLoop(IRequestLoopContext context)
             {
-                var viewid = context.MiniRobotNumber % views.Count;
+                var viewid = context.RequestLoopNumber % views.Count;
                 var viewtuple = views[viewid];
                 var view = viewtuple.Item2;
                 var deps = viewtuple.Item3;
 
                 // Start a mini-robot that generates reads/updates
-                new MiniRobot(this, context, view, deps, parameters, 1500);
+                var minirobot = new MiniRobot(this, context, view, deps, parameters, 1500);
+                return minirobot.Task;
             }
 
             public Task Cleanup()
@@ -121,7 +119,7 @@ namespace Comp.Benchmarks
                 }
                 asyncpipeline.Wait(); // ok to block here... single robot per load generator
 
-                return TaskDone.Done;
+                return Task.CompletedTask;
             }
 
         }
@@ -157,7 +155,7 @@ namespace Comp.Benchmarks
         public class MiniRobot
         {
             Robot robot;
-            IMiniRobotContext context;
+            IRequestLoopContext context;
             Stopwatch stopwatch;
             int maxduration;
             int number;
@@ -166,18 +164,18 @@ namespace Comp.Benchmarks
             ThroughputParameters parameters;
             Random random;
             int seqno;
-            IMiniRobotContext tracer;
+            IRequestLoopContext tracer;
 
             public Task Task { get; private set; }
 
 
-            public MiniRobot(Robot robot, IMiniRobotContext context, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration)
+            public MiniRobot(Robot robot, IRequestLoopContext context, IClient view, IItemGrain[] items, ThroughputParameters parameters, int maxduration)
             {
                 this.robot = robot;
                 this.items = items;
                 this.view = view;
                 this.parameters = parameters;
-                this.number = context.MiniRobotNumber;
+                this.number = context.RequestLoopNumber;
 
                 this.random = new Random(number ^ parameters.randomseed);
                 this.stopwatch = new Stopwatch();

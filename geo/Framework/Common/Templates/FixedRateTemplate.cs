@@ -92,6 +92,8 @@ namespace GeoBenchmarks.Common.Templates
             pq.Transform("Add Column - LeftBox", "Table.AddColumn", "\"LeftBox\", each [median]-[q1]");
             pq.Transform("Add Column - RightBox", "Table.AddColumn", "\"RightBox\", each [q3]-[median]");
             pq.Transform("Add Column - RightWhisker", "Table.AddColumn", "\"RightWhisker\", each [max]-[q3]");
+
+            pq.SetToNumberType("Space", "LeftWhisker", "LeftBox", "RightBox", "RightWhisker");
         }
 
         #endregion

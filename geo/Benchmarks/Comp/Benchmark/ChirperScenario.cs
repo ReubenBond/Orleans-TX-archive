@@ -72,11 +72,11 @@ namespace Comp.Benchmarks
                 return parameters.randomseed.ToString() + "R" + number.ToString() + "#" + nr;
             }
 
-            public void StartMiniRobot(IMiniRobotContext context)
+            public Task StartNewRequestLoop(IRequestLoopContext context)
             {
                 // each minirobot operates a client
                 var client = new Client();
-                var userid = GetUserid(robotContext.RobotNumber, context.MiniRobotNumber);
+                var userid = GetUserid(robotContext.RobotNumber, context.RequestLoopNumber);
                 lock (clients)
                 {
                     if (!context.CancellationToken.IsCancellationRequested)
@@ -86,10 +86,12 @@ namespace Comp.Benchmarks
                     }
                 }
                 // add all users from up to two steps back
-                if (context.MiniRobotNumber > 2)
+                if (context.RequestLoopNumber > 2)
                     lock (users)
                         for (int i = 0; i < numRobots; i++)
-                            users.Add(GetUserid(i, context.MiniRobotNumber));
+                            users.Add(GetUserid(i, context.RequestLoopNumber));
+
+                return client.Task;
             }
 
             public Task Cleanup()

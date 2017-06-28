@@ -20,13 +20,13 @@ namespace GeoBenchmarks.Common.Templates
         // the configuration in which this scenario is running
         public abstract TestConfiguration Configuration { get; }
 
-        // starting load (= # of minirobots = # concurrent requests)
+        // starting load (= # of request loops = # concurrent requests)
         public abstract int StartLoad { get; }
 
         // time to go from zero to max load
         public virtual TimeSpan RampDuration { get { return TimeSpan.FromSeconds(20); } }
 
-        // maximum load (= # of minirobots = # concurrent requests)
+        // maximum load (= # of request loops = # concurrent requests)
         public abstract int MaxLoad { get; }
 
         // time to stay at max load
@@ -50,6 +50,9 @@ namespace GeoBenchmarks.Common.Templates
         // timeout for experiment
         public virtual TimeSpan RunTimeout { get { return RampDuration + HoldDuration + Cooldown + TimeSpan.FromMinutes(15); } }
 
+        // timeout for shutting down request loops
+        public virtual TimeSpan RequestLoopShutdownTimeout { get { return TimeSpan.FromMinutes(1); } }
+
         // timeout for cleanup
         public virtual TimeSpan CleanupTimeout { get { return TimeSpan.FromMinutes(15); } }
 
@@ -61,14 +64,14 @@ namespace GeoBenchmarks.Common.Templates
 
         public interface IRobot
         {
-            void StartMiniRobot(IMiniRobotContext context);
+            Task StartNewRequestLoop(IRequestLoopContext context);
 
             Task Cleanup();
         }
  
-        public interface IMiniRobotContext : IThroughputRecorder
+        public interface IRequestLoopContext : IThroughputRecorder
         {
-            int MiniRobotNumber { get; }
+            int RequestLoopNumber { get; }
 
             CancellationToken CancellationToken { get; }
 
@@ -256,19 +259,21 @@ namespace GeoBenchmarks.Common.Templates
             return resolution * (int)Math.Round(what / resolution);
         }
 
-        private class MiniRobotWrapper : IMiniRobotContext
+        private class RequestLoopWrapper : IRequestLoopContext
         {
 
             public IRobotContext RobotContext { get; set; }
-            public int MiniRobotNumber { get; set; }
+            public int RequestLoopNumber { get; set; }
 
             public IRobot Robot { get; set; }
 
             public CancellationToken CancellationToken { get; set; }
 
+            public Task Task { get; set; }
+
             public void Trace(string msg)
             {
-                RobotContext.Trace($"minirobot R{RobotContext.RobotNumber:D6}.{MiniRobotNumber}: {msg}");
+                RobotContext.Trace($"requestloop R{RobotContext.RobotNumber:D6}.{RequestLoopNumber}: {msg}");
             }
 
             public volatile int reqstarted;
@@ -320,7 +325,7 @@ namespace GeoBenchmarks.Common.Templates
         {
             IRobot robot = (IRobot) context.State;
 
-            var minirobots = new List<MiniRobotWrapper>(MaxLoad);
+            var requestloops = new List<RequestLoopWrapper>(MaxLoad);
             var robotscreated = 0.0;
             var endticks = HoldDuration.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
             var cooldownticks = Cooldown.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
@@ -337,14 +342,14 @@ namespace GeoBenchmarks.Common.Templates
 
             Action<int> startclient = (nr) =>
             {
-                var c = new MiniRobotWrapper()
+                var c = new RequestLoopWrapper()
                 {
-                    MiniRobotNumber = nr,
+                    RequestLoopNumber = nr,
                     RobotContext = context,
                     CancellationToken = cts.Token
                 };
-                minirobots.Add(c);
-                robot.StartMiniRobot(c);
+                requestloops.Add(c);
+                c.Task = robot.StartNewRequestLoop(c);
             };
 
             context.Trace("RobotStart");
@@ -358,20 +363,20 @@ namespace GeoBenchmarks.Common.Templates
 
             context.Trace("RobotRamp");
 
-            // Timer that gets results from the mini-robots and starts new mini-robots
+            // Timer that gets results from the request-loops and starts new request-loops
             using (var timer = new System.Threading.Timer((object ot) =>
             {
                 if (!tcs.Task.IsCompleted)
                 {
                     try
                     {
-                        // Get the intermediate results from the mini-robots
+                        // Get the intermediate results from the request-loops
                         if (endticks >= 0)
                             lock (reqstarted)
                             {
 
                                 // get results
-                                var c = minirobots.Count;
+                                var c = requestloops.Count;
 
                                 var started = new long[c];
                                 var finished = new long[c];
@@ -379,9 +384,9 @@ namespace GeoBenchmarks.Common.Templates
 
                                 for (var i = 0; i < c; i++)
                                 {
-                                    started[i] = minirobots[i].reqstarted;
-                                    finished[i] = minirobots[i].reqfinished;
-                                    failed[i] = minirobots[i].reqfailed;
+                                    started[i] = requestloops[i].reqstarted;
+                                    finished[i] = requestloops[i].reqfinished;
+                                    failed[i] = requestloops[i].reqfailed;
                                 }
 
                                 reqstarted.Add(started);
@@ -416,8 +421,8 @@ namespace GeoBenchmarks.Common.Templates
 
                         if (toadd > 0)
                         {
-                            // add and start the new mini-robots
-                            context.Trace($"Adding {toadd} new clients ({curcount + 1}..{curcount + toadd} at {DateTime.UtcNow}");
+                            // add and start the new request loops
+                            context.Trace($"Adding {toadd} new request loops ({curcount + 1}..{curcount + toadd} at {DateTime.UtcNow}");
 
                             for (var i = 0; i < toadd; i++)
                             {
@@ -427,7 +432,7 @@ namespace GeoBenchmarks.Common.Templates
                                 }
                                 catch (Exception e)
                                 {
-                                    context.Trace("RobotError while creating new minirobot: " + e.ToString());
+                                    context.Trace("Error while creating new request loop: " + e.ToString());
                                     tcs.TrySetException(e);
                                 }
                             }
@@ -446,10 +451,13 @@ namespace GeoBenchmarks.Common.Templates
 
                 await tcs.Task.WithTimeout(RunTimeout, "run ticks");
 
-                // cancel the minirobots
+                // cancel the request loops
                 cts.Cancel();
 
-                 // return aggregate results for each round
+                // wait for all request loops to be shut down
+                await Task.WhenAll(requestloops.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(1), "stop request loops");
+
+                // return aggregate results for each round
                 return JsonConvert.SerializeObject(new RobotResult
                 {
                     numclients = numclients.ToArray(),

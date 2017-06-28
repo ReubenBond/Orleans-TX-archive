@@ -1,0 +1,173 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Accounts Throughput Experiments</title>
+</head>
+<body>
+    <h3>These tests measure throughput of account transfers</h3>
+    <p><button onclick="generate()">Generate</button></p>
+    <p><input type="text" id="line" style="width:98%" /></p>
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+    <script>
+        function generate() {
+
+            var offsetbase = 0;
+
+        // we use this script to generate json specifications for tests to run
+        // from within VS, just choose "View in Browser" and hit the "Generate" button
+        // then copy the line on top containing the JSON test specification
+        // (on IE copying is automatic)
+        //
+        // to select a particular test / group of tests to run, just comment / uncomment lines below
+        // before running the script
+
+
+            function makescenarioall(prototype, thousand) {
+
+ 
+                var spec =
+                    {
+                        "benchmark": {
+                            "type": "Comp.Benchmarks.ThroughputBenchmark",
+                            "assembly": "Comp.Benchmarks"
+                        },
+                        "prototype": prototype,
+                        "scenarios": []
+                    };
+                
+                var makeseries = function (label, updateratio)
+                {
+                    
+                    var push = function (client) {
+
+                        var offset = offsetbase++;
+
+                        var desc = { 
+                            label: label, 
+                            randomseedoffset: offset,
+                            client: client,
+                            updateratio: updateratio,
+                        };
+
+                        if (label == "fanout1")
+                        {
+                            desc.deps = 1;
+                            desc.items = 20 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.depmode = "Sequential";
+                        }
+                        else if (label == "fanout20")
+                        {
+                            desc.deps = 10;
+                            desc.items = 10 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.depmode = "Sequential";
+                        }
+                        else if (label == "fanout200")
+                        {
+                            desc.deps = 10;
+                            desc.items = 1 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.maxload = prototype.maxload / 2; // do fewer clients
+                            desc.depmode = "Sequential";
+                        }
+                        else if (label == "fanout1000p") {
+                            desc.deps = 50;
+                            desc.items = 1 * thousand;
+                            desc.views = 20 * thousand;
+                            desc.maxload = prototype.maxload / 2; // do fewer clients
+                            desc.depmode = "Parallel";
+                        }
+                        else if (label == "smaller") {
+                            desc.deps = 10;
+                            desc.items = 1 * thousand;
+                            desc.views = 2 * thousand;
+                        }
+
+                        spec.scenarios.push(desc);
+                    };
+                
+                    
+                    push("Mutation");
+
+                    push("Pushing");
+
+                    //push("Polling10000");
+                    //push("Polling1000");
+                    push("Polling5000");
+
+                    //push("QueryReactive");
+                }
+
+                
+                //makeseries("fanout1", 0.1);
+                //makeseries("fanout1", 1);
+                //makeseries("fanout1", 10);
+                //makeseries("fanout1", 100);
+
+
+                //makeseries("smaller", 1);
+                //makeseries("smaller", 1);
+
+                makeseries("fanout20", 100);
+                makeseries("fanout20", 10);
+                makeseries("fanout20", 1);
+                makeseries("fanout20", 0.1);
+
+                //makeseries("fanout200", 0.1);
+                //makeseries("fanout200", 1);
+                //makeseries("fanout200", 10);
+                //makeseries("fanout200", 100);
+
+                //makeseries("fanout1000p", 1);
+                //makeseries("fanout1000p", 10);
+                //makeseries("fanout1000p", 100);
+
+
+                //makeseries("fanout1", 50);
+                //makeseries("fanout1", 70);
+                //makeseries("fanout1", 90);
+               
+
+
+                return spec;
+            }
+
+            // local development
+            var spec = makescenarioall({
+                runClientsInSilo: true,
+                startload: 2,
+                maxload: 10,
+                rampduration: 5,
+                holdduration: 5,
+                resolution: 2,
+                throughputwindow: 5,
+                trace: "",
+            }, 1);
+
+            //// cloud measurements
+            //var spec = makescenarioall({
+            //    runClientsInSilo: true,
+            //    startload: 0,
+            //    maxload: 2000,
+            //    rampduration: 100,
+            //    holdduration: 50,
+            //    resolution: 10,
+            //    throughputwindow: 5,
+            //    trace: "",
+            //}, 1000);
+
+            // output result both using multiple lines and
+            document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
+            document.getElementById("line").value = JSON.stringify(spec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+
+        }
+    </script>
+
+</body>
+</html>
