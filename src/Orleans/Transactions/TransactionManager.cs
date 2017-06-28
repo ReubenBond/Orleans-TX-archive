@@ -423,15 +423,20 @@ namespace Orleans.Transactions
 
                     processed += currentBatchSize;
 
-                    // Send commit notifications to all of the resources involved.
-                    var completion = new MultiTaskCompletionSource(resources.Count);
-                    foreach (var resource in resources)
+                    // If the transaction involved writes, send a commit notification to each resource which performed
+                    // a write and wait for acknowledgement.
+                    if (resources.Count > 0)
                     {
-                        NotifyResourceOfCommit(resource.Key, resource.Value, completion);
+                        // Send commit notifications to all of the resources involved.
+                        var completion = new MultiTaskCompletionSource(resources.Count);
+                        foreach (var resource in resources)
+                        {
+                            NotifyResourceOfCommit(resource.Key, resource.Value, completion);
+                        }
+
+                        // Wait for the commit notifications to be acknowledged by the resources.
+                        await completion.Task;
                     }
-                    
-                    // Wait for the commit notifications to be acknowledged by the resources.
-                    await completion.Task;
 
                     // Mark the transactions as checkpointed.
                     foreach (var tx in transactions)
