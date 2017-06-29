@@ -53,6 +53,7 @@ namespace GeoBenchmarks.Common
                 var diff_overtime = new List<double>();
                 int suggested_skip = 0;
                 int till_steady = 3;
+                int localcount = 0;
                 {
                     double sum5 = 0;
                     int count5 = 0;
@@ -74,6 +75,7 @@ namespace GeoBenchmarks.Common
                                 {
                                     sum += x;
                                     count++;
+                                    localcount++;
                                     var delta = mean - x;
                                     var += delta * delta;
                                 }
@@ -114,7 +116,7 @@ namespace GeoBenchmarks.Common
                 ((JArray)results["q3"]).Add(q3);
                 ((JArray)results["min"]).Add(min);
                 ((JArray)results["max"]).Add(max);
-                ((JArray)results["count"]).Add(totalcount);           
+                ((JArray)results["count"]).Add(localcount);           
 
                 // report temporal evolution stats
                 context.Trace(string.Format("{3,-22}5-round-distance-from-mean=[{0}], stderr={1:G3}, skip=(suggested:{2},actual:{4})",
@@ -125,8 +127,8 @@ namespace GeoBenchmarks.Common
                     requested_skip));
 
                 // report stats
-                context.Trace(string.Format("{8,-22}min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} ",
-                    min, median, mean, max, mad, stddev, variance, stderr,
+                context.Trace(string.Format("{8,-22}min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} count={8:G3}",
+                    min, median, mean, max, mad, stddev, variance, stderr, localcount, 
                     metric));
             }
         }
