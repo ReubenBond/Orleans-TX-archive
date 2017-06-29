@@ -11,16 +11,28 @@ namespace Operations.Implementation
     [StatelessWorker]
     public class GenericCoordinatorGrain : Grain, IGenericCoordinatorGrain
     {
-        public Task<TReturn> NonTransactionally<TReturn>(ComposedOperation<TReturn> op)
+        public Task<TReturn> NonTransactionally<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
-            StaticHelper.SetGrainFactory(GrainFactory);
-            return op.Execute();
+            var context = new Context()
+            {
+                GrainFactory = GrainFactory,
+                IsClient = false,
+                Settings = settings
+            };
+
+            return op.Execute(context);
         }
 
-        public Task<TReturn> Transactionally<TReturn>(ComposedOperation<TReturn> op)
+        public Task<TReturn> Transactionally<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
-            StaticHelper.SetGrainFactory(GrainFactory);
-            return op.Execute();
+            var context = new Context()
+            {
+                GrainFactory = GrainFactory,
+                IsClient = false,
+                Settings = settings
+            };
+           
+            return op.Execute(context);
         }
     }
 }

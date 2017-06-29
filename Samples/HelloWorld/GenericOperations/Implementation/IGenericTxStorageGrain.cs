@@ -9,10 +9,13 @@ namespace Operations.Implementation
     {
 
         [Transaction(TransactionOption.Required)]
-        Task<TReturn> Read<TReturn>(StorageReadOperation<TState, TReturn> op);
+        Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings);
 
         [Transaction(TransactionOption.Required)]
-        Task<TReturn> Update<TReturn>(StorageUpdateOperation<TState, TReturn> op);
+        Task Update(IUpdateOperation<TState> op, Settings settings);
+
+        [Transaction(TransactionOption.Required)]
+        Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings);
 
     }
 }

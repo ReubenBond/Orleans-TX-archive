@@ -7,6 +7,8 @@ using HelloWorld.Interfaces;
 using Orleans;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
+using Operations;
+using HelloWorldOperations;
 
 namespace OrleansClient
 {
@@ -87,6 +89,11 @@ namespace OrleansClient
 
             try
             {
+                // get the context for performing operations
+
+                var context = OperationsClient.GetContext(allTransactionsDisabled:false);
+                //var context = OperationsClient.GetContext(allTransactionsDisabled:true);
+ 
 
                 //Get a bank account grain that will take care of transfering money from one account to the other.
                 Console.WriteLine("Getting a bank to issue transfers to...");
@@ -94,18 +101,17 @@ namespace OrleansClient
                 Console.WriteLine("Done.");
 
                 // some variables
-                int accountNum = 50; //number of bank accounts in the execution
-                int transferNum = 100; // number of transfers executed
+                int accountNum = 500; //number of bank accounts in the execution
+                int transferNum = 50; // number of transfers executed
                 int initialBalance = 1000; // initial balance of each account
                 int transferAmmount = 80; // ammount of money to transfer in each transference.
 
                 // Activate some account grains
-                // (activation is needed for adding money afterwards, prior to starting the transferences...)
                 Console.WriteLine("Activating accounts...");
-                var Accounts = new List<IAccountGrain>();
+                var Accounts = new List<Guid>();
                 for (int i = 1; i <= accountNum; i++)
                 {
-                    Accounts.Add(GrainClient.GrainFactory.GetGrain<IAccountGrain>(Guid.NewGuid()));
+                    Accounts.Add(Guid.NewGuid());
                 }
                 Console.WriteLine("Done.");
 
@@ -114,7 +120,8 @@ namespace OrleansClient
                 var depositTasks = new List<Task>();
                 foreach (var account in Accounts)
                 {
-                    depositTasks.Add(account.Deposit(initialBalance));
+                    var op = new Deposit() { AccountNumber = account, Amount = initialBalance };
+                    depositTasks.Add(context.Perform(op));
                 }
                 Console.WriteLine("Launched, waiting for tasks to finish...");
                 await Task.WhenAll(depositTasks);
@@ -129,7 +136,8 @@ namespace OrleansClient
                 Console.WriteLine("Checking now that all the balances have the ammount just deposited...");
                 foreach (var account in Accounts)
                 {
-                    checkBalanceTasks.Add(CheckBalance(account, initialBalance));
+                    var op = new BalanceInquiry { AccountNumber = account };
+                    checkBalanceTasks.Add(context.Perform(op));
                 }
                 await Task.WhenAll(checkBalanceTasks);
                 Console.WriteLine("Done checking account balance with correct results: all of them have {0} in them", initialBalance);
@@ -147,7 +155,9 @@ namespace OrleansClient
                     // make sure not to go out of the bounds of the array.
                     posAccToDepositTo = (posAccToWithdrawFrom + 1) % (accountNum - 1);
                     // add the transfer to be run async.
-                    transferTasks.Add(CentralBank.TryTransfer(Accounts[posAccToWithdrawFrom].GetPrimaryKey(), Accounts[posAccToDepositTo].GetPrimaryKey(), transferAmmount));
+                    var op = new Transfer { From = Accounts[posAccToDepositTo], To = Accounts[posAccToDepositTo], Amount = transferAmmount };
+
+                    transferTasks.Add(context.Perform(op));
                 }
                 Console.WriteLine("Sent all transfer requests... Waiting for them to finish...");
                 await Task.WhenAll(transferTasks);
@@ -158,7 +168,8 @@ namespace OrleansClient
                 List<Task<int>> checkFinalBalanceTasks = new List<Task<int>>();
                 foreach (var account in Accounts)
                 {
-                    checkFinalBalanceTasks.Add(account.CheckBalance());
+                    var op = new BalanceInquiry { AccountNumber = account };
+                    checkFinalBalanceTasks.Add(context.Perform(op));
                 }
                 await Task.WhenAll(checkFinalBalanceTasks);
 

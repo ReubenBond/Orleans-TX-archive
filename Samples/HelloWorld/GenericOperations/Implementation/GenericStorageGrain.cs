@@ -5,44 +5,67 @@ using System.Text;
 using System.Threading.Tasks;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
+using Orleans.Runtime;
+using Orleans.Serialization;
+using Orleans.EventSourcing;
+using Orleans.Concurrency;
+using Orleans.Storage;
 
 namespace Operations.Implementation
 {
 
- 
-
-    public class GenericStorageGrain<TState> : Grain, IGenericStorageGrain<TState>
-        where TState: class, new()
+    [Reentrant]
+    public class GenericStorageGrain<TState> : JournaledGrain<TState, IUpdateOperation<TState>>, IGenericStorageGrain<TState>
+        where TState : class, new()
     {
-        // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState<TState, IStorageUpdate<TState>> storageAdaptor;
 
         //constructor method
-        public GenericStorageGrain([TransactionalJournaledState(
-                LogConsistencyProviderName = "Default",
-                StorageProviderName = "Default"
-            )]
-        ITransactionalJournaledState<TState, IStorageUpdate<TState>> storageAdaptor
+        public GenericStorageGrain(
+            SerializationManager sm
             )
         {
-            this.storageAdaptor = storageAdaptor;
+            this.sm = sm;
         }
 
-        public Task<TReturn> Read<TReturn>(StorageReadOperation<TState, TReturn> op)
+        protected override void TransitionState(TState state, IUpdateOperation<TState> op)
         {
-            return Task.FromResult(op.Read(storageAdaptor.State));
+            op.Execute(state);
         }
 
-        public Task<TReturn> Update<TReturn>(StorageUpdateOperation<TState, TReturn> op)
+        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            // TODO this is not safe - must copy state first, or better: revise interface to suport retval
-            var state = storageAdaptor.State;
-
-            var result = op.Update(state);
-
-            storageAdaptor.RaiseEvent(op);
-
-            return Task.FromResult(result);
+            return Task.FromResult(op.Execute(TentativeState));
         }
+
+        private SerializationManager sm;
+
+        public async Task Update(IUpdateOperation<TState> op, Settings settings)
+        {
+            var success = await RaiseConditionalEvent(op);
+
+            if (!success)
+                throw new InconsistentStateException();
+
+            await ConfirmEvents();
+        }
+
+        public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        {
+            // TODO improve api to avoid this extra copy
+
+            var state = (TState)sm.DeepCopy(TentativeState);
+
+            var result = op.Execute(state);
+
+            var success = await RaiseConditionalEvent(new MixedOperationWrapper<TState,TReturn>() { Operation = op });
+
+            if (!success)
+                throw new InconsistentStateException();
+
+            return result;
+        }
+ 
+    
+
     }
 }

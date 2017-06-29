@@ -5,9 +5,8 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Operations.Implementation
-{ 
-    public interface IStorageUpdate<TState>
+{
+    interface IGrainRef
     {
-        void ApplyTo(TState state);
     }
 }

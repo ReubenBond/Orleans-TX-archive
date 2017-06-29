@@ -57,6 +57,10 @@
       <HintPath>..\packages\Microsoft.Orleans.EventSourcing.1.5.0\lib\net461\OrleansEventSourcing.dll</HintPath>
       <Private>True</Private>
     </Reference>
+    <Reference Include="OrleansRuntime, Version=1.5.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Orleans.OrleansRuntime.1.5.0\lib\net461\OrleansRuntime.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.AppContext, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.AppContext.4.3.0\lib\net46\System.AppContext.dll</HintPath>
@@ -141,20 +145,23 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Api\ComposedOperation.cs" />
+    <Compile Include="Api\OperationsClient.cs" />
+    <Compile Include="Api\IComposedOperation.cs" />
+    <Compile Include="Api\IContext.cs" />
+    <Compile Include="Api\IMixedOperation.cs" />
+    <Compile Include="Implementation\MixedOperationWrapper.cs" />
     <Compile Include="Implementation\GenericCoordinatorGrain.cs" />
     <Compile Include="Implementation\GenericStorageGrain.cs" />
     <Compile Include="Implementation\GenericTxStorageGrain.cs" />
     <Compile Include="Implementation\IGenericCoordinatorGrain.cs" />
     <Compile Include="Implementation\IGenericStorageGrain.cs" />
     <Compile Include="Implementation\IGenericTxStorageGrain.cs" />
-    <Compile Include="Api\Operation.cs" />
-    <Compile Include="Implementation\IStorageUpdate.cs" />
+    <Compile Include="Implementation\Context.cs" />
+    <Compile Include="Implementation\Settings.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Implementation\StaticHelper.cs" />
-    <Compile Include="Api\StorageOperation.cs" />
-    <Compile Include="Api\StorageReadOperation.cs" />
-    <Compile Include="Api\StorageUpdateOperation.cs" />
+    <Compile Include="Api\IStorageOperation.cs" />
+    <Compile Include="Api\IReadOperation.cs" />
+    <Compile Include="Api\IUpdateOperation.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />

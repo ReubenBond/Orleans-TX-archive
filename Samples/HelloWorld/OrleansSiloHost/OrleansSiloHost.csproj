@@ -211,6 +211,10 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\GenericOperations\Operations.csproj">
+      <Project>{99c39241-7dea-40e0-87ae-d1bc1385e66c}</Project>
+      <Name>Operations</Name>
+    </ProjectReference>
     <ProjectReference Include="..\HelloWorldGrains\HelloWorldGrains.csproj">
       <Project>{943794e3-f54e-4678-b225-b45018344aec}</Project>
       <Name>HelloWorldGrains</Name>
@@ -218,6 +222,10 @@
     <ProjectReference Include="..\HelloWorldInterfaces\HelloWorldInterfaces.csproj">
       <Project>{3bd01348-acc3-4378-a49e-4d62fb0bd3d0}</Project>
       <Name>HelloWorldInterfaces</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\HelloWorldOperations\HelloWorldOperations.csproj">
+      <Project>{79de9dd9-fe9f-49f0-8120-fdbeb1371641}</Project>
+      <Name>HelloWorldOperations</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>

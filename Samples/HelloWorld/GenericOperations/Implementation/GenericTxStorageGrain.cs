@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
+using Orleans.Serialization;
 
 namespace Operations.Implementation
 {
@@ -15,35 +16,51 @@ namespace Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState<TState, IStorageUpdate<TState>> storageAdaptor;
+        private readonly ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor;
 
         //constructor method
-        public GenericTxStorageGrain([TransactionalJournaledState(
+        public GenericTxStorageGrain(
+            [TransactionalJournaledState(
                 LogConsistencyProviderName = "Default",
                 StorageProviderName = "Default"
             )]
-        ITransactionalJournaledState<TState, IStorageUpdate<TState>> storageAdaptor
+            ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor,
+            SerializationManager sm
             )
         {
             this.storageAdaptor = storageAdaptor;
-            storageAdaptor.ApplicationFunction = (state, update) => update.ApplyTo(state);
+            storageAdaptor.ApplicationFunction = (state, update) =>
+            {
+                update.Execute(state);
+            };
+            this.sm = sm;
         }
 
-        public Task<TReturn> Read<TReturn>(StorageReadOperation<TState, TReturn> op)
+        private SerializationManager sm;
+
+        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            return Task.FromResult(op.Read(storageAdaptor.State));
+            return Task.FromResult(op.Execute(storageAdaptor.State));
         }
 
-        public Task<TReturn> Update<TReturn>(StorageUpdateOperation<TState, TReturn> op)
+        public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
-            // TODO this is not safe - must copy state first, or better: revise interface to suport retval
-            var state = storageAdaptor.State;
+            // TODO improve api to avoid this extra copy
 
-            var result = op.Update(state);
+            var state = (TState)sm.DeepCopy(storageAdaptor.State);
 
-            storageAdaptor.RaiseEvent(op);
+            var result = op.Execute(state);
+
+            storageAdaptor.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
 
             return Task.FromResult(result);
+        }
+
+        public Task Update(IUpdateOperation<TState> op, Settings settings)
+        {
+            storageAdaptor.RaiseEvent(op);
+
+            return Task.CompletedTask;
         }
     }
 }

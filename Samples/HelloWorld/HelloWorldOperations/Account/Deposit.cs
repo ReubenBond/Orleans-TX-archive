@@ -1,0 +1,26 @@
+﻿using Operations;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace HelloWorldOperations
+{
+    /// <summary>
+    /// Deposits money into an account.
+    /// </summary>
+    [Serializable]
+    public class Deposit : AccountOperation, IUpdateOperation<AccountState>
+    {
+        /// <summary>
+        /// The amount which we want to deposit
+        /// </summary>
+        public int Amount;
+
+        public void Execute(AccountState state)
+        {
+            state.Balance += Amount;
+        }
+    }
+}
