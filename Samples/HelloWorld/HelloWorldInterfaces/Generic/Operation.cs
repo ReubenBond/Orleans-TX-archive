@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Generic
+namespace Operations
 {
     public abstract class Operation<TReturn>
     {

@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using Orleans;
 
-namespace Generic
+namespace Operations
 {
   
     public interface IGenericTxStorageGrain<TState> : Orleans.IGrainWithStringKey

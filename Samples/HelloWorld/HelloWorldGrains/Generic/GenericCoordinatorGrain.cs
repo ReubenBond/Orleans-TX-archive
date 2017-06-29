@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Generic
+namespace Operations
 {
     [StatelessWorker]
     public class GenericCoordinatorGrain : Grain, IGenericCoordinatorGrain

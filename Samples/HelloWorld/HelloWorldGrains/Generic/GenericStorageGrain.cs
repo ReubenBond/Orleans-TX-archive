@@ -7,7 +7,7 @@ using HelloWorld.Interfaces;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
 
-namespace Generic
+namespace Operations
 {
 
  
