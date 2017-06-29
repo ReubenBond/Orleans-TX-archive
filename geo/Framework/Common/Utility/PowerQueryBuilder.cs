@@ -67,12 +67,12 @@ namespace GeoBenchmarks.Common
             Transform("Sort", "Table.Sort", $"{{{string.Join(", ", sortpairs)}}}");
         }
 
-        public void SetToNumberType(params string[] cols)
+        public void SetToNumberType(string resultname, params string[] cols)
         {
             var colnames = cols.Select((s) => $"\"{s}\"");
             //    #"Changed Type" = Table.TransformColumnTypes(#"Expand Metrics (4/4)",{{"finished", type number}, {"failed", type number}, {"started", type number}, {"load", Int64.Type}, {"Folder", type text}})
             var retypepairs = colnames.Select(a => $"{{{a}, type number}}");
-            Transform("Set Types", "Table.TransformColumnTypes", $"{{{string.Join(", ", retypepairs)}}}");
+            Transform(resultname, "Table.TransformColumnTypes", $"{{{string.Join(", ", retypepairs)}}}");
         }
 
         public override string ToString()

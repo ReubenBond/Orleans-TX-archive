@@ -102,7 +102,7 @@ namespace GeoBenchmarks.Common.Templates
 
             pq.ExpandVectors(tpstats);
 
-            pq.SetToNumberType(tpstats);
+            pq.SetToNumberType("Set Types", tpstats);
 
             pq.SortBy(nameof(TestCoordinates.scenarioname), "time");
         }

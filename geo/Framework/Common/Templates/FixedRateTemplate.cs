@@ -85,7 +85,7 @@ namespace GeoBenchmarks.Common.Templates
 
             pq.ExpandVectors(LatencyStatistics.Stats.ToArray()); 
 
-            pq.SetToNumberType(LatencyStatistics.Stats.Skip(1).ToArray());
+            pq.SetToNumberType("Set Types", LatencyStatistics.Stats.Skip(1).ToArray());
 
             pq.Transform("Add Column - Space", "Table.AddColumn", "\"Space\", each [min]");
             pq.Transform("Add Column - LeftWhisker", "Table.AddColumn", "\"LeftWhisker\", each [q1]-[min]");
@@ -93,7 +93,7 @@ namespace GeoBenchmarks.Common.Templates
             pq.Transform("Add Column - RightBox", "Table.AddColumn", "\"RightBox\", each [q3]-[median]");
             pq.Transform("Add Column - RightWhisker", "Table.AddColumn", "\"RightWhisker\", each [max]-[q3]");
 
-            pq.SetToNumberType("Space", "LeftWhisker", "LeftBox", "RightBox", "RightWhisker");
+            pq.SetToNumberType("Fix Box and Whisker Types", "Space", "LeftWhisker", "LeftBox", "RightBox", "RightWhisker");
         }
 
         #endregion
