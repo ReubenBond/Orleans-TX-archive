@@ -1,0 +1,49 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Orleans;
+using Orleans.EventSourcing.Transactions;
+using Orleans.Runtime;
+using Orleans.Serialization;
+using Orleans.EventSourcing;
+using Orleans.Concurrency;
+using Orleans.Storage;
+
+namespace Operations.Implementation
+{
+
+    public class StateGrain<TState> : Grain<TState>, IStateGrain<TState>
+        where TState : class, new()
+    {
+
+        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+        {
+            var result = op.Execute(State);
+
+            return Task.FromResult(result);
+        }
+
+        private SerializationManager sm;
+
+        public Task Update(IUpdateOperation<TState> op, Settings settings)
+        {
+            op.Execute(State);
+
+            return WriteStateAsync();      
+        }
+
+        public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        {
+            var result = op.Execute(State);
+
+            await WriteStateAsync();
+
+            return result;
+        }
+
+
+
+    }
+}
