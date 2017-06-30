@@ -4,18 +4,13 @@ using Orleans;
 
 namespace Operations.Implementation
 {
-  
-    public interface IGenericTxStorageGrain<TState> : Orleans.IGrainWithStringKey
-    {
 
-        [Transaction(TransactionOption.Required)]
+    public interface IStorageGrain<TState>
+    {
         Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings);
 
-        [Transaction(TransactionOption.Required)]
         Task Update(IUpdateOperation<TState> op, Settings settings);
 
-        [Transaction(TransactionOption.Required)]
         Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings);
-
     }
 }

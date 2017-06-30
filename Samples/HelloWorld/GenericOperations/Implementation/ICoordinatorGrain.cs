@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Operations.Implementation
 {
-    public interface IGenericCoordinatorGrain : IGrainWithIntegerKey
+    public interface ICoordinatorGrain : IGrainWithIntegerKey
     {
         [Transaction(TransactionOption.Required)]
         Task<TReturn> Transactionally<TReturn>(IComposedOperation<TReturn> op, Settings settings);

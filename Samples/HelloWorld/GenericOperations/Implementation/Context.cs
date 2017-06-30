@@ -15,42 +15,27 @@ namespace Operations.Implementation
 
         public Settings Settings;
 
-        public Task<TReturn> Perform<TState,TReturn>(IReadOperation<TState, TReturn> operation)
+        public Task<TReturn> Perform<TState, TReturn>(IReadOperation<TState, TReturn> operation)
         {
-            if (!Settings.AllTransactionsDisabled)
-            {
-                return (GrainFactory.GetGrain<IGenericTxStorageGrain<TState>>(operation.Key)).Read<TReturn>(operation, Settings);
-            }
-            else
-            {
-                return (GrainFactory.GetGrain<IGenericStorageGrain<TState>>(operation.Key)).Read(operation, Settings);
-            }
+            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            return grain.Read(operation, Settings);
+
         }
 
         /// <inheritdoc/>
         public Task Perform<TState>(IUpdateOperation<TState> operation)
         {
-            if (!Settings.AllTransactionsDisabled)
-            {
-                return (GrainFactory.GetGrain<IGenericTxStorageGrain<TState>>(operation.Key)).Update(operation, Settings);
-            }
-            else
-            {
-                return (GrainFactory.GetGrain<IGenericStorageGrain<TState>>(operation.Key)).Update(operation, Settings);
-            }
+            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            return grain.Update(operation, Settings);
+
         }
 
         /// <inheritdoc/>
         public Task<TReturn> Perform<TState, TReturn>(IMixedOperation<TState, TReturn> operation)
         {
-            if (!Settings.AllTransactionsDisabled)
-            {
-                return (GrainFactory.GetGrain<IGenericTxStorageGrain<TState>>(operation.Key)).Mixed(operation, Settings);
-            }
-            else
-            {
-                return (GrainFactory.GetGrain<IGenericStorageGrain<TState>>(operation.Key)).Mixed(operation, Settings);
-            }
+            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            return grain.Mixed(operation, Settings);
+
         }
 
         public Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation)
@@ -65,7 +50,7 @@ namespace Operations.Implementation
             else
             {
                 // we need to go through a stateless grain
-                var coordinator = GrainFactory.GetGrain<IGenericCoordinatorGrain>(0);
+                var coordinator = GrainFactory.GetGrain<ICoordinatorGrain>(0);
 
                 if (requiresTransaction)
                 {
@@ -77,6 +62,6 @@ namespace Operations.Implementation
                 }
             }
         }
- 
+
     }
 }

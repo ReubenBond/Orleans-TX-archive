@@ -15,12 +15,12 @@ namespace Operations.Implementation
 {
 
     [Reentrant]
-    public class GenericStorageGrain<TState> : JournaledGrain<TState, IUpdateOperation<TState>>, IGenericStorageGrain<TState>
+    public class JournaledStateGrain<TState> : JournaledGrain<TState, IUpdateOperation<TState>>, IJournaledStateGrain<TState>
         where TState : class, new()
     {
 
         //constructor method
-        public GenericStorageGrain(
+        public JournaledStateGrain(
             SerializationManager sm
             )
         {

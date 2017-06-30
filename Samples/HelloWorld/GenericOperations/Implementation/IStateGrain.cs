@@ -4,8 +4,8 @@ using Orleans;
 
 namespace Operations.Implementation
 {
-   
-    public interface IGenericStorageGrain<TState> : Orleans.IGrainWithStringKey
+
+    public interface IStateGrain<TState> : Orleans.IGrainWithStringKey, IStorageGrain<TState>
     {
 
         [Transaction(TransactionOption.NotSupported)]

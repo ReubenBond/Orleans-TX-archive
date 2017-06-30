@@ -91,9 +91,11 @@ namespace OrleansClient
             {
                 // get the context for performing operations
 
-                var context = OperationsClient.GetContext(allTransactionsDisabled:false);
-                //var context = OperationsClient.GetContext(allTransactionsDisabled:true);
- 
+                var context = OperationsClient.GetContext(GrainImplementations.TransactionalState);
+                //var context = OperationsClient.GetContext(GrainImplementations.TransactionalJournaledState);
+                //var context = OperationsClient.GetContext(GrainImplementations.Grain);
+                //var context = OperationsClient.GetContext(GrainImplementations.JournaledGrain);
+                //var context = OperationsClient.GetContext(GrainImplementations.TheNewOne);
 
                 //Get a bank account grain that will take care of transfering money from one account to the other.
                 Console.WriteLine("Getting a bank to issue transfers to...");

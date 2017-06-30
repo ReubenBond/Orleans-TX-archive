@@ -21,6 +21,7 @@ namespace HelloWorldOperations
         public string Key => AccountNumber.ToString();
     }
 
+
     [Serializable]
     public class AccountState
     {

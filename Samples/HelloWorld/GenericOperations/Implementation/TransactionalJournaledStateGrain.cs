@@ -12,14 +12,14 @@ namespace Operations.Implementation
 
 
 
-    public class GenericTxStorageGrain<TState> : Grain, IGenericTxStorageGrain<TState>
+    public class TransactionalJournaledStateGrain<TState> : Grain, ITransactionalJournaledStateGrain<TState>
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
         private readonly ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor;
 
         //constructor method
-        public GenericTxStorageGrain(
+        public TransactionalJournaledStateGrain(
             [TransactionalJournaledState(
                 LogConsistencyProviderName = "Default",
                 StorageProviderName = "Default"

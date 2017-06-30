@@ -13,7 +13,7 @@ namespace Operations
     /// </summary>
     public static class OperationsClient
     {
-       public static IContext GetContext(bool allTransactionsDisabled = false)
+       public static IContext GetContext(GrainImplementations grainImplementation)
         {
             return new Context()
             {
@@ -21,7 +21,7 @@ namespace Operations
                 IsClient = true,
                 Settings = new Implementation.Settings()
                 {
-                    AllTransactionsDisabled = allTransactionsDisabled
+                    Implementation = grainImplementation
                 }
             };
         }

@@ -43,7 +43,7 @@ namespace HelloWorldOperations
 
             if (gotmoney)
             {
-                await  context.Perform(new Deposit()
+                await context.Perform(new Deposit()
                     {
                         AccountNumber = To,
                         Amount = Amount

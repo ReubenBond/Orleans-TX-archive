@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 namespace Operations.Implementation
 {
     [StatelessWorker]
-    public class GenericCoordinatorGrain : Grain, IGenericCoordinatorGrain
+    [Reentrant]
+    public class GenericCoordinatorGrain : Grain, ICoordinatorGrain
     {
         public Task<TReturn> NonTransactionally<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
