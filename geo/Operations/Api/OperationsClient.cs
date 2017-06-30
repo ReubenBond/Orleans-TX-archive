@@ -1,4 +1,4 @@
-﻿using Operations.Implementation;
+﻿using GeoBenchmarks.Operations.Implementation;
 using Orleans;
 using System;
 using System.Collections.Generic;
@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Operations 
+namespace GeoBenchmarks.Operations 
 {
     /// <summary>
     /// A static class that serves as an entry point to operations functionality on the client.

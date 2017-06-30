@@ -1,4 +1,4 @@
-﻿using Operations;
+﻿using GeoBenchmarks.Operations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +11,7 @@ namespace Transfer.Operations.Bank
     /// Atomically transfers money between two accounts.
     /// </summary>
     [Serializable]
-    public class Transfer : IComposedOperation<bool>
+    public class AccountToAccountTransfer : IComposedOperation<bool>
     {
         /// <summary>
         /// The account to debit.

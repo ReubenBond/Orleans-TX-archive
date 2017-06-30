@@ -11,7 +11,7 @@ using Orleans.EventSourcing;
 using Orleans.Concurrency;
 using Orleans.Storage;
 
-namespace Operations.Implementation
+namespace GeoBenchmarks.Operations.Implementation
 {
 
     [Reentrant]

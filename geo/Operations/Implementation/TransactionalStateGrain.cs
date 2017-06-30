@@ -8,7 +8,7 @@ using Orleans.EventSourcing.Transactions;
 using Orleans.Serialization;
 using Orleans.Transactions;
 
-namespace Operations.Implementation
+namespace GeoBenchmarks.Operations.Implementation
 {
 
 

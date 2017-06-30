@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Operations.Implementation;
+using GeoBenchmarks.Operations.Implementation;
 
-namespace Operations
+namespace GeoBenchmarks.Operations
 {
     public interface IComposedOperation<TReturn>  
     {

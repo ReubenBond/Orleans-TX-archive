@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using Orleans;
 
-namespace Operations.Implementation
+namespace GeoBenchmarks.Operations.Implementation
 {
 
     public interface ITransactionalJournaledStateGrain<TState> : Orleans.IGrainWithStringKey, IStorageGrain<TState>

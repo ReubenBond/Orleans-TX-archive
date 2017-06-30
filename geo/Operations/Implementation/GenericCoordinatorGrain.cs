@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Operations.Implementation
+namespace GeoBenchmarks.Operations.Implementation
 {
     [StatelessWorker]
     [Reentrant]
