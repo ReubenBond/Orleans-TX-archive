@@ -28,7 +28,31 @@
         // before running the script
 
 
-            function makescenarioall(prototype) {
+            function makescenarioall() {
+
+                // Do we want to generate transaction-less specifications/scenarios?
+                var transactionless = true;
+
+                // Determine if we are in the cloud or not.
+                var cloud = true;
+
+                // Generate appropriate prototype;
+                var duration = 0;
+                var prototype = {};
+
+                if (cloud) {
+                    duration = 120;
+
+                    prototype = {
+                        Robots: 100, Rate: 4, Duration: duration, Warmup: 5, Cooldown: 5, Trace: ""
+                    };
+                } else {
+                    duration = 10;
+
+                    prototype = {
+                        Robots: 10, Rate: 2, Duration: duration, Warmup: 1, Cooldown: 1, Trace: "lt"
+                    }
+                }
 
                 var spec =
                     {
@@ -40,45 +64,47 @@
                         "scenarios": []
                     };
  
-                var makeseries = function (transactional, accountrate) {
+                var makeseries = function (transactional, accountrate, duration) {
 
                     spec.scenarios.push({
                         Accounts: Math.round((prototype.Robots * prototype.Rate) / accountrate),
                         Transactional: transactional,
+                        Duration: duration
                     });
 
                 };
 
-                function makeall(accountrate) {
-                    makeseries(true, accountrate);
-                    makeseries(false, accountrate);                  
+                // Generate varying scenarios for each.
+                function makeall(accountrate, duration) {
+
+                    if (!transactionless) {
+                        makeseries(false, accountrate, duration);
+                        makeseries(false, accountrate, duration / 2);
+                    }
+
+                    makeseries(true, accountrate, duration);
+                    makeseries(true, accountrate, duration / 2);
+
                 }
 
-                makeall(0.01);
-                //makeall(0.1);
-                //makeall(1);
-                makeall(10);
-                //makeall(100);
+                if (cloud) {
+                    //makeall(0.01, duration);
+                    makeall(0.1, duration);
+                    makeall(1, duration);
+                    makeall(10, duration);
+                    makeall(100, duration);
+                }
+                else {
+                    makeall(100, duration);
+                }
 
                 // Low to high for the number of clients.
                 spec.scenarios = spec.scenarios.reverse();
 
                 return spec;
             }
- 
 
-            //// instance used in cloud
-            //var spec = makescenarioall({
-            //    Robots: 100, Rate: 4, Duration: 30, Warmup: 5, Cooldown: 5, Trace: ""
-            //});
-
-
-            // small instance for local debugging
-            var spec = makescenarioall({
-                Robots: 10, Rate: 2, Duration: 10, Warmup: 1, Cooldown: 1, Trace: "lt"
-            });
-
-
+            var spec = makescenarioall();
 
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
