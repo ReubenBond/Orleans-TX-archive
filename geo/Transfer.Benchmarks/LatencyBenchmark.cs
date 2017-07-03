@@ -15,7 +15,7 @@ namespace Transfer.Benchmarks
 
 
         // name of this benchmark
-        public string Name { get { return "transfer-latency"; } }
+        public string Name { get { return "txlb"; } }
 
 
         public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
