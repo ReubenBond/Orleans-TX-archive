@@ -323,10 +323,6 @@
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\Transfer.Benchmarks\Transfer.Benchmarks.csproj">
-      <Project>{670f2563-3b0f-4401-b05d-39cd0cf5f761}</Project>
-      <Name>Transfer.Benchmarks</Name>
-    </ProjectReference>
     <ProjectReference Include="..\..\Transfer.Operations\Transfer.Operations.csproj">
       <Project>{acc813a4-1108-4935-b481-056a0a4cfc2a}</Project>
       <Name>Transfer.Operations</Name>
