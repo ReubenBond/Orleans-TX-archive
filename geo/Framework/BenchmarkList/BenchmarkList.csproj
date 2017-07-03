@@ -92,6 +92,10 @@
       <Project>{6123fb2f-6daf-4188-8b43-a97261f0424d}</Project>
       <Name>Size.Benchmarks</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\Transfer.Benchmarks\Transfer.Benchmarks.csproj">
+      <Project>{670f2563-3b0f-4401-b05d-39cd0cf5f761}</Project>
+      <Name>Transfer.Benchmarks</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Common\Common.csproj">
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
