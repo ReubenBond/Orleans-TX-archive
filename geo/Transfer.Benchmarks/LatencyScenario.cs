@@ -80,6 +80,8 @@ namespace Transfer.Benchmarks
                 this.context = context;
                 this.parameters = parameters;
 
+                context.Trace("getting the account list...");
+
                 accounts = Initialization.GetAccountList(parameters);
 
                 context.Trace("depositing initial money...");
