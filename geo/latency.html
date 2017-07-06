@@ -29,7 +29,7 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var duration = 0;
@@ -72,7 +72,7 @@
                 // Generate varying scenarios for each.
                 function makeall(accountrate, duration) {
 
-                    if (!transactionless) {
+                    if (transactionless) {
                         makeseries(false, accountrate, duration);
                         makeseries(false, accountrate, duration / 2);
                     }
@@ -83,14 +83,14 @@
                 }
 
                 if (cloud) {
-                    //makeall(0.01, duration);
+                    makeall(0.01, duration);
                     makeall(0.1, duration);
                     makeall(1, duration);
                     makeall(10, duration);
                     makeall(100, duration);
                 }
                 else {
-                    makeall(100, duration);
+                    makeall(10, duration);
                 }
 
                 // Low to high for the number of clients.
