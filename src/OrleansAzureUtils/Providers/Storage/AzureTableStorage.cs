@@ -456,6 +456,7 @@ namespace Orleans.Storage
         private string GetKeyString(GrainReference grainReference)
         {
             var key = String.Format("{0}_{1}", serviceId, grainReference.ToKeyString());
+            key = key.GetHashCode().ToString("X") + (key + "aaargh").GetHashCode().ToString("X");
             return AzureStorageUtils.SanitizeTableProperty(key);
         }
 
