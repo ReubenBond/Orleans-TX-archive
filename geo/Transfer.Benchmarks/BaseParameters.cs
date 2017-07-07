@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Common;
+using GeoBenchmarks.Operations;
 using Orleans;
 using System;
 using System.Collections.Generic;
@@ -17,10 +18,10 @@ namespace Transfer.Benchmarks
         /// </summary>
         public int Accounts { get; set; }
 
-        /// <summary>
+         /// <summary>
         /// The mode in which to execute the transfers
         /// </summary>
-        public bool Transactional { get; set; }
+        public GrainImplementations Implementation { get; set; }
 
         /// <summary>
         /// initial balance of each account

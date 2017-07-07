@@ -108,19 +108,10 @@ namespace Transfer.Benchmarks
 
                 try
                 {
-                    if (parameters.Transactional)
-                    {
-                        var operationsClientContext = OperationsClient.GetContext(GrainImplementations.TransactionalState);
-                        var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                        await operationsClientContext.Perform(op);
-                    }
-                    else
-                    {
-                        var operationsClientContext = OperationsClient.GetContext(GrainImplementations.Grain);
-                        var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                        await operationsClientContext.Perform(op);
-                    }
-                    
+                    var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+                    var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                    await operationsClientContext.Perform(op);
+
                     sw.Stop();
                     context.RecordLatency(nameof(LatencyCategories.success), (float)sw.Elapsed.TotalMilliseconds);
                 }

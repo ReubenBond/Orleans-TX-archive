@@ -37,7 +37,7 @@ namespace Transfer.Benchmarks
         // a short human-readable string describing the test, used for filenames and in display
         public override string ToString()
         {
-            return string.Format($"{Robots}robots-{Accounts}accts-{Duration}sec-{base.Transactional}");
+            return string.Format($"{Robots}robots-{Accounts}accts-{Duration}sec-{base.Implementation}");
         }
 
     }

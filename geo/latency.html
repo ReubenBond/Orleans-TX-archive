@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = true;
+                var transactionless = false;
 
                 // Determine if we are in the cloud or not.
                 var cloud = false;
@@ -63,7 +63,7 @@
 
                     spec.scenarios.push({
                         Accounts: Math.round((prototype.Robots * prototype.Rate) / accountrate),
-                        Transactional: transactional,
+                        Transactional: transactional ? "TransactionalJournaledState" : "Grain" ,
                         Duration: duration
                     });
 

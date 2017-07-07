@@ -44,31 +44,15 @@ namespace Transfer.Benchmarks
         /// <returns></returns>
         public static async Task DepositInitialMoney(BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance)
         {
-            if (parameters.Transactional)
-            {
-                var context = OperationsClient.GetContext(GrainImplementations.TransactionalState);
+            var context = OperationsClient.GetContext(parameters.Implementation);
 
-                // TODO: Duplicated, refactor when context is extracted.
-                var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
-                for (int i = myIndex; i < accounts.Length; i += numPartitions)
-                {
-                    var op = new Deposit() { AccountNumber = accounts[i], Amount = initialBalance };
-                    depositTasks.Add(context.Perform(op));
-                }
-                await Task.WhenAll(depositTasks);
-            }
-            else
+            var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
-                var context = OperationsClient.GetContext(GrainImplementations.Grain);
-
-                var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
-                for (int i = myIndex; i < accounts.Length; i += numPartitions)
-                {
-                    var op = new Deposit() { AccountNumber = accounts[i], Amount = initialBalance };
-                    depositTasks.Add(context.Perform(op));
-                }
-                await Task.WhenAll(depositTasks);
+                var op = new Deposit() { AccountNumber = accounts[i], Amount = initialBalance };
+                depositTasks.Add(context.Perform(op));
             }
-        } 
+            await Task.WhenAll(depositTasks);
+        }
     }
 }
