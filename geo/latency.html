@@ -72,7 +72,7 @@
                 // Generate varying scenarios for each.
                 function makeall(accountrate, duration) {
 
-                    if (transactionless) {
+                    if (!transactionless) {
                         makeseries(false, accountrate, duration);
                         makeseries(false, accountrate, duration / 2);
                     }
