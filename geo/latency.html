@@ -63,7 +63,7 @@
 
                     spec.scenarios.push({
                         Accounts: Math.round((prototype.Robots * prototype.Rate) / accountrate),
-                        Transactional: transactional ? "TransactionalJournaledState" : "Grain" ,
+                        Implementation: transactional ? "TransactionalJournaledState" : "Grain" ,
                         Duration: duration
                     });
 
