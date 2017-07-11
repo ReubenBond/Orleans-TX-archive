@@ -14,17 +14,17 @@ namespace Orleans.EventSourcing.Transactions
             this.StateName = facetConfig.ParameterName;
         }
 
-        public TransactionalJournaledStateConfiguration(string logConsistencyProviderName, string storageProviderName, string stateName)
+        public TransactionalJournaledStateConfiguration(string logConsistencyProviderName, string storageName, string stateName)
         {
             this.LogConsistencyProviderName = logConsistencyProviderName;
-            this.StorageProviderName = storageProviderName;
+            this.StorageName = storageName;
             this.StateName = stateName;
         }
 
 
 
         public string LogConsistencyProviderName { get; }
-        public string StorageProviderName { get; }
+        public string StorageName { get; }
         public string StateName { get; }
     }
 

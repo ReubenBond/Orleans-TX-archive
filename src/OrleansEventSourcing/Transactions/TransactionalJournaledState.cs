@@ -42,6 +42,7 @@ namespace Orleans.EventSourcing.Transactions
         private ILogConsistencyProtocolServices protocolServices;
         private TransactionalJournaledStateConfiguration config;
         private ITransactionalResource transactionalResource;
+        private ICustomTransactionalStorage<TState, TEvent> customStorage;
         private Grain grain;
         private Logger logger;
         private string logIdentity;
@@ -50,7 +51,7 @@ namespace Orleans.EventSourcing.Transactions
         private TState cachedCurrentState;
 
         // keep per-transaction information for preparation purposes
-        private SortedDictionary<long, List<Task<bool>>> preparationTasks = new SortedDictionary<long, List<Task<bool>>>();
+        private readonly SortedDictionary<long, List<Task<bool>>> preparationTasks = new SortedDictionary<long, List<Task<bool>>>();
 
         // the log view adaptor we use for persisting the state & metadata for this transactional grain
         // it uses lower-layer LState and LEvent types
@@ -123,7 +124,7 @@ namespace Orleans.EventSourcing.Transactions
         /// <inheritdoc/>
         public void RaiseEvent(TEvent @event)
         {
-            if (@event == null) throw new ArgumentNullException("event");
+            if (@event == null) throw new ArgumentNullException(nameof(@event));
 
             var info = TransactionContext.GetTransactionInfo();
 
@@ -307,7 +308,7 @@ namespace Orleans.EventSourcing.Transactions
                 .Where(version => agent.IsAborted(version.TransactionId))
                 .ToList();
 
-            if (cancelledChanges.Count() > 0)
+            if (cancelledChanges.Count > 0)
             {
                 storageAdaptor.SubmitRange(cancelledChanges.Select(version =>
                      new StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent()
@@ -486,18 +487,34 @@ namespace Orleans.EventSourcing.Transactions
 
             logger.Verbose2("{0} Bind {1} {2}", logIdentity, containerGrain, config.StateName);
 
+            // setup custom storage
+            if (!string.IsNullOrWhiteSpace(this.config.StorageName))
+            {
+                this.customStorage = serviceProvider.GetServiceByName<ICustomTransactionalStorage<TState, TEvent>>(
+                        this.config.StorageName);
+            }
+            if (this.customStorage != null)
+            {
+                await this.customStorage.Initialize(grain, config.StateName, ApplicationFunction);
+            }
+
             // get log consistency provider
-            ILogConsistencyProvider logConsistencyProvider = string.IsNullOrWhiteSpace(config.LogConsistencyProviderName)
+            string logConsistencyProviderName = !string.IsNullOrWhiteSpace(config.LogConsistencyProviderName)
+                ? config.LogConsistencyProviderName
+                : this.customStorage != null
+                    ? TransactionalJournalingConstants.CustomStorageLogConsistencyProvider
+                    : string.Empty;
+            ILogConsistencyProvider logConsistencyProvider =  string.IsNullOrWhiteSpace(logConsistencyProviderName)
                 ? serviceProvider.GetRequiredService<ILogConsistencyProvider>()
-                : serviceProvider.GetServiceByKey<string, ILogConsistencyProvider>(config.LogConsistencyProviderName);
+                : serviceProvider.GetServiceByKey<string, ILogConsistencyProvider>(logConsistencyProviderName);
 
             // get storage provider if needed
             IStorageProvider storageProvider = null;
             if (logConsistencyProvider.UsesStorageProvider)
             {
-                storageProvider = string.IsNullOrWhiteSpace(this.config.StorageProviderName)
+                storageProvider = string.IsNullOrWhiteSpace(this.config.StorageName)
                    ? serviceProvider.GetRequiredService<IStorageProvider>()
-                    : serviceProvider.GetServiceByKey<string, IStorageProvider>(this.config.StorageProviderName);
+                    : serviceProvider.GetServiceByKey<string, IStorageProvider>(this.config.StorageName);
             }
 
             // create the protocol services
@@ -521,12 +538,6 @@ namespace Orleans.EventSourcing.Transactions
             Restore();
 
             await storageAdaptor.PostOnActivate();
-        }
-
-        private string StoredName()
-        {
-            // TODO: Improve naming.  FullName includes assembly names and versions if type is generic. - jbragg
-            return $"{this.grain.GetType().FullName}-{config.StateName}";
         }
 
         public bool Equals(ITransactionalResource other)
@@ -614,10 +625,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public async Task<KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>> ReadStateFromStorage()
         {
-            // get storage handle - for now this is just the grain object
-            var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
-
-            var result = await handle.Load();
+            var result = await this.customStorage.Load();
 
             if (string.IsNullOrEmpty(result.JsonMetaData))
             {
@@ -649,9 +657,6 @@ namespace Orleans.EventSourcing.Transactions
 
         public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel<TState, TEvent, TransactionalResourceVersion>.IEvent> updates, int expectedversion)
         {
-            // get storage handle - for now this is just the grain object
-            var handle = grain as ICustomTransactionalStorage<TState, TEvent>;
-
             if (expectedversion != metaData.UpdateCount)
             {
                 // somehow we got out of sync with storage
@@ -708,7 +713,7 @@ namespace Orleans.EventSourcing.Transactions
             // write to storage
             try
             {
-                eTag = await handle.UpdateStorage(eTag, JsonConvert.SerializeObject(metaData), prepare, confirm, cancel);
+                eTag = await this.customStorage.UpdateStorage(eTag, JsonConvert.SerializeObject(metaData), prepare, confirm, cancel);
 
                 // all updates were successfully applied to storage.
                 return true;

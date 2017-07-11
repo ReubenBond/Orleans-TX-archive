@@ -72,6 +72,7 @@
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateConfiguration.cs" />
+    <Compile Include="Transactions\TransactionalJournalingConstants.cs" />
     <Compile Include="Transactions\TransactionalStorageModel.cs" />
   </ItemGroup>
   <ItemGroup>

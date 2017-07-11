@@ -1,23 +1,26 @@
-﻿using Orleans;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using UnitTests.GrainInterfaces;
+using Orleans;
 using Orleans.EventSourcing.Transactions;
 
-namespace UnitTests.Grains.Transactions
+namespace Tester.TransactionsTests.Memory
 {
-    class CustomTransactionalStorageGrain<S, E> : Grain, ICustomTransactionalStorageGrain<S, E>
+    public class MemoryCustomTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()
         where E : class
     {
-        // grain state represents storage
-        private S state = new S();
-        private Dictionary<string, E> prepared = new Dictionary<string, E>();
+        private readonly S state = new S();
+        private readonly Dictionary<string, E> prepared = new Dictionary<string, E>();
         private string metaData;
         private string eTag = Guid.NewGuid().ToString();
+        private Action<S, E> applicationFunction;
+
+        public Task Initialize(Grain grain, string stateName, Action<S, E> applicationFunction)
+        {
+            this.applicationFunction = applicationFunction;
+            return Task.CompletedTask;
+        }
 
         public Task<TransactionalStorageLoadResponse<S, E>> Load()
         {
@@ -51,20 +54,12 @@ namespace UnitTests.Grains.Transactions
 
             foreach (var c in confirm)
             {
-                ApplicationFunction(state, prepared[c]);
+                this.applicationFunction(state, prepared[c]);
                 prepared.Remove(c);
             }
 
             eTag = Guid.NewGuid().ToString();
             return Task.FromResult(eTag);
         }
-
-        private static void ApplicationFunction<S,E>(S state, E @event)
-        {
-            dynamic s = state;
-            dynamic e = @event;
-            s.Apply(e);
-        }
- 
     }
 }

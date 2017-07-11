@@ -22,9 +22,9 @@ namespace Tester.TransactionsTests.Memory
             protected override TestCluster CreateTestCluster()
             {
                 var options = new TestClusterOptions();
-                options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
+                options.ClusterConfiguration.UseStartupType<MemoryTransactionsFixture.Startup>();
+                options.ClusterConfiguration.UseTransactionalJournaling();
                 options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
-                options.ClusterConfiguration.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionTestConstants.CustomStorageLogConsistency);
                 options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
                 options.ClusterConfiguration.Globals.Transactions.TransactionServiceFactoryTypeName = typeof(TransactionServiceProxyFactory).AssemblyQualifiedName;
                 options.ClientConfiguration.UseMemoryTransactionLog();

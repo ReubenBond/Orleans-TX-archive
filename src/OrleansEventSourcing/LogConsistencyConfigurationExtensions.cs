@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.EventSourcing.Transactions;
 
 namespace Orleans.Runtime.Configuration
 { 
@@ -59,6 +62,24 @@ namespace Orleans.Runtime.Configuration
                 properties.Add("PrimaryCluster", primaryCluster);
 
             config.Globals.RegisterLogConsistencyProvider<EventSourcing.CustomStorage.LogConsistencyProvider>(providerName, properties);
+        }
+
+        /// <summary>
+        /// Adds support for Transactional Journaling
+        /// </summary>
+        /// <param name="config">The cluster configuration object to add provider to.</param>
+        /// <param name="primaryCluster">Name of primary cluster.</param>
+        public static void UseTransactionalJournaling(this ClusterConfiguration config,string primaryCluster = null)
+        {
+            config.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionalJournalingConstants.CustomStorageLogConsistencyProvider, primaryCluster);
+        }
+
+        /// <summary>
+        /// Adds support for Transactional Journaling to service collection
+        /// </summary>
+        public static void UseTransactionalJournaling(this IServiceCollection services)
+        {
+            services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
         }
     }
 }

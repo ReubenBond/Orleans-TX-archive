@@ -15,9 +15,10 @@ namespace Test.TransactionsTests
 
         // log-consistency providers
         public const string StateStorageLogConsistency = "StateBasedLogConsistency";
-        public const string CustomStorageLogConsistency = "CustomStorageLogConsistency";
 
-
+        // custom storage
+        public const string CustomStorage = "CustomStorage";
+        
         public const int MaxCoordinatedTransactions = 8;
     }
 }

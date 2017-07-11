@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Net;
 using System.Threading.Tasks;
 using Microsoft.WindowsAzure.Storage;
@@ -538,6 +537,36 @@ namespace Orleans.AzureUtils
                     Logger.Warn(ErrorCode.AzureTable_37,
                         $"Intermediate error bulk inserting {collection.Count} entries in the table {TableName}", exc);
                 }
+            }
+            finally
+            {
+                CheckAlertSlowAccess(startTime, operation);
+            }
+        }
+
+        /// <summary>
+        /// Perform batch operation
+        /// </summary>
+        /// <param name="batchOperation"></param>
+        /// <returns></returns>
+        public async Task PerformBatchOperation(TableBatchOperation batchOperation)
+        {
+            const string operation = "PerformBatchOperation";
+            var startTime = DateTime.UtcNow;
+            try
+            {
+                await tableReference.ExecuteBatchAsync(batchOperation);
+
+            }
+            catch (Exception exc)
+            {
+                // Out of retries...
+                var errorMsg = $"Failed to perform Azure storage table {TableName} batch operation: {exc.Message}";
+                if (!AzureStorageUtils.TableStorageDataNotFound(exc))
+                {
+                    Logger.Warn(ErrorCode.AzureTable_09, errorMsg, exc);
+                }
+                throw new OrleansException(errorMsg, exc);
             }
             finally
             {

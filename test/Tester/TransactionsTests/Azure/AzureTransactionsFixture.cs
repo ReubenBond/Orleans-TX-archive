@@ -1,8 +1,13 @@
-﻿using Orleans.Runtime.Configuration;
+﻿using System;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.EventSourcing.Transactions;
+using Orleans.Runtime;
+using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
 using Test.TransactionsTests;
 using Tester.TransactionsTests.Runners;
 using TestExtensions;
+using UnitTests.Grains;
 
 namespace Tester.TransactionsTests.Azure
 {
@@ -11,12 +16,21 @@ namespace Tester.TransactionsTests.Azure
         protected override TestCluster CreateTestCluster()
         {
             var options = new TestClusterOptions();
-            options.ClusterConfiguration.UseStartupType<TransactionsStartup>();
+            options.ClusterConfiguration.UseTransactionalJournaling();
+            options.ClusterConfiguration.UseStartupType<Startup>();
             options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
-            options.ClusterConfiguration.AddCustomStorageInterfaceBasedLogConsistencyProvider(TransactionTestConstants.CustomStorageLogConsistency);
             options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
             options.ClusterConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
             return new TestCluster(options);
+        }
+
+        public class Startup : TransactionsStartup
+        {
+            public override IServiceProvider ConfigureServices(IServiceCollection services)
+            {
+                services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>, AzureTableCustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>>(TransactionTestConstants.CustomStorage);
+                return base.ConfigureServices(services);
+            }
         }
     }
 }

@@ -145,7 +145,6 @@
     <Compile Include="StreamCheckpoint.cs" />
     <Compile Include="StreamInterceptionGrain.cs" />
     <Compile Include="StuckGrain.cs" />
-    <Compile Include="Transactions\CustomTransactionalStorageGrain.cs" />
     <Compile Include="Transactions\DeactivatingTransactionCoordinatorGrain.cs" />
     <Compile Include="Transactions\DeactivatingTransactionState.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionState.cs" />
