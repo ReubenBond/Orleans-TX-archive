@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
-VisualStudioVersion = 15.0.26228.9
+VisualStudioVersion = 15.0.26403.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Framework", "Framework", "{4FFD5CB8-CA2D-4785-8F3A-C48FAEC3CF5A}"
 EndProject
@@ -79,6 +79,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Transfer", "Transfer", "{22ABC656-165C-4BDC-83C8-A9824BD9059D}"
 	ProjectSection(SolutionItems) = preProject
 		latency.html = latency.html
+		throughput.html = throughput.html
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Transfer.Operations", "Transfer.Operations\Transfer.Operations.csproj", "{ACC813A4-1108-4935-B481-056A0A4CFC2A}"

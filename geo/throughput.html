@@ -1,0 +1,112 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Transfer Throughput Experiments</title>
+</head>
+<body>
+    <h3>These tests measure throughput of account transfers.</h3>
+    <p><button onclick="generate()">Generate</button></p>
+    <p><input type="text" id="line" style="width:98%" /></p>
+    <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
+    <script>
+        function generate() {
+
+            var offsetbase = 0;
+
+            // we use this script to generate json specifications for tests to run
+            // from within VS, just choose "View in Browser" and hit the "Generate" button
+            // then copy the line on top containing the JSON test specification
+            // (on IE copying is automatic)
+            //
+            // to select a particular test / group of tests to run, just comment / uncomment lines below
+            // before running the script
+
+
+            function makescenarioall() {
+
+                // Do we want to generate transaction-less specifications/scenarios?
+                var transactionless = true;
+
+                // Determine if we are in the cloud or not.
+                var cloud = false;
+
+                // Generate appropriate prototype;
+                var duration = 0;
+                var prototype = {};
+                
+                if (cloud) {
+                    prototype = {};
+                } else {
+                    prototype = {
+                        Accounts: 100,
+                        RunClientsInSilo: true,
+                        StartLoad: 2,
+                        MaxLoad: 10,
+                        RampDuration: 5,
+                        HoldDuration: 5,
+                        Resolution: 2,
+                        LatencyLimit: 1000,
+                        ThroughputWindow: 5,
+                        Trace: "lt"
+                    };
+                }
+
+                var spec =
+                    {
+                        "benchmark": {
+                            "type": "Transfer.Benchmarks.ThroughputBenchmark",
+                            "assembly": "Transfer.Benchmarks"
+                        },
+                        "prototype": prototype,
+                        "scenarios": []
+                    };
+
+                var makeseries = function (transactional) {
+
+                    spec.scenarios.push({
+                        Accounts: prototype.Accounts,
+                        Implementation: transactional ? "TransactionalJournaledState" : "Grain"
+                    });
+
+                };
+
+                // Generate varying scenarios for each.
+                function makeall(accountrate) {
+
+                    if (transactionless) {
+                        makeseries(false);
+                    }
+
+                    //makeseries(true);
+
+                }
+
+                if (cloud) {
+                    makeall();
+                }
+                else {
+                    makeall();
+                }
+
+                // Low to high for the number of clients.
+                spec.scenarios = spec.scenarios.reverse();
+
+                return spec;
+            }
+
+            var spec = makescenarioall();
+
+            // output result both using multiple lines and
+            document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
+            document.getElementById("line").value = JSON.stringify(spec);
+
+            if (window.clipboardData) { // on Internet Explorer, copy to clipboard
+                window.clipboardData.setData("Text", JSON.stringify(spec));
+            }
+
+        }
+    </script>
+
+</body>
+</html>

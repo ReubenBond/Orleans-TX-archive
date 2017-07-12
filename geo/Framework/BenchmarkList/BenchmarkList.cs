@@ -28,7 +28,8 @@ namespace GeoBenchmarks
             Register(new Accounts.Benchmarks.LatencyBenchmark());
             Register(new Accounts.Benchmarks.ThroughputBenchmark());
             Register(new Transfer.Benchmarks.LatencyBenchmark());
-
+            Register(new Transfer.Benchmarks.ThroughputBenchmark());
+            
             //----------------------------------------------------------------------------------
         }
 
