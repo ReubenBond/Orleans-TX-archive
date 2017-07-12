@@ -13,10 +13,8 @@ namespace Transfer.Benchmarks
     public class LatencyBenchmark : IBenchmark, ISupportsPowerQuery
     {
 
-
         // name of this benchmark
         public string Name { get { return "txlb"; } }
-
 
         public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
@@ -26,16 +24,11 @@ namespace Transfer.Benchmarks
         }
 
 
-
         public void GeneratePowerQuery(PowerQueryBuilder pq)
         {
             FixedRateTemplate.GeneratePowerQueryForResults(pq);
         }
-
-
     }
-
-
 }
 
 
