@@ -250,6 +250,10 @@ namespace GeoBenchmarks.Common.Templates
             results["started"] = JToken.FromObject(windowStarts);
             results["finished"] = JToken.FromObject(windowSuccesses);
             results["failed"] = JToken.FromObject(windowFailures);
+            results["num_failed"] = JToken.FromObject(failedall[vectorlength - 1]);
+            results["num_started"] = JToken.FromObject(startedall[vectorlength - 1]);
+            results["num_finished"] = JToken.FromObject(finishedall[vectorlength - 1]);
+            results["percentage_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]));
 
             return results.ToString();
         }
