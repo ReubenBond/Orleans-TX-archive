@@ -109,6 +109,7 @@ namespace Transfer.Benchmarks
                         // finished if returned within time bounds bounds
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
+                            context.Trace($"Finished in {time.TotalMilliseconds}.");
                             requestLoopContext.RecordFinished();
                         }
 
