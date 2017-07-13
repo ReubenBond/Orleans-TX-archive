@@ -36,17 +36,30 @@
                 var prototype = {};
                 
                 if (cloud) {
-                    prototype = {};
-                } else {
                     prototype = {
-                        Accounts: 100,
+                        Robots: 10,
+                        Accounts: 1000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
-                        MaxLoad: 10,
+                        MaxLoad: 5,
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
-                        LatencyLimit: 255,
+                        LatencyLimit: 100,
+                        ThroughputWindow: 5,
+                        Trace: ""
+                    };
+                } else {
+                    prototype = {
+                        Robots: 10,
+                        Accounts: 1000,
+                        RunClientsInSilo: true,
+                        StartLoad: 2,
+                        MaxLoad: 5,
+                        RampDuration: 5,
+                        HoldDuration: 30,
+                        Resolution: 2,
+                        LatencyLimit: 100,
                         ThroughputWindow: 5,
                         Trace: "lt"
                     };
@@ -78,7 +91,7 @@
                         makeseries(false);
                     }
 
-                    makeseries(true);
+                    //makeseries(true);
 
                 }
 
