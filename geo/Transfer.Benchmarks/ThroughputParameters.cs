@@ -56,7 +56,7 @@ namespace Transfer.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{MaxLoad}on{Accounts}");
+            return string.Format($"{MaxLoad}maxload-{Accounts}accounts-{LatencyLimit}latencylimit-{base.Implementation}");
         }
     }
 }
