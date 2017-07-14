@@ -99,6 +99,10 @@ namespace Transfer.Benchmarks
                         // make sure not to go out of the bounds of the array.
                         var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (parameters.Accounts - 1);
 
+                        requestLoopContext.RecordStarted();
+
+                        tracer?.Trace($"Transfer");
+
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
                         var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         await operationsClientContext.Perform(op);
