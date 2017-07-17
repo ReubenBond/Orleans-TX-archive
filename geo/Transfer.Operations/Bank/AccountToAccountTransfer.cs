@@ -52,6 +52,15 @@ namespace Transfer.Operations.Bank
             }
             else
             {
+                // Always log a write operation for the deposit, 
+                // regardless of the withdrawl was successful.
+                await context.Perform(new Account.Deposit()
+                {
+                    AccountNumber = To,
+                    Amount = 0
+                });
+
+                // Precondition failed.
                 return false;
             }
         }
