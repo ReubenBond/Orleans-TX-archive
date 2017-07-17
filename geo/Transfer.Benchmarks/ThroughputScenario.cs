@@ -113,14 +113,13 @@ namespace Transfer.Benchmarks
                         var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         await operationsClientContext.Perform(op);
 
-                        
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
                         // finished if returned within time bounds bounds
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
-                            context.Trace($"Finished in {time.TotalMilliseconds}.");
+                            //context.Trace($"Finished in {time.TotalMilliseconds}.");
                             requestLoopContext.RecordFinished();
                         }
 
