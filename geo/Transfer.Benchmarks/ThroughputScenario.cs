@@ -111,7 +111,7 @@ namespace Transfer.Benchmarks
                         
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
                         var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                        await operationsClientContext.Perform(op);
+                        var successful = await operationsClientContext.Perform(op);
 
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
@@ -119,8 +119,15 @@ namespace Transfer.Benchmarks
                         // finished if returned within time bounds bounds
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
-                            //context.Trace($"Finished in {time.TotalMilliseconds}.");
-                            requestLoopContext.RecordFinished();
+                            if (successful)
+                            {
+                                //context.Trace($"Finished in {time.TotalMilliseconds}.");
+                                requestLoopContext.RecordFinished();
+                            }
+                            else
+                            {
+                                requestLoopContext.RecordPreconditionFailed();
+                            }
                         }
 
                         // throw away requests that took too long
