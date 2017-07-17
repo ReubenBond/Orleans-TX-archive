@@ -28,6 +28,9 @@ namespace Transfer.Operations.Account
             }
             else
             {
+                // Even if the operation fails, perform a write.
+                state.Balance -= 0;
+                state.PreconditionFailed += 1;
                 return false;
             }
         }
