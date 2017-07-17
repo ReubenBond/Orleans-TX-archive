@@ -85,8 +85,12 @@ namespace GeoBenchmarks.Common.Templates
             void RecordFinished();
 
             void RecordFailed();
-        }
 
+            void RecordDeadlineFailed();
+
+            void RecordExceptionFailed();
+        }
+        
         #endregion
 
         #region results
@@ -164,6 +168,8 @@ namespace GeoBenchmarks.Common.Templates
             public long[] started { get; set; }
             public long[] finished { get; set; }
             public long[] failed { get; set; }
+            public long[] deadlinefailed { get; set; }
+            public long[] exceptionfailed { get; set; }
         }
 
         private string CollectResults(IConductorContext context, Task<string>[] robottasks)
@@ -200,6 +206,8 @@ namespace GeoBenchmarks.Common.Templates
             long[] startedall = new long[vectorlength];
             long[] failedall = new long[vectorlength];
             long[] clientall = new long[vectorlength];
+            long[] exceptionfailedall = new long[vectorlength];
+            long[] deadlinefailedall = new long[vectorlength];
 
             for (int i = 0; i < robottasks.Length; i++)
             {
@@ -210,6 +218,8 @@ namespace GeoBenchmarks.Common.Templates
                     startedall[j] += response.started[j];
                     failedall[j] += response.failed[j];
                     clientall[j] += response.numclients[j];
+                    exceptionfailedall[j] += response.exceptionfailed[j];
+                    deadlinefailedall[j] += response.deadlinefailed[j];
                 }
             }
 
@@ -222,6 +232,8 @@ namespace GeoBenchmarks.Common.Templates
             var windowSuccesses = new double[vectorlength - throughputwindow];
             var windowFailures = new double[vectorlength - throughputwindow];
             var windowClients = new int[vectorlength - throughputwindow];
+            var windowDeadlineFailures = new double[vectorlength - throughputwindow];
+            var windowExceptionFailures = new double[vectorlength - throughputwindow];
             var buckets = Math.Min(vectorlength - throughputwindow, 100);
 
             for (int end = throughputwindow; end < vectorlength; end++)
@@ -240,8 +252,15 @@ namespace GeoBenchmarks.Common.Templates
                 // number of requests that failed in the window
                 windowFailures[start] = (failedall[end] - failedall[start]) / windowWidthInSeconds;
 
+                // record the number of deadline missses.
+                windowDeadlineFailures[start] = (deadlinefailedall[end] - deadlinefailedall[start]) / windowWidthInSeconds;
+
+                // record the number of exception failures.
+                windowExceptionFailures[start] = (exceptionfailedall[end] - exceptionfailedall[start]) / windowWidthInSeconds;
+                
                 // attribute to median of clients in window, rounded to next resolution step
                 windowClients[start] = RoundToMultiple(clientall[(start + end)/ 2], Resolution);
+
             }
 
             JObject results = new JObject();
@@ -250,9 +269,13 @@ namespace GeoBenchmarks.Common.Templates
             results["started"] = JToken.FromObject(windowStarts);
             results["finished"] = JToken.FromObject(windowSuccesses);
             results["failed"] = JToken.FromObject(windowFailures);
+            results["exceptions"] = JToken.FromObject(windowExceptionFailures);
+            results["deadline_misses"] = JToken.FromObject(windowDeadlineFailures);
             results["num_failed"] = JToken.FromObject(failedall[vectorlength - 1]);
             results["num_started"] = JToken.FromObject(startedall[vectorlength - 1]);
             results["num_finished"] = JToken.FromObject(finishedall[vectorlength - 1]);
+            results["num_deadline_misses"] = JToken.FromObject(deadlinefailedall[vectorlength - 1]);
+            results["num_exception_failures"] = JToken.FromObject(exceptionfailedall[vectorlength - 1]);
             results["percentage_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]));
 
             return results.ToString();
@@ -267,6 +290,7 @@ namespace GeoBenchmarks.Common.Templates
         {
 
             public IRobotContext RobotContext { get; set; }
+
             public int RequestLoopNumber { get; set; }
 
             public IRobot Robot { get; set; }
@@ -283,10 +307,22 @@ namespace GeoBenchmarks.Common.Templates
             public volatile int reqstarted;
             public volatile int reqfinished;
             public volatile int reqfailed;
+            public volatile int reqdeadlinefailed;
+            public volatile int reqexceptionfailed;
 
             public void RecordStarted()
             {
                 Interlocked.Increment(ref reqstarted);
+            }
+
+            public void RecordDeadlineFailed()
+            {
+                Interlocked.Increment(ref reqdeadlinefailed);
+            }
+
+            public void RecordExceptionFailed()
+            {
+                Interlocked.Increment(ref reqexceptionfailed);
             }
 
             public void RecordFinished()
@@ -336,6 +372,9 @@ namespace GeoBenchmarks.Common.Templates
             var reqstarted = new List<long[]>();
             var reqfinished = new List<long[]>();
             var reqfailed = new List<long[]>();
+            var reqdeadlinefailed = new List<long[]>();
+            var reqexceptionfailed = new List<long[]>();
+
             var numclients = new List<long>();
             var tcs = new TaskCompletionSource<bool>();
             var cts = new CancellationTokenSource();
@@ -385,17 +424,24 @@ namespace GeoBenchmarks.Common.Templates
                                 var started = new long[c];
                                 var finished = new long[c];
                                 var failed = new long[c];
-
+                                var deadlinefailed = new long[c];
+                                var exceptionfailed = new long[c];
+                                
                                 for (var i = 0; i < c; i++)
                                 {
                                     started[i] = requestloops[i].reqstarted;
                                     finished[i] = requestloops[i].reqfinished;
                                     failed[i] = requestloops[i].reqfailed;
+                                    deadlinefailed[i] = requestloops[i].reqdeadlinefailed;
+                                    exceptionfailed[i] = requestloops[i].reqexceptionfailed;
+
                                 }
 
                                 reqstarted.Add(started);
                                 reqfinished.Add(finished);
                                 reqfailed.Add(failed);
+                                reqdeadlinefailed.Add(deadlinefailed);
+                                reqexceptionfailed.Add(exceptionfailed);
                                 numclients.Add(c);
                             }
 
@@ -467,7 +513,10 @@ namespace GeoBenchmarks.Common.Templates
                     numclients = numclients.ToArray(),
                     finished = reqfinished.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     failed = reqfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
-                    started = reqstarted.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray()
+                    started = reqstarted.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
+                    deadlinefailed = reqdeadlinefailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
+                    exceptionfailed = reqexceptionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray()
+
                 });
             }
 

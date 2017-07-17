@@ -67,6 +67,12 @@ namespace Transfer.Benchmarks
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }
 
+            public enum ThroughputFailureCategories
+            {
+                exception,
+                latency
+            };
+
             public Task DepositInitialMoney(int totalRobots)
             {
                 return Initialization.DepositInitialMoney(parameters, accounts, parameters.Accounts, context.RobotNumber, 20, parameters.InitialBalance);
@@ -102,10 +108,11 @@ namespace Transfer.Benchmarks
                         requestLoopContext.RecordStarted();
 
                         tracer?.Trace($"Transfer");
-
+                        
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
                         var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         await operationsClientContext.Perform(op);
+
                         
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
@@ -121,6 +128,7 @@ namespace Transfer.Benchmarks
                         else
                         {
                             context.Trace($"Finished in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            requestLoopContext.RecordDeadlineFailed();
                             requestLoopContext.RecordFailed();
                         }
                     }
@@ -132,6 +140,7 @@ namespace Transfer.Benchmarks
                     catch (Exception e)
                     {
                         tracer?.Trace($"Exception {e}");
+                        requestLoopContext.RecordExceptionFailed();
                         requestLoopContext.RecordFailed();
                     }
                 }
