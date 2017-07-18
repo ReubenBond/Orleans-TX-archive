@@ -287,7 +287,9 @@ namespace GeoBenchmarks.Common.Templates
             results["num_deadline_misses"] = JToken.FromObject(deadlinefailedall[vectorlength - 1]);
             results["num_exception_failures"] = JToken.FromObject(exceptionfailedall[vectorlength - 1]);
             results["num_precondition_failures"] = JToken.FromObject(preconditionfailedall[vectorlength - 1]);
-            results["percentage_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]));
+            results["percent_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]) * 100);
+            results["percent_exception_failed"] = JToken.FromObject((double)exceptionfailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + exceptionfailedall[vectorlength - 1]) * 100);
+            results["percent_deadline_missed"] = JToken.FromObject((double)deadlinefailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + deadlinefailedall[vectorlength - 1]) * 100);
 
             return results.ToString();
         }
