@@ -290,6 +290,7 @@ namespace GeoBenchmarks.Common.Templates
             results["percent_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]) * 100);
             results["percent_exception_failed"] = JToken.FromObject((double)exceptionfailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + exceptionfailedall[vectorlength - 1]) * 100);
             results["percent_deadline_missed"] = JToken.FromObject((double)deadlinefailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + deadlinefailedall[vectorlength - 1]) * 100);
+            results["avg_finished"] = JToken.FromObject(windowSuccesses.Average());
 
             return results.ToString();
         }
