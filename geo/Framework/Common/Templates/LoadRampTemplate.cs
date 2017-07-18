@@ -327,6 +327,9 @@ namespace GeoBenchmarks.Common.Templates
             public volatile int reqexceptionfailed;
             public volatile int reqpreconditionfailed;
 
+            private readonly static object finishedLatencyLockObj = new object();
+            public List<double> finishedLatencies = new List<double>();
+
             public void RecordStarted()
             {
                 Interlocked.Increment(ref reqstarted);
@@ -350,6 +353,14 @@ namespace GeoBenchmarks.Common.Templates
             public void RecordFinished()
             {
                 Interlocked.Increment(ref reqfinished);
+            }
+
+            public void RecordFinishedLatency(double latency)
+            {
+                lock (finishedLatencyLockObj)
+                {
+                    finishedLatencies.Add(latency);
+                }
             }
 
             public void RecordFailed()

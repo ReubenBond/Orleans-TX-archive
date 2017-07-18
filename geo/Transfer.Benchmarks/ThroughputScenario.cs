@@ -123,6 +123,7 @@ namespace Transfer.Benchmarks
                             {
                                 //context.Trace($"Finished in {time.TotalMilliseconds}.");
                                 requestLoopContext.RecordFinished();
+                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                             }
                             else
                             {
