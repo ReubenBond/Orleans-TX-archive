@@ -84,6 +84,8 @@ namespace GeoBenchmarks.Common.Templates
 
             void RecordFinished();
 
+            void RecordFinishedLatency(double latency);
+
             void RecordFailed();
 
             void RecordDeadlineFailed();
@@ -173,6 +175,7 @@ namespace GeoBenchmarks.Common.Templates
             public long[] deadlinefailed { get; set; }
             public long[] exceptionfailed { get; set; }
             public long[] preconditionfailed { get; set; }
+            public List<double>[] finishedlatencies { get; set; }
         }
 
         private string CollectResults(IConductorContext context, Task<string>[] robottasks)
@@ -212,6 +215,13 @@ namespace GeoBenchmarks.Common.Templates
             long[] exceptionfailedall = new long[vectorlength];
             long[] deadlinefailedall = new long[vectorlength];
             long[] preconditionfailedall = new long[vectorlength];
+            List<double>[] finishedlatencies = new List<double>[vectorlength];
+
+            // initialize accumulator list.
+            for (int i = 0; i < vectorlength; i++)
+            {
+                finishedlatencies[i] = new List<double>();
+            }
 
             for (int i = 0; i < robottasks.Length; i++)
             {
@@ -225,6 +235,7 @@ namespace GeoBenchmarks.Common.Templates
                     exceptionfailedall[j] += response.exceptionfailed[j];
                     deadlinefailedall[j] += response.deadlinefailed[j];
                     preconditionfailedall[j] += response.preconditionfailed[j];
+                    finishedlatencies[j].AddRange(response.finishedlatencies[j]);
                 }
             }
 
@@ -293,7 +304,8 @@ namespace GeoBenchmarks.Common.Templates
             results["avg_finished_window"] = JToken.FromObject(windowSuccesses.Average());
             results["max_finished_window"] = JToken.FromObject(windowSuccesses.Max());
             results["min_finished_window"] = JToken.FromObject(windowSuccesses.Min());
-            
+            results["finished_latencies"] = JToken.FromObject(finishedlatencies[vectorlength - 1]);
+
             return results.ToString();
         }
 
@@ -408,6 +420,7 @@ namespace GeoBenchmarks.Common.Templates
             var reqdeadlinefailed = new List<long[]>();
             var reqexceptionfailed = new List<long[]>();
             var reqpreconditionfailed = new List<long[]>();
+            var reqfinishedlatencies = new List<List<double>[]>();
 
             var numclients = new List<long>();
             var tcs = new TaskCompletionSource<bool>();
@@ -461,6 +474,7 @@ namespace GeoBenchmarks.Common.Templates
                                 var deadlinefailed = new long[c];
                                 var exceptionfailed = new long[c];
                                 var preconditionfailed = new long[c];
+                                var finishedLatencies = new List<double>[c];
                                 
                                 for (var i = 0; i < c; i++)
                                 {
@@ -470,6 +484,10 @@ namespace GeoBenchmarks.Common.Templates
                                     deadlinefailed[i] = requestloops[i].reqdeadlinefailed;
                                     exceptionfailed[i] = requestloops[i].reqexceptionfailed;
                                     preconditionfailed[i] = requestloops[i].reqpreconditionfailed;
+
+                                    // context.Trace($"Latencies so far by robot {i}: {string.Join(",", Array.ConvertAll(requestloops[i].finishedLatencies.ToArray(), x => x.ToString()))}.");
+
+                                    finishedLatencies[i] = requestloops[i].finishedLatencies;
                                 }
 
                                 reqstarted.Add(started);
@@ -478,6 +496,10 @@ namespace GeoBenchmarks.Common.Templates
                                 reqdeadlinefailed.Add(deadlinefailed);
                                 reqexceptionfailed.Add(exceptionfailed);
                                 reqpreconditionfailed.Add(preconditionfailed);
+                                reqfinishedlatencies.Add(finishedLatencies);
+
+                                // context.Trace($"Latencies so far by robot: {string.Join(",", Array.ConvertAll(finishedLatencies.ToArray(), x => x.Count().ToString()))}.");
+
                                 numclients.Add(c);
                             }
 
@@ -552,7 +574,9 @@ namespace GeoBenchmarks.Common.Templates
                     started = reqstarted.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     deadlinefailed = reqdeadlinefailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     exceptionfailed = reqexceptionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
-                    preconditionfailed = reqpreconditionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray()
+                    preconditionfailed = reqpreconditionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
+                    finishedlatencies = reqfinishedlatencies.Select((ns) => ns.Aggregate(new List<double>(), (a, n) => a.Concat(n).ToList())).ToArray()
+
                 });
             }
 
