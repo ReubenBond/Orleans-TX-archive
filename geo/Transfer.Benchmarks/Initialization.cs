@@ -49,7 +49,7 @@ namespace Transfer.Benchmarks
             var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
-                var op = new Deposit() { AccountNumber = accounts[i], Amount = initialBalance };
+                var op = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 depositTasks.Add(context.Perform(op));
             }
             await Task.WhenAll(depositTasks);
