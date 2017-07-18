@@ -290,9 +290,10 @@ namespace GeoBenchmarks.Common.Templates
             results["percent_failed"] = JToken.FromObject((double) failedall[vectorlength - 1] / (finishedall[vectorlength - 1] + failedall[vectorlength - 1]) * 100);
             results["percent_exception_failed"] = JToken.FromObject((double)exceptionfailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + exceptionfailedall[vectorlength - 1]) * 100);
             results["percent_deadline_missed"] = JToken.FromObject((double)deadlinefailedall[vectorlength - 1] / (finishedall[vectorlength - 1] + deadlinefailedall[vectorlength - 1]) * 100);
-            results["avg_finished"] = JToken.FromObject(windowSuccesses.Average());
-            results["max_finished"] = JToken.FromObject(windowSuccesses.Max());
-
+            results["avg_finished_window"] = JToken.FromObject(windowSuccesses.Average());
+            results["max_finished_window"] = JToken.FromObject(windowSuccesses.Max());
+            results["min_finished_window"] = JToken.FromObject(windowSuccesses.Min());
+            
             return results.ToString();
         }
 
