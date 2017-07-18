@@ -292,6 +292,7 @@ namespace GeoBenchmarks.Common.Templates
             results["exceptions"] = JToken.FromObject(windowExceptionFailures);
             results["deadline_misses"] = JToken.FromObject(windowDeadlineFailures);
             results["precondition_failures"] = JToken.FromObject(windowPreconditionFailures);
+            results["finished_latencies"] = JToken.FromObject(finishedlatencies[vectorlength - 1]);
             results["num_failed"] = JToken.FromObject(failedall[vectorlength - 1]);
             results["num_started"] = JToken.FromObject(startedall[vectorlength - 1]);
             results["num_finished"] = JToken.FromObject(finishedall[vectorlength - 1]);
@@ -304,7 +305,6 @@ namespace GeoBenchmarks.Common.Templates
             results["avg_finished_window"] = JToken.FromObject(windowSuccesses.Average());
             results["max_finished_window"] = JToken.FromObject(windowSuccesses.Max());
             results["min_finished_window"] = JToken.FromObject(windowSuccesses.Min());
-            results["finished_latencies"] = JToken.FromObject(finishedlatencies[vectorlength - 1]);
 
             return results.ToString();
         }
