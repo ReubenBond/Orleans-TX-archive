@@ -12,7 +12,7 @@ namespace Transfer.Benchmarks
     public class ThroughputBenchmark : IBenchmark, ISupportsPowerQuery
     {
         // name of this benchmark
-        public string Name { get { return "txtb2"; } } 
+        public string Name { get { return "txtb3"; } } 
 
         public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
