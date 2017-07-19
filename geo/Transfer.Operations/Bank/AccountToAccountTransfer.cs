@@ -11,7 +11,7 @@ namespace Transfer.Operations.Bank
     /// Atomically transfers money between two accounts.
     /// </summary>
     [Serializable]
-    public class AccountToAccountTransfer : IComposedOperation<bool>
+    public class AccountToAccountTransfer : IComposedOperation<Tuple<bool, int>>
     {
         /// <summary>
         /// The account to debit.
@@ -33,7 +33,7 @@ namespace Transfer.Operations.Bank
         /// </summary>
         public bool IsTransactional => true;
 
-        public async Task<bool> Execute(IContext context)
+        public async Task<Tuple<bool, int>> Execute(IContext context)
         {
             var successful = await context.Perform(new Account.Withdrawal()
             {
@@ -48,7 +48,7 @@ namespace Transfer.Operations.Bank
                     AccountNumber = To,
                     Amount = Amount
                 });
-                return true;
+                return new Tuple<bool, int>(true, successful.Item2);
             }
             else
             {
@@ -61,7 +61,7 @@ namespace Transfer.Operations.Bank
                 });
 
                 // Precondition failed.
-                return false;
+                return new Tuple<bool, int>(false, successful.Item2);
             }
         }
     }

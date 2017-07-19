@@ -134,14 +134,14 @@ namespace Transfer.Benchmarks
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
 
-                            if (successful)
+                            if (successful.Item1)
                             {
                                 context.Trace($"Finished in {time.TotalMilliseconds}.");
                                 
                             }
                             else
                             {
-                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}.");
+                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
                                 requestLoopContext.RecordPreconditionFailed();
                             }
 
