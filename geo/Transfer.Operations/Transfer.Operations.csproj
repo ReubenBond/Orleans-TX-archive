@@ -45,9 +45,11 @@
     <Compile Include="Account\BalanceInquiry.cs" />
     <Compile Include="Account\Deposit.cs" />
     <Compile Include="Account\SetBalance.cs" />
-    <Compile Include="Account\Withdraw.cs" />
+    <Compile Include="Account\AbortingWithdrawal.cs" />
+    <Compile Include="Account\Withdrawal.cs" />
     <Compile Include="Bank\AccountToAccountTransfer.cs" />
     <Compile Include="Bank\Deposit.cs" />
+    <Compile Include="Bank\ParallelAccountToAccountTransfer.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

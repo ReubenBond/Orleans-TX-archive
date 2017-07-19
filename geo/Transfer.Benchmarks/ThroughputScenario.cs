@@ -102,6 +102,7 @@ namespace Transfer.Benchmarks
                         // chose two different accounts at random from the account list
                         // (the destination account is the next in the list).
                         var posAccToWithdrawFrom = localrandom.Next(0, parameters.Accounts);
+
                         // make sure not to go out of the bounds of the array.
                         var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (parameters.Accounts - 1);
 
@@ -121,6 +122,9 @@ namespace Transfer.Benchmarks
                         // Single operation transaction.
                         // var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
 
+                        // Parallel, aborting withdrawl.
+                        // var op = new ParallelAccountToAccountTransfer { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        
                         var successful = await operationsClientContext.Perform(op);
 
                         time = stopwatch.Elapsed;
