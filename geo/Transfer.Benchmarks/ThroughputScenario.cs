@@ -115,9 +115,10 @@ namespace Transfer.Benchmarks
                         //
                         // Only one of these examples should be enabled for the benchmark.
                         //
+                        // TODO: Please parameterisze me.
 
                         // Transfer example: two accounts.
-                        var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        var op = new AccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
 
                         // Single operation transaction.
                         // var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
