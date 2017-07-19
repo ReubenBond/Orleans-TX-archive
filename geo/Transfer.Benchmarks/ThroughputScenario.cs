@@ -135,20 +135,23 @@ namespace Transfer.Benchmarks
                         {
                             if (successful)
                             {
-                                //context.Trace($"Finished in {time.TotalMilliseconds}.");
-                                requestLoopContext.RecordFinished();
-                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                                context.Trace($"Finished in {time.TotalMilliseconds}.");
+                                
                             }
                             else
                             {
+                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}.");
                                 requestLoopContext.RecordPreconditionFailed();
                             }
+
+                            requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                            requestLoopContext.RecordFinished();
                         }
 
                         // throw away requests that took too long
                         else
                         {
-                            context.Trace($"Finished in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             requestLoopContext.RecordDeadlineFailed();
                             requestLoopContext.RecordFailed();
                         }
@@ -160,7 +163,7 @@ namespace Transfer.Benchmarks
                     }
                     catch (Exception e)
                     {
-                        tracer?.Trace($"Exception {e}");
+                        tracer?.Trace($"Failed for exception {e}");
                         requestLoopContext.RecordExceptionFailed();
                         requestLoopContext.RecordFailed();
                     }
