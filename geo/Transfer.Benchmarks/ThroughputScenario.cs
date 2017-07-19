@@ -110,7 +110,17 @@ namespace Transfer.Benchmarks
                         tracer?.Trace($"Transfer");
                         
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+
+                        //
+                        // Only one of these examples should be enabled for the benchmark.
+                        //
+
+                        // Transfer example: two accounts.
                         var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+
+                        // Single operation transaction.
+                        // var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+
                         var successful = await operationsClientContext.Perform(op);
 
                         time = stopwatch.Elapsed;
