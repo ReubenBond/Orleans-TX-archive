@@ -35,13 +35,13 @@ namespace Transfer.Operations.Bank
 
         public async Task<bool> Execute(IContext context)
         {
-            var gotmoney = await context.Perform(new Account.Withdrawal()
+            var successful = await context.Perform(new Account.Withdrawal()
             {
                 AccountNumber = From,
                 Amount = Amount
             });
 
-            if (gotmoney)
+            if (successful.Item1)
             {
                 await context.Perform(new Account.Deposit()
                 {
