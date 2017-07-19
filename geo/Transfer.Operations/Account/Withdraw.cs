@@ -18,10 +18,9 @@ namespace Transfer.Operations.Account
         /// </summary>
         public int Amount;
 
-
         public bool Execute(AccountState state)
-        {
-            if (state.Balance <= Amount)
+        {   
+            if (state.Balance >= Amount)
             {
                 state.Balance -= Amount;
                 return true;
