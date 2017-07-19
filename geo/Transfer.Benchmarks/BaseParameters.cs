@@ -29,18 +29,17 @@ namespace Transfer.Benchmarks
         /// <summary>
         /// initial balance of each account
         /// </summary>
-        public int InitialBalance { get; set; } = 200;
+        public int InitialBalance { get; set; } = 1000000;
 
         /// <summary>
         /// amount of money to transfer in each transference.
         /// </summary>
-        public int TransferAmount { get; set; } = 100;
+        public int TransferAmount { get; set; } = 1;
 
         /// <summary>
         /// set character flags to control tracing options
         /// </summary>
         public string TraceFlags { get; set; } = "";
-
 
         public const char TraceRequestLoops = 'l';
         public const char TraceTransactionalState = 't';
