@@ -121,7 +121,7 @@ namespace Transfer.Benchmarks
                         var op = new AccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
 
                         // Single operation transaction.
-                        // var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
 
                         // Parallel, aborting withdrawl.
                         // var op = new ParallelAccountToAccountTransfer { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };

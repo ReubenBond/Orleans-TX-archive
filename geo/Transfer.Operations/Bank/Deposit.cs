@@ -11,7 +11,7 @@ namespace Transfer.Operations.Bank
     /// Deposits money into a single account.
     /// </summary>
     [Serializable]
-    public class Deposit : IComposedOperation<bool>
+    public class Deposit : IComposedOperation<Tuple<bool, int>>
     {
         /// <summary>
         /// The account to credit.
@@ -28,14 +28,15 @@ namespace Transfer.Operations.Bank
         /// </summary>
         public bool IsTransactional => true;
 
-        public async Task<bool> Execute(IContext context)
+        public async Task<Tuple<bool, int>> Execute(IContext context)
         {
-            await context.Perform(new Account.Deposit()
+            var successful = await context.Perform(new Account.Deposit()
             {
                 AccountNumber = To,
                 Amount = Amount
             });
-            return true;
+
+            return successful;
         }
     }
 }
