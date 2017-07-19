@@ -133,6 +133,7 @@ namespace Transfer.Benchmarks
                         // finished if returned within time bounds bounds
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
+
                             if (successful)
                             {
                                 context.Trace($"Finished in {time.TotalMilliseconds}.");
@@ -171,15 +172,5 @@ namespace Transfer.Benchmarks
 
             }
         }
-
-
-
-
-
-
-
-
-
-
     }
 }
