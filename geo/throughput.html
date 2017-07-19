@@ -29,7 +29,7 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var duration = 0;
@@ -37,7 +37,7 @@
                 
                 if (cloud) {
                     prototype = {
-                        Robots: 5,
+                        Robots: 10,
                         Accounts: 40000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -59,7 +59,7 @@
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
-                        LatencyLimit: 400,
+                        LatencyLimit: 1000,
                         ThroughputWindow: 5,
                         Trace: "lt"
                     };
