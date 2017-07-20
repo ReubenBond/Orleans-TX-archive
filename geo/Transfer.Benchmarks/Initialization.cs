@@ -58,11 +58,6 @@ namespace Transfer.Benchmarks
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 depositTasks.Add(operationsContext.Perform(initialDepositOp));
                 initialized++;
-                //await operationscontext.perform(initialdepositop);
-
-                //var balanceinquiryop = new getbalance() { accountnumber = accounts[i] };
-                //var balance = await operationscontext.perform(balanceinquiryop);
-                //context.trace($"balance on {accounts[i]} now set to {balance}");
             }
 
             context.Trace($"Finished initializing accounts; {initialized} initialized.");
