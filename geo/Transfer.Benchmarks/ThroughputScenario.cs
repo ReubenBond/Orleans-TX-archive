@@ -67,12 +67,6 @@ namespace Transfer.Benchmarks
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }
 
-            public enum ThroughputFailureCategories
-            {
-                exception,
-                latency
-            };
-
             public Task DepositInitialMoney(IRobotContext context, int totalRobots)
             {
                 return Initialization.DepositInitialMoney(context, parameters, accounts, 1, context.RobotNumber, 0, parameters.InitialBalance);
@@ -112,18 +106,27 @@ namespace Transfer.Benchmarks
                         
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
-                        //
                         // Only one of these examples should be enabled for the benchmark.
                         // TODO: Please parameterisze me.
 
-                        // Transfer example: two accounts.
-                        var op = new AccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        IComposedOperation<Tuple<bool, int>> op;
 
-                        // Single operation transaction.
-                        // var op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-
-                        // Parallel, aborting withdrawl.
-                        // var op = new ParallelAccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
+                        {
+                            op = new AccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        }
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
+                        {
+                            op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        }
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.ParallelAccountToAccountTransfer)
+                        {
+                            op = new ParallelAccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        }
+                        else
+                        {
+                            throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
+                        }
                         
                         var successful = await operationsClientContext.Perform(op);
 

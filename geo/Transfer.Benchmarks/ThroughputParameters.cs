@@ -6,9 +6,21 @@ using System.Threading.Tasks;
 
 namespace Transfer.Benchmarks
 {
+    public enum BenchmarkOperation
+    {
+        Deposit,
+        AccountToAccountTransfer,
+        ParallelAccountToAccountTransfer
+    }
+
     [Serializable]
     public class ThroughputParameters : BaseParameters
     {
+        /// <summary>
+        /// Which operation should be used for the benchmark: one of the Bank.* classes.
+        /// </summary>
+        public BenchmarkOperation BenchmarkOperation { get; set; }
+
         /// <summary>
         /// Latency in ms above which a request is no longer counted towards throughput
         /// </summary>
@@ -56,7 +68,7 @@ namespace Transfer.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{MaxLoad}maxload-{Accounts}accounts-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}");
+            return string.Format($"{MaxLoad}maxload-{Accounts}accounts-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
         }
     }
 }
