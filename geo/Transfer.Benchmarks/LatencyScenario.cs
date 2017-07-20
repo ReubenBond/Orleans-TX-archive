@@ -86,7 +86,7 @@ namespace Transfer.Benchmarks
 
                 context.Trace("depositing initial money...");
 
-                await Initialization.DepositInitialMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 20, parameters.InitialBalance);
+                await Initialization.DepositInitialMoney((GeoBenchmarks.Common.IRobotContext) context, parameters, accounts, 1, context.RobotNumber, 0, parameters.InitialBalance);
 
                 context.Trace("done.");
 

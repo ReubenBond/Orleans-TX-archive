@@ -42,16 +42,28 @@ namespace Transfer.Benchmarks
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <param name="initialBalance">the initial balance to deposit</param>
         /// <returns></returns>
-        public static async Task DepositInitialMoney(BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance)
+        public static async Task DepositInitialMoney(IRobotContext context, BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance)
         {
-            var context = OperationsClient.GetContext(parameters.Implementation);
+            context.Trace($"Initial balance being set to {initialBalance} starting at account {myIndex} to {numPartitions}");
+            context.Trace($"Accounts Length: {accounts.Length}");
+
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
             var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
-                var op = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
-                depositTasks.Add(context.Perform(op));
+                var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
+                depositTasks.Add(operationsContext.Perform(initialDepositOp));
+                //await operationscontext.perform(initialdepositop);
+
+                //var balanceinquiryop = new getbalance() { accountnumber = accounts[i] };
+                //var balance = await operationscontext.perform(balanceinquiryop);
+                //context.trace($"balance on {accounts[i]} now set to {balance}");
             }
+
+            context.Trace("Finished initializing accounts.");
+
             await Task.WhenAll(depositTasks);
         }
     }

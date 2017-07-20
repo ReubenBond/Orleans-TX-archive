@@ -44,7 +44,7 @@ namespace Transfer.Benchmarks
 
             context.Trace("depositing initial money...");
 
-            await robot.DepositInitialMoney(NumRobots);
+            await robot.DepositInitialMoney(context, NumRobots);
 
             context.Trace("done.");
 
@@ -73,9 +73,9 @@ namespace Transfer.Benchmarks
                 latency
             };
 
-            public Task DepositInitialMoney(int totalRobots)
+            public Task DepositInitialMoney(IRobotContext context, int totalRobots)
             {
-                return Initialization.DepositInitialMoney(parameters, accounts, parameters.Accounts, context.RobotNumber, 20, parameters.InitialBalance);
+                return Initialization.DepositInitialMoney(context, parameters, accounts, 1, context.RobotNumber, 0, parameters.InitialBalance);
             }
 
             public Task Cleanup()
