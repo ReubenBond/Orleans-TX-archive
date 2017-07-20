@@ -44,6 +44,7 @@
     <Compile Include="Account\AccountOperation.cs" />
     <Compile Include="Account\BalanceInquiry.cs" />
     <Compile Include="Account\Deposit.cs" />
+    <Compile Include="Account\GetBalance.cs" />
     <Compile Include="Account\SetBalance.cs" />
     <Compile Include="Account\AbortingWithdrawal.cs" />
     <Compile Include="Account\Withdrawal.cs" />
