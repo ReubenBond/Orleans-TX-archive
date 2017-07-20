@@ -79,7 +79,8 @@
 
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
-                        Implementation: transactional ? "TransactionalJournaledState" : "Grain"
+                        Implementation: transactional ? "TransactionalJournaledState" : "Grain",
+                        BenchmarkOperation: "AccountToAccountTransfer"
                     });
 
                 };
@@ -88,10 +89,10 @@
                 function makeall(accountrate) {
 
                     if (transactionless) {
-                        makeseries(false);
+                    //    makeseries(false);
                     }
                      
-                    //makeseries(true);
+                    makeseries(true);
                                        
 
                 }
