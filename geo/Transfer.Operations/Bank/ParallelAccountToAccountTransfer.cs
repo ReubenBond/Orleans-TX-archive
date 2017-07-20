@@ -11,7 +11,7 @@ namespace Transfer.Operations.Bank
     /// Atomically transfers money between two accounts.
     /// </summary>
     [Serializable]
-    public class ParallelAccountToAccountTransfer : IComposedOperation<bool>
+    public class ParallelAccountToAccountTransfer : IComposedOperation<Tuple<bool, int>>
     {
         /// <summary>
         /// The account to debit.
@@ -33,15 +33,18 @@ namespace Transfer.Operations.Bank
         /// </summary>
         public bool IsTransactional => true;
 
-        public async Task<bool> Execute(IContext context)
+        public async Task<Tuple<bool, int>> Execute(IContext context)
         {
             List<Task> TaskList = new List<Task>();
 
-            TaskList.Add(context.Perform(new Account.AbortingWithdrawal()
+            var abortingWithdrawl = context.Perform(new Account.AbortingWithdrawal()
             {
                 AccountNumber = From,
                 Amount = Amount
-            }));
+            });
+
+            // Perform in parallel.
+            TaskList.Add(abortingWithdrawl);
 
             TaskList.Add(context.Perform(new Account.Deposit()
             {
@@ -51,7 +54,8 @@ namespace Transfer.Operations.Bank
 
             Task.WaitAll(TaskList.ToArray());
 
-            return true;
+            // Return result of withdrawl and balance after withdrawl.
+            return await abortingWithdrawl;
         }
     }
 }

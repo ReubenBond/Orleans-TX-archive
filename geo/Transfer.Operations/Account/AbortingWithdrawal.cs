@@ -11,19 +11,19 @@ namespace Transfer.Operations.Account
     /// Tries to withdraw money from an account. Returns false if the balance is insufficient.
     /// </summary>
     [Serializable]
-    class AbortingWithdrawal : AccountOperation, IMixedOperation<AccountState, bool>
+    class AbortingWithdrawal : AccountOperation, IMixedOperation<AccountState, Tuple<bool, int>>
     {
         /// <summary>
         /// The amount which we want to withdraw
         /// </summary>
         public int Amount;
         
-        public bool Execute(AccountState state)
+        public Tuple<bool, int> Execute(AccountState state)
         {
             if (state.Balance >= Amount)
             {
                 state.Balance -= Amount;
-                return true;
+                return new Tuple<bool, int>(true, state.Balance);
             }
             else
             {
