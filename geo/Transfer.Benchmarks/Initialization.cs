@@ -51,10 +51,13 @@ namespace Transfer.Benchmarks
 
             var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
+            int initialized = 0;
+
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 depositTasks.Add(operationsContext.Perform(initialDepositOp));
+                initialized++;
                 //await operationscontext.perform(initialdepositop);
 
                 //var balanceinquiryop = new getbalance() { accountnumber = accounts[i] };
@@ -62,7 +65,7 @@ namespace Transfer.Benchmarks
                 //context.trace($"balance on {accounts[i]} now set to {balance}");
             }
 
-            context.Trace("Finished initializing accounts.");
+            context.Trace($"Finished initializing accounts; {initialized} initialized.");
 
             await Task.WhenAll(depositTasks);
         }
