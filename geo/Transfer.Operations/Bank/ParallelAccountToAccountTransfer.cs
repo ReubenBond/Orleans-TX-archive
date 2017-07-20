@@ -35,27 +35,22 @@ namespace Transfer.Operations.Bank
 
         public async Task<Tuple<bool, int>> Execute(IContext context)
         {
-            List<Task> TaskList = new List<Task>();
-
-            var abortingWithdrawl = context.Perform(new Account.AbortingWithdrawal()
+            var withdrawTask = context.Perform(new Account.AbortingWithdrawal()
             {
                 AccountNumber = From,
                 Amount = Amount
             });
 
-            // Perform in parallel.
-            TaskList.Add(abortingWithdrawl);
-
-            TaskList.Add(context.Perform(new Account.Deposit()
+            var depositTask = context.Perform(new Account.Deposit()
             {
                 AccountNumber = To,
                 Amount = Amount
-            }));
+            });
 
-            Task.WaitAll(TaskList.ToArray());
+            var withdrawalResult = await withdrawTask;
+            await depositTask;
 
-            // Return result of withdrawl and balance after withdrawl.
-            return await abortingWithdrawl;
+            return new Tuple<bool, int>(true, withdrawalResult.Item2);
         }
     }
 }
