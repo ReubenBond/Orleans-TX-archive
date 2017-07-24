@@ -10,11 +10,6 @@ namespace Transfer.Benchmarks
     public class LatencyParameters : BaseParameters
     {
         /// <summary>
-        /// Number of robots to run
-        /// </summary>
-        public int Robots { get; set; }
-
-        /// <summary>
         /// Number of requests issued by each robot each second
         /// </summary>
         public int Rate { get; set; }

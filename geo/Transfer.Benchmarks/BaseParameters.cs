@@ -16,6 +16,11 @@ namespace Transfer.Benchmarks
     public class BaseParameters
     {
         /// <summary>
+        /// Number of robots to run
+        /// </summary>
+        public int Robots { get; set; }
+
+        /// <summary>
         /// Number of account grains
         /// </summary>
         public int Accounts { get; set; }
