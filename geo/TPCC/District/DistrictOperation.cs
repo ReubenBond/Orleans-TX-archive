@@ -9,14 +9,10 @@ using System.Threading.Tasks;
 //  get_by_lastname
 //  get_order_info
 //  add_new_order
-//  new_payment
 //  get_and_remove_new_orders
 
 namespace TPCC.Operations.District
 {
-    /// <summary>
-    /// Base class for all operations targeting districts.
-    /// </summary>
     [Serializable]
     public abstract class DistrictOperation : IStorageOperation<DistrictState>
     {
