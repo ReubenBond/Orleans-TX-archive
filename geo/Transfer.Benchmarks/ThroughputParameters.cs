@@ -10,7 +10,8 @@ namespace Transfer.Benchmarks
     {
         Deposit,
         AccountToAccountTransfer,
-        ParallelAccountToAccountTransfer
+        ParallelAccountToAccountTransfer,
+        NoOperation
     }
 
     [Serializable]
