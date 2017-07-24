@@ -123,6 +123,10 @@ namespace Transfer.Benchmarks
                         {
                             op = new ParallelAccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.NoOperation)
+                        {
+                            op = new NoOperation { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        }
                         else
                         {
                             throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");

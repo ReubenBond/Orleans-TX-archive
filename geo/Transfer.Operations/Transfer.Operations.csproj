@@ -50,6 +50,7 @@
     <Compile Include="Account\Withdrawal.cs" />
     <Compile Include="Bank\AccountToAccountTransfer.cs" />
     <Compile Include="Bank\Deposit.cs" />
+    <Compile Include="Bank\NoOperation.cs" />
     <Compile Include="Bank\ParallelAccountToAccountTransfer.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

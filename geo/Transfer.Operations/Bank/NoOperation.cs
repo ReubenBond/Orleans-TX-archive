@@ -1,0 +1,41 @@
+﻿using GeoBenchmarks.Operations;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Transfer.Operations.Bank
+{
+    /// <summary>
+    /// Atomically transfers money between two accounts.
+    /// </summary>
+    [Serializable]
+    public class NoOperation : IComposedOperation<Tuple<bool, int>>
+    {
+        /// <summary>
+        /// The account to debit.
+        /// </summary>
+        public Guid From;
+
+        /// <summary>
+        /// The account to credit.
+        /// </summary>
+        public Guid To;
+
+        /// <summary>
+        /// The amount to transfer.
+        /// </summary>
+        public int Amount;
+
+        /// <summary>
+        /// Specifies that we require this transfer to be atomic.
+        /// </summary>
+        public bool IsTransactional => true;
+
+        public async Task<Tuple<bool, int>> Execute(IContext context)
+        {
+            return new Tuple<bool, int>(true, 0);
+        }
+    }
+}
