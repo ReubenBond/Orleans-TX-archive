@@ -8,10 +8,7 @@ using System.Threading.Tasks;
 // TODO: implement the following operations.
 //  get_order_info
 //  get_by_lastname
-//  new_payment
 //  update_data(amount)
-//  get_info
-//  order_was_delivered
 
 namespace TPCC.Operations.Customer
 {

@@ -7,9 +7,6 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Warehouse
 {
-    /// <summary>
-    /// Base class for all operations targeting warehouses.
-    /// </summary>
     [Serializable]
     public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
     {

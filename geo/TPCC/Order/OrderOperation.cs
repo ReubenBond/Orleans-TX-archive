@@ -7,9 +7,6 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Order
 {
-    /// <summary>
-    /// Base class for all operations targeting orders.
-    /// </summary>
     [Serializable]
     public abstract class OrderOperation : IStorageOperation<OrderState>
     {
