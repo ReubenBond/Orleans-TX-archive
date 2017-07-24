@@ -29,29 +29,28 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
-                var duration = 0;
                 var prototype = {};
                 
                 if (cloud) {
                     prototype = {
                         Robots: 10,
-                        Accounts: 40000,
+                        Accounts: 10000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
-                        MaxLoad: 10,
-                        RampDuration: 5,
-                        HoldDuration: 30,
+                        MaxLoad: 2000,
+                        RampDuration: 30,
+                        HoldDuration: 60,
                         Resolution: 2,
-                        LatencyLimit: 350,
+                        LatencyLimit: 5000,
                         ThroughputWindow: 5,
                         Trace: ""
                     };
                 } else {
                     prototype = {
-                        Robots: 10,
+                        Robots: 1,
                         Accounts: 1000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -89,11 +88,14 @@
                 function makeall(accountrate) {
 
                     if (transactionless) {
-                    //    makeseries(false);
+                        makeseries(false);
+                        makeseries(false);
+                        makeseries(false);
                     }
                      
                     makeseries(true);
-                                       
+                    makeseries(true);
+                    makeseries(true);
 
                 }
 
