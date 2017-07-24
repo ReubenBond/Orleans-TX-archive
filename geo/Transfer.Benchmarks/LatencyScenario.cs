@@ -120,7 +120,6 @@ namespace Transfer.Benchmarks
                     sw.Stop();
                     context.RecordLatency(nameof(LatencyCategories.failure), (float)sw.Elapsed.TotalMilliseconds);
                 }
-
             }
 
             public Task Cleanup()

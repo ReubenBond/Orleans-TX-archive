@@ -10,8 +10,6 @@ using Orleans.Serialization;
 namespace GeoBenchmarks.Operations.Implementation
 {
 
-
-
     public class TransactionalJournaledStateGrain<TState> : Grain, ITransactionalJournaledStateGrain<TState>
         where TState : class, new()
     {
