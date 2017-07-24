@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Transfer.Operations.Account;
 using GeoBenchmarks.Operations;
+using System.Diagnostics;
 
 namespace Transfer.Benchmarks
 {
@@ -53,14 +54,30 @@ namespace Transfer.Benchmarks
 
             int initialized = 0;
 
+            var stopwatch = new Stopwatch();
+
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
-                depositTasks.Add(operationsContext.Perform(initialDepositOp));
+                await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
+                
+                //await operationsContext.Perform(initialDepositOp);
+                //var balanceinquiryop = new getbalance { accountnumber = accounts[i] };
+                //var balanceinquiryresult = await operationscontext.perform(balanceinquiryop);
+                //context.trace($"balance after initial deposit for account {accounts[i]} is {balanceinquiryresult}");
+
+                //if(balanceinquiryresult != initialbalance)
+                //{
+                //    throw new system.argumentexception("setting initial balance failed.", "accounts[i]");
+                //}
+
                 initialized++;
             }
 
-            context.Trace($"Finished initializing accounts; {initialized} initialized.");
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            context.Trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
             await Task.WhenAll(depositTasks);
         }
