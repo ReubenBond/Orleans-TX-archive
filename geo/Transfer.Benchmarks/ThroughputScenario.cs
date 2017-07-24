@@ -152,7 +152,7 @@ namespace Transfer.Benchmarks
                                 requestLoopContext.RecordPreconditionFailed();
                             }
 
-                            requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                             requestLoopContext.RecordFinished();
                         }
 
