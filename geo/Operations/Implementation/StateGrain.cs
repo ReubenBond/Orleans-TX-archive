@@ -10,10 +10,11 @@ using Orleans.Serialization;
 using Orleans.EventSourcing;
 using Orleans.Concurrency;
 using Orleans.Storage;
+using Orleans.Providers;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
-
+    [StorageProvider(ProviderName="Default")]
     public class StateGrain<TState> : Grain<TState>, IStateGrain<TState>
         where TState : class, new()
     {
@@ -42,8 +43,6 @@ namespace GeoBenchmarks.Operations.Implementation
 
             return result;
         }
-
-
 
     }
 }
