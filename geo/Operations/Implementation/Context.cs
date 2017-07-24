@@ -19,7 +19,6 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
             return grain.Read(operation, Settings);
-
         }
 
         /// <inheritdoc/>
@@ -27,7 +26,6 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
             return grain.Update(operation, Settings);
-
         }
 
         /// <inheritdoc/>
@@ -35,7 +33,6 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
             return grain.Mixed(operation, Settings);
-
         }
 
         public Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation)
@@ -62,6 +59,5 @@ namespace GeoBenchmarks.Operations.Implementation
                 }
             }
         }
-
     }
 }
