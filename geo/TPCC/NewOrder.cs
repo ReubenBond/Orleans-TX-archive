@@ -40,17 +40,17 @@ namespace TPCC.Operations
         /// <summary>
         /// Warehouse identifier; constant per client.
         /// </summary>
-        public Guid Warehouse;
+        public Guid WarehouseId;
 
         /// <summary>
         /// District identifier; uniformly at random from 1 - 10.
         /// </summary>
-        public Guid District;
+        public Guid DistrictId;
 
         /// <summary>
         /// Non-uniformly selected customer identifier.
         /// </summary>
-        public Guid Customer;
+        public Guid CustomerId;
 
         /// <summary>
         /// Order lines; uniformly random between 5 - 15.
@@ -64,14 +64,26 @@ namespace TPCC.Operations
 
         public async Task<bool> Execute(IContext context)
         {
-            var TaxValue = await context.Perform(new Warehouse.GetTaxValue()
+            // i.Warehouse(W_ID).get_tax_value()
+            var WarehouseTaxValue = await context.Perform(new Warehouse.GetTaxValue()
             {
-                WarehouseId = Warehouse
+                WarehouseId = WarehouseId
             });
 
-            //   i.Warehouse(W_ID).get_tax_value()
-            //   ii.District(D_ID).get_order_info()
-            //   iii.Customer(C_ID).get_order_info()
+            // ii.District(D_ID).get_order_info()
+            Tuple<double, int> DistrictTaxAndOrderId;
+            DistrictTaxAndOrderId = await context.Perform(new District.GetOrderInfo()
+            {
+                DistrictId = DistrictId
+            });
+
+            // iii.Customer(C_ID).get_order_info()
+            Tuple<double, String, double> CustomerOrderInfo;
+            CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
+            {
+                CustomerId = CustomerId
+            });
+            
             //   iv.order = Create(activate) new order grain from the grain factory.
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
             //vi.District(D_ID).add_new_order(O_ID)

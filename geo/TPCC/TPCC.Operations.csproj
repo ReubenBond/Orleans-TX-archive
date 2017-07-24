@@ -41,9 +41,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Customer\CustomerOperation.cs" />
+    <Compile Include="Customer\GetOrderInfo.cs" />
+    <Compile Include="Customer\NewPayment.cs" />
+    <Compile Include="Customer\OrderWasDelivered.cs" />
     <Compile Include="Deliver.cs" />
     <Compile Include="District\DistrictOperation.cs" />
     <Compile Include="District\GetAndIncrementNewOrderId.cs" />
+    <Compile Include="District\GetOrderInfo.cs" />
     <Compile Include="District\NewPayment.cs" />
     <Compile Include="Order\OrderOperation.cs" />
     <Compile Include="Warehouse\GetTaxValue.cs" />

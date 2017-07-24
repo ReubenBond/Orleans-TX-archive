@@ -44,6 +44,7 @@ namespace TPCC.Operations.Customer
         public double Balance;
         public double YTDPayments;
         public int PaymentCount;
+        public int DeliveryCount;
         public int LatestOrder;
     }
 }
