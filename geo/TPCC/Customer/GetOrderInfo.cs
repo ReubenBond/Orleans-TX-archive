@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable]
-    public class GetOrderInfo : CustomerOperation, IMixedOperation<CustomerState, Tuple<double, String, double>>
+    public class GetOrderInfo : CustomerOperation, IReadOperation<CustomerState, Tuple<double, String, double>>
     {
         public Tuple<double, String, double> Execute(CustomerState state)
         {

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Warehouse
 {
     [Serializable]
-    public class GetTaxValue : WarehouseOperation, IMixedOperation<WarehouseState, double>
+    public class GetTaxValue : WarehouseOperation, IReadOperation<WarehouseState, double>
     {
         public double Execute(WarehouseState state)
         {
