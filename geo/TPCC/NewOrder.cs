@@ -5,35 +5,10 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using TPCC.Operations;
+using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
-    public class Item
-    {
-        public Guid ItemId { get; set; }
-
-        public double Price { get; set; }
-
-        public String Name { get; set; }
-
-        public String Data { get; set; }
-    }
-
-    public class OrderLine
-    {
-        public Guid OrderLineId { get; set; }
-
-        public Guid SupplyingWarehouseId { get; set; }
-
-        public Guid Item;
-
-        public int Quantity { get; set; }
-
-        public DateTime EntryDate { get; set; }
-
-        public DateTime DeliveryDate { get; set; }
-    }
-
     [Serializable]
     public class NewOrder : IComposedOperation<bool>
     {
@@ -71,21 +46,27 @@ namespace TPCC.Operations
             });
 
             // ii.District(D_ID).get_order_info()
-            Tuple<double, int> DistrictTaxAndOrderId;
-            DistrictTaxAndOrderId = await context.Perform(new District.GetOrderInfo()
+            Tuple<double, int> DistrictTaxAndOrderId = await context.Perform(new District.GetOrderInfo()
             {
                 DistrictId = DistrictId
             });
 
             // iii.Customer(C_ID).get_order_info()
-            Tuple<double, String, double> CustomerOrderInfo;
-            CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
+            Tuple<double, String, double> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
             {
                 CustomerId = CustomerId
             });
-            
-            //   iv.order = Create(activate) new order grain from the grain factory.
+
+            // iv.order = Create(activate) new order grain from the grain factory.
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
+            Guid OrderId = await context.Perform(new Order.Create()
+            {
+                OrderId = new Guid(),
+                CustomerId = CustomerId,
+                AllLocal = false,
+                OrderLines = new List<OrderLine>()
+            });
+            
             //vi.District(D_ID).add_new_order(O_ID)
             //   vii.For each OL_SUPPLY_W_ID // for each supplier warehouse of this tx
             //       1) listOfItemGrainIds = listOfItemGrainIds + Warehouse(OL_SUPPLY_W_ID).get_items(I_IDs)

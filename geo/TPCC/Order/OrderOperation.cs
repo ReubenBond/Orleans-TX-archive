@@ -18,15 +18,13 @@ namespace TPCC.Operations.Order
     [Serializable]
     public class OrderState
     {
+        public Guid OrderId;
         public Guid DistrictId;
-        public double Tax;
-        public Guid NextOrderId;
-        public List<Guid> Clients;
-        public List<Guid> NewOrders;
-        public String Name;
-        public String Street1;
-        public String Street2;
-        public String City;
-        public String Zip;
+        public Guid WarehouseId;
+        public Guid CustomerId;
+        public DateTime EntryDate;
+        public Guid CarrierId;
+        public bool AllLocal;
+        public List<OrderLine> OrderLines;
     }
 }

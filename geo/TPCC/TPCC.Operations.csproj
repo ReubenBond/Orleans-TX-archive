@@ -49,6 +49,9 @@
     <Compile Include="District\GetAndIncrementNewOrderId.cs" />
     <Compile Include="District\GetOrderInfo.cs" />
     <Compile Include="District\NewPayment.cs" />
+    <Compile Include="Order\Create.cs" />
+    <Compile Include="Order\Item.cs" />
+    <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
     <Compile Include="Warehouse\GetTaxValue.cs" />
     <Compile Include="NewOrder.cs" />
