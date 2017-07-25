@@ -12,8 +12,6 @@ namespace TPCC.Operations
     {
         public Guid WarehouseId;
         public Guid DistrictId;
-
-        // ii.THRESHOLD is defined randomly from 10 - 20
         public int Threshold;
 
         /// <summary>
