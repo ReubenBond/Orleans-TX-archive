@@ -10,8 +10,8 @@ namespace TPCC.Operations
     [Serializable]
     public class Deliver : IComposedOperation<bool>
     {
-        public Guid Warehouse;
-        public Guid Carrier;
+        public Guid WarehouseId;
+        public Guid CarrierId;
         public DateTime DeliveryTime;
 
         /// <summary>
@@ -21,14 +21,7 @@ namespace TPCC.Operations
 
         public async Task<bool> Execute(IContext context)
         {
-  //          		○ Initial data generation, by the client(sec 2.7.1)
-
-  //          i.W_ID(warehouse) is a constant per client(there is no need to perform a read to get it)
-		//	ii.O_CARRIER_ID randomly selected from 1 - 10
-
-  //          iii.OL_DELIVERY_D taken from the date time of the client.
-		
-		//○ Deferred transaction execution(sec 2.7.2) - output written to file(see 2.7.2.2)
+ 		//○ Deferred transaction execution(sec 2.7.2) - output written to file(see 2.7.2.2)
 
   //          i.For each W_ID in warehouses
 

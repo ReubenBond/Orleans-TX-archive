@@ -15,6 +15,7 @@ namespace TPCC.Operations.Warehouse
         public bool Execute(WarehouseState state)
         {
             state.YTD += Amount;
+
             return true;
         }
     }

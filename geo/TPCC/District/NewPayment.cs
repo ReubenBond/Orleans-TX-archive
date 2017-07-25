@@ -15,6 +15,7 @@ namespace TPCC.Operations.District
         public bool Execute(DistrictState state)
         {
             state.YTD += Amount;
+
             return true;
         }
     }

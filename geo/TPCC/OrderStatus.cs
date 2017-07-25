@@ -10,6 +10,10 @@ namespace TPCC.Operations
     [Serializable]
     public class OrderStatus : IComposedOperation<bool>
     {
+        public Guid WarehouseId;
+        public Guid DistrictId;
+        public Guid CustomerId;
+
         /// <summary>
         /// Specifies that we require this transfer to be atomic.
         /// </summary>
@@ -17,13 +21,6 @@ namespace TPCC.Operations
 
         public async Task<bool> Execute(IContext context)
         {
-  //          		○ Initial data generation, by the client(sec 2.6.1)
-
-  //          i.W_ID(warehouse) is a constant per client(there is no need to perform a read to get it)
-		//	ii.D_ID(district) is generated uniformly at random from 1 to 10
-
-  //          iii.C_ID(customer) is taken 60 % of the times by C_LASTNAME, the rest by C_ID.
-		
 		//○ Transaction execution(sec 2.6.2)
 		//	i. // ONLY If Client selected by last Name
 

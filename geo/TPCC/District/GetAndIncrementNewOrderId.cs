@@ -14,6 +14,7 @@ namespace TPCC.Operations.District
         {
             var CurrrentNextOrderId = state.NextOrderId;
             state.NextOrderId += 1;
+
             return CurrrentNextOrderId;
         }
     }
