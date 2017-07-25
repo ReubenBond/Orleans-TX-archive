@@ -33,6 +33,11 @@ namespace TPCC.Operations
         public List<OrderLine> OrderLines;
 
         /// <summary>
+        /// Can all of the items be serviced by the local warehouse?
+        /// </summary>
+        public bool AllLocal;
+
+        /// <summary>
         /// Specifies that we require this transfer to be atomic.
         /// </summary>
         public bool IsTransactional => true;
@@ -57,17 +62,25 @@ namespace TPCC.Operations
                 CustomerId = CustomerId
             });
 
+            // Generate order lines.
+
             // iv.order = Create(activate) new order grain from the grain factory.
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
             Guid OrderId = await context.Perform(new Order.Create()
             {
                 OrderId = new Guid(),
                 CustomerId = CustomerId,
-                AllLocal = false,
-                OrderLines = new List<OrderLine>()
+                AllLocal = AllLocal,
+                OrderLines = OrderLines
+            });
+
+            //vi.District(D_ID).add_new_order(O_ID)
+            await context.Perform(new District.AddNewOrder()
+            {
+                DistrictId = DistrictId,
+                OrderId = OrderId
             });
             
-            //vi.District(D_ID).add_new_order(O_ID)
             //   vii.For each OL_SUPPLY_W_ID // for each supplier warehouse of this tx
             //       1) listOfItemGrainIds = listOfItemGrainIds + Warehouse(OL_SUPPLY_W_ID).get_items(I_IDs)
             //   viii.For each I_ID row in listOfItemGrainIds

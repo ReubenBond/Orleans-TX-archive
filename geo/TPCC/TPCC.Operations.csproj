@@ -45,6 +45,7 @@
     <Compile Include="Customer\NewPayment.cs" />
     <Compile Include="Customer\OrderWasDelivered.cs" />
     <Compile Include="Deliver.cs" />
+    <Compile Include="District\AddNewOrder.cs" />
     <Compile Include="District\DistrictOperation.cs" />
     <Compile Include="District\GetAndIncrementNewOrderId.cs" />
     <Compile Include="District\GetOrderInfo.cs" />
@@ -53,6 +54,7 @@
     <Compile Include="Order\Item.cs" />
     <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
+    <Compile Include="Random.cs" />
     <Compile Include="Warehouse\GetTaxValue.cs" />
     <Compile Include="NewOrder.cs" />
     <Compile Include="OrderStatus.cs" />
