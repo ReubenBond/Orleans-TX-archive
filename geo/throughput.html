@@ -29,7 +29,7 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -46,9 +46,12 @@
                         Resolution: 2,
                         LatencyLimit: 5000,
                         ThroughputWindow: 5,
-                        Trace: ""
+                        Trace: "",
+                        AvoidContention: true
                     };
                 } else {
+                    // Robots must be 1 here for local runs, otherwise all accounts
+                    // do not get initialized!
                     prototype = {
                         Robots: 1,
                         Accounts: 1000,
@@ -58,9 +61,10 @@
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
-                        LatencyLimit: 1000,
+                        LatencyLimit: 300,
                         ThroughputWindow: 5,
-                        Trace: "lt"
+                        Trace: "lt",
+                        AvoidContention: true
                     };
                 }
 
