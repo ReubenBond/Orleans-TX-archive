@@ -102,6 +102,7 @@ namespace Orleans.Azure.Silos
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
             // config.AddAzureTableStorageProvider("Default", localstorageaccount);
             config.AddMemoryStorageProvider("Default");
+            config.UseMemoryTransactionLog();
 
             // configure log-consistency providers
             config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
