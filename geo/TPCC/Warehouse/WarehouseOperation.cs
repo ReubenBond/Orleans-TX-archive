@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Collections.Specialized;
 
 namespace TPCC.Operations.Warehouse
 {
@@ -25,5 +26,6 @@ namespace TPCC.Operations.Warehouse
         public String Street2;
         public String City;
         public String Zip;
+        public SortedList<int, Guid> ItemGuids;
     }
 }

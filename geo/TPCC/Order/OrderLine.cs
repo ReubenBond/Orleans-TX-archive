@@ -12,7 +12,7 @@ namespace TPCC.Operations.Order
 
         public Guid SupplyingWarehouseId { get; set; }
 
-        public Guid Item;
+        public int ItemId;
 
         public int Quantity { get; set; }
 
