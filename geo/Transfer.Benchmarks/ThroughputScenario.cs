@@ -87,6 +87,34 @@ namespace Transfer.Benchmarks
 
                 var stopwatch = new Stopwatch();
 
+                // Build list of accounts that only this request loop will touch, to avoid contention.
+                var RequestLoopAccounts = new List<Guid>();
+
+                // Ensure we have enough accounts for the scenario to complete correctly.
+                if ((parameters.MaxLoad * 2) > parameters.Accounts)
+                {
+                    throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
+                }
+
+                if (parameters.AvoidContention)
+                {
+                    // Subdivide the list of accounts to avoid any possible contention.
+
+                    for (int i = requestLoopContext.RequestLoopNumber; i < accounts.Length; i += parameters.MaxLoad)
+                    {
+                        RequestLoopAccounts.Add(accounts[i]);
+                    }
+                }
+                else
+                {
+                    // Otherwise, use the full list of accounts.
+
+                    for (int i = 0; i < accounts.Length; i += 1)
+                    {
+                        RequestLoopAccounts.Add(accounts[i]);
+                    }
+                }
+
                 while (!requestLoopContext.CancellationToken.IsCancellationRequested)
                 {
                     stopwatch.Restart();
@@ -95,10 +123,10 @@ namespace Transfer.Benchmarks
                     {
                         // chose two different accounts at random from the account list
                         // (the destination account is the next in the list).
-                        var posAccToWithdrawFrom = localrandom.Next(0, parameters.Accounts);
+                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Count());
 
                         // make sure not to go out of the bounds of the array.
-                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (parameters.Accounts - 1);
+                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Count() - 1);
 
                         requestLoopContext.RecordStarted();
 
@@ -113,19 +141,21 @@ namespace Transfer.Benchmarks
 
                         if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
                         {
-                            op = new AccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
+
+                            op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
                         {
-                            op = new Deposit { To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            op = new Deposit { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.ParallelAccountToAccountTransfer)
                         {
-                            op = new ParallelAccountToAccountTransfer { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            op = new ParallelAccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.NoOperation)
                         {
-                            op = new NoOperation { From = accounts[posAccToWithdrawFrom], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
                         else
                         {
