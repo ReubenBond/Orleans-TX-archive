@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TPCC.Operations
+namespace TPCC.Operations.Transactions
 {
     [Serializable]
     public class OrderStatus : IComposedOperation<bool>

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using TPCC.Operations;
 using TPCC.Operations.Order;
 
-namespace TPCC.Operations
+namespace TPCC.Operations.Transactions
 {
     [Serializable]
     public class NewOrder : IComposedOperation<bool>
