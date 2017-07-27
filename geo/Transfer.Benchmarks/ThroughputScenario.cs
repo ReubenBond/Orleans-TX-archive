@@ -99,10 +99,28 @@ namespace Transfer.Benchmarks
                 if (parameters.AvoidContention)
                 {
                     // Subdivide the list of accounts to avoid any possible contention.
+                    var RobotAccounts = new List<Guid>();
 
-                    for (int i = requestLoopContext.RequestLoopNumber; i < accounts.Length; i += parameters.MaxLoad)
+                    // Get the list of all accounts for this particular robot.
+                    var numberOfRobots = parameters.Robots;
+                    for (int i = context.RobotNumber; i < accounts.Length; i += numberOfRobots)
                     {
-                        RequestLoopAccounts.Add(accounts[i]);
+                        RobotAccounts.Add(accounts[i]);
+                    }
+                    
+                    // Then get the list of all accounts for this particular request loop.
+                    var numberOfLoopsPerRobots = (int) parameters.MaxLoad / parameters.Robots;
+                    for (int i = requestLoopContext.RequestLoopNumber; i < RobotAccounts.Count(); i += numberOfLoopsPerRobots)
+                    {
+                        RequestLoopAccounts.Add(RobotAccounts[i]);
+                    }
+
+                    var accountsPerRobot = parameters.Accounts / numberOfLoopsPerRobots;
+
+                    // Assert.
+                    if (RequestLoopAccounts.Count() < accountsPerRobot)
+                    {
+                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRobot}!", "RequestLoopAccounts");
                     }
                 }
                 else
