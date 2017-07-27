@@ -79,7 +79,7 @@
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "NoOperation"
+                        BenchmarkOperation: "AccountToAccountTransfer"
                     });
 
                 };
@@ -89,14 +89,13 @@
 
                     if (transactionless) {
                         makeseries(false);
-                        makeseries(false);
-                        makeseries(false);
+                        //makeseries(false);
+                        
                     }
                      
                     makeseries(true);
-                    makeseries(true);
-                    makeseries(true);
-
+                    //makeseries(true);
+                    
                 }
 
                 if (cloud) {
