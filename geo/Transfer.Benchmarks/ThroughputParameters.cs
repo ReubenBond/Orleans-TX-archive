@@ -23,6 +23,11 @@ namespace Transfer.Benchmarks
         public BenchmarkOperation BenchmarkOperation { get; set; }
 
         /// <summary>
+        /// Configure whether or not we should avoid contention in the benchmark execution.
+        /// </summary>
+        public bool AvoidContention { get; set; }
+
+        /// <summary>
         /// Latency in ms above which a request is no longer counted towards throughput
         /// </summary>
         public int LatencyLimit { get; set; }
@@ -69,7 +74,7 @@ namespace Transfer.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{base.Robots}robots-{MaxLoad}maxload-{Accounts}accounts-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
+            return string.Format($"{base.Robots}robots-{MaxLoad}maxload-{Accounts}accounts-{AvoidContention}avoid-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
         }
     }
 }
