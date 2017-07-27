@@ -65,7 +65,7 @@ namespace Transfer.Benchmarks
 
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
-                var balanceInquiryOp = new GetBalance { AccountNumber = accounts[i] };
+                var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
                 var balanceInquiryResult = await operationsContext.Perform(balanceInquiryOp);
 
                 if(balanceInquiryResult != initialBalance)
