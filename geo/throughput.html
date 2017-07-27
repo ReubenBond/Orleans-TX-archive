@@ -46,8 +46,7 @@
                         Resolution: 2,
                         LatencyLimit: 5000,
                         ThroughputWindow: 5,
-                        Trace: "",
-                        AvoidContention: true
+                        Trace: ""
                     };
                 } else {
                     // Robots must be 1 here for local runs, otherwise all accounts
@@ -63,8 +62,7 @@
                         Resolution: 2,
                         LatencyLimit: 300,
                         ThroughputWindow: 5,
-                        Trace: "lt",
-                        AvoidContention: true
+                        Trace: "lt"
                     };
                 }
 
@@ -78,12 +76,13 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional) {
+                var makeseries = function (transactional, avoidContention) {
 
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "AccountToAccountTransfer"
+                        BenchmarkOperation: "AccountToAccountTransfer",
+                        AvoidContention: avoidContention
                     });
 
                 };
@@ -92,12 +91,13 @@
                 function makeall(accountrate) {
 
                     if (transactionless) {
-                        makeseries(false);
+                        //makeseries(false);
                         //makeseries(false);
                         
                     }
                      
-                    makeseries(true);
+                    makeseries(true, true);
+                    //makeseries(true, false)
                     //makeseries(true);
                     
                 }
