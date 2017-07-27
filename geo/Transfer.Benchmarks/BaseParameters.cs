@@ -34,7 +34,7 @@ namespace Transfer.Benchmarks
         /// <summary>
         /// initial balance of each account
         /// </summary>
-        public int InitialBalance { get; set; } = 1000000;
+        public int InitialBalance { get; set; } = 10000000;
 
         /// <summary>
         /// amount of money to transfer in each transference.
