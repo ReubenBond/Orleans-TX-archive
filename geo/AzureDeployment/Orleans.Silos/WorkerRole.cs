@@ -97,7 +97,7 @@ namespace Orleans.Azure.Silos
             config.Globals.GossipChannels = gossipchannels.ToList();
 
             // configure storage providers
-            config.AddMemoryStorageProvider();
+            config.AddMemoryStorageProvider("MemoryStore", 100);
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
             // config.AddAzureTableStorageProvider("Default", localstorageaccount);
