@@ -57,7 +57,8 @@
     <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
     <Compile Include="Random.cs" />
-    <Compile Include="Warehouse\GetItemsGuid.cs" />
+    <Compile Include="Stock\UpdateStock.cs" />
+    <Compile Include="Stock\StockOperation.cs" />
     <Compile Include="Warehouse\GetTaxValue.cs" />
     <Compile Include="NewOrder.cs" />
     <Compile Include="OrderStatus.cs" />
