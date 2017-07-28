@@ -14,10 +14,10 @@ namespace TPCC.Operations.District
 
         public Tuple<double, int> Execute(DistrictState state)
         {
-            var CurrrentNextOrderId = state.NextOrderId;
-            state.NextOrderId += 1;
+            //var CurrrentNextOrderId = state.NextOrderId;
+            //state.NextOrderId += 1;
 
-            return new Tuple<double, int>(state.Tax, CurrrentNextOrderId);
+            return new Tuple<double, int>(state.Tax, 0);
         }
     }
 }

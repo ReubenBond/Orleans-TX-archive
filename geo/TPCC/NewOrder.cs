@@ -50,8 +50,8 @@ namespace TPCC.Operations
                 WarehouseId = WarehouseId
             });
             // we defer getting the value from the tax to the end.
-
             // ii.District(D_ID).get_order_info()
+            // TODO: the following function only returns the tax now.
             Tuple<double, int> DistrictTaxAndOrderId = await context.Perform(new District.GetOrderInfo()
             {
                 DistrictId = DistrictId

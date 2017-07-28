@@ -10,9 +10,9 @@ namespace TPCC.Operations
     [Serializable]
     public class Payment : IComposedOperation<bool>
     {
-        public Guid WarehouseId;
-        public Guid DistrictId;
-        public Guid CustomerId;
+        public string WarehouseId;
+        public string DistrictId;
+        public string CustomerId;
         public double Amount;
         public DateTime PaymentDate;
 
