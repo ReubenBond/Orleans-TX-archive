@@ -149,11 +149,8 @@ namespace Transfer.Benchmarks
                         requestLoopContext.RecordStarted();
 
                         tracer?.Trace($"Transfer");
-                        
-                        var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
-                        // Only one of these examples should be enabled for the benchmark.
-                        // TODO: Please parameterisze me.
+                        var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
                         IComposedOperation<Tuple<bool, int>> op;
 
