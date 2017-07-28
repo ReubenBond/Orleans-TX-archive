@@ -10,7 +10,7 @@ namespace TPCC.Operations.District
     [Serializable]
     public class AddNewOrder : DistrictOperation, IMixedOperation<DistrictState, bool>
     {
-        public Guid OrderId;
+        public string OrderId;
 
         public bool Execute(DistrictState state)
         {

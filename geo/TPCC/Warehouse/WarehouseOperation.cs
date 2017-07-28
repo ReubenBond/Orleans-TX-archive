@@ -11,9 +11,11 @@ namespace TPCC.Operations.Warehouse
     [Serializable]
     public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
     {
-        public Guid WarehouseId;
+        // This is the GrainId
+        // respect the form WNN, e.g., warehouse 1's ID: W01
+        public string WarehouseId;
 
-        public string Key => WarehouseId.ToString();
+        public string Key => WarehouseId;
     }
 
     [Serializable]

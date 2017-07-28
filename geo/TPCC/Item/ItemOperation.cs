@@ -10,19 +10,20 @@ namespace TPCC.Operations.Item
     [Serializable]
     public abstract class ItemOperation : IStorageOperation<ItemState>
     {
-        public Guid ItemGuid;
+        /// <summary>
+        /// GrainId and Tpc-c addressable ID
+        /// Should be of the form: WNN-INNNNN, 
+        /// example: W00-I55000 is item 55001 from at warehouse1
+        /// </summary>
+        public string ItemId;
 
-        public string Key => ItemGuid.ToString();
+        public string Key => ItemId;
     }
 
     [Serializable]
     public class ItemState
     {
-        // the ItemId is a numeric value in 1...TotalNumberOfItems (NumberOfWharehouses x 10k)
-        // it is different from the ItemGuid (grainID) in the sense that is used by Tpc-c for
-        // determining if a client is trying to perform an operation on an existing Item or not.
-        // The negative case is ilustrated by the TPC-C spec, section 
-        public int ItemId;
+        public string ItemId;
         public float ItemPrice;
         public string ItemName;
         public string ItemData;
