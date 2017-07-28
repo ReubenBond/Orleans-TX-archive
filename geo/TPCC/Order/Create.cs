@@ -8,19 +8,21 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Order
 {
     [Serializable]
-    public class Create : OrderOperation, IMixedOperation<OrderState, Guid>
+    public class Create : OrderOperation, IMixedOperation<OrderState, string>
     {
-        public Guid OrderId;
-        public Guid CustomerId;
+        public string OrderId;
+        public string CustomerId;
         public bool AllLocal;
+        public double TotalAmount;
         public List<OrderLine> OrderLines;
 
-        public Guid Execute(OrderState state)
+        public string Execute(OrderState state)
         {
             state.OrderId = OrderId;
             state.CustomerId = CustomerId;
             state.AllLocal = AllLocal;
             state.OrderLines = OrderLines;
+            state.TotalAmount = TotalAmount;
 
             return OrderId;
         }

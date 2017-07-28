@@ -4,15 +4,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Collections.Specialized;
 
 namespace TPCC.Operations.Warehouse
 {
     [Serializable]
     public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
     {
-        public Guid WarehouseId;
+        // This is the GrainId
+        // respect the form WNN, e.g., warehouse 1's ID: W01
+        public string WarehouseId;
 
-        public string Key => WarehouseId.ToString();
+        public string Key => WarehouseId;
     }
 
     [Serializable]
@@ -25,5 +28,6 @@ namespace TPCC.Operations.Warehouse
         public String Street2;
         public String City;
         public String Zip;
+        public SortedList<int, Guid> ItemGuids;
     }
 }

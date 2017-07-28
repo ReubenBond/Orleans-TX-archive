@@ -8,17 +8,27 @@ namespace TPCC.Operations.Order
 {
     public class OrderLine
     {
-        public Guid OrderLineId { get; set; }
+        /// <summary>
+        /// GrainId and Tpc-c addressable ID
+        /// Should be of the form: WNN-ONNNNN-LNN (15 order lines max per order), 
+        /// example: W00-O25000-L00 is order line 1 from order 25001 at warehouse 1
+        /// </summary>
+        public string OrderLineId { get; set; }
 
-        public Guid SupplyingWarehouseId { get; set; }
+        public string SupplyingWarehouseId { get; set; }
 
-        public Guid Item;
+        public string ItemId { get; set; }
 
         public int Quantity { get; set; }
 
         public DateTime EntryDate { get; set; }
 
         public DateTime DeliveryDate { get; set; }
+
+        public float Ammount { get; set; }
+
+        public string DistrictInfo { get; set; }
+
     }
 
 }

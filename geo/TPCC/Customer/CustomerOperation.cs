@@ -18,15 +18,20 @@ namespace TPCC.Operations.Customer
     [Serializable]
     public abstract class CustomerOperation : IStorageOperation<CustomerState>
     {
-        public Guid CustomerId;
+        /// <summary>
+        /// GrainId and Tpc-c addressable ID
+        /// Should be of the form: WNN-DN-CNNNN (max of 3k customers per district), 
+        /// example: W00-D0-C2500 is customer 2501 from district 1 and warehouse1
+        /// </summary>
+        public string CustomerId;
 
-        public string Key => CustomerId.ToString();
+        public string Key => CustomerId;
     }
 
     [Serializable]
     public class CustomerState
     {
-        public Guid CustomerId;
+        public string CustomerId;
         public String Data;
         public double Discount;
         public double Credit;
@@ -45,6 +50,6 @@ namespace TPCC.Operations.Customer
         public double YTDPayments;
         public int PaymentCount;
         public int DeliveryCount;
-        public int LatestOrder;
+        public string LatestOrderId;
     }
 }
