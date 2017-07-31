@@ -187,7 +187,7 @@ namespace Transfer.Benchmarks
 
                             if (successful.Item1)
                             {
-                                context.Trace($"Finished in {time.TotalMilliseconds}.");
+                                //context.Trace($"Finished in {time.TotalMilliseconds}.");
                                 
                             }
                             else
