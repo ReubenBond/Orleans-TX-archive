@@ -539,7 +539,9 @@ namespace GeoBenchmarks.Common.Templates
                             {
                                 try
                                 {
-                                    startclient(curcount);
+                                    context.Trace($"Starting loop {curcount + i}!");
+
+                                    startclient(curcount + i);
                                 }
                                 catch (Exception e)
                                 {
