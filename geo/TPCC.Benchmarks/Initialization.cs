@@ -1,0 +1,85 @@
+﻿using GeoBenchmarks.Common;
+using Orleans;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using GeoBenchmarks.Operations;
+using System.Diagnostics;
+
+namespace TPCC.Benchmarks
+{
+    public static class Initialization
+    {
+        /// <summary>
+        /// Get the list of accounts
+        /// </summary>
+        public static Guid[] GetAccountList(BaseParameters parameters)
+        {
+            var accounts = new Guid[parameters.Accounts];
+
+            // by using the same random seed, we ensure the same list of accounts is used by everyone
+            var deterministicRandom = new Random(parameters.RandomSeed);
+
+            var randomBytes = new byte[16];
+            for (int i = 0; i < parameters.Accounts; i++)
+            {
+                deterministicRandom.NextBytes(randomBytes);
+                accounts[i] = new Guid(randomBytes);
+            }
+
+            return accounts;
+        }
+
+
+        /// <summary>
+        /// Deposit money to a partition of the accounts
+        /// </summary>
+        /// <param name="accounts">the accounts</param>
+        /// <param name="numPartitions">the total number of partitions</param>
+        /// <param name="myIndex">the partition to initialize</param>
+        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        /// <param name="initialBalance">the initial balance to deposit</param>
+        /// <returns></returns>
+        public static async Task DepositInitialMoney(IRobotContext context, BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance)
+        {
+            //context.Trace($"Initial balance being set to {initialBalance} starting at account {myIndex} to {numPartitions}");
+            //context.Trace($"Accounts Length: {accounts.Length}");
+
+            //var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+
+            //var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
+            //int initialized = 0;
+
+            //var stopwatch = new Stopwatch();
+
+            //for (int i = myIndex; i < accounts.Length; i += numPartitions)
+            //{
+            //    var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
+            //    await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
+            //    initialized++;
+            //}
+
+            //for (int i = myIndex; i < accounts.Length; i += numPartitions)
+            //{
+            //    var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
+            //    var balanceInquiryResult = await operationsContext.Perform(balanceInquiryOp);
+
+            //    if(balanceInquiryResult != initialBalance)
+            //    {
+            //        context.Trace($"Balance after initial deposit for account {accounts[i]} is {balanceInquiryResult}");
+            //        throw new System.ArgumentException("Setting initial balance failed.", "accounts[i]");
+            //    }
+            //}
+
+            //TimeSpan time = stopwatch.Elapsed;
+            //stopwatch.Stop();
+
+            //context.Trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+
+            //await Task.WhenAll(depositTasks);
+        }
+    }
+}
