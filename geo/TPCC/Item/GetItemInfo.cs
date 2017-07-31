@@ -8,19 +8,27 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Item
 {
     [Serializable]
-    public class GetItemInfo : ItemOperation, IReadOperation<ItemState, Tuple<float, string, string>>
+    public class GetItemInfo : ItemOperation, IReadOperation<ItemState, Tuple<float, string, string, bool>>
     {
         public string StockData;
-        public Tuple<float, string, string> Execute(ItemState state)
+        public Tuple<float, string, string, bool> Execute(ItemState state)
         { //following section 2.4.1.1 of the spec (almost at the end of the subsection)
-            if (this.StockData.Contains("original") && state.ItemData.Contains("original")){
-                state.ItemData = "original-B";
-            }
-            else
+            try
             {
-                state.ItemData = "original-G";
+                if (this.StockData.Contains("original") && state.ItemData.Contains("original"))
+                {
+                    state.ItemData = "original-B";
+                }
+                else
+                {
+                    state.ItemData = "original-G";
+                }
+                return new Tuple<float, string, string, bool>(state.ItemPrice, state.ItemName, state.ItemData, true);
             }
-            return new Tuple<float, string, string>(state.ItemPrice, state.ItemName, state.ItemData);
+            catch (Exception e)
+            {
+                return new Tuple<float, string, string, bool>(0, "", e.StackTrace, false);
+            }
         }
     }
 }
