@@ -155,7 +155,7 @@ namespace Transfer.Benchmarks
 
                         if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
                         {
-                            context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
+                            //context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
 
                             op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
