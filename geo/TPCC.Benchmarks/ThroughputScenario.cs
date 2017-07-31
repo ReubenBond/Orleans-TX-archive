@@ -114,12 +114,12 @@ namespace TPCC.Benchmarks
                         RequestLoopAccounts.Add(RobotAccounts[i]);
                     }
 
-                    var accountsPerRequestLoop = parameters.Accounts / parameters.MaxLoad;
+                    var accountsPerRequestLoop = (int) parameters.Accounts / parameters.MaxLoad;
 
                     // Assert.
                     if (RequestLoopAccounts.Count() < accountsPerRequestLoop)
                     {
-                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}!", "RequestLoopAccounts");
+                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}! [accounts: {parameters.Accounts}; maxload: {parameters.MaxLoad}]", "RequestLoopAccounts");
                     }
                 }
                 else
