@@ -192,7 +192,7 @@ namespace Transfer.Benchmarks
                             }
                             else
                             {
-                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
+                                //context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
                                 requestLoopContext.RecordPreconditionFailed();
                             }
 
