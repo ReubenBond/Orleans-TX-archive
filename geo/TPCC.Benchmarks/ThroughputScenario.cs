@@ -157,8 +157,8 @@ namespace TPCC.Benchmarks
                             }
                             else
                             {
-                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
-                                requestLoopContext.RecordPreconditionFailed();
+                                context.Trace($"Finished with errors. Failure in {time.TotalMilliseconds}; exception trace:  {successful.Item2}!");
+                                requestLoopContext.RecordExceptionFailed();
                             }
 
                             //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
