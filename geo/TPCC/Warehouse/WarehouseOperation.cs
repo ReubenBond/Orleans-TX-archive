@@ -21,13 +21,14 @@ namespace TPCC.Operations.Warehouse
     [Serializable]
     public class WarehouseState
     {
-        public Guid WarehouseId;
+        public string WarehouseId;
         public double Tax;
         public double YTD;
+        public String Name;
         public String Street1;
         public String Street2;
         public String City;
+        public String State;
         public String Zip;
-        public SortedList<int, Guid> ItemGuids;
     }
 }

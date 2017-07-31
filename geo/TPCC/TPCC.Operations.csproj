@@ -66,6 +66,7 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="StockLevel.cs" />
     <Compile Include="Warehouse\NewPayment.cs" />
+    <Compile Include="Warehouse\CreateWarehouse.cs" />
     <Compile Include="Warehouse\WarehouseOperation.cs" />
   </ItemGroup>
   <ItemGroup>

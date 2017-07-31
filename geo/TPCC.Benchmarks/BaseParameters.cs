@@ -21,6 +21,11 @@ namespace TPCC.Benchmarks
         public int Robots { get; set; }
 
         /// <summary>
+        /// Number of Warehouses
+        /// </summary>
+        public int NumberOfWarehouses { get; set; }
+
+        /// <summary>
         /// The mode in which to execute the transfers
         /// </summary>
         [JsonConverter(typeof(StringEnumConverter))]
