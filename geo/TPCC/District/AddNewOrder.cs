@@ -8,15 +8,21 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable]
-    public class AddNewOrder : DistrictOperation, IMixedOperation<DistrictState, bool>
+    public class AddNewOrder : DistrictOperation, IMixedOperation<DistrictState, Tuple<bool, string>>
     {
         public string OrderId;
 
-        public bool Execute(DistrictState state)
+        public Tuple<bool, string> Execute(DistrictState state)
         {
-            state.NewOrders.Add(OrderId);
-
-            return true;
+            try
+            {
+                state.NewOrders.Add(OrderId);
+                return new Tuple<bool, string>(true, "Ok.");
+            }
+            catch(Exception e)
+            {
+                return new Tuple<bool, string>(false, e.StackTrace);
+            }
         }
     }
 }

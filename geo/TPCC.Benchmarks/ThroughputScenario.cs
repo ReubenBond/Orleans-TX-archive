@@ -9,6 +9,8 @@ using Orleans.Runtime;
 using Orleans;
 using System.Diagnostics;
 using GeoBenchmarks.Operations;
+using TPCC.Operations;
+using TPCC.Operations.Order;
 
 namespace TPCC.Benchmarks
 {
@@ -40,12 +42,8 @@ namespace TPCC.Benchmarks
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters);
-
-            context.Trace("depositing initial money...");
-
-            await robot.DepositInitialMoney(context, NumRobots);
-
-            context.Trace("done.");
+            
+            context.Trace("done initializing robot.");
 
             return robot;
         }
@@ -55,20 +53,15 @@ namespace TPCC.Benchmarks
         {
             private readonly IRobotContext context;
             private readonly ThroughputParameters parameters;
-            private readonly Guid[] accounts;
+            private string WarehouseId; //constant throughout the whole experiment.
             private readonly Random random;
 
             public Robot(IRobotContext context, ThroughputParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
-                accounts = Initialization.GetAccountList(parameters);
+                this.WarehouseId = "W00"; // This is fixed so far. TODO: multiple warehouses.
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
-            }
-
-            public Task DepositInitialMoney(IRobotContext context, int totalRobots)
-            {
-                return Initialization.DepositInitialMoney(context, parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance);
             }
 
             public Task Cleanup()
@@ -86,142 +79,114 @@ namespace TPCC.Benchmarks
 
                 var stopwatch = new Stopwatch();
 
-                // Build list of accounts that only this request loop will touch, to avoid contention.
-                var RequestLoopAccounts = new List<Guid>();
-
-                // Ensure we have enough accounts for the scenario to complete correctly.
-                if ((parameters.MaxLoad * 2) > parameters.Accounts)
-                {
-                    throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
-                }
-
-                if (parameters.AvoidContention)
-                {
-                    // Subdivide the list of accounts to avoid any possible contention.
-                    var RobotAccounts = new List<Guid>();
-
-                    // Get the list of all accounts for this particular robot.
-                    var numberOfRobots = parameters.Robots;
-                    for (int i = context.RobotNumber; i < accounts.Length; i += numberOfRobots)
-                    {
-                        RobotAccounts.Add(accounts[i]);
-                    }
-                    
-                    // Then get the list of all accounts for this particular request loop.
-                    var numberOfLoopsPerRobots = (int) parameters.MaxLoad / parameters.Robots;
-                    for (int i = requestLoopContext.RequestLoopNumber; i < RobotAccounts.Count(); i += numberOfLoopsPerRobots)
-                    {
-                        RequestLoopAccounts.Add(RobotAccounts[i]);
-                    }
-
-                    var accountsPerRequestLoop = (int) parameters.Accounts / parameters.MaxLoad;
-
-                    // Assert.
-                    if (RequestLoopAccounts.Count() < accountsPerRequestLoop)
-                    {
-                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}! [accounts: {parameters.Accounts}; maxload: {parameters.MaxLoad}]", "RequestLoopAccounts");
-                    }
-                }
-                else
-                {
-                    // Otherwise, use the full list of accounts.
-
-                    for (int i = 0; i < accounts.Length; i += 1)
-                    {
-                        RequestLoopAccounts.Add(accounts[i]);
-                    }
-                }
-
                 while (!requestLoopContext.CancellationToken.IsCancellationRequested)
                 {
                     stopwatch.Restart();
                     TimeSpan time;
-                    //try
-                    //{
-                    //    // chose two different accounts at random from the account list
-                    //    // (the destination account is the next in the list).
-                    //    var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Count());
+                    try
+                    {
+                        requestLoopContext.RecordStarted();
 
-                    //    // make sure not to go out of the bounds of the array.
-                    //    var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Count() - 1);
+                        tracer?.Trace($"TPCC");
 
-                    //    requestLoopContext.RecordStarted();
+                        var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
-                    //    tracer?.Trace($"Transfer");
+                        IComposedOperation<Tuple<bool, string>> op;
 
-                    //    var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+                        if (parameters.BenchmarkOperation == BenchmarkOperation.NewOrder)
+                        {
+                            // Define the parameters of this new order transaction.
 
-                    //    IComposedOperation<Tuple<bool, int>> op;
+                            //ToDo: now all transactions are local (served by the client's warehouse). Change that.
+                            bool IsLocal = true;
+                            // District ID.
+                            string DistrictId = this.WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
 
-                    //    if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
-                    //    {
-                    //        context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
+                            // Customer ID (concatenate the district Id to a number between 1 and 3000,
+                            // and add zero padding to make it four digit.
+                            int Constant = 0; //ToDo: read spec 2.6.1 to change this. 
+                            string CustomerId = DistrictId + Support.NURand(Constant, 1023, 1, 3000).ToString("0000");
 
-                    //        op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                    //    }
-                    //    else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
-                    //    {
-                    //        op = new Deposit { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                    //    }
-                    //    else if (parameters.BenchmarkOperation == BenchmarkOperation.ParallelAccountToAccountTransfer)
-                    //    {
-                    //        op = new ParallelAccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                    //    }
-                    //    else if (parameters.BenchmarkOperation == BenchmarkOperation.NoOperation)
-                    //    {
-                    //        op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                    //    }
-                    //    else
-                    //    {
-                    //        throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
-                    //    }
-                        
-                    //    var successful = await operationsClientContext.Perform(op);
+                            // Order Lines
+                            int OrderLineCount = localrandom.Next(5, 15);
+                            List<OrderLine> OrderLines = new List<OrderLine>();
+                            DateTime NewOrderDateTime = DateTime.Now;
+                            // ToDo: simulate the case of entrying wrong Item Ids (spec 2.4.1.5)
+                            for (int i = 0; i < OrderLineCount; i++)
+                            {
+                                OrderLine OrderLine = new OrderLine();
+                                // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
+                                OrderLine.ItemId = WarehouseId + "-I" + Support.NURand(Constant, 8190, 0, 99999).ToString("00000");
+                                OrderLine.SupplyingWarehouseId = WarehouseId;
+                                OrderLine.Quantity = localrandom.Next(1, 10);
+                                OrderLine.EntryDate = NewOrderDateTime;
+                                OrderLines.Add(OrderLine);
+                            }
+                            // create a new order transaction with the parameters just created
+                            context.Trace($"Issuing NewOrderTransaction " +
+                                $"with WarehouseId {WarehouseId}," +
+                                $"DistrictId {DistrictId}," +
+                                $"CustomerId {CustomerId}," +
+                                $"OrderLineCount {OrderLineCount}," +
+                                $"NewOrderDateTime {NewOrderDateTime}," +
+                                $"OrderLines {OrderLines}," +
+                                $".");
 
-                    //    time = stopwatch.Elapsed;
-                    //    stopwatch.Stop();
+                            op = new NewOrder(this.WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
 
-                    //    // finished if returned within time bounds bounds
-                    //    if (time.TotalMilliseconds < parameters.LatencyLimit)
-                    //    {
 
-                    //        if (successful.Item1)
-                    //        {
-                    //            context.Trace($"Finished in {time.TotalMilliseconds}.");
-                                
-                    //        }
-                    //        else
-                    //        {
-                    //            context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
-                    //            requestLoopContext.RecordPreconditionFailed();
-                    //        }
+                        }
+                        else
+                        {
+                            throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
+                        }
 
-                    //        //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
-                    //        requestLoopContext.RecordFinished();
-                    //    }
+                        var successful = await operationsClientContext.Perform(op);
 
-                    //    // throw away requests that took too long
-                    //    else
-                    //    {
-                    //        context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
-                    //        requestLoopContext.RecordDeadlineFailed();
-                    //        requestLoopContext.RecordFailed();
-                    //    }
-                    //}
-                    //catch (OperationCanceledException)
-                    //{
-                    //    tracer?.Trace($"Canceled");
-                    //    break;
-                    //}
-                    //catch (Exception e)
-                    //{
-                    //    tracer?.Trace($"Failed for exception {e}");
-                    //    requestLoopContext.RecordExceptionFailed();
-                    //    requestLoopContext.RecordFailed();
-                    //}
+                        time = stopwatch.Elapsed;
+                        stopwatch.Stop();
+
+                        // finished if returned within time bounds bounds
+                        if (time.TotalMilliseconds < parameters.LatencyLimit)
+                        {
+
+                            if (successful.Item1)
+                            {
+                                context.Trace($"Finished in {time.TotalMilliseconds}," +
+                                    $"\n Transaction Type: {parameters.BenchmarkOperation} returned with: {successful.Item2}");
+                            }
+                            else
+                            {
+                                context.Trace($"Finished with errors. Failure in {time.TotalMilliseconds}; exception trace:  {successful.Item2}!");
+                                requestLoopContext.RecordExceptionFailed();
+                            }
+
+                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                            requestLoopContext.RecordFinished();
+                        }
+
+                        // throw away requests that took too long
+                        else
+                        {
+                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            requestLoopContext.RecordDeadlineFailed();
+                            requestLoopContext.RecordFailed();
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        tracer?.Trace($"Canceled");
+                        break;
+                    }
+
+                    catch (Exception e)
+                    {
+                        tracer?.Trace($"Failed for exception {e}");
+                        requestLoopContext.RecordExceptionFailed();
+                        requestLoopContext.RecordFailed();
+                    }
                 }
-
-            }
+        }
         }
     }
 }

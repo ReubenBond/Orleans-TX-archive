@@ -21,31 +21,16 @@ namespace TPCC.Benchmarks
         public int Robots { get; set; }
 
         /// <summary>
-        /// Number of account grains
-        /// </summary>
-        public int Accounts { get; set; }
-
-        /// <summary>
         /// The mode in which to execute the transfers
         /// </summary>
         [JsonConverter(typeof(StringEnumConverter))]
         public GrainImplementations Implementation { get; set; }
 
         /// <summary>
-        /// initial balance of each account
-        /// </summary>
-        public int InitialBalance { get; set; } = 10000000;
-
-        /// <summary>
-        /// amount of money to transfer in each transference.
-        /// </summary>
-        public int TransferAmount { get; set; } = 1;
-
-        /// <summary>
         /// set character flags to control tracing options
         /// </summary>
         public string TraceFlags { get; set; } = "";
-
+   
         public const char TraceRequestLoops = 'l';
         public const char TraceTransactionalState = 't';
 

@@ -10,7 +10,7 @@ using TPCC.Operations.Order;
 namespace TPCC.Operations
 {
     [Serializable]
-    public class NewOrder : IComposedOperation<bool>
+    public class NewOrder : IComposedOperation<Tuple<bool, string>>
     {
         /// <summary>
         /// Warehouse identifier; constant per client.
@@ -42,7 +42,17 @@ namespace TPCC.Operations
         /// </summary>
         public bool IsTransactional => true;
 
-        public async Task<bool> Execute(IContext context)
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal)
+        {
+            this.WarehouseId = WarehouseId;
+            this.DistrictId = DistrictId;
+            this.CustomerId = CustomerId;
+            this.OrderLines = OrderLines;
+            this.AllLocal = AllLocal;
+        }
+
+
+        public async Task<Tuple<bool, string>> Execute(IContext context)
         {
             // i.Warehouse(W_ID).get_tax_value()
             Task<double> GetWarehouseTaxValue = context.Perform(new Warehouse.GetTaxValue()
@@ -68,15 +78,21 @@ namespace TPCC.Operations
             string NewOrderId = CustomerId + "-" + CustomerNewOrderId.ToString();
 
             //vi.District(D_ID).add_new_order(O_ID)
-            await context.Perform(new District.AddNewOrder()
+            // ToDo: looks like this could be deferred to the end.
+            var CurrentTask = await context.Perform(new District.AddNewOrder()
             {
                 DistrictId = DistrictId,
                 OrderId = NewOrderId
             });
+            
+            if (!CurrentTask.Item1)
+            {
+                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {CurrentTask.Item2}");
+            }
 
             //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)
-            List<Task<Tuple<string, string>>> GetStockInfoTasks = new List<Task<Tuple<string, string>>>();
+            List<Task<Tuple<bool,string, string>>> GetStockInfoTasks = new List<Task<Tuple<bool, string, string>>>();
             foreach (OrderLine OL in OrderLines)
             {
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
@@ -88,9 +104,17 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(GetStockInfoTasks);
-
+            //check if any of them failed.
+            foreach (Task<Tuple<bool, string, string>> Task in GetStockInfoTasks)
+            {
+                if (!Task.Result.Item1)
+                {
+                    return new Tuple<bool, string>(false, $"Failed while trying to execute UpdateStock, exception was: {Task.Result.Item2}");
+                }
+            }
+            
             // request info to item grain (each in parallel)
-            List<Task<Tuple<float, string, string>>> GetItemInfoTasks = new List<Task<Tuple<float, string, string>>>();
+            List<Task<Tuple<float, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<float, string, string, bool>>>();
             int i = 0;
             //List<string> ItemsInfo = new List<string>();
             foreach (OrderLine OrderLine in OrderLines)
@@ -103,12 +127,19 @@ namespace TPCC.Operations
                 //       a) Item.updateBrandInfo(false)
                 GetItemInfoTasks.Add(context.Perform(new Item.GetItemInfo()
                 {
-                    StockData = GetStockInfoTasks[i].Result.Item1,
+                    StockData = GetStockInfoTasks[i].Result.Item2,
                     ItemId = OrderLine.ItemId
                 }));
                 i++;
             }
             await Task.WhenAll(GetItemInfoTasks);
+            foreach (Task<Tuple<float, string, string, bool>> Task in GetItemInfoTasks)
+            {
+                if (!Task.Result.Item4)
+                {
+                    return new Tuple<bool, string>(false, $"Failed while trying to execute GetItemInfoTasks, exception was: {Task.Result.Item3}");
+                }
+            }
 
             double TotalOrderAmount = 0;
             for (i = 0; i < OrderLines.Count; i++)
@@ -116,7 +147,7 @@ namespace TPCC.Operations
                 // 3) Amount = itemPrice * OL_QTTY
                 OrderLines[i].Ammount = GetItemInfoTasks[i].Result.Item1;
                 // 5) Order.addline(OL_ID, itemInfo + stockInfo) // check spec when implementing on how to update the various fields of the order line.
-                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item2;
+                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item3;
                 // 6) TotalAmount += Amount
                 TotalOrderAmount += GetItemInfoTasks[i].Result.Item1;
             }
@@ -137,7 +168,7 @@ namespace TPCC.Operations
                 TotalAmount = TotalOrderAmount
             });
 
-            return true;
+            return new Tuple<bool, string>(true, OrderId);
         }
     }
 }

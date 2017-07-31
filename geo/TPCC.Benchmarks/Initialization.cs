@@ -15,22 +15,22 @@ namespace TPCC.Benchmarks
         /// <summary>
         /// Get the list of accounts
         /// </summary>
-        public static Guid[] GetAccountList(BaseParameters parameters)
-        {
-            var accounts = new Guid[parameters.Accounts];
+        //public static Guid[] GetAccountList(BaseParameters parameters)
+        //{
+        //    var accounts = new Guid[parameters.Accounts];
 
-            // by using the same random seed, we ensure the same list of accounts is used by everyone
-            var deterministicRandom = new Random(parameters.RandomSeed);
+        //    // by using the same random seed, we ensure the same list of accounts is used by everyone
+        //    var deterministicRandom = new Random(parameters.RandomSeed);
 
-            var randomBytes = new byte[16];
-            for (int i = 0; i < parameters.Accounts; i++)
-            {
-                deterministicRandom.NextBytes(randomBytes);
-                accounts[i] = new Guid(randomBytes);
-            }
+        //    var randomBytes = new byte[16];
+        //    for (int i = 0; i < parameters.Accounts; i++)
+        //    {
+        //        deterministicRandom.NextBytes(randomBytes);
+        //        accounts[i] = new Guid(randomBytes);
+        //    }
 
-            return accounts;
-        }
+        //    return accounts;
+        //}
 
 
         /// <summary>
