@@ -203,7 +203,7 @@ namespace Transfer.Benchmarks
                         // throw away requests that took too long
                         else
                         {
-                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            // context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             requestLoopContext.RecordDeadlineFailed();
                             requestLoopContext.RecordFailed();
                         }
