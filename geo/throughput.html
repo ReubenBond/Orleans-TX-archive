@@ -29,7 +29,7 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -56,7 +56,7 @@
                         Accounts: 1000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
-                        MaxLoad: 10,
+                        MaxLoad: 100,
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
