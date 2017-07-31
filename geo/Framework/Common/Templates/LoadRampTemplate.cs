@@ -507,6 +507,8 @@ namespace GeoBenchmarks.Common.Templates
                             }
 
                         // End of scenario
+                        // context.Trace($"Each robot should run {MaxLoad / Configuration.frontends}: {robotscreated} / {MaxLoad / Configuration.frontends}.");
+
                         if (robotscreated >= (MaxLoad / Configuration.frontends))
                         {
                             if (endticks-- <= 0)
@@ -525,9 +527,15 @@ namespace GeoBenchmarks.Common.Templates
 
                         lock(robot)
                         {
+                            // context.Trace($"Robots created are {robotscreated}");
+                            // context.Trace($"Robots created per step {robotsperstep}");
                             curcount = (int)robotscreated;
-                            robotscreated += robotsperstep;
+                            robotscreated = Math.Min(robotscreated + robotsperstep, (int) (MaxLoad / Configuration.frontends));
+
+                            //robotscreated += robotsperstep;
                             toadd = (int)robotscreated - curcount; // may be zero if fractional
+                            //robotscreated += toadd;
+                            // context.Trace($"Need to add {toadd} robots to reach: {robotscreated}!");
                         }
 
                         if (toadd > 0)
@@ -539,8 +547,7 @@ namespace GeoBenchmarks.Common.Templates
                             {
                                 try
                                 {
-                                    context.Trace($"Starting loop {curcount + i}!");
-
+                                    // context.Trace($"Starting loop {curcount + i}!");
                                     startclient(curcount + i);
                                 }
                                 catch (Exception e)
