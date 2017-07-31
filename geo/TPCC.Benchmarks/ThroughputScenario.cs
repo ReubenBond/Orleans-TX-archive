@@ -134,7 +134,7 @@ namespace TPCC.Benchmarks
 
                             op = new NewOrder(this.WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
 
-                       
+
                         }
                         else
                         {
@@ -154,7 +154,7 @@ namespace TPCC.Benchmarks
                             {
                                 context.Trace($"Finished in {time.TotalMilliseconds}," +
                                     $"\n Transaction Type: {parameters.BenchmarkOperation} returned with: {successful.Item2}");
-                                                            }
+                            }
                             else
                             {
                                 context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
@@ -178,6 +178,7 @@ namespace TPCC.Benchmarks
                         tracer?.Trace($"Canceled");
                         break;
                     }
+
                     catch (Exception e)
                     {
                         tracer?.Trace($"Failed for exception {e}");
