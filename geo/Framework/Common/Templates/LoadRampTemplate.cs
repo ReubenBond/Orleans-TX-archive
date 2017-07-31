@@ -539,7 +539,7 @@ namespace GeoBenchmarks.Common.Templates
                             {
                                 try
                                 {
-                                    startclient(curcount++);
+                                    startclient(curcount);
                                 }
                                 catch (Exception e)
                                 {
