@@ -533,13 +533,13 @@ namespace GeoBenchmarks.Common.Templates
                         if (toadd > 0)
                         {
                             // add and start the new request loops
-                            context.Trace($"Adding {toadd} new request loops ({curcount + 1}..{curcount + toadd} at {DateTime.UtcNow}");
+                            context.Trace($"Adding {toadd} new request loops ({curcount}..{curcount + toadd - 1} at {DateTime.UtcNow}");
 
                             for (var i = 0; i < toadd; i++)
                             {
                                 try
                                 {
-                                    startclient(++curcount);
+                                    startclient(curcount++);
                                 }
                                 catch (Exception e)
                                 {
