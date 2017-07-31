@@ -116,7 +116,7 @@ namespace Transfer.Benchmarks
                     }
 
                     // Assert.
-                    var accountsPerRequestLoop = (int)parameters.Accounts / parameters.MaxLoad;
+                    var accountsPerRequestLoop = (int) parameters.Accounts / parameters.MaxLoad;
                     if (RequestLoopAccounts.Count() < accountsPerRequestLoop)
                     {
                         throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}! [accounts: {parameters.Accounts}; maxload: {parameters.MaxLoad}]", "RequestLoopAccounts");
