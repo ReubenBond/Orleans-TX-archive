@@ -157,6 +157,19 @@ namespace TPCC.Benchmarks
 
         }
 
+
+
+        public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
+        {
+
+            context.Trace($"");
+            
+
+        }
+
+
+
+
         public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
         {
 
@@ -173,20 +186,27 @@ namespace TPCC.Benchmarks
 
             Random rnd = new Random();
 
+            // Generate LastNames according to spec clause: 4.3.2.3 
+            string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
+            string LastName;
+            string LastNameCode;
+
             for (int i = myIndex; i < 29999; i += numPartitions)
             {
                 var districtNumber = i / 3000;
                 var customerNumber = i % 3000;
-                string LastName;
 
                 if (customerNumber <= 999)
                 {
-                    LastName = customerNumber.ToString();
+                    LastNameCode = customerNumber.ToString().PadLeft(3, '0');
                 }
                 else
                 {
-                    LastName = Support.NURand(1, 255, 0, 999).ToString();
+                    LastNameCode = Support.NURand(1, 255, 0, 999).ToString().PadLeft(3, '0');   
                 }
+                LastName =  names[Convert.ToInt16(LastNameCode.ElementAt(0))] +
+                            names[Convert.ToInt16(LastNameCode.ElementAt(1))] +
+                            names[Convert.ToInt16(LastNameCode.ElementAt(2))];
 
                 if (rnd.Next(1, 100) <= 10)
                 {
@@ -230,11 +250,6 @@ namespace TPCC.Benchmarks
 
             context.Trace($"Finished initializing Customers; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
-        }
-
-        public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
-        {
-            context.Trace($"");
         }
     }
     }
