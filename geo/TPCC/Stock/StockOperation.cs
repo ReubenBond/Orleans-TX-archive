@@ -24,8 +24,10 @@ namespace TPCC.Operations.Stock
     public class StockState
     {
         public int ItemStock;
-        public string StockId;
         public string[] StockInfoPerDistrict;
         public string StockData;
+        public double YTD;
+        public int OrderCount;
+        public int RemoteCount;
     }
 }
