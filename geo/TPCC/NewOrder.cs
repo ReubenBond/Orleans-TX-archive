@@ -114,7 +114,7 @@ namespace TPCC.Operations
             }
             
             // request info to item grain (each in parallel)
-            List<Task<Tuple<float, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<float, string, string, bool>>>();
+            List<Task<Tuple<double, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string, bool>>>();
             int i = 0;
             //List<string> ItemsInfo = new List<string>();
             foreach (OrderLine OrderLine in OrderLines)
@@ -133,7 +133,7 @@ namespace TPCC.Operations
                 i++;
             }
             await Task.WhenAll(GetItemInfoTasks);
-            foreach (Task<Tuple<float, string, string, bool>> Task in GetItemInfoTasks)
+            foreach (Task<Tuple<double, string, string, bool>> Task in GetItemInfoTasks)
             {
                 if (!Task.Result.Item4)
                 {

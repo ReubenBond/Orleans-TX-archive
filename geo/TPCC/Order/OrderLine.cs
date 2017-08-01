@@ -25,7 +25,7 @@ namespace TPCC.Operations.Order
 
         public DateTime DeliveryDate { get; set; }
 
-        public float Ammount { get; set; }
+        public double Ammount { get; set; }
 
         public string DistrictInfo { get; set; }
 
