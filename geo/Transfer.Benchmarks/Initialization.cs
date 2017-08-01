@@ -60,20 +60,22 @@ namespace Transfer.Benchmarks
             {
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
+                context.Trace($"Accounts initialized: {i}");
                 initialized++;
             }
 
-            for (int i = myIndex; i < accounts.Length; i += numPartitions)
-            {
-                var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
-                var balanceInquiryResult = await operationsContext.Perform(balanceInquiryOp);
+            //for (int i = myIndex; i < accounts.Length; i += numPartitions)
+            //{
+            //    var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
+            //    var balanceInquiryResult = await operationsContext.Perform(balanceInquiryOp);
+            //    context.Trace($"Verified balance: {i}");
 
-                if(balanceInquiryResult != initialBalance)
-                {
-                    context.Trace($"Balance after initial deposit for account {accounts[i]} is {balanceInquiryResult}");
-                    throw new System.ArgumentException("Setting initial balance failed.", "accounts[i]");
-                }
-            }
+            //    if (balanceInquiryResult != initialBalance)
+            //    {
+            //        context.Trace($"Balance after initial deposit for account {accounts[i]} is {balanceInquiryResult}");
+            //        throw new System.ArgumentException("Setting initial balance failed.", "accounts[i]");
+            //    }
+            //}
 
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
