@@ -34,7 +34,7 @@ namespace TPCC.Operations.Customer
         public string CustomerId;
         public String Data;
         public double Discount;
-        public double Credit;
+        public String Credit;
         public String LastName;
         public String FirstName;
         public String MiddleName;

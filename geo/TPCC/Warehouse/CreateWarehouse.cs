@@ -29,7 +29,6 @@ namespace TPCC.Operations.Warehouse
             state.Zip = Zip;
             state.Tax = Tax;
             state.YTD = Balance;
-
             return true;
         }
     }

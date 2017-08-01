@@ -114,7 +114,7 @@ namespace TPCC.Operations
             }
             
             // request info to item grain (each in parallel)
-            List<Task<Tuple<float, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<float, string, string, bool>>>();
+            List<Task<Tuple<double, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string, bool>>>();
             int i = 0;
             //List<string> ItemsInfo = new List<string>();
             foreach (OrderLine OrderLine in OrderLines)
@@ -133,7 +133,7 @@ namespace TPCC.Operations
                 i++;
             }
             await Task.WhenAll(GetItemInfoTasks);
-            foreach (Task<Tuple<float, string, string, bool>> Task in GetItemInfoTasks)
+            foreach (Task<Tuple<double, string, string, bool>> Task in GetItemInfoTasks)
             {
                 if (!Task.Result.Item4)
                 {
@@ -145,7 +145,7 @@ namespace TPCC.Operations
             for (i = 0; i < OrderLines.Count; i++)
             {
                 // 3) Amount = itemPrice * OL_QTTY
-                OrderLines[i].Ammount = GetItemInfoTasks[i].Result.Item1;
+                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1;
                 // 5) Order.addline(OL_ID, itemInfo + stockInfo) // check spec when implementing on how to update the various fields of the order line.
                 OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item3;
                 // 6) TotalAmount += Amount

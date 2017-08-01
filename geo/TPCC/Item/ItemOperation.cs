@@ -23,8 +23,8 @@ namespace TPCC.Operations.Item
     [Serializable]
     public class ItemState
     {
-        public string ItemId;
-        public float ItemPrice;
+        public double ItemPrice;
+        public string ImageId;
         public string ItemName;
         public string ItemData;
 

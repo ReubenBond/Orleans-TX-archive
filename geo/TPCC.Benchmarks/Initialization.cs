@@ -43,74 +43,199 @@ namespace TPCC.Benchmarks
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <param name="initialBalance">the initial balance to deposit</param>
         /// <returns></returns>
-        public static async Task CreateWarehouses(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
+        public static async Task CreateWarehouses(IRobotContext context, BaseParameters parameters, int myIndex)
         {
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-            context.Trace($"Creating W00, the only warehouse that will be involved in this experiment...");
-            var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
+            if (myIndex == 1)
             {
-                WarehouseId = "W00",
-                Name = "Christopher Warehouse",
-                Street1 = "Twenty Characters S1",
-                Street2 = "Twenty Characters S2",
-                City = "Lake Sammamish 1234",
-                State = "WA",
-                Zip = "98000-123",
-                Tax = 0.11,
-                Balance = 0
-        };
-            await operationsContext.Perform(WarehouseCreationOp);
+                Random rnd = new Random();
+                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+                context.Trace($"Creating W00, the only warehouse that will be involved in this experiment...");
+                var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
+                {
+                    WarehouseId = "W00",
+                    Name = "Christopher Warehouse",
+                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                    City = "Sammamish City 0000",
+                    State = "WA",
+                    Zip = rnd.Next(0,9999).ToString().PadLeft(4,'0') + "11111",
+                    Tax = 0.11,
+                    Balance = 300000.00
+                };
+                await operationsContext.Perform(WarehouseCreationOp);
+                context.Trace($"Done with Warehouse creation.");
+            }
+            else
+            {
+                context.Trace($"I'm worker {myIndex}, not suppossed to create warehouses.");
+            }
+        }
+
+        public static async Task CreateDistricts(IRobotContext context, BaseParameters parameters, int myIndex)
+        {
+            if (myIndex == 1)
+            {
+                Random rnd = new Random();
+                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+                context.Trace($"Creating Districts in W00...");
+                List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
+                for (int i=0; i<10; i++)
+                {
+                    var DistrictCreationOp = new Operations.District.CreateDistrict
+                    {
+                        DistrictId = "W00-D"+ i.ToString(),
+                        Name = "District0"+(i).ToString(),
+                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        City = "Sammamish City 000" + (i).ToString(),
+                        State = "WA",
+                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                        Tax = i,
+                        Balance = 30000.00
+                    };
+                    DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
+                }
+                await Task.WhenAll(DistrictCreationTasks);
+                foreach (Task<bool> Task in DistrictCreationTasks)
+                {
+                    if (!Task.Result)
+                    {
+                        throw new Exception("Failed while trying to create districts!");
+                    }
+                }
+                context.Trace($"Done with District creation.");
+            }
+            else
+            {
+                context.Trace($"I'm worker {myIndex}, not suppossed to create districts.");
+            }
         }
 
         public static async Task PopulateItems(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
         {
+
             context.Trace($"");
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+
+            var itemCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
+            int initialized = 0;
+
+            var stopwatch = new Stopwatch();
+
+            Random rnd = new Random();
+            string Data;
+            for (int i = myIndex; i < 99999; i += numPartitions)
+            {
+                if (rnd.Next(1, 100) <= 10)
+                { // the item is "original" 10% of the times
+                    Data = "this is an original item " + i.ToString("00000") + " that can solve all pr";
+                }
+                else
+                { // the item is not original
+                    Data = "this is an interesting item " + i.ToString("00000") + " that can solve all";
+                }
+                var ItemCreationOp = new Operations.Item.CreateItem
+                {
+                    ItemId = "W00-I" + i.ToString("00000"),
+                    ImageId = rnd.Next(1, 10000).ToString(),
+                    Name = "Item" + (i).ToString("00000") + "fill toreach 24",
+                    Price = i + 1,
+                    Data = Data,
+                };    
+                await itemCreationTasks.AddAsync(operationsContext.Perform(ItemCreationOp));
+                initialized++;
+            }
+
+            await Task.WhenAll(itemCreationTasks);
+
+
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+
         }
 
         public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
         {
+
             context.Trace($"");
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+
+            var customerCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
+            int initialized = 0;
+
+            var stopwatch = new Stopwatch();
+
+            string CreditLimitProbability;
+
+            Random rnd = new Random();
+
+            for (int i = myIndex; i < 29999; i += numPartitions)
+            {
+                var districtNumber = i / 3000;
+                var customerNumber = i % 3000;
+                string LastName;
+
+                if (customerNumber <= 999)
+                {
+                    LastName = customerNumber.ToString();
+                }
+                else
+                {
+                    LastName = Support.NURand(1, 255, 0, 999).ToString();
+                }
+
+                if (rnd.Next(1, 100) <= 10)
+                {
+                    CreditLimitProbability = "GC";
+                }
+                else
+                {
+                    CreditLimitProbability = "BC";
+                }
+
+                var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                {
+                    CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString("00000"),
+                    Last = LastName,
+                    Middle = "OE",
+                    First = i.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                    City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
+                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                    Phone = i.ToString().PadLeft(16, 'P'),
+                    Since = DateTime.Now,
+                    Credit = CreditLimitProbability,
+                    CreditLimit = 50000.00,
+                    Discount = rnd.Next(0, 5) / 10.00,
+                    Balance = -10,
+                    YTD = 10.00,
+                    paymentCount = 1,
+                    deliveryCount = 0,
+                    data = i.ToString().PadLeft(rnd.Next(300, 500), 'D')
+                };
+                await customerCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+                initialized++;
+            }
+
+            await Task.WhenAll(customerCreationTasks);
+
+
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            context.Trace($"Finished initializing Customers; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+
         }
 
         public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
         {
             context.Trace($"");
         }
-
-
-
-
-        //var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
-
-        //int initialized = 0;
-
-        //var stopwatch = new Stopwatch();
-
-        //for (int i = myIndex; i < accounts.Length; i += numPartitions)
-        //{
-        //    var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
-        //    await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
-        //    initialized++;
-        //}
-
-        //for (int i = myIndex; i < accounts.Length; i += numPartitions)
-        //{
-        //    var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
-        //    var balanceInquiryResult = await operationsContext.Perform(balanceInquiryOp);
-
-        //    if(balanceInquiryResult != initialBalance)
-        //    {
-        //        context.Trace($"Balance after initial deposit for account {accounts[i]} is {balanceInquiryResult}");
-        //        throw new System.ArgumentException("Setting initial balance failed.", "accounts[i]");
-        //    }
-        //}
-
-        //TimeSpan time = stopwatch.Elapsed;
-        //stopwatch.Stop();
-
-        //context.Trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-
-        //await Task.WhenAll(depositTasks);
     }
     }
 

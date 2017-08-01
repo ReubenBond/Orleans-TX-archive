@@ -40,6 +40,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="District\CreateDistrict.cs" />
+    <Compile Include="Item\CreateItem.cs" />
     <Compile Include="Support.cs" />
     <Compile Include="Customer\CustomerOperation.cs" />
     <Compile Include="Customer\GetOrderInfo.cs" />

@@ -21,7 +21,6 @@ namespace TPCC.Operations.Warehouse
     [Serializable]
     public class WarehouseState
     {
-        public string WarehouseId;
         public double Tax;
         public double YTD;
         public String Name;

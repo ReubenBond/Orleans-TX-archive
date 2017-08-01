@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations
 {
-    public class Support
+    public static class Support
     {
         public static int NURand(int C, int A, int X, int Y)
         {
