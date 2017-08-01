@@ -156,7 +156,7 @@ namespace Transfer.Benchmarks
 
                         if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
                         {
-                            context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
+                            // context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
 
                             op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
@@ -188,12 +188,11 @@ namespace Transfer.Benchmarks
 
                             if (successful.Item1)
                             {
-                                context.Trace($"Finished in {time.TotalMilliseconds}.");
-                                
+                                // context.Trace($"Finished in {time.TotalMilliseconds}.");
                             }
                             else
                             {
-                                context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
+                                // context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
                                 requestLoopContext.RecordPreconditionFailed();
                             }
 
@@ -204,7 +203,7 @@ namespace Transfer.Benchmarks
                         // throw away requests that took too long
                         else
                         {
-                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            // context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             requestLoopContext.RecordDeadlineFailed();
                             requestLoopContext.RecordFailed();
                         }
