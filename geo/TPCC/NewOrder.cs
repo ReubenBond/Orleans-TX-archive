@@ -68,7 +68,7 @@ namespace TPCC.Operations
             });
 
             // iii.Customer(C_ID).get_order_info()
-            Tuple<double, String, double, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
+            Tuple<double, String, string, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
             {
                 CustomerId = CustomerId
             });

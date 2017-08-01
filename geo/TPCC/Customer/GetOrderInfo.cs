@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable]
-    public class GetOrderInfo : CustomerOperation, IReadOperation<CustomerState, Tuple<double, String, double, string>>
+    public class GetOrderInfo : CustomerOperation, IReadOperation<CustomerState, Tuple<double, String, string, string>>
     {
-        public Tuple<double, String, double, string> Execute(CustomerState state)
+        public Tuple<double, String, string, string> Execute(CustomerState state)
         {
-            return new Tuple<double, String, double, string>(state.Discount, state.LastName, state.Credit, state.LatestOrderId);
+            return new Tuple<double, String, string, string>(state.Discount, state.LastName, state.Credit, state.LatestOrderId);
         }
     }
 }
