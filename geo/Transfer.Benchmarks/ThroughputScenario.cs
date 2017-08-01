@@ -115,12 +115,11 @@ namespace Transfer.Benchmarks
                         RequestLoopAccounts.Add(RobotAccounts[i]);
                     }
 
-                    var accountsPerRobot = parameters.Accounts / numberOfLoopsPerRobots;
-
                     // Assert.
-                    if (RequestLoopAccounts.Count() < accountsPerRobot)
+                    var accountsPerRequestLoop = (int) parameters.Accounts / parameters.MaxLoad;
+                    if (RequestLoopAccounts.Count() < accountsPerRequestLoop)
                     {
-                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRobot}!", "RequestLoopAccounts");
+                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}! [accounts: {parameters.Accounts}; maxload: {parameters.MaxLoad}]", "RequestLoopAccounts");
                     }
                 }
                 else
