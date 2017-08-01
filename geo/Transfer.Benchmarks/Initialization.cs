@@ -75,12 +75,13 @@ namespace Transfer.Benchmarks
                 }
             }
 
+            await Task.WhenAll(depositTasks);
+
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
 
             context.Trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
-            await Task.WhenAll(depositTasks);
         }
     }
 }
