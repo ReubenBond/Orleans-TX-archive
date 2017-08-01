@@ -47,19 +47,20 @@ namespace TPCC.Benchmarks
         {
             if (myIndex == 1)
             {
+                Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Creating W00, the only warehouse that will be involved in this experiment...");
                 var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
                 {
                     WarehouseId = "W00",
                     Name = "Christopher Warehouse",
-                    Street1 = "Twenty Characters S1",
-                    Street2 = "Twenty Characters S2",
+                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
                     City = "Sammamish City 0000",
                     State = "WA",
-                    Zip = "98000-000",
+                    Zip = rnd.Next(0,9999).ToString().PadLeft(4,'0') + "11111",
                     Tax = 0.11,
-                    Balance = 0
+                    Balance = 300000.00
                 };
                 await operationsContext.Perform(WarehouseCreationOp);
                 context.Trace($"Done with Warehouse creation.");
@@ -74,6 +75,7 @@ namespace TPCC.Benchmarks
         {
             if (myIndex == 1)
             {
+                Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Creating Districts in W00...");
                 List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
@@ -83,13 +85,13 @@ namespace TPCC.Benchmarks
                     {
                         DistrictId = "W00-D"+ i.ToString(),
                         Name = "District0"+(i).ToString(),
-                        Street1 = "District" + (i).ToString() + "StreetName1",
-                        Street2 = "District" + (i).ToString() + "StreetName2",
+                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
                         City = "Sammamish City 000" + (i).ToString(),
                         State = "WA",
-                        Zip = "98000-00" + (i).ToString(),
+                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
                         Tax = i,
-                        Balance = 0
+                        Balance = 30000.00
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
                 }
@@ -126,7 +128,7 @@ namespace TPCC.Benchmarks
             for (int i = myIndex; i < 99999; i += numPartitions)
             {
                 if (rnd.Next(1, 100) <= 10)
-                { // the item is "original"
+                { // the item is "original" 10% of the times
                     Data = "this is an original item " + i.ToString("00000") + " that can solve all pr";
                 }
                 else
@@ -157,7 +159,77 @@ namespace TPCC.Benchmarks
 
         public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
         {
+
             context.Trace($"");
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+
+            var customerCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
+            int initialized = 0;
+
+            var stopwatch = new Stopwatch();
+
+            string CreditLimitProbability;
+
+            Random rnd = new Random();
+
+            for (int i = myIndex; i < 29999; i += numPartitions)
+            {
+                var districtNumber = i / 3000;
+                var customerNumber = i % 3000;
+                string LastName;
+
+                if (customerNumber <= 999)
+                {
+                    LastName = customerNumber.ToString();
+                }
+                else
+                {
+                    LastName = Support.NURand(1, 255, 0, 999).ToString();
+                }
+
+                if (rnd.Next(1, 100) <= 10)
+                {
+                    CreditLimitProbability = "GC";
+                }
+                else
+                {
+                    CreditLimitProbability = "BC";
+                }
+
+                var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                {
+                    CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString("00000"),
+                    Last = LastName,
+                    Middle = "OE",
+                    First = i.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                    City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
+                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                    Phone = i.ToString().PadLeft(16, 'P'),
+                    Since = DateTime.Now,
+                    Credit = CreditLimitProbability,
+                    CreditLimit = 50000.00,
+                    Discount = rnd.Next(0, 5) / 10.00,
+                    Balance = -10,
+                    YTD = 10.00,
+                    paymentCount = 1,
+                    deliveryCount = 0,
+                    data = i.ToString().PadLeft(rnd.Next(300, 500), 'D')
+                };
+                await customerCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+                initialized++;
+            }
+
+            await Task.WhenAll(customerCreationTasks);
+
+
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            context.Trace($"Finished initializing Customers; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+
         }
 
         public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
