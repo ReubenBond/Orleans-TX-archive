@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Order
 {
+    [Serializable]
     public class OrderLine
     {
         /// <summary>
