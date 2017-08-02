@@ -20,13 +20,14 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task CreateWarehouses(IRobotContext context, BaseParameters parameters, int myIndex)
+        public static async Task CreateWarehouses(IRobotContext context, BaseParameters parameters)
         {
-            if (myIndex == 1)
+            int myIndex = context.RobotNumber;
+            if (myIndex == 0)
             {
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Creating W00, the only warehouse that will be involved in this experiment...");
+                context.Trace($"Robot {myIndex} Creating W00, the only warehouse that will be involved in this experiment...");
                 var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
                 {
                     WarehouseId = "W00",
@@ -55,13 +56,14 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task CreateDistricts(IRobotContext context, BaseParameters parameters, int myIndex)
+        public static async Task CreateDistricts(IRobotContext context, BaseParameters parameters)
         {
-            if (myIndex == 1)
+            int myIndex = context.RobotNumber;
+            if (myIndex == 0)
             {
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Creating Districts in W00...");
+                context.Trace($"Robot {myIndex} Creating Districts in W00...");
                 List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
                 for (int i=0; i<10; i++)
                 {
@@ -103,10 +105,12 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateItems(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
+        public static async Task PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
+            int numPartitions = parameters.Robots;
+            int myIndex = context.RobotNumber;
 
-            context.Trace($"Creating Items...");
+            context.Trace($"Robot {myIndex} Creating Items...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
             var itemCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
@@ -153,13 +157,14 @@ namespace TPCC.Benchmarks
         /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
-        /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
+        public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
-            context.Trace("Populating Stock...");
+            int numPartitions = parameters.Robots;
+            int myIndex = context.RobotNumber;
+
+            context.Trace($"Robot {myIndex} Populating Stock...");
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
@@ -218,14 +223,14 @@ namespace TPCC.Benchmarks
         /// <summary>
         /// Create Customers following spec 4.3.3.1
         /// </summary>
-        /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int numPartitions, int myIndex, int maxConcurrency)
+        public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
+            int numPartitions = parameters.Robots;
+            int myIndex = context.RobotNumber;
 
-            context.Trace($"");
+            context.Trace($"Robot {myIndex} populating Customers...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
             var customerCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
