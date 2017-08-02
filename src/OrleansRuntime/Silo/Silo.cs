@@ -332,8 +332,7 @@ namespace Orleans.Runtime
             services.AddSingleton(typeof(ITransactionServiceFactory), transactionServiceFactoryType);
 
             services.AddTransient(typeof(ITransactionalState<>), typeof(TransactionalState<>));
-            //services.AddSingleton<ITransactionAgent, TransactionAgent>();
-            services.AddSingleton<ITransactionAgent, TransactionAgent2>();
+            //services.AddSingleton<ITransactionAgent, TransactionAgent>();  NOW CONFIGURED IN STARTUP CLASS
             services.AddSingleton<Lazy<ITransactionAgent>>(sp => new Lazy<ITransactionAgent>(sp.GetRequiredService<ITransactionAgent>));
 
             services.AddSingleton<IStreamSubscriptionManagerAdmin>(sp => new StreamSubscriptionManagerAdmin(sp.GetRequiredService<IStreamProviderRuntime>()));
