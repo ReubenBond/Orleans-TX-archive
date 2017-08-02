@@ -28,6 +28,7 @@ using GeoBenchmarks.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
+using Orleans.Runtime.Transactions;
 
 namespace Orleans.Azure.Silos
 {
@@ -125,13 +126,25 @@ namespace Orleans.Azure.Silos
 
         public class Startup
         {
+
             public IServiceProvider ConfigureServices(IServiceCollection services)
             {
+                // uncomment one of the following to choose the TM algorithm
+                if (GeoBenchmarks.Operations.StaticConfiguration.UsePerGrainTM)
+                {
+                    services.UsePerGrainTM();
+                }
+                else
+                {
+                    services.UseSingleTM();
+                }
+
                 // we need the transactional state facets
                 services.AddTransient(typeof(ITransactionalState<>), typeof(TransactionalState<>));
 
                 // we need the transactional journaled state facets
                 services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+                services.AddTransient(typeof(ITransactionalJournaledState2<,>), typeof(TransactionalJournaledState2<,>));
 
                 // we use the memory transaction log storage
                 services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));

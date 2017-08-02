@@ -20,7 +20,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public TransactionalJournaledStateGrain(
             [TransactionalJournaledState(
                 LogConsistencyProviderName = "Default",
-                StorageProviderName = "Default"
+                StorageName = "Default"
             )]
             ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor,
             SerializationManager sm

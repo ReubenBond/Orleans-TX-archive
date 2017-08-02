@@ -122,6 +122,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Api\StaticConfiguration.cs" />
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
     <Compile Include="Api\IContext.cs" />
@@ -138,6 +139,7 @@
     <Compile Include="Implementation\IJournaledStateGrain.cs" />
     <Compile Include="Implementation\ImplementationSelector.cs" />
     <Compile Include="Implementation\IStateGrain.cs" />
+    <Compile Include="Implementation\ITransactionalJournaledStateGrain2.cs" />
     <Compile Include="Implementation\ITransactionalJournaledStateGrain.cs" />
     <Compile Include="Implementation\ITransactionalStateGrain.cs" />
     <Compile Include="Implementation\JournaledStateGrain.cs" />
@@ -145,6 +147,7 @@
     <Compile Include="Implementation\Settings.cs" />
     <Compile Include="Implementation\StateGrain.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain.cs" />
+    <Compile Include="Implementation\TransactionalJournaledStateGrain2.cs" />
     <Compile Include="Implementation\TransactionalStateGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

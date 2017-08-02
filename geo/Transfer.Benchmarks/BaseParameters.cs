@@ -48,6 +48,8 @@ namespace Transfer.Benchmarks
 
         public const char TraceRequestLoops = 'l';
         public const char TraceTransactionalState = 't';
+        public const char TraceTransactionAgent = 'a';
+        public const char TraceTransactionParticipants = 'p';
 
         /// <summary>
         /// the random seed for this scenario

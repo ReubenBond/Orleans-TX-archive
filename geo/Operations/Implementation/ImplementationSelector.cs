@@ -11,16 +11,32 @@ namespace GeoBenchmarks.Operations.Implementation
     {
         public static IStorageGrain<TState> GetGrain<TState>(GrainImplementations Implementation, IGrainFactory grainFactory, string key)
         {
+
+            
             switch (Implementation)
             {
                 case GrainImplementations.Grain:
-                    return grainFactory.GetGrain<IStateGrain<TState>>(key);
+                    {
+                        return grainFactory.GetGrain<IStateGrain<TState>>(key);
+                    }
                 case GrainImplementations.JournaledGrain:
-                    return grainFactory.GetGrain<IJournaledStateGrain<TState>>(key);
+                    {
+                        return grainFactory.GetGrain<IJournaledStateGrain<TState>>(key);
+                    }
                 case GrainImplementations.TransactionalJournaledState:
-                    return grainFactory.GetGrain<ITransactionalJournaledStateGrain<TState>>(key);
+                    {
+                        if (!Operations.StaticConfiguration.UsePerGrainTM)
+                            return grainFactory.GetGrain<ITransactionalJournaledStateGrain<TState>>(key);
+                        else
+                            return grainFactory.GetGrain<ITransactionalJournaledStateGrain2<TState>>(key);
+                    }
                 case GrainImplementations.TransactionalState:
-                    return grainFactory.GetGrain<ITransactionalStateGrain<TState>>(key);
+                    {
+                        if (!Operations.StaticConfiguration.UsePerGrainTM)
+                            return grainFactory.GetGrain<ITransactionalStateGrain<TState>>(key);
+                        else
+                            throw new NotImplementedException();
+                    }
                 default:
                     throw new ArgumentException(nameof(Implementation));
             }

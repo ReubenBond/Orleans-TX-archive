@@ -38,7 +38,6 @@
                     prototype = {
                         Robots: 10,
                         Accounts: 10000,
-                        RunClientsInSilo: true,
                         StartLoad: 2,
                         MaxLoad: 2000,
                         RampDuration: 30,
@@ -46,7 +45,7 @@
                         Resolution: 2,
                         LatencyLimit: 5000,
                         ThroughputWindow: 5,
-                        Trace: ""
+                        TraceFlags: ""
                     };
                 } else {
                     // Robots must be 1 here for local runs, otherwise all accounts
@@ -54,7 +53,6 @@
                     prototype = {
                         Robots: 1,
                         Accounts: 10000,
-                        RunClientsInSilo: true,
                         StartLoad: 2,
                         MaxLoad: 500,
                         RampDuration: 5,
@@ -62,7 +60,7 @@
                         Resolution: 2,
                         LatencyLimit: 300,
                         ThroughputWindow: 5,
-                        Trace: "lt"
+                        TraceFlags: "lta"
                     };
                 }
 
