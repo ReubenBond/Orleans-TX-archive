@@ -172,6 +172,12 @@ namespace Transfer.Benchmarks
 
                             op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                         }
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.SetBalance)
+                        {
+                            // context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
+
+                            op = new SetBalance { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                        }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
                         {
                             op = new Deposit { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };

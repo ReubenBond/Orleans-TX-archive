@@ -25,7 +25,19 @@ namespace TPCC.Benchmarks
         /// </summary>
         public int NumberOfWarehouses { get; set; }
 
-        //TODO: Make number of warehouses, districts, customers, items, etc, a parameter.
+        /// <summary>
+        /// Number of Districts
+        /// </summary>
+        public int NumberOfDistricts { get; set; }
+
+        /// <summary>
+        /// Number of Customers
+        /// </summary>
+        public int NumberOfCustomers { get; set; }
+
+        /// Number of Items
+        /// </summary>
+        public int NumberOfItems { get; set; }
 
         /// <summary>
         /// The grain mode
