@@ -13,7 +13,7 @@ using GeoBenchmarks.Operations;
 
 namespace Transfer.Benchmarks
 {
-    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName
+    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName, IScenarioWithTracing
     {
         public ThroughputParameters parameters;
 
@@ -51,6 +51,19 @@ namespace Transfer.Benchmarks
             return robot;
         }
 
+        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
+        {
+            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionAgent))
+            {
+                yield return new KeyValuePair<string, Severity>("TransactionAgent", Severity.Verbose2);
+            }
+
+            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionParticipants))
+            {
+                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2);
+                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2);
+            }
+        }
 
         public class Robot : IRobot
         {

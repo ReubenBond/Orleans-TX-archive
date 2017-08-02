@@ -23,7 +23,6 @@ namespace GeoBenchmarks.Operations.Implementation
                         return true;
                     case GrainImplementations.TransactionalJournaledState:
                     case GrainImplementations.TransactionalState:
-                    case GrainImplementations.TheNewOne:
                         return false;
                 }
             }

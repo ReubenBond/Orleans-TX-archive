@@ -38,7 +38,7 @@ namespace Accounts.Grains
         //constructor method
         public AccountGrain([TransactionalJournaledState(
                 LogConsistencyProviderName = "Default",
-                StorageProviderName = "Default"
+                StorageName = "Default"
             )]
         ITransactionalJournaledState<AccountState, UpdateEvent> storageAdaptor
             )

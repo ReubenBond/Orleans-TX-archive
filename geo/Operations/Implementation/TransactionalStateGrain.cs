@@ -22,7 +22,7 @@ namespace GeoBenchmarks.Operations.Implementation
         //constructor method
         public TransactionalStateGrain(
             [TransactionalJournaledState(
-                StorageProviderName = "Default"
+                StorageName = "Default"
             )]
             ITransactionalState<TState> storageAdaptor
             )

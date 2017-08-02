@@ -11,8 +11,7 @@ namespace GeoBenchmarks.Operations
         Grain,
         JournaledGrain,
         TransactionalState,
-        TransactionalJournaledState,
-        TheNewOne // todo
+        TransactionalJournaledState
     }
 
 }
