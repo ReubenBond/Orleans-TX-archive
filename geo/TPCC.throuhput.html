@@ -36,6 +36,10 @@
 
                 if (cloud) {
                     prototype = {
+                        NumberOfWarehouses: 1,
+                        NumberOfDistricts: 10,
+                        NumberOfCustomers: 30000,
+                        NumberOfItems: 100000,
                         Robots: 10,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -76,7 +80,10 @@
                 var makeseries = function (transactional, avoidContention) {
 
                     spec.scenarios.push({
-                        Accounts: prototype.Accounts,
+                        NumberOfWarehouses: prototype.NumberOfWarehouses,
+                        NumberOfDistricts: prototype.NumberOfDistricts,
+                        NumberOfCustomers: prototype.NumberOfCustomers,
+                        NumberOfItems: prototype.NumberOfItems,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
                         BenchmarkOperation: "NewOrder",
                         AvoidContention: avoidContention

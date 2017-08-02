@@ -65,7 +65,7 @@ namespace TPCC.Benchmarks
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Robot {myIndex} Creating Districts in W00...");
                 List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
-                for (int i=0; i<10; i++)
+                for (int i=0; i < (parameters.NumberOfDistricts -1); i++)
                 {
                     var DistrictCreationOp = new Operations.District.CreateDistrict
                     {
@@ -121,7 +121,7 @@ namespace TPCC.Benchmarks
 
             Random rnd = new Random();
             string Data;
-            for (int i = myIndex; i < 99999; i += numPartitions)
+            for (int i = myIndex; i < (parameters.NumberOfItems-1); i += numPartitions)
             {
                 if (rnd.Next(1, 100) <= 10)
                 { // the item is "original" 10% of the times
@@ -181,7 +181,7 @@ namespace TPCC.Benchmarks
             {
                 StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
             }
-            for (int i = myIndex; i < 99999; i += numPartitions)
+            for (int i = myIndex; i < (parameters.NumberOfItems -1); i += numPartitions)
             {
                 if (rnd.Next(1, 100) <= 10)
                 { 
@@ -248,7 +248,7 @@ namespace TPCC.Benchmarks
             string LastName;
             string LastNameCode;
 
-            for (int i = myIndex; i < 29999; i += numPartitions)
+            for (int i = myIndex; i < (parameters.NumberOfCustomers - 1); i += numPartitions)
             {
                 var districtNumber = i / 3000;
                 var customerNumber = i % 3000;
