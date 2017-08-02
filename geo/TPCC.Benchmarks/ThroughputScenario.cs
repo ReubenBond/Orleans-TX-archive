@@ -38,12 +38,25 @@ namespace TPCC.Benchmarks
         public string Name => parameters.ToString();
 
         public override TestConfiguration Configuration => configuration;
-        
+
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters);
-            
-            context.Trace("done initializing robot.");
+
+            int maxConcurrency = 100;
+
+            context.Trace("InitializeRobot: create warehouses");
+            await Initialization.CreateWarehouses(context, parameters);
+            context.Trace("InitializeRobot: create districts");
+            await Initialization.CreateDistricts(context, parameters);
+            context.Trace("InitializeRobot: create customers");
+            await Initialization.PopulateCustomers(context, parameters, maxConcurrency);
+            context.Trace("InitializeRobot: create items");
+            await Initialization.PopulateItems(context, parameters, maxConcurrency);
+            context.Trace("InitializeRobot: create stock");
+            await Initialization.PopulateStock(context, parameters, maxConcurrency);
+           
+            context.Trace("Done populating the database acording to TPCC spec.");
 
             return robot;
         }
@@ -53,14 +66,12 @@ namespace TPCC.Benchmarks
         {
             private readonly IRobotContext context;
             private readonly ThroughputParameters parameters;
-            private string WarehouseId; //constant throughout the whole experiment.
             private readonly Random random;
 
             public Robot(IRobotContext context, ThroughputParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
-                this.WarehouseId = "W00"; // This is fixed so far. TODO: multiple warehouses.
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }
 
@@ -75,7 +86,7 @@ namespace TPCC.Benchmarks
 
                 var tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 
-                tracer?.Trace($"Start");
+                tracer?.Trace($"robot.StartNewRequestLoop: start!");
 
                 var stopwatch = new Stopwatch();
 
@@ -97,10 +108,12 @@ namespace TPCC.Benchmarks
                         {
                             // Define the parameters of this new order transaction.
 
-                            //ToDo: now all transactions are local (served by the client's warehouse). Change that.
-                            bool IsLocal = true;
+                            //ToDo: now all transactions are local and served by one warehouse.
+                            //Change that.
+                            bool IsLocal = true;                            
+                            string WarehouseId = "W00";
                             // District ID.
-                            string DistrictId = this.WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
+                            string DistrictId = WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
 
                             // Customer ID (concatenate the district Id to a number between 1 and 3000,
                             // and add zero padding to make it four digit.
@@ -132,9 +145,7 @@ namespace TPCC.Benchmarks
                                 $"OrderLines {OrderLines}," +
                                 $".");
 
-                            op = new NewOrder(this.WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
-
-
+                            op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
                         }
                         else
                         {

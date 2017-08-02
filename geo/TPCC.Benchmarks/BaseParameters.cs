@@ -26,7 +26,21 @@ namespace TPCC.Benchmarks
         public int NumberOfWarehouses { get; set; }
 
         /// <summary>
-        /// The mode in which to execute the transfers
+        /// Number of Districts
+        /// </summary>
+        public int NumberOfDistricts { get; set; }
+
+        /// <summary>
+        /// Number of Customers
+        /// </summary>
+        public int NumberOfCustomers { get; set; }
+
+        /// Number of Items
+        /// </summary>
+        public int NumberOfItems { get; set; }
+
+        /// <summary>
+        /// The grain mode
         /// </summary>
         [JsonConverter(typeof(StringEnumConverter))]
         public GrainImplementations Implementation { get; set; }
