@@ -1,4 +1,6 @@
 ﻿
+using Orleans.Runtime;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -36,9 +38,23 @@ namespace Orleans.Transactions
             }
         }
 
+        public Task<object> Handle(object request, string resourceId)
+        {
+            ITransactionalResource transactionalResource;
+            if (transactionalResources.TryGetValue(resourceId, out transactionalResource))
+            {
+                return transactionalResource.Handle(request);
+            }
+            else
+            {
+                throw new OrleansException("request undeliverable - no such transactionalResource");
+            }
+        }
+
         public void Register(string resourceId, ITransactionalResource localTransactionalResource)
         {
             this.transactionalResources.Add(resourceId, localTransactionalResource);
         }
+
     }
 }

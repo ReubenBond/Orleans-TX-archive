@@ -80,6 +80,7 @@ namespace Orleans.Runtime.Configuration
         public static void UseTransactionalJournaling(this IServiceCollection services)
         {
             services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+            services.AddTransient(typeof(ITransactionalJournaledState2<,>), typeof(TransactionalJournaledState2<,>));
         }
     }
 }

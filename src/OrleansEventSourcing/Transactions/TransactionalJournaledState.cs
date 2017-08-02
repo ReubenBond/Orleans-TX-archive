@@ -126,13 +126,13 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (@event == null) throw new ArgumentNullException(nameof(@event));
 
-            var info = TransactionContext.GetTransactionInfo();
+            var info = (TransactionInfo) TransactionContext.GetTransactionInfo();
 
             if (logger.IsVerbose2) logger.Verbose2("{0} StartWrite {1}", logIdentity, info);
 
             if (info.IsReadOnly)
             {
-                throw new OrleansReadOnlyViolatedException(info.TransactionId);
+                throw new OrleansReadOnlyViolatedException(info.TransactionId.ToString());
             }
 
             Restore(); // remove updates by transactions that have already aborted
@@ -238,7 +238,7 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             // sorry, we can no longer get ahold of this version.
-            throw new OrleansTransactionVersionDeletedException(info.TransactionId);
+            throw new OrleansTransactionVersionDeletedException(info.TransactionId.ToString());
         }
 
 
@@ -250,7 +250,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             get
             {
-                var info = TransactionContext.GetTransactionInfo();
+                var info = (TransactionInfo) TransactionContext.GetTransactionInfo();
 
                 if (logger.IsVerbose2) logger.Verbose2("{0} StartRead {1}", logIdentity, info);
 
@@ -605,10 +605,16 @@ namespace Orleans.EventSourcing.Transactions
             (grain as IConnectionIssueListener)?.OnConnectionIssueResolved(connectionIssue);
         }
 
+        public Task<object> Handle(object request)
+        {
+            // not used by this implementation
+            throw new NotImplementedException();
+        }
+
         #endregion
 
         #region custom storage interface
-        
+
         [Serializable]
         public class MetaData
         {
@@ -728,6 +734,7 @@ namespace Orleans.EventSourcing.Transactions
             // other exceptions are left for the adaptor to catch and report
         }
 
+  
 
         #endregion
 

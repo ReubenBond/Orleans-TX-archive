@@ -241,7 +241,7 @@ namespace Orleans.Transactions
             else
             {
                 // Don't have a record of the transaction any more so presumably it's aborted.
-                throw new OrleansTransactionAbortedException(transactionInfo.TransactionId, "Transaction presumed to be aborted");
+                throw new OrleansTransactionAbortedException(transactionInfo.TransactionId.ToString(), "Transaction presumed to be aborted");
             }
         }
 
@@ -506,7 +506,7 @@ namespace Orleans.Transactions
                 if (txRecord.Value.State == TransactionState.Started &&
                     txRecord.Value.ExpirationTime < now)
                 {
-                    AbortTransaction(txRecord.Key, new OrleansTransactionTimeoutException(txRecord.Key));
+                    AbortTransaction(txRecord.Key, new OrleansTransactionTimeoutException(txRecord.Key.ToString()));
                 }
             }
 

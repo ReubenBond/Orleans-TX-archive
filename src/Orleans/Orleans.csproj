@@ -201,6 +201,7 @@
     <Compile Include="Transactions\ITransactionalExtension.cs" />
     <Compile Include="Transactions\ITransactionalResource.cs" />
     <Compile Include="Transactions\CommitRecord.cs" />
+    <Compile Include="Transactions\NewProtocol.cs" />
     <Compile Include="Transactions\ITransactionLogStorage.cs" />
     <Compile Include="Transactions\ITransactionalState.cs" />
     <Compile Include="Transactions\ITransactionManager.cs" />
@@ -211,6 +212,8 @@
     <Compile Include="Transactions\TransactionalState.cs" />
     <Compile Include="Transactions\TransactionalStateAttribute.cs" />
     <Compile Include="Transactions\TransactionalStateConfiguration.cs" />
+    <Compile Include="Transactions\TransactionInfo.cs" />
+    <Compile Include="Transactions\TransactionInfo2.cs" />
     <Compile Include="Transactions\TransactionManager.cs" />
     <Compile Include="Transactions\TransactionManagerService.cs" />
     <Compile Include="Transactions\TransactionLog.cs" />

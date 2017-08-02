@@ -8,6 +8,7 @@ namespace Test.TransactionsTests
         // grain implementations
         public const string JournaledStateTransactionalGrainCustomStorage = "UnitTests.Grains.JournaledStateTransactionalGrainCustomStorage";
         public const string JournaledStateTransactionalGrain = "UnitTests.Grains.JournaledStateTransactionalGrain";
+        public const string JournaledStateTransactionalGrain2 = "UnitTests.Grains.JournaledStateTransactionalGrain2";
         public const string SingleStateTransactionalGrain = "UnitTests.Grains.SingleStateTransactionalGrain";
 
         // storage providers

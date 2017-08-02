@@ -30,6 +30,8 @@ namespace Tester.TransactionsTests.Memory
             {
                 o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
                 o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("TransactionAgent", Severity.Verbose2));
             }
 
             return new TestCluster(options);

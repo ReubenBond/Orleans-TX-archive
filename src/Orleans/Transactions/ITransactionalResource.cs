@@ -44,5 +44,11 @@ namespace Orleans.Transactions
         /// not query for its status.
         /// </remarks>
         Task Commit(long transactionId);
+
+
+        /// <summary>
+        /// need generic message processing for more flexibility when developing new alg
+        /// </summary>
+        Task<object> Handle(object call);
     }
 }

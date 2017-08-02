@@ -68,12 +68,15 @@
     <Compile Include="StateStorage\LogViewAdaptor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
+    <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
+    <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateConfiguration.cs" />
     <Compile Include="Transactions\TransactionalJournalingConstants.cs" />
     <Compile Include="Transactions\TransactionalStorageModel.cs" />
+    <Compile Include="Transactions\TransactionalStorageModel2.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="project.json" />

@@ -66,7 +66,7 @@ namespace Tester.TransactionsTests
             {
                 this.runtime.DeactivateOnIdle(containerGrain);
                 this.DeactivationPhase = TransactionDeactivationPhase.None;
-                var info = TransactionContext.GetTransactionInfo();
+                var info = (TransactionInfo) TransactionContext.GetTransactionInfo();
                 this.trace.Info($"Grain {this.containerGrain} deactivating after transaction {info.TransactionId} call");
             }
             return state;

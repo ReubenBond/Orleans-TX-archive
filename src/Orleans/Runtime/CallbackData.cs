@@ -31,7 +31,7 @@ namespace Orleans.Runtime
         private ITimeInterval timeSinceIssued;
         private static readonly Logger logger = LogManager.GetLogger("CallbackData");
 
-        public TransactionInfo TransactionInfo { get; set; }
+        public ITransactionInfo TransactionInfo { get; set; }
 
         public Message Message { get; set; } // might hold metadata used by response pipeline
 

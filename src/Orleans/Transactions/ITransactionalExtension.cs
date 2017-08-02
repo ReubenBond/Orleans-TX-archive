@@ -56,6 +56,13 @@ namespace Orleans.Transactions
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
         Task Commit(long transactionId, string resourceId);
+
+
+        // for alternate TM protocols we must generalize interface
+        [AlwaysInterleave]
+        [Transaction(TransactionOption.NotSupported)]
+        Task<object> Handle(object call, string resourceId);
+
     }
 
     public static class TransactionalExtensionExtensions
@@ -91,6 +98,11 @@ namespace Orleans.Transactions
             public Task Commit(long transactionId)
             {
                 return this.extension.Commit(transactionId, resourceId);
+            }
+
+            public Task<object> Handle(object call)
+            {
+                return this.extension.Handle(call, resourceId);
             }
 
             public bool Equals(ITransactionalResource other)

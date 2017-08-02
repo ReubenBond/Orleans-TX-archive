@@ -99,7 +99,7 @@ namespace UnitTests.TransactionsTests
             OrleansTransactionAbortedException abort;
             Assert.True(tm.GetTransactionStatus(id2, out abort) == TransactionStatus.InProgress);
 
-            tm.AbortTransaction(id1, new OrleansTransactionAbortedException(id1));
+            tm.AbortTransaction(id1, new OrleansTransactionAbortedException(id1.ToString()));
 
             try
             {
@@ -108,7 +108,7 @@ namespace UnitTests.TransactionsTests
             }
             catch (OrleansCascadingAbortException e)
             {
-                Assert.True(e.TransactionId == id2);
+                Assert.True(e.TransactionId == id2.ToString());
                 Assert.True(e.DependentTransactionId == id1);
             }
         }
@@ -129,7 +129,7 @@ namespace UnitTests.TransactionsTests
                     case TransactionStatus.Aborted:
                         throw e;
                     case TransactionStatus.Unknown:
-                        throw new OrleansTransactionInDoubtException(transactionId);
+                        throw new OrleansTransactionInDoubtException(transactionId.ToString());
                     default:
                         Assert.True(result == TransactionStatus.InProgress);
                         await Task.Delay(100);

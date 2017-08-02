@@ -20,15 +20,17 @@ namespace Orleans.Transactions
             return TaskDone.Done;
         }
 
-        public Task<TransactionInfo> StartTransaction(bool readOnly, TimeSpan timeout)
+        public Task<ITransactionInfo> StartTransaction(bool readOnly, TimeSpan timeout)
         {
             long id = Interlocked.Increment(ref currentTransactionId);
             var info = new TransactionInfo(id, readOnly);
-            return Task.FromResult<TransactionInfo>(info);
+            return Task.FromResult<ITransactionInfo>(info);
         }
 
-        public async Task Commit(TransactionInfo transactionInfo)
+        public async Task Commit(ITransactionInfo info)
         {
+            var transactionInfo = (TransactionInfo)info;
+
             bool canCommit = true;
             int index = 0;
             Task<bool>[] prepareTasks = new Task<bool>[transactionInfo.WriteSet.Count];
@@ -50,12 +52,14 @@ namespace Orleans.Transactions
             if (!canCommit)
             {
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
-                throw new OrleansPrepareFailedException(transactionInfo.TransactionId);
+                throw new OrleansPrepareFailedException(transactionInfo.TransactionId.ToString());
             }
         }
 
-        public void Abort(TransactionInfo transactionInfo, OrleansTransactionAbortedException reason)
+        public void Abort(ITransactionInfo info, OrleansTransactionAbortedException reason)
         {
+            var transactionInfo = (TransactionInfo)info;
+
             abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
         }
 

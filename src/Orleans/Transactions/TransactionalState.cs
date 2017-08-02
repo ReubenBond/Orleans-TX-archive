@@ -223,7 +223,7 @@ namespace Orleans.Transactions
         private TState GetState()
         {
 
-            var info = TransactionContext.GetTransactionInfo();
+            var info = (TransactionInfo) TransactionContext.GetTransactionInfo();
 
             if (logger.IsVerbose2) logger.Verbose2("Read {0}", info);
 
@@ -240,7 +240,7 @@ namespace Orleans.Transactions
             if (!TryGetVersion(info.TransactionId, out readState, out readVersion))
             {
                 // This can only happen if old versions are gone due to checkpointing.
-                throw new OrleansTransactionVersionDeletedException(info.TransactionId);
+                throw new OrleansTransactionVersionDeletedException(info.TransactionId.ToString());
             }
 
             if (info.IsReadOnly && readVersion.TransactionId > this.stableVersion)
@@ -267,14 +267,14 @@ namespace Orleans.Transactions
         /// </summary>
         public void Save()
         {
-            var info = TransactionContext.GetTransactionInfo();
+            var info = (TransactionInfo) TransactionContext.GetTransactionInfo();
 
             if (logger.IsVerbose2) logger.Verbose2("Write {0}", info);
 
             if (info.IsReadOnly)
             {
                 // For obvious reasons...
-                throw new OrleansReadOnlyViolatedException(info.TransactionId);
+                throw new OrleansReadOnlyViolatedException(info.TransactionId.ToString());
             }
 
             Restore();
@@ -511,6 +511,12 @@ namespace Orleans.Transactions
         public override string ToString()
         {
             return $"{grain}.{this.config.StateName}";
+        }
+
+        public Task<object> Handle(object request)
+        {
+            // not used by this implementation.
+            throw new NotImplementedException();
         }
     }
 

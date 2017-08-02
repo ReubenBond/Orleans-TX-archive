@@ -315,7 +315,7 @@ namespace Orleans.Runtime
                 object resultObject;
                 try
                 {
-                    var request = (InvokeMethodRequest) message.GetDeserializedBody(this.SerializationManager);
+                    var request = (InvokeMethodRequest)message.GetDeserializedBody(this.SerializationManager);
                     if (request.Arguments != null)
                     {
                         CancellationSourcesExtension.RegisterCancellationTokens(target, request, logger, this);
@@ -359,12 +359,12 @@ namespace Orleans.Runtime
                         TransactionContext.GetTransactionInfo().IsAborted = true;
                         if (startNewTransaction)
                         {
-                            var abortException = (exc1 as OrleansTransactionAbortedException) ?? 
-                                new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().TransactionId, exc1);
+                            var abortException = (exc1 as OrleansTransactionAbortedException) ??
+                                new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().Id, exc1);
                             this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
                             exc1 = abortException;
                         }
-                        
+
                     }
 
                     if (exc1 is InconsistentStateException && target is Grain)
@@ -383,14 +383,14 @@ namespace Orleans.Runtime
 
                 if (transactionInfo != null && transactionInfo.PendingCalls > 0)
                 {
-                    var abortException = new OrleansOrphanCallException(transactionInfo.TransactionId, transactionInfo.PendingCalls);
+                    var abortException = new OrleansOrphanCallException(transactionInfo.Id, transactionInfo.PendingCalls);
                     // Can't exit before the transaction completes.
                     TransactionContext.GetTransactionInfo().IsAborted = true;
                     if (startNewTransaction)
                     {
                         this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
                     }
- 
+
 
                     if (message.Direction != Message.Directions.OneWay)
                     {
@@ -402,6 +402,17 @@ namespace Orleans.Runtime
 
                 if (startNewTransaction)
                 {
+                    if (transactionInfo.IsAborted)
+                    {
+                        var abortException = new OrleansValidationFailedException(transactionInfo.Id);
+                        this.transactionAgent.Abort(transactionInfo, abortException);
+                        if (message.Direction != Message.Directions.OneWay)
+                        {
+                            SafeSendExceptionResponse(message, abortException);
+                        }
+                        return;
+                    }
+ 
                     // This request started the transaction, so we try to commit before returning.
                     await this.transactionAgent.Commit(transactionInfo);
                 }
@@ -424,8 +435,8 @@ namespace Orleans.Runtime
                 {
                     // Must abort the transaction on exceptions
                     TransactionContext.GetTransactionInfo().IsAborted = true;
-                    var abortException = (exc2 as OrleansTransactionAbortedException) ?? 
-                        new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().TransactionId, exc2);
+                    var abortException = (exc2 as OrleansTransactionAbortedException) ??
+                        new OrleansTransactionAbortedException(TransactionContext.GetTransactionInfo().Id, exc2);
                     this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
                 }
             }
@@ -631,7 +642,7 @@ namespace Orleans.Runtime
                 if (message.TransactionInfo != null)
                 {
                     // NOTE: Not clear if thread-safe, revise
-                    callbackData.TransactionInfo.Union(message.TransactionInfo);
+                    callbackData.TransactionInfo.Join(message.TransactionInfo);
                     callbackData.TransactionInfo.PendingCalls--;
                 }
                 // IMPORTANT: we do not schedule the response callback via the scheduler, since the only thing it does

@@ -19,6 +19,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         public virtual async Task SingleGrainReadTransaction(string transactionTestGrainClassName)
         {
             const int expected = 0;
@@ -32,6 +33,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         public virtual async Task SingleGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
@@ -47,6 +49,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         public virtual async Task MultiGrainWriteTransaction(string transactionTestGrainClassName)
         {
             const int expected = 5;
@@ -72,6 +75,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         public virtual async Task MultiGrainReadWriteTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
@@ -99,6 +103,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         public virtual async Task MultiWriteToSingleGrainTransaction(string transactionTestGrainClassName)
         {
             const int delta = 5;
