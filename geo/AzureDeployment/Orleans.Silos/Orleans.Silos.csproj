@@ -323,6 +323,10 @@
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\TPCC\TPCC.Operations.csproj">
+      <Project>{763cecf8-f2b5-4955-ad72-a7802c39a325}</Project>
+      <Name>TPCC.Operations</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\Transfer.Operations\Transfer.Operations.csproj">
       <Project>{acc813a4-1108-4935-b481-056a0a4cfc2a}</Project>
       <Name>Transfer.Operations</Name>
