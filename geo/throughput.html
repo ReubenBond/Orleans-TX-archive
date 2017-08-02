@@ -29,7 +29,7 @@
                 var transactionless = true;
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -53,10 +53,10 @@
                     // do not get initialized!
                     prototype = {
                         Robots: 1,
-                        Accounts: 1000,
+                        Accounts: 10000,
                         RunClientsInSilo: true,
                         StartLoad: 2,
-                        MaxLoad: 100,
+                        MaxLoad: 500,
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
@@ -81,7 +81,7 @@
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "AccountToAccountTransfer",
+                        BenchmarkOperation: "SetBalance",
                         AvoidContention: avoidContention
                     });
 
@@ -91,6 +91,8 @@
                 function makeall(accountrate) {
 
                     if (transactionless) {
+                        // makeseries(false, true);
+
                         //makeseries(false);
                         //makeseries(false);
                         
