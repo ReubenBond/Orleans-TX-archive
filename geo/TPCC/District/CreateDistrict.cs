@@ -18,6 +18,7 @@ namespace TPCC.Operations.District
         public string Zip;
         public double Tax;
         public double Balance;
+        public int NextOrderId;
 
         public bool Execute(DistrictState state)
         {
@@ -29,6 +30,8 @@ namespace TPCC.Operations.District
             state.Zip = Zip;
             state.Tax = Tax;
             state.YTD = Balance;
+            state.NextOrderId = NextOrderId;
+            state.NewOrders = new List<string>();
 
             return true;
         }

@@ -32,8 +32,7 @@ namespace TPCC.Operations.District
         public string DistrictId;
         public double Tax;
         public double YTD;
-        //public int NextOrderId;
-        //public List<string> Clients;
+        public int NextOrderId;
         public List<string> NewOrders;
         public String Name;
         public String Street1;
