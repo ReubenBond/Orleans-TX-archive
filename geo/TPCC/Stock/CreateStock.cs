@@ -14,7 +14,7 @@ namespace TPCC.Operations.Stock
         public int OrderCount;
         public double YTD;
         public int RemoteCount;
-        public string[] StockDataPerDistrict;
+        public List<string> StockDataPerDistrict;
         public string Data;
 
         public bool Execute(StockState state)
