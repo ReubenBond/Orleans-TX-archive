@@ -26,19 +26,20 @@
             function makescenarioall() {
 
                 // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = true;
+                var transactionless = false;
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
 
                 if (cloud) {
                     prototype = {
+                        IsDebugTest: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        NumberOfCustomers: 30000,
+                        CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
                         Robots: 10,
                         RunClientsInSilo: true,
@@ -48,17 +49,22 @@
                         HoldDuration: 60,
                         Resolution: 2,
                         LatencyLimit: 5000,
-                        ThroughputWindow: 5,
+                        ThbotughputWindow: 5,
                         Trace: ""
                     };
                 } else {
                     // Robots must be 1 here for local runs, 
                     prototype = {
+                        IsDebugTest: false,
+                        NumberOfWarehouses: 1,
+                        NumberOfDistricts: 10,
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 100000,
                         Robots: 1,
                         RunClientsInSilo: true,
-                        StartLoad: 2,
-                        MaxLoad: 100,
-                        RampDuration: 5,
+                        StartLoad: 3,
+                        MaxLoad: 10,
+                        RampDuration: 1,
                         HoldDuration: 30,
                         Resolution: 2,
                         LatencyLimit: 300,
@@ -77,16 +83,16 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional, avoidContention) {
+                var makeseries = function (transactional) {
 
                     spec.scenarios.push({
+                        IsDebugTest: prototype.IsDebugTest,
                         NumberOfWarehouses: prototype.NumberOfWarehouses,
                         NumberOfDistricts: prototype.NumberOfDistricts,
-                        NumberOfCustomers: prototype.NumberOfCustomers,
+                        CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "NewOrder",
-                        AvoidContention: avoidContention
+                       BenchmarkOperation: "NewOrder",
                     });
 
                 };
@@ -100,7 +106,7 @@
 
                     }
 
-                    makeseries(true, true);
+                    makeseries(false);
                     //makeseries(true, false)
                     //makeseries(true);
 

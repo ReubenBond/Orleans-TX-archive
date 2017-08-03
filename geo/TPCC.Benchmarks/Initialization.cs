@@ -74,19 +74,20 @@ namespace TPCC.Benchmarks
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Robot {myIndex} Creating Districts in W00...");
                 List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
-                for (int i=0; i < (parameters.NumberOfDistricts -1); i++)
+                for (int i=0; i < (parameters.NumberOfDistricts); i++)
                 {
                     var DistrictCreationOp = new Operations.District.CreateDistrict
                     {
-                        DistrictId = "W00-D"+ i.ToString(),
-                        Name = "District0"+(i).ToString(),
+                        DistrictId = "W00-D" + i.ToString(),
+                        Name = "District0" + (i).ToString(),
                         Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
                         Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
                         City = "Sammamish City 000" + (i).ToString(),
                         State = "WA",
                         Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                        Tax = i,
-                        Balance = 30000.00
+                        Tax = (double)rnd.Next(0, 2000) / 10000,
+                        Balance = 30000.00,
+                        NextOrderId = 1
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
                 }
@@ -132,21 +133,21 @@ namespace TPCC.Benchmarks
 
             Random rnd = new Random();
             string Data;
-            for (int i = myIndex; i < (parameters.NumberOfItems-1); i += numPartitions)
+            for (int i = myIndex; i < parameters.NumberOfItems; i += numPartitions)
             {
                 if (rnd.Next(1, 100) <= 10)
                 { // the item is "original" 10% of the times
-                    Data = "this is an original item " + i.ToString("00000") + " that can solve all pr";
+                    Data = "this is an original item " + i.ToString().PadLeft(5,'0') + " that can solve all pr";
                 }
                 else
                 { // the item is not original
-                    Data = "this is an interesting item " + i.ToString("00000") + " that can solve all";
+                    Data = "this is an interesting item " + i.ToString().PadLeft(5, '0') + " that can solve all";
                 }
                 var ItemCreationOp = new Operations.Item.CreateItem
                 {
-                    ItemId = "W00-I" + i.ToString("00000"),
+                    ItemId = "W00-I" + i.ToString().PadLeft(5, '0'),
                     ImageId = rnd.Next(1, 10000).ToString(),
-                    Name = "Item" + (i).ToString("00000") + "fill toreach 24",
+                    Name = "Item" + i.ToString().PadLeft(5, '0') + "fill toreach 24",
                     Price = i + 1,
                     Data = Data,
                 };    
@@ -195,29 +196,47 @@ namespace TPCC.Benchmarks
             {
                 StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
             }
-            for (int i = myIndex; i < (parameters.NumberOfItems -1); i += numPartitions)
+            for (int i = myIndex; i < (parameters.NumberOfItems); i += numPartitions)
             {
                 if (rnd.Next(1, 100) <= 10)
                 { 
                     // the Stock is "original" 10% of the times
                     // meaning that it contains the "original" substring in its desctription.
-                    Data = "this is an original Stock " + i.ToString("00000");
+                    Data = "this is an original Stock " + i.ToString().PadLeft(5, '0');
                 }
                 else
                 { // the Stock is not original
-                    Data = "this is an interesting Stock " + i.ToString("00000");
+                    Data = "this is an interesting Stock " + i.ToString().PadLeft(5, '0');
                 }
+
                 var StockCreationOp = new Operations.Stock.CreateStock
                 {
-                    StockId = "W00-I" + i.ToString("00000") + "-S",
+                    StockId = "W00-I" + i.ToString().PadLeft(5, '0') + "-S",
                     ItemStock = rnd.Next(10, 100),
-                    StockDataPerDistrict = StockDistrictInfo,
+                    StockDataPerDistrict = StockDistrictInfo.ToList<string>(),
                     YTD = 0,
                     OrderCount = 0,
                     RemoteCount = 0,
                     Data = Data,
                 };
                 await StockCreationTasks.AddAsync(operationsContext.Perform(StockCreationOp));
+
+                string StockId = "W00-I" + i.ToString().PadLeft(5, '0') + "-S";
+                int ItemStock = rnd.Next(10, 100);
+                List<string> StockDataPerDistrict = StockDistrictInfo.ToList<string>();
+                double YTD = 0;
+                int OrderCount = 0;
+                int RemoteCount = 0;
+
+                context.Trace($"Robot {myIndex} initialized Stock:" +
+                    $"StockId = {StockId} " +
+                    $"ItemStock = {ItemStock} " +
+                    $"StockDataPerDistrict = {StockDataPerDistrict[5]} " +
+                    $"YTD = {YTD} " +
+                    $"OrderCount = {OrderCount} " +
+                    $"RemoteCount = {RemoteCount} " +
+                    $"Data = {Data} " +
+                    "");
                 initialized++;
             }
 
@@ -263,57 +282,57 @@ namespace TPCC.Benchmarks
             string LastName;
             string LastNameCode;
 
-            for (int i = myIndex; i < (parameters.NumberOfCustomers - 1); i += numPartitions)
-            {
-                var districtNumber = i / 3000;
-                var customerNumber = i % 3000;
+            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts -1; districtNumber++) {
+                for (int customerNumber = myIndex; customerNumber < parameters.CustomersPerDistrict; customerNumber += numPartitions)
+                {
 
-                if (customerNumber <= (parameters.NumberOfCustomers/3 -1))
-                {
-                    LastNameCode = customerNumber.ToString().PadLeft(3, '0');
-                }
-                else
-                {
-                    var RandomNumber = Support.NURand(1, 255, 0, 999);
-                    LastNameCode = RandomNumber.ToString().PadLeft(3, '0');   
-                }
-                LastName = LastNameCode;  
+                    if ((customerNumber + 1) <= (parameters.CustomersPerDistrict / 3))
+                    {
+                        LastNameCode = customerNumber.ToString().PadLeft(3, '0');
+                    }
+                    else
+                    {
+                        var RandomNumber = Support.NURand(1, 255, 0, 999);
+                        LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
+                    }
+                    LastName = LastNameCode;
                     //names[Convert.ToInt16(LastNameCode.ElementAt(0))] +
                     //        names[Convert.ToInt16(LastNameCode.ElementAt(1))] +
                     //        names[Convert.ToInt16(LastNameCode.ElementAt(2))];
 
-                if (rnd.Next(1, 100) <= 10)
-                {
-                    CreditLimitProbability = "GC";
-                }
-                else
-                {
-                    CreditLimitProbability = "BC";
-                }
+                    if (rnd.Next(1, 100) <= 10)
+                    {
+                        CreditLimitProbability = "GC";
+                    }
+                    else
+                    {
+                        CreditLimitProbability = "BC";
+                    }
 
-                var CustomerCreationOp = new Operations.Customer.CreateCustomer
-                {
-                    CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString("00000"),
-                    Last = LastName,
-                    Middle = "OE",
-                    First = i.ToString().PadLeft(rnd.Next(8, 16), 'F'),
-                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
-                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
-                    City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
-                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                    Phone = i.ToString().PadLeft(16, 'P'),
-                    Since = DateTime.Now,
-                    Credit = CreditLimitProbability,
-                    CreditLimit = 50000.00,
-                    Discount = rnd.Next(0, 5) / 10.00,
-                    Balance = -10,
-                    YTD = 10.00,
-                    paymentCount = 1,
-                    deliveryCount = 0,
-                    data = i.ToString().PadLeft(rnd.Next(300, 500), 'D')
-                };
-                await customerCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
-                initialized++;
+                    var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                    {
+                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString().PadLeft(4, '0'),
+                        Last = LastName,
+                        Middle = "OE",
+                        First = customerNumber.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                        City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
+                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                        Phone = customerNumber.ToString().PadLeft(16, 'P'),
+                        Since = DateTime.Now,
+                        Credit = CreditLimitProbability,
+                        CreditLimit = 50000.00,
+                        Discount = rnd.Next(0, 5) / 10.00,
+                        Balance = -10,
+                        YTD = 10.00,
+                        paymentCount = 1,
+                        deliveryCount = 0,
+                        data = customerNumber.ToString().PadLeft(rnd.Next(300, 500), 'D')
+                    };
+                    await customerCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+                    initialized++;
+                }
             }
 
             await Task.WhenAll(customerCreationTasks);

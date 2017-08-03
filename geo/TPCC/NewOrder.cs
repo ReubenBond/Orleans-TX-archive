@@ -59,23 +59,31 @@ namespace TPCC.Operations
             {
                 WarehouseId = WarehouseId
             });
+            // todo: defer the following line to the end.
+            double WarehouseTax = await GetWarehouseTaxValue;
+
             // we defer getting the value from the tax to the end.
             // ii.District(D_ID).get_order_info()
             // TODO: the following function only returns the tax now.
-            Tuple<double, int> DistrictTaxAndOrderId = await context.Perform(new District.GetOrderInfo()
+            // todo: defer the following line to the end.
+            Tuple<double, int> DistrictTaxAndOrder = await context.Perform(new District.GetTaxAndNextOrderId()
             {
                 DistrictId = DistrictId
             });
+            double DistrictTax = DistrictTaxAndOrder.Item1;
+            int NewOrderNumber = DistrictTaxAndOrder.Item2;
+            
+
 
             // iii.Customer(C_ID).get_order_info()
-            Tuple<double, String, string, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
+            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
             {
                 CustomerId = CustomerId
             });
+            Console.WriteLine("debug break");
 
             // CREATE THE NEW ORDER'S ID
-            int CustomerNewOrderId = Convert.ToInt32(CustomerOrderInfo.Item4.Substring(11, 4)) + 1; //lastOrderId in client info +1
-            string NewOrderId = CustomerId + "-" + CustomerNewOrderId.ToString();
+            string NewOrderId = CustomerId + "-O" + NewOrderNumber.ToString().PadLeft(5,'0');
 
             //vi.District(D_ID).add_new_order(O_ID)
             // ToDo: looks like this could be deferred to the end.
@@ -154,13 +162,12 @@ namespace TPCC.Operations
             }
 
             //   ix.totalAmount = TotalAmount * (1-C_DISCOUNT) * (1 + W_TAX + D_TAX)
-            double WarehouseTax = await GetWarehouseTaxValue;
-            TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTaxAndOrderId.Item1);
+            TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTax);
             //   x.Store order.
 
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
             // moved the creation and insertion of the order to the end, as only now we have the total amount.
-            string OrderId = await context.Perform(new Order.Create()
+            CurrentTask = await context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
                 CustomerId = CustomerId,
@@ -169,7 +176,12 @@ namespace TPCC.Operations
                 TotalAmount = TotalOrderAmount
             });
 
-            return new Tuple<bool, string>(true, OrderId);
+            if (!CurrentTask.Item1)
+            {
+                return new Tuple<bool, string>(false, $"New Order Failed while trying to execute Order.Create, \nexception was: {CurrentTask.Item2}");
+            }
+
+            return new Tuple<bool, string>(true, CurrentTask.Item2);
         }
     }
 }
