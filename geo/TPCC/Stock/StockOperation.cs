@@ -15,7 +15,7 @@ namespace TPCC.Operations.Stock
         /// Should be of the form: WNN-INNNNN-S: add an -S at the end of an item ID
         /// example: W00-I55000-S is item 55001 from at warehouse1
         /// </summary>
-        public string StockId;
+        public string StockId { get; set; }
 
         public string Key => StockId;
     }
@@ -23,11 +23,11 @@ namespace TPCC.Operations.Stock
     [Serializable]
     public class StockState
     {
-        public int ItemStock;
-        public string[] StockInfoPerDistrict;
-        public string StockData;
-        public double YTD;
-        public int OrderCount;
-        public int RemoteCount;
+        public int ItemStock { get; set; }
+        public string[] StockInfoPerDistrict { get; set; }
+        public string StockData { get; set; }
+        public double YTD { get; set; }
+        public int OrderCount { get; set; }
+        public int RemoteCount { get; set; }
     }
 }

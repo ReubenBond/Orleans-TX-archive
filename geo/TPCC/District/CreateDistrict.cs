@@ -10,14 +10,14 @@ namespace TPCC.Operations.District
     [Serializable]
     public class CreateDistrict : DistrictOperation, IMixedOperation<DistrictState, bool>
     {
-        public string Name;
-        public string Street1;
-        public string Street2;
-        public string City;
-        public string State;
-        public string Zip;
-        public double Tax;
-        public double Balance;
+        public string Name { get; set; }
+        public string Street1 { get; set; }
+        public string Street2 { get; set; }
+        public string City { get; set; }
+        public string State { get; set; }
+        public string Zip { get; set; }
+        public double Tax { get; set; }
+        public double Balance { get; set; }
 
         public bool Execute(DistrictState state)
         {

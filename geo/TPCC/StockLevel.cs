@@ -10,9 +10,9 @@ namespace TPCC.Operations
     [Serializable]
     public class StockLevel : IComposedOperation<bool>
     {
-        public string WarehouseId;
-        public string DistrictId;
-        public int Threshold;
+        public string WarehouseId { get; set; }
+        public string DistrictId { get; set; }
+        public int Threshold { get; set; }
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.

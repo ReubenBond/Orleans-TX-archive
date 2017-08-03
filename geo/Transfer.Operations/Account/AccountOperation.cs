@@ -16,7 +16,7 @@ namespace Transfer.Operations.Account
         /// <summary>
         /// The target account 
         /// </summary>
-        public Guid AccountNumber;
+        public Guid AccountNumber { get; set; }
 
         public string Key => AccountNumber.ToString();
     }
@@ -28,8 +28,8 @@ namespace Transfer.Operations.Account
         /// <summary>
         /// The current balance in the account
         /// </summary>
-        public int Balance;
+        public int Balance { get; set; }
 
-        public int PreconditionFailed = 0;
+        public int PreconditionFailed { get; set; } = 0;
     }
 }

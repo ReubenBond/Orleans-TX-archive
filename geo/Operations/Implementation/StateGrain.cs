@@ -26,8 +26,6 @@ namespace GeoBenchmarks.Operations.Implementation
             return Task.FromResult(result);
         }
 
-        private SerializationManager sm;
-
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
             op.Execute(State);

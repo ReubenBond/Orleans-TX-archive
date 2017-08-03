@@ -16,7 +16,7 @@ namespace Transfer.Operations.Account
         /// <summary>
         /// The amount which we want to deposit
         /// </summary>
-        public int Amount;
+        public int Amount { get; set; }
 
         public Tuple<bool, int> Execute(AccountState state)
         {

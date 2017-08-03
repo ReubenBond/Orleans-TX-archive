@@ -10,7 +10,7 @@ namespace TPCC.Operations.Warehouse
     [Serializable]
     public class NewPayment : WarehouseOperation, IMixedOperation<WarehouseState, bool>
     {
-        public double Amount;
+        public double Amount { get; set; }
 
         public bool Execute(WarehouseState state)
         {

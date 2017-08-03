@@ -15,7 +15,7 @@ namespace TPCC.Operations.Item
         /// Should be of the form: WNN-INNNNN, 
         /// example: W00-I55000 is item 55001 from at warehouse1
         /// </summary>
-        public string ItemId;
+        public string ItemId { get; set; }
 
         public string Key => ItemId;
     }
@@ -23,10 +23,10 @@ namespace TPCC.Operations.Item
     [Serializable]
     public class ItemState
     {
-        public double ItemPrice;
-        public string ImageId;
-        public string ItemName;
-        public string ItemData;
+        public double ItemPrice { get; set; }
+        public string ImageId { get; set; }
+        public string ItemName { get; set; }
+        public string ItemData { get; set; }
 
     }
 }

@@ -29,7 +29,7 @@ namespace GeoBenchmarks.Operations.Implementation
         }
 
 
-        public GrainImplementations Implementation;
+        public GrainImplementations Implementation { get; set; }
 
       
     }

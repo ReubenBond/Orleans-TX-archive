@@ -162,6 +162,10 @@
       <Project>{6123fb2f-6daf-4188-8b43-a97261f0424d}</Project>
       <Name>Size.Benchmarks</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\Operations\Operations.csproj">
+      <Project>{7704a64b-89a5-4776-a053-68c0cf622a85}</Project>
+      <Name>Operations</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\TPCC.Benchmarks\TPCC.Benchmarks.csproj">
       <Project>{d970cc9f-b1b5-4690-b386-c53a0fba6366}</Project>
       <Name>TPCC.Benchmarks</Name>

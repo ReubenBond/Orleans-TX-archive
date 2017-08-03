@@ -10,11 +10,11 @@ namespace TPCC.Operations
     [Serializable]
     public class Payment : IComposedOperation<bool>
     {
-        public string WarehouseId;
-        public string DistrictId;
-        public string CustomerId;
-        public double Amount;
-        public DateTime PaymentDate;
+        public string WarehouseId { get; set; }
+        public string DistrictId { get; set; }
+        public string CustomerId { get; set; }
+        public double Amount { get; set; }
+        public DateTime PaymentDate { get; set; }
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.

@@ -10,7 +10,7 @@ namespace TPCC.Operations.Customer
     [Serializable]
     public class NewPayment : CustomerOperation, IMixedOperation<CustomerState, bool>
     {
-        public double Amount;
+        public double Amount { get; set; }
 
         public bool Execute(CustomerState state)
         {

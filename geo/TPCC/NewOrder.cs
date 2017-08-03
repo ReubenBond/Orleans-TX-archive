@@ -15,27 +15,27 @@ namespace TPCC.Operations
         /// <summary>
         /// Warehouse identifier; constant per client.
         /// </summary>
-        public string WarehouseId;
+        public string WarehouseId { get; set; }
 
         /// <summary>
         /// District identifier; uniformly at random from 1 - 10.
         /// </summary>
-        public string DistrictId;
+        public string DistrictId { get; set; }
 
         /// <summary>
         /// Non-uniformly selected customer identifier.
         /// </summary>
-        public string CustomerId;
+        public string CustomerId { get; set; }
 
         /// <summary>
         /// Order lines; uniformly random between 5 - 15.
         /// </summary>
-        public List<OrderLine> OrderLines;
+        public List<OrderLine> OrderLines { get; set; }
 
         /// <summary>
         /// Can all of the items be serviced by the local warehouse?
         /// </summary>
-        public bool AllLocal;
+        public bool AllLocal { get; set; }
 
         /// <summary>
         /// Specifies that we require this operation to be atomic.

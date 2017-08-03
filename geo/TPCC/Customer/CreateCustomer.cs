@@ -10,25 +10,25 @@ namespace TPCC.Operations.Customer
     [Serializable]
     public class CreateCustomer : CustomerOperation, IMixedOperation<CustomerState, bool>
     {
-        public string Last;
-        public string Middle;
-        public string First;
-        public string Street1;
-        public string Street2;
-        public string City;
-        public string State;
-        public string Zip;
-        public string Phone;
-        public DateTime Since;
-        public string Credit;
-        public double CreditLimit;
-        public double Discount;
-        public double Balance;
-        public double YTD;
-        public int paymentCount;
-        public int deliveryCount;
-        public string data;
-        
+        public string Last { get; set; }
+        public string Middle { get; set; }
+        public string First { get; set; }
+        public string Street1 { get; set; }
+        public string Street2 { get; set; }
+        public string City { get; set; }
+        public string State { get; set; }
+        public string Zip { get; set; }
+        public string Phone { get; set; }
+        public DateTime Since { get; set; }
+        public string Credit { get; set; }
+        public double CreditLimit { get; set; }
+        public double Discount { get; set; }
+        public double Balance { get; set; }
+        public double YTD { get; set; }
+        public int paymentCount { get; set; }
+        public int deliveryCount { get; set; }
+        public string data { get; set; }
+
         public bool Execute(CustomerState state)
         {
             state.LastName = Last;

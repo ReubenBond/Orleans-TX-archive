@@ -13,7 +13,7 @@ namespace TPCC.Operations.Warehouse
     {
         // This is the GrainId
         // respect the form WNN, e.g., warehouse 1's ID: W01
-        public string WarehouseId;
+        public string WarehouseId { get; set; }
 
         public string Key => WarehouseId;
     }
@@ -21,13 +21,13 @@ namespace TPCC.Operations.Warehouse
     [Serializable]
     public class WarehouseState
     {
-        public double Tax;
-        public double YTD;
-        public String Name;
-        public String Street1;
-        public String Street2;
-        public String City;
-        public String State;
-        public String Zip;
+        public double Tax { get; set; }
+        public double YTD { get; set; }
+        public String Name { get; set; }
+        public String Street1 { get; set; }
+        public String Street2 { get; set; }
+        public String City { get; set; }
+        public String State { get; set; }
+        public String Zip { get; set; }
     }
 }

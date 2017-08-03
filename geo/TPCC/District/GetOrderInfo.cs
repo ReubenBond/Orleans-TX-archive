@@ -10,7 +10,7 @@ namespace TPCC.Operations.District
     [Serializable]
     public class GetOrderInfo : DistrictOperation, IMixedOperation<DistrictState, Tuple<double, int>>
     {
-        public double Amount;
+        public double Amount { get; set; }
 
         public Tuple<double, int> Execute(DistrictState state)
         {
