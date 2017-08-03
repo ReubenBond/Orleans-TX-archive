@@ -36,7 +36,6 @@
                 
                 if (cloud) {
                     prototype = {
-                        Robots: 10,
                         Accounts: 10000,
                         StartLoad: 2,
                         MaxLoad: 2000,
@@ -51,10 +50,9 @@
                     // Robots must be 1 here for local runs, otherwise all accounts
                     // do not get initialized!
                     prototype = {
-                        Robots: 1,
-                        Accounts: 10000,
+                        Accounts: 1000,
                         StartLoad: 2,
-                        MaxLoad: 500,
+                        MaxLoad: 50,
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
@@ -79,7 +77,7 @@
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "SetBalance",
+                        BenchmarkOperation: "AccountToAccountTransfer",
                         AvoidContention: avoidContention
                     });
 

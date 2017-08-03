@@ -75,7 +75,7 @@ namespace Transfer.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{base.Robots}robots-{MaxLoad}maxload-{Accounts}accounts-{AvoidContention}avoid-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
+            return string.Format($"{MaxLoad}maxload-{Accounts}accounts-{AvoidContention}avoid-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
         }
     }
 }

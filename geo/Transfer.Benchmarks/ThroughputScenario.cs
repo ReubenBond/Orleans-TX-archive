@@ -40,11 +40,11 @@ namespace Transfer.Benchmarks
         
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
-            var robot = new Robot(context, parameters);
+            var robot = new Robot(context, parameters, NumRobots);
 
             context.Trace("depositing initial money...");
 
-            await robot.DepositInitialMoney(context, NumRobots);
+            await robot.DepositInitialMoney(context);
 
             context.Trace("done.");
 
@@ -71,18 +71,20 @@ namespace Transfer.Benchmarks
             private readonly ThroughputParameters parameters;
             private readonly Guid[] accounts;
             private readonly Random random;
+            private readonly int numRobots;
 
-            public Robot(IRobotContext context, ThroughputParameters parameters)
+            public Robot(IRobotContext context, ThroughputParameters parameters, int numRobots)
             {
                 this.context = context;
                 this.parameters = parameters;
+                this.numRobots = numRobots;
                 accounts = Initialization.GetAccountList(parameters);
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }
 
-            public Task DepositInitialMoney(IRobotContext context, int totalRobots)
+            public Task DepositInitialMoney(IRobotContext context)
             {
-                return Initialization.DepositInitialMoney(context, parameters, accounts, parameters.Robots, context.RobotNumber, 100, parameters.InitialBalance);
+                return Initialization.DepositInitialMoney(context, parameters, accounts, numRobots, context.RobotNumber, 100, parameters.InitialBalance);
             }
 
             public Task Cleanup()
@@ -115,14 +117,13 @@ namespace Transfer.Benchmarks
                     var RobotAccounts = new List<Guid>();
 
                     // Get the list of all accounts for this particular robot.
-                    var numberOfRobots = parameters.Robots;
-                    for (int i = context.RobotNumber; i < accounts.Length; i += numberOfRobots)
+                    for (int i = context.RobotNumber; i < accounts.Length; i += numRobots)
                     {
                         RobotAccounts.Add(accounts[i]);
                     }
                     
                     // Then get the list of all accounts for this particular request loop.
-                    var numberOfLoopsPerRobots = (int) parameters.MaxLoad / parameters.Robots;
+                    var numberOfLoopsPerRobots = (int) parameters.MaxLoad / numRobots;
                     for (int i = requestLoopContext.RequestLoopNumber; i < RobotAccounts.Count(); i += numberOfLoopsPerRobots)
                     {
                         RequestLoopAccounts.Add(RobotAccounts[i]);
