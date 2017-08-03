@@ -12,9 +12,9 @@ namespace TPCC.Operations.Order
     {
         /// <summary>
         /// GrainId and Tpc-c addressable ID
-        /// Should be of the form: WNN-CNNNN-ONNNN 
+        /// Should be of the form: WNN-CNNNN-ONNNNN 
         /// (30k orders per warehouse, assuming each client won't have more than 10k), 
-        /// example: W00-C0001-O2500 is order 2501 from client 2 at warehouse1
+        /// example: W00-C0001-O25000 is order 25001 from client 2 at warehouse1
         /// </summary>
         public string OrderId;
 
