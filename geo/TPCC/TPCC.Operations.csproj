@@ -53,7 +53,7 @@
     <Compile Include="District\AddNewOrder.cs" />
     <Compile Include="District\DistrictOperation.cs" />
     <Compile Include="District\GetAndIncrementNewOrderId.cs" />
-    <Compile Include="District\GetOrderInfo.cs" />
+    <Compile Include="District\GetTaxAndNextOrderId.cs" />
     <Compile Include="District\NewPayment.cs" />
     <Compile Include="Item\GetItemInfo.cs" />
     <Compile Include="Item\ItemOperation.cs" />
