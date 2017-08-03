@@ -43,6 +43,15 @@ namespace TPCC.Benchmarks
         {
             var robot = new Robot(context, parameters);
 
+            context.Trace($"InitializeRobot :{context.RobotNumber};" +
+                $"Warehouses: {parameters.NumberOfWarehouses};" +
+                $"Districts: {parameters.NumberOfDistricts};" +
+                $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
+                $"Items: {parameters.NumberOfItems};" +
+                $"Debug mode: {parameters.IsDebugTest};" +
+                $"");
+
+
             int maxConcurrency = 100;
 
             context.Trace("InitializeRobot: create warehouses");
@@ -124,14 +133,22 @@ namespace TPCC.Benchmarks
                             //Change that.
                             bool IsLocal = true;                            
                             string WarehouseId = "W00";
+                            int CustomerNumber;
                             // District ID.
                             string DistrictId = WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
 
                             // Customer ID (concatenate the district Id to a number between 1 and 3000,
                             // and add zero padding to make it four digit.
                             int Constant = 0; //ToDo: read spec 2.6.1 to change this. 
-                            string CustomerId = DistrictId + "-C" + Support.NURand(Constant, 1023, 1, 3000).ToString("0000");
-
+                            if (parameters.IsDebugTest)
+                            {
+                                CustomerNumber = localrandom.Next(0, parameters.CustomersPerDistrict - 1);
+                            }
+                            else
+                            {
+                                CustomerNumber = Support.NURand(Constant, 1023, 1, parameters.CustomersPerDistrict);
+                            }
+                            string CustomerId = DistrictId + "-C" + CustomerNumber.ToString("0000");
                             // Order Lines
                             int OrderLineCount = localrandom.Next(5, 15);
                             List<OrderLine> OrderLines = new List<OrderLine>();
@@ -141,7 +158,16 @@ namespace TPCC.Benchmarks
                             {
                                 OrderLine OrderLine = new OrderLine();
                                 // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
-                                OrderLine.ItemId = WarehouseId + "-I" + Support.NURand(Constant, 8190, 0, 99999).ToString("00000");
+                                int ItemNumber;
+                                if (parameters.IsDebugTest)
+                                {
+                                    ItemNumber = localrandom.Next(0, parameters.NumberOfItems - 1);
+                                }
+                                else
+                                {
+                                    ItemNumber = Support.NURand(Constant, 8190, 0, parameters.NumberOfItems);
+                                }
+                                OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString("00000");
                                 OrderLine.SupplyingWarehouseId = WarehouseId;
                                 OrderLine.Quantity = localrandom.Next(1, 10);
                                 OrderLine.EntryDate = NewOrderDateTime;
@@ -156,45 +182,53 @@ namespace TPCC.Benchmarks
                                 $"NewOrderDateTime {NewOrderDateTime}," +
                                 $"{OrderLineCount} OrderLines," +
                                 $".");
+                            foreach (OrderLine o in OrderLines)
+                            {
+                                context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                            }
 
-                            op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
+
+                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
                             context.Trace("New Order: Created New order op to run...");
                         }
                         else
                         {
                             throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
                         }
-                        context.Trace("New Order: wait for operation to succeed");
+                        context.Trace("ThroughputScenario: New Order: wait for operation to succeed");
                         var successful = await operationsClientContext.Perform(op);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
                         // finished if returned within time bounds bounds
-                        if (time.TotalMilliseconds < parameters.LatencyLimit)
-                        {
 
-                            if (successful.Item1)
+
+                        if (successful.Item1)
+                        {
+                            if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
                                 context.Trace($"New Order Transaction Finished in {time.TotalMilliseconds}," +
-                                    $"\n Transaction Type: {parameters.BenchmarkOperation} returned with: {successful.Item2}");
+                                    $"\n Transaction Type: {parameters.BenchmarkOperation} returned with new order ID: {successful.Item2}");
+                                //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                                requestLoopContext.RecordFinished();
                             }
+                            // throw away requests that took too long
                             else
                             {
-                                context.Trace($"New Order Transaction Finished with errors. Failure in {time.TotalMilliseconds}; exception trace:  {successful.Item2}!");
-                                requestLoopContext.RecordExceptionFailed();
+                                context.Trace($"New Order Transaction took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                requestLoopContext.RecordDeadlineFailed();
+                                requestLoopContext.RecordFailed();
                             }
-
-                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
-                            requestLoopContext.RecordFinished();
                         }
-
-                        // throw away requests that took too long
                         else
                         {
                             context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
-                            requestLoopContext.RecordDeadlineFailed();
+                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             requestLoopContext.RecordFailed();
+                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                         }
+
+
                     }
                     catch (OperationCanceledException)
                     {
