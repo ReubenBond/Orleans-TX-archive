@@ -69,6 +69,7 @@
   </ItemGroup>
   <ItemGroup>
     <PublishProfile Include="Profiles\UsCen.azurePubxml" />
+    <PublishProfile Include="Profiles\UsEastDbg.azurePubxml" />
     <PublishProfile Include="Profiles\UsWest.azurePubxml" />
     <PublishProfile Include="Profiles\UsEast.azurePubxml" />
     <PublishProfile Include="Profiles\EuropeWest.azurePubxml" />

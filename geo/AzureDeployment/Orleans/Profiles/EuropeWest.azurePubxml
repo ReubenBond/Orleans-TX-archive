@@ -18,7 +18,7 @@
     <AzureStorageAccountLabel>orleanstpcweuropewest</AzureStorageAccountLabel>
     <AzureStorageAccountName>orleanstpcweuropewest</AzureStorageAccountName>
     <AzureAppendTimestampToDeploymentLabel>True</AzureAppendTimestampToDeploymentLabel>
-    <AzureHostedServiceResourceGroup>orleanstpcweuropewest</AzureHostedServiceResourceGroup>
+    <AzureHostedServiceResourceGroup />
     <EnableApplicationInsights>False</EnableApplicationInsights>
   </PropertyGroup>
 </Project>

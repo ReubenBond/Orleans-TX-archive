@@ -9,16 +9,16 @@
     <AzureEnableRemoteDesktop>True</AzureEnableRemoteDesktop>
     <AzureEnableWebDeploy>False</AzureEnableWebDeploy>
     <AzureFallbackToDeleteAndRecreateIfUpgradeFails>False</AzureFallbackToDeleteAndRecreateIfUpgradeFails>
-    <AzureHostedServiceLabel>orleanstpcwconductor</AzureHostedServiceLabel>
-    <AzureHostedServiceName>orleanstpcwconductor</AzureHostedServiceName>
+    <AzureHostedServiceLabel>orleanstpcwconductor1</AzureHostedServiceLabel>
+    <AzureHostedServiceName>orleanstpcwconductor1</AzureHostedServiceName>
     <AzureEnableIntelliTrace>False</AzureEnableIntelliTrace>
     <AzureEnableProfiling>False</AzureEnableProfiling>
-    <AzureServiceConfiguration>UsWest</AzureServiceConfiguration>
+    <AzureServiceConfiguration>UsEast</AzureServiceConfiguration>
     <AzureSolutionConfiguration>Release</AzureSolutionConfiguration>
-    <AzureStorageAccountLabel>orleanstpcwconductor</AzureStorageAccountLabel>
-    <AzureStorageAccountName>orleanstpcwconductor</AzureStorageAccountName>
+    <AzureStorageAccountLabel>orleanstpcwconductor1</AzureStorageAccountLabel>
+    <AzureStorageAccountName>orleanstpcwconductor1</AzureStorageAccountName>
     <AzureAppendTimestampToDeploymentLabel>True</AzureAppendTimestampToDeploymentLabel>
-    <AzureHostedServiceResourceGroup>orleanstpcwconductor</AzureHostedServiceResourceGroup>
+    <AzureHostedServiceResourceGroup/>
     <EnableApplicationInsights>False</EnableApplicationInsights>
   </PropertyGroup>
 </Project>
