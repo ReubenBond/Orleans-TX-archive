@@ -15,7 +15,7 @@ namespace TPCC.Operations.Stock
 
         public Tuple<bool, string, string> Execute(StockState state)
         {
-
+            int DistrictNumber=1000;
             try
             {
                 state.ItemStock -= this.Quantity;
@@ -23,13 +23,13 @@ namespace TPCC.Operations.Stock
                 {
                     state.ItemStock += 91;
                 }
-                int DistrictNumber = Convert.ToInt32(DistrictId.ElementAt(DistrictId.Length - 1));
-                return new Tuple<bool, string, string>(true, state.StockData, state.StockInfoPerDistrict[DistrictNumber]);
+                DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
+                return new Tuple<bool, string, string>(true, state.StockData, state.StockInfoPerDistrict.ElementAt(DistrictNumber));
             }
             catch (Exception e)
             {
 
-                return new Tuple<bool, string, string>(false, e.StackTrace, "");
+                return new Tuple<bool, string, string>(false, e.ToString(), DistrictNumber.ToString());
             }
         }
     }
