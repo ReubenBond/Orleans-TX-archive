@@ -45,9 +45,11 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             // TODO improve api to avoid this extra copy
 
-            var state = (TState)sm.DeepCopy(storageAdaptor.State);
+            var state = storageAdaptor.State;
 
-            var result = op.Execute(state);
+            var copiedState = (TState)sm.DeepCopy(state);
+
+            var result = op.Execute(copiedState);
 
             storageAdaptor.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
 
