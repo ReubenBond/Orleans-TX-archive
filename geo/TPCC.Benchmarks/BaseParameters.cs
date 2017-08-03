@@ -16,6 +16,13 @@ namespace TPCC.Benchmarks
     public class BaseParameters
     {
         /// <summary>
+        /// Run in a mode with small number of items, etc,
+        /// and do not use the NURand functions.
+        /// Use uniform random instead.
+        /// </summary>
+        public bool IsDebugTest { get; set; }
+
+        /// <summary>
         /// Number of robots to run
         /// </summary>
         public int Robots { get; set; }
@@ -31,9 +38,9 @@ namespace TPCC.Benchmarks
         public int NumberOfDistricts { get; set; }
 
         /// <summary>
-        /// Number of Customers
+        /// Number of customers per district
         /// </summary>
-        public int NumberOfCustomers { get; set; }
+        public int CustomersPerDistrict { get; set; }
 
         /// Number of Items
         /// </summary>
