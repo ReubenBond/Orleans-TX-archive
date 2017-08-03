@@ -20,14 +20,14 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task CreateWarehouses(IRobotContext context, BaseParameters parameters)
+        public static async Task<bool> CreateWarehouses(IRobotContext context, BaseParameters parameters)
         {
             int myIndex = context.RobotNumber;
             if (myIndex == 0)
             {
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Robot {myIndex} Creating W00, the only warehouse that will be involved in this experiment...");
+                context.Trace($"Initialization.CreateWarehouses: Robot {myIndex} Creating W00, the only warehouse that will be involved in this experiment...");
                 var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
                 {
                     WarehouseId = "W00",
@@ -36,16 +36,25 @@ namespace TPCC.Benchmarks
                     Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
                     City = "Sammamish City 0000",
                     State = "WA",
-                    Zip = rnd.Next(0,9999).ToString().PadLeft(4,'0') + "11111",
+                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
                     Tax = 0.11,
                     Balance = 300000.00
                 };
-                await operationsContext.Perform(WarehouseCreationOp);
-                context.Trace($"Done with Warehouse creation.");
+                if (await operationsContext.Perform(WarehouseCreationOp))
+                {
+                    context.Trace($"Initialization.CreateWarehouses: Done with Warehouse creation task succesfully.");
+                    return true;
+                }
+                else
+                {
+                    context.Trace("Initialization.CreateWarehouses: Warehouse creation task FAILED.");
+                    return false;
+                }
             }
             else
             {
                 context.Trace($"I'm worker {myIndex}, not suppossed to create warehouses.");
+                return true;
             }
         }
 
@@ -56,7 +65,7 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task CreateDistricts(IRobotContext context, BaseParameters parameters)
+        public static async Task<bool> CreateDistricts(IRobotContext context, BaseParameters parameters)
         {
             int myIndex = context.RobotNumber;
             if (myIndex == 0)
@@ -86,14 +95,16 @@ namespace TPCC.Benchmarks
                 {
                     if (!Task.Result)
                     {
-                        throw new Exception("Failed while trying to create districts!");
+                        return false;
                     }
                 }
                 context.Trace($"Done with District creation.");
+                return true;
             }
             else
             {
                 context.Trace($"I'm worker {myIndex}, not suppossed to create districts.");
+                return true;
             }
         }
 
@@ -105,7 +116,7 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
             int numPartitions = parameters.Robots;
             int myIndex = context.RobotNumber;
@@ -144,22 +155,25 @@ namespace TPCC.Benchmarks
             }
 
             await Task.WhenAll(itemCreationTasks);
-
-
+            foreach (Task<bool> Task in itemCreationTasks)
+            {
+                if (!Task.Result)
+                {
+                    return false;
+                }
+            }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-
             context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-
+            return true;
         }
-
 
         /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
             int numPartitions = parameters.Robots;
             int myIndex = context.RobotNumber;
@@ -208,24 +222,25 @@ namespace TPCC.Benchmarks
             }
 
             await Task.WhenAll(StockCreationTasks);
-
-
+            foreach (Task<bool> Task in StockCreationTasks)
+            {
+                if (!Task.Result)
+                {
+                    return false;
+                }
+            }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-
-            context.Trace($"Finished initializing Stocks; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-
-
-
+            context.Trace($"Finished initializing stock; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            return true;
         }
         
-
         /// <summary>
         /// Create Customers following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task PopulateCustomers(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateCustomers(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
             int numPartitions = parameters.Robots;
             int myIndex = context.RobotNumber;
@@ -243,8 +258,8 @@ namespace TPCC.Benchmarks
 
             Random rnd = new Random();
 
-            // Generate LastNames according to spec clause: 4.3.2.3 
-            string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
+            // TODO: Generate LastNames according to spec clause: 4.3.2.3 
+            //string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
             string LastName;
             string LastNameCode;
 
@@ -253,17 +268,19 @@ namespace TPCC.Benchmarks
                 var districtNumber = i / 3000;
                 var customerNumber = i % 3000;
 
-                if (customerNumber <= 999)
+                if (customerNumber <= (parameters.NumberOfCustomers/3 -1))
                 {
                     LastNameCode = customerNumber.ToString().PadLeft(3, '0');
                 }
                 else
                 {
-                    LastNameCode = Support.NURand(1, 255, 0, 999).ToString().PadLeft(3, '0');   
+                    var RandomNumber = Support.NURand(1, 255, 0, 999);
+                    LastNameCode = RandomNumber.ToString().PadLeft(3, '0');   
                 }
-                LastName =  names[Convert.ToInt16(LastNameCode.ElementAt(0))] +
-                            names[Convert.ToInt16(LastNameCode.ElementAt(1))] +
-                            names[Convert.ToInt16(LastNameCode.ElementAt(2))];
+                LastName = LastNameCode;  
+                    //names[Convert.ToInt16(LastNameCode.ElementAt(0))] +
+                    //        names[Convert.ToInt16(LastNameCode.ElementAt(1))] +
+                    //        names[Convert.ToInt16(LastNameCode.ElementAt(2))];
 
                 if (rnd.Next(1, 100) <= 10)
                 {
@@ -300,13 +317,17 @@ namespace TPCC.Benchmarks
             }
 
             await Task.WhenAll(customerCreationTasks);
-
-
+            foreach (Task<bool> Task in customerCreationTasks)
+            {
+                if (!Task.Result)
+                {
+                    return false;
+                }
+            }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-
             context.Trace($"Finished initializing Customers; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-
+            return true;
         }
     }
     }

@@ -116,7 +116,8 @@ namespace TPCC.Operations
             // request info to item grain (each in parallel)
             List<Task<Tuple<double, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string, bool>>>();
             int i = 0;
-            //List<string> ItemsInfo = new List<string>();
+
+            // Create the order lines of the order.
             foreach (OrderLine OrderLine in OrderLines)
             {
                 //1) itemInfo { itemName, itemData, stockData, itemPrice, districtInfo} = Item(I_ID).get_info(I_ID)

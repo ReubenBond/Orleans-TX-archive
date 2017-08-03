@@ -46,18 +46,30 @@ namespace TPCC.Benchmarks
             int maxConcurrency = 100;
 
             context.Trace("InitializeRobot: create warehouses");
-            await Initialization.CreateWarehouses(context, parameters);
+            if (!await Initialization.CreateWarehouses(context, parameters)){
+                throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+            }
             context.Trace("InitializeRobot: create districts");
-            await Initialization.CreateDistricts(context, parameters);
+            if (!await Initialization.CreateDistricts(context, parameters))
+            {
+                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
+            }
             context.Trace("InitializeRobot: create customers");
-            await Initialization.PopulateCustomers(context, parameters, maxConcurrency);
+            if (!await Initialization.PopulateCustomers(context, parameters, maxConcurrency))
+            {
+                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
+            }
             context.Trace("InitializeRobot: create items");
-            await Initialization.PopulateItems(context, parameters, maxConcurrency);
+            if (!await Initialization.PopulateItems(context, parameters, maxConcurrency))
+            {
+                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
+            }            
             context.Trace("InitializeRobot: create stock");
-            await Initialization.PopulateStock(context, parameters, maxConcurrency);
-           
+            if (!await Initialization.PopulateStock(context, parameters, maxConcurrency))
+            {
+                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock!");
+            }
             context.Trace("Done populating the database acording to TPCC spec.");
-
             return robot;
         }
 
@@ -118,7 +130,7 @@ namespace TPCC.Benchmarks
                             // Customer ID (concatenate the district Id to a number between 1 and 3000,
                             // and add zero padding to make it four digit.
                             int Constant = 0; //ToDo: read spec 2.6.1 to change this. 
-                            string CustomerId = DistrictId + Support.NURand(Constant, 1023, 1, 3000).ToString("0000");
+                            string CustomerId = DistrictId + "-C" + Support.NURand(Constant, 1023, 1, 3000).ToString("0000");
 
                             // Order Lines
                             int OrderLineCount = localrandom.Next(5, 15);
@@ -142,18 +154,18 @@ namespace TPCC.Benchmarks
                                 $"CustomerId {CustomerId}," +
                                 $"OrderLineCount {OrderLineCount}," +
                                 $"NewOrderDateTime {NewOrderDateTime}," +
-                                $"OrderLines {OrderLines}," +
+                                $"{OrderLineCount} OrderLines," +
                                 $".");
 
                             op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
+                            context.Trace("New Order: Created New order op to run...");
                         }
                         else
                         {
                             throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
                         }
-
+                        context.Trace("New Order: wait for operation to succeed");
                         var successful = await operationsClientContext.Perform(op);
-
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
@@ -163,12 +175,12 @@ namespace TPCC.Benchmarks
 
                             if (successful.Item1)
                             {
-                                context.Trace($"Finished in {time.TotalMilliseconds}," +
+                                context.Trace($"New Order Transaction Finished in {time.TotalMilliseconds}," +
                                     $"\n Transaction Type: {parameters.BenchmarkOperation} returned with: {successful.Item2}");
                             }
                             else
                             {
-                                context.Trace($"Finished with errors. Failure in {time.TotalMilliseconds}; exception trace:  {successful.Item2}!");
+                                context.Trace($"New Order Transaction Finished with errors. Failure in {time.TotalMilliseconds}; exception trace:  {successful.Item2}!");
                                 requestLoopContext.RecordExceptionFailed();
                             }
 
