@@ -78,28 +78,27 @@ namespace Tester.TransactionsTests.Runners
         }
 
         [SkippableTheory]
-        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, 30)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, 30)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, 30)]
-        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, 1000)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, 1000)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, 1000)]
-        public virtual async Task AtomicTransferStressTest(string transactionTestGrainClassName, int concurrentTransferBound)
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        public virtual async Task AtomicTransferStressTest(string transactionTestGrainClassName)
         {
             // some variables
             int accountNum = 1000; //number of bank accounts in the execution
-            int transferNum = 1; // number of transfers executed
+            int transferNum = 0; // number of transfers executed
             int initialBalance = 1000000; // initial balance of each account
-            int transferAmmount = 1; // ammount of money to transfer in each transference.
+            int transferAmmount = 0; // ammount of money to transfer in each transference.
 
             var accounts = new List<ITransactionTestGrain>();
 
-            await RunWithTimeout("Balance Initialization", 20000, async () =>
+            int concurrentTransferBound = 30;
+
+            await RunWithTimeout("Balance Initialization", accountNum * 30 + 10000, async () =>
             {
-                var initTasks = new ThrottledTaskList<Task>(100);
+                var initTasks = new ThrottledTaskList<Task>(concurrentTransferBound);
                 for (int i = 1; i <= accountNum; i++)
                 {
-                    if (i % 10 == 0)
+                    if (i % 100 == 0)
                         output.WriteLine($"Initializing account {i}");
 
                     var account = RandomTestGrain(transactionTestGrainClassName);
@@ -109,9 +108,9 @@ namespace Tester.TransactionsTests.Runners
                 await Task.WhenAll(initTasks);
             });
 
-            await RunWithTimeout("Check Balances", 20000, async () =>
+            await RunWithTimeout("Check Balances", accountNum * 30 + 10000, async () =>
             {
-                var checkBalanceTasks = new ThrottledTaskList<Task>(100);
+                var checkBalanceTasks = new ThrottledTaskList<Task>(concurrentTransferBound);
                 foreach (var account in accounts)
                 {
                     await checkBalanceTasks.AddAsync(async () =>
@@ -126,7 +125,7 @@ namespace Tester.TransactionsTests.Runners
                 await Task.WhenAll(checkBalanceTasks);
             });
 
-            await RunWithTimeout("Perform Transfers", 35000, async () =>
+            await RunWithTimeout("Perform Transfers", transferNum * 50 + 10000, async () =>
             {
                 var coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
                 Random random = new Random(42);
@@ -148,7 +147,7 @@ namespace Tester.TransactionsTests.Runners
                 output.WriteLine($"Done. {numAborted} of {transferNum} transactions aborted, {(double)numAborted / transferNum:P3}.");
             });
 
-            await RunWithTimeout("Check Result", 20000, async () => 
+            await RunWithTimeout("Check Result", accountNum * 30 + 10000, async () => 
             {
                 output.WriteLine("Check that money was not lost in the process, or created out of thin air...");
                 var finalMoneyInBank = await ComputeFinalBalance(accounts);
