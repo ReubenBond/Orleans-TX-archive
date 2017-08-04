@@ -1,50 +1,60 @@
 ﻿using Orleans;
 using Orleans.EventSourcing.Transactions;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 
 namespace UnitTests.Grains
 {
-    public class JournaledStateTransactionalGrainCustomStorage : JournaledStateTransactionalGrain, ITransactionTestGrain,
-
-       // very simple temporary solution : grain implements the storage API directly 
-       // we should replace this with some appropriate configuration scheme
-       ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>
-
+    public class JournaledStateTransactionalGrainCustomStorage : Grain, ITransactionTestGrain
     {
         private readonly ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data;
 
         // override the constructor to change the configuration parameters
         public JournaledStateTransactionalGrainCustomStorage(
             [TransactionalJournaledState(
-                LogConsistencyProviderName = TransactionTestConstants.CustomStorageLogConsistency
+                StorageName = TransactionTestConstants.CustomStorage
             )]
             ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data)
-             : base(data)
         {
+            this.data = data;
+            this.data.ApplicationFunction = ApplicationFunction;
         }
 
-        // for testing purposes we are faking this custom transactional storage provider using a grain
-        // that has the same GUID key
-
-        private ICustomTransactionalStorageGrain<JournaledGrainData, IJournaledGrainDataEvent> MyStorageGrain()
+        public Task Set(int newValue)
         {
-            return GrainFactory.GetGrain<ICustomTransactionalStorageGrain<JournaledGrainData, IJournaledGrainDataEvent>>(this.GetPrimaryKey());
+            this.data.RaiseEvent(new SetEvent() { NewValue = newValue });
+            return Task.CompletedTask;
         }
 
-        Task<TransactionalStorageLoadResponse<JournaledGrainData, IJournaledGrainDataEvent>> ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>.Load()
+        public Task<int> Add(int numberToAdd)
         {
-            return MyStorageGrain().Load();
+            this.data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            return Task.FromResult(data.State.Value);
         }
 
-        public Task<string> UpdateStorage(string expectedETag, string jsonMetaData, Dictionary<string, IJournaledGrainDataEvent> prepare, List<string> confirm, HashSet<string> cancel)
+        public Task<int> Get()
         {
-            return MyStorageGrain().UpdateStorage(expectedETag, jsonMetaData, prepare, confirm, cancel);
+            return Task.FromResult<int>(this.data.State.Value);
+        }
+
+        public Task<int> AddAndThrow(int numberToAdd)
+        {
+            this.data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            throw new Exception($"{GetType().Name} test exception");
+        }
+
+        public Task Deactivate()
+        {
+            DeactivateOnIdle();
+            return Task.CompletedTask;
+        }
+        private static void ApplicationFunction(JournaledGrainData state, IJournaledGrainDataEvent @event)
+        {
+            dynamic s = state;
+            dynamic e = @event;
+            s.Apply(e);
         }
     }
 }

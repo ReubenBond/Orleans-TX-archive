@@ -12,7 +12,6 @@ namespace Tester.TransactionsTests.Runners
 {
     public abstract class GoldenPathTransactionTestRunner : TransactionTestRunnerBase
     {
-      
         protected GoldenPathTransactionTestRunner(IGrainFactory grainFactory, ITestOutputHelper output)
         : base(grainFactory, output) { }
 

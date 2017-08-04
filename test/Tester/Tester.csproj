@@ -36,6 +36,7 @@
     <WarningsAsErrors>4014</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
@@ -109,6 +110,7 @@
     <Compile Include="TransactionsTests\Azure\RecoveryTransactionAzureTests.cs" />
     <Compile Include="TransactionsTests\Memory\ConcurrentTransactionsMemoryTests.cs" />
     <Compile Include="TransactionsTests\Memory\GoldenPathTransactionMemoryExternalTransactionManagerTests.cs" />
+    <Compile Include="TransactionsTests\Memory\MemoryCustomTransactionalStorage.cs" />
     <Compile Include="TransactionsTests\Memory\MemoryTransactionsFixture.cs" />
     <Compile Include="TransactionsTests\Memory\RecoveryTransactionMemoryTests.cs" />
     <Compile Include="TransactionsTests\Runners\GrainDeactivationTransactionTestRunner.cs" />
@@ -120,6 +122,7 @@
     <Compile Include="TransactionsTests\Runners\ConcurrentTransactionsTestRunner.cs" />
     <Compile Include="TransactionsTests\Runners\TransactionsStartup.cs" />
     <Compile Include="TransactionsTests\Runners\TransactionTestRunnerBase.cs" />
+    <Compile Include="TransactionsTests\Azure\AzureTableCustomTransactionalStorage.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\src\Build\Version.txt">

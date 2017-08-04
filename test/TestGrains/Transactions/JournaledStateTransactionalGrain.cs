@@ -1,9 +1,6 @@
-﻿
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.Threading.Tasks;
 using Orleans;
-using Orleans.Transactions;
 using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Orleans.EventSourcing.Transactions;
@@ -45,11 +42,12 @@ namespace UnitTests.Grains
         public JournaledStateTransactionalGrain(
             [TransactionalJournaledState(
                 LogConsistencyProviderName = TransactionTestConstants.StateStorageLogConsistency,
-                StorageProviderName = TransactionTestConstants.TransactionStore
+                StorageName = TransactionTestConstants.TransactionStore
             )]
             ITransactionalJournaledState<JournaledGrainData, IJournaledGrainDataEvent> data)
         {
             this.data = data;
+            this.data.ApplicationFunction = ApplicationFunction;
         }
 
         public Task Set(int newValue)
@@ -79,6 +77,13 @@ namespace UnitTests.Grains
         {
             DeactivateOnIdle();
             return Task.CompletedTask;
+        }
+
+        private static void ApplicationFunction(JournaledGrainData state, IJournaledGrainDataEvent @event)
+        {
+            dynamic s = state;
+            dynamic e = @event;
+            s.Apply(e);
         }
     }
 

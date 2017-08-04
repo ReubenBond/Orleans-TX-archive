@@ -1,9 +1,6 @@
-﻿using Orleans.Runtime;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.Serialization;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
@@ -17,6 +14,11 @@ namespace Orleans.EventSourcing.Transactions
         where S : class, new()
         where E : class
     {
+        /// <summary>
+        /// Initialize storage
+        /// </summary>
+        Task Initialize(Grain grain, string stateName, Action<S, E> applicationFunction);
+
         /// <summary>Load state, events, and metadata from storage </summary>
         Task<TransactionalStorageLoadResponse<S, E>> Load();
 

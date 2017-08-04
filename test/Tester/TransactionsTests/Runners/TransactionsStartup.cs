@@ -1,15 +1,18 @@
 ﻿using System;
 using Microsoft.Extensions.DependencyInjection;
-using Orleans.EventSourcing.Transactions;
+using Orleans.Runtime.Configuration;
 
 namespace Tester.TransactionsTests.Runners
 {
     public class TransactionsStartup
     {
-        public IServiceProvider ConfigureServices(IServiceCollection services)
+        public virtual IServiceProvider ConfigureServices(IServiceCollection services)
         {
-            services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
+            // register services needed by transactional journaling
+            services.UseTransactionalJournaling();
+            // register services used for test senarios
             services.AddTransient(typeof(IDeactivatingTransactionState<>), typeof(DeactivatingTransactionState<>));
+            // build container
             return services.BuildServiceProvider();
         }
     }
