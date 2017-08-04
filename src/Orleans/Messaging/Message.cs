@@ -1256,7 +1256,7 @@ namespace Orleans.Runtime
                 }
 
                 if ((headers & Headers.TRANSACTION_INFO) != Headers.NONE)
-                    SerializationManager.SerializeInner(input.TransactionInfo, context, typeof(TransactionInfo));
+                    SerializationManager.SerializeInner(input.TransactionInfo, context, typeof(ITransactionInfo));
             }
 
             [DeserializerMethod]
@@ -1366,7 +1366,7 @@ namespace Orleans.Runtime
                 result.IsTransactionRequired = (headers & Headers.IS_TRANSACTION_REQUIRED) != Headers.NONE;
 
                 if ((headers & Headers.TRANSACTION_INFO) != Headers.NONE)
-                    result.TransactionInfo = SerializationManager.DeserializeInner<ITransactionInfo>(context);
+                    result.TransactionInfo = (ITransactionInfo) SerializationManager.DeserializeInner<ITransactionInfo>(context);
 
                 return result;
             }
