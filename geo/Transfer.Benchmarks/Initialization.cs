@@ -60,7 +60,10 @@ namespace Transfer.Benchmarks
             {
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
-                context.Trace($"Accounts initialized: {i}");
+
+                if (i % 100 == 0)
+                    context.Trace($"Accounts initialized: {i}");
+
                 initialized++;
             }
 
