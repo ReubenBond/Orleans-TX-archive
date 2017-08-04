@@ -16,7 +16,7 @@ namespace TPCC.Operations.Order
         /// (30k orders per warehouse, assuming each client won't have more than 10k), 
         /// example: W00-C0001-O25000 is order 25001 from client 2 at warehouse1
         /// </summary>
-        public string OrderId;
+        public string OrderId { get; set; }
 
         public string Key => OrderId;
     }
@@ -24,14 +24,14 @@ namespace TPCC.Operations.Order
     [Serializable]
     public class OrderState
     {
-        public string OrderId;
-        public string DistrictId;
-        public string WarehouseId;
-        public string CustomerId;
-        public DateTime EntryDate;
-        public string CarrierId;
-        public bool AllLocal;
-        public List<OrderLine> OrderLines;
-        public double TotalAmount;
+        public string OrderId { get; set; }
+        public string DistrictId { get; set; }
+        public string WarehouseId { get; set; }
+        public string CustomerId { get; set; }
+        public DateTime EntryDate { get; set; }
+        public string CarrierId { get; set; }
+        public bool AllLocal { get; set; }
+        public List<OrderLine> OrderLines { get; set; }
+        public double TotalAmount { get; set; }
     }
 }

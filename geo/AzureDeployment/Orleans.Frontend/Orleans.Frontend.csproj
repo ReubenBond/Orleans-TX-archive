@@ -216,6 +216,10 @@
       <Project>{666fcf4a-a67f-4409-afde-8d8b869a804c}</Project>
       <Name>BenchmarkList</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\Operations\Operations.csproj">
+      <Project>{7704a64b-89a5-4776-a053-68c0cf622a85}</Project>
+      <Name>Operations</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <Analyzer Include="..\..\packages\Microsoft.CodeAnalysis.Analyzers.1.1.0\analyzers\dotnet\cs\Microsoft.CodeAnalysis.Analyzers.dll" />

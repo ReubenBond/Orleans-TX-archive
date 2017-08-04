@@ -16,17 +16,17 @@ namespace Transfer.Operations.Bank
         /// <summary>
         /// The account to debit.
         /// </summary>
-        public Guid From;
+        public Guid From { get; set; }
 
         /// <summary>
         /// The account to credit.
         /// </summary>
-        public Guid To;
+        public Guid To { get; set; }
 
         /// <summary>
         /// The amount to transfer.
         /// </summary>
-        public int Amount;
+        public int Amount { get; set; }
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.

@@ -10,7 +10,7 @@ namespace TPCC.Operations.District
     [Serializable]
     public class NewPayment : DistrictOperation, IMixedOperation<DistrictState, bool>
     {
-        public double Amount;
+        public double Amount { get; set; }
 
         public bool Execute(DistrictState state)
         {

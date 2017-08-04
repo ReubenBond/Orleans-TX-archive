@@ -10,10 +10,10 @@ namespace TPCC.Operations.Order
     [Serializable]
     public class Create : OrderOperation, IMixedOperation<OrderState, Tuple<bool, string>>
     {
-        public string CustomerId;
-        public bool AllLocal;
-        public double TotalAmount;
-        public List<OrderLine> OrderLines;
+        public string CustomerId { get; set; }
+        public bool AllLocal { get; set; }
+        public double TotalAmount { get; set; }
+        public List<OrderLine> OrderLines { get; set; }
 
         public Tuple<bool, string> Execute(OrderState state)
         {

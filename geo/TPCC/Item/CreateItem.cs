@@ -10,10 +10,10 @@ namespace TPCC.Operations.Item
     [Serializable]
     public class CreateItem : ItemOperation, IMixedOperation<ItemState, bool>
     {
-        public string Name;
-        public string Data;
-        public string ImageId;
-        public double Price;
+        public string Name { get; set; }
+        public string Data { get; set; }
+        public string ImageId { get; set; }
+        public double Price { get; set; }
 
         public bool Execute(ItemState state)
         {

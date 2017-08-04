@@ -10,9 +10,9 @@ namespace TPCC.Operations
     [Serializable]
     public class Deliver : IComposedOperation<bool>
     {
-        public Guid WarehouseId;
-        public Guid CarrierId;
-        public DateTime DeliveryTime;
+        public Guid WarehouseId { get; set; }
+        public Guid CarrierId { get; set; }
+        public DateTime DeliveryTime { get; set; }
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.

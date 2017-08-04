@@ -21,16 +21,12 @@ namespace GeoBenchmarks.Operations.Implementation
 
         //constructor method
         public TransactionalStateGrain(
-            [TransactionalJournaledState(
-                StorageName = "Default"
-            )]
+            [TransactionalState("Default")]
             ITransactionalState<TState> storageAdaptor
             )
         {
             this.storageAdaptor = storageAdaptor;
         }
-
-        private SerializationManager sm;
 
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {

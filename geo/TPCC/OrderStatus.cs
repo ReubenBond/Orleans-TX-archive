@@ -10,9 +10,9 @@ namespace TPCC.Operations
     [Serializable]
     public class OrderStatus : IComposedOperation<bool>
     {
-        public Guid WarehouseId;
-        public Guid DistrictId;
-        public Guid CustomerId;
+        public Guid WarehouseId { get; set; }
+        public Guid DistrictId { get; set; }
+        public Guid CustomerId { get; set; }
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.

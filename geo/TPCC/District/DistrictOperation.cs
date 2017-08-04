@@ -21,7 +21,7 @@ namespace TPCC.Operations.District
         /// Should be of the form: WNN-DN, example: W00-D0 is district 1 frin warehouse1
         /// </summary>
         //shoud we just use Key?
-        public string DistrictId;
+        public string DistrictId { get; set; }
 
         public string Key => DistrictId;
     }
@@ -29,16 +29,17 @@ namespace TPCC.Operations.District
     [Serializable]
     public class DistrictState
     {
-        public string DistrictId;
-        public double Tax;
-        public double YTD;
-        public int NextOrderId;
-        public List<string> NewOrders;
-        public String Name;
-        public String Street1;
-        public String Street2;
-        public String City;
-        public String State;
-        public String Zip;
+        public string DistrictId { get; set; }
+        public double Tax { get; set; }
+        public double YTD { get; set; }
+        public int NextOrderId { get; set; }
+        public List<string> Clients { get; set; }
+        public List<string> NewOrders { get; set; }
+        public String Name { get; set; }
+        public String Street1 { get; set; }
+        public String Street2 { get; set; }
+        public String City { get; set; }
+        public String State { get; set; }
+        public String Zip { get; set; }
     }
 }

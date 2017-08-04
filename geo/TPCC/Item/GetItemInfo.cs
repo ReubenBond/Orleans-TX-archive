@@ -10,7 +10,8 @@ namespace TPCC.Operations.Item
     [Serializable]
     public class GetItemInfo : ItemOperation, IReadOperation<ItemState, Tuple<double, string, string, bool>>
     {
-        public string StockData;
+        public string StockData { get; set; }
+
         public Tuple<double, string, string, bool> Execute(ItemState state)
         { //following section 2.4.1.1 of the spec (almost at the end of the subsection)
             try

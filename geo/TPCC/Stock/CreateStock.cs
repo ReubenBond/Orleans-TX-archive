@@ -10,12 +10,12 @@ namespace TPCC.Operations.Stock
     [Serializable]
     public class CreateStock : StockOperation, IMixedOperation<StockState, bool>
     {
-        public int ItemStock;
-        public int OrderCount;
-        public double YTD;
-        public int RemoteCount;
-        public List<string> StockDataPerDistrict;
-        public string Data;
+        public int ItemStock { get; set; }
+        public int OrderCount { get; set; }
+        public double YTD { get; set; }
+        public int RemoteCount { get; set; }
+        public List<string> StockDataPerDistrict { get; set; }
+        public string Data { get; set; }
 
         public bool Execute(StockState state)
         {

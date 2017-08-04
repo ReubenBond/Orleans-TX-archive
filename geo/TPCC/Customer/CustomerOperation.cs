@@ -23,7 +23,7 @@ namespace TPCC.Operations.Customer
         /// Should be of the form: WNN-DN-CNNNN (max of 3k customers per district), 
         /// example: W00-D0-C2500 is customer 2501 from district 1 and warehouse1
         /// </summary>
-        public string CustomerId;
+        public string CustomerId { get; set; }
 
         public string Key => CustomerId;
     }
@@ -31,25 +31,25 @@ namespace TPCC.Operations.Customer
     [Serializable]
     public class CustomerState
     {
-        public string CustomerId;
-        public String Data;
-        public double Discount;
-        public String Credit;
-        public String LastName;
-        public String FirstName;
-        public String MiddleName;
-        public String Street1;
-        public String Street2;
-        public String City;
-        public String State;
-        public String Zip;
-        public String Phone;
-        public DateTime Since;
-        public double CreditLimit;
-        public double Balance;
-        public double YTDPayments;
-        public int PaymentCount;
-        public int DeliveryCount;
-        public string LatestOrderId;
+        public string CustomerId { get; set; }
+        public String Data { get; set; }
+        public double Discount { get; set; }
+        public String Credit { get; set; }
+        public String LastName { get; set; }
+        public String FirstName { get; set; }
+        public String MiddleName { get; set; }
+        public String Street1 { get; set; }
+        public String Street2 { get; set; }
+        public String City { get; set; }
+        public String State { get; set; }
+        public String Zip { get; set; }
+        public String Phone { get; set; }
+        public DateTime Since { get; set; }
+        public double CreditLimit { get; set; }
+        public double Balance { get; set; }
+        public double YTDPayments { get; set; }
+        public int PaymentCount { get; set; }
+        public int DeliveryCount { get; set; }
+        public string LatestOrderId { get; set; }
     }
 }

@@ -10,8 +10,8 @@ namespace TPCC.Operations.Stock
     [Serializable]
     public class UpdateStock : StockOperation, IMixedOperation<StockState, Tuple<bool, string, string>>
     {
-        public string DistrictId;
-        public int Quantity;
+        public string DistrictId { get; set; }
+        public int Quantity { get; set; }
 
         public Tuple<bool, string, string> Execute(StockState state)
         {
