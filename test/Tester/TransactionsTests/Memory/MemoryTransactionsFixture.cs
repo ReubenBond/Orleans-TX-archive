@@ -29,10 +29,10 @@ namespace Tester.TransactionsTests.Memory
             // to see all the details about transactional reads, writes, and contexts
             foreach (var o in options.ClusterConfiguration.Overrides)
             {
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2));
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2));
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("TransactionAgent", Severity.Verbose2));
+                //o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
+                //o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2));
+                //o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2));
+                //o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("TransactionAgent", Severity.Verbose2));
             }
 
             return new TestCluster(options);

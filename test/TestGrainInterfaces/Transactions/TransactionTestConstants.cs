@@ -21,7 +21,7 @@ namespace Test.TransactionsTests
         public const string CustomStorage = "CustomStorage";
 
         // TM algorithm
-        public const bool UsePerGrainTM = true;
+        public const bool UsePerGrainTM = false;
 
         public const int MaxCoordinatedTransactions = 8;
     }

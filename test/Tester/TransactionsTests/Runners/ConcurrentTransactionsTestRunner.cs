@@ -78,81 +78,115 @@ namespace Tester.TransactionsTests.Runners
         }
 
         [SkippableTheory]
-        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, 200)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, 200)]
-        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, 200)]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, 30)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, 30)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, 30)]
         [InlineData(TransactionTestConstants.SingleStateTransactionalGrain, 1000)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain, 1000)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage, 1000)]
         public virtual async Task AtomicTransferStressTest(string transactionTestGrainClassName, int concurrentTransferBound)
         {
             // some variables
-            int accountNum = 2000; //number of bank accounts in the execution
-            int transferNum = 1000; // number of transfers executed
-            int initialBalance = 200; // initial balance of each account
-            int transferAmmount = 80; // ammount of money to transfer in each transference.
+            int accountNum = 1000; //number of bank accounts in the execution
+            int transferNum = 1; // number of transfers executed
+            int initialBalance = 1000000; // initial balance of each account
+            int transferAmmount = 1; // ammount of money to transfer in each transference.
 
-            output.WriteLine("Initializing balance on all accounts...");
             var accounts = new List<ITransactionTestGrain>();
-            var initTasks = new ThrottledTaskList<Task>(100);
-            for (int i = 1; i <= accountNum; i++)
-            {
-                var account = RandomTestGrain(transactionTestGrainClassName);
-                await initTasks.AddAsync(account.Add(initialBalance));
-                accounts.Add(account);
-            }
-            output.WriteLine("Launched, waiting for tasks to finish...");
-            await Task.WhenAll(initTasks);
-            output.WriteLine("Done.");
 
-
-            output.WriteLine("Checking now that all the balances have the ammount just deposited...");
-            var checkBalanceTasks = new ThrottledTaskList<Task>(100);
-            foreach (var account in accounts)
+            await RunWithTimeout("Balance Initialization", 20000, async () =>
             {
-                await checkBalanceTasks.AddAsync(async () =>
+                var initTasks = new ThrottledTaskList<Task>(100);
+                for (int i = 1; i <= accountNum; i++)
                 {
-                    var actual = await account.Get();
-                    if (actual != initialBalance)
+                    if (i % 10 == 0)
+                        output.WriteLine($"Initializing account {i}");
+
+                    var account = RandomTestGrain(transactionTestGrainClassName);
+                    await initTasks.AddAsync(account.Add(initialBalance));
+                    accounts.Add(account);
+                }
+                await Task.WhenAll(initTasks);
+            });
+
+            await RunWithTimeout("Check Balances", 20000, async () =>
+            {
+                var checkBalanceTasks = new ThrottledTaskList<Task>(100);
+                foreach (var account in accounts)
+                {
+                    await checkBalanceTasks.AddAsync(async () =>
                     {
-                        throw new Exception($"Something went wrong: An account has {actual} in it, and should have {initialBalance}");
-                    }
-                });
-            }
-            await Task.WhenAll(checkBalanceTasks);
-            output.WriteLine("Done checking account balance.");
+                        var actual = await account.Get();
+                        if (actual != initialBalance)
+                        {
+                            throw new Exception($"Something went wrong: An account has {actual} in it, and should have {initialBalance}");
+                        }
+                    });
+                }
+                await Task.WhenAll(checkBalanceTasks);
+            });
 
-            output.WriteLine("Now performing the transfers...");
-            var coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
-            Random random = new Random(42);
-            int posAccToWithdrawFrom, posAccToDepositTo;
-            var transferTasks = new ThrottledTaskList<Task<bool>>(concurrentTransferBound);
-            for (int i = 0; i < transferNum; i++)
+            await RunWithTimeout("Perform Transfers", 35000, async () =>
             {
-                // chose two different accounts at random from the account list
-                // (the destination account is the next in the list).
-                posAccToWithdrawFrom = random.Next(0, accountNum);
-                // make sure not to go out of the bounds of the array.
-                posAccToDepositTo = (posAccToWithdrawFrom + 1) % (accountNum - 1);
-                // add the transfer to be run async.
-                await transferTasks.AddAsync(TryTransfer(coordinator, accounts[posAccToWithdrawFrom], accounts[posAccToDepositTo], transferAmmount));
-            }
-            output.WriteLine("Sent all transfer requests... Waiting for them to finish...");
-            await Task.WhenAll(transferTasks);
-            var numAborted = transferTasks.Count(t => !t.Result);
-            output.WriteLine($"Done. {numAborted} of {transferNum} transactions aborted, {(double)numAborted / transferNum:P3}.");
+                var coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
+                Random random = new Random(42);
+                int posAccToWithdrawFrom, posAccToDepositTo;
+                var transferTasks = new ThrottledTaskList<Task<bool>>(concurrentTransferBound);
+                for (int i = 0; i < transferNum; i++)
+                {
+                    // chose two different accounts at random from the account list
+                    // (the destination account is the next in the list).
+                    posAccToWithdrawFrom = random.Next(0, accountNum);
+                    // make sure not to go out of the bounds of the array.
+                    posAccToDepositTo = (posAccToWithdrawFrom + concurrentTransferBound) % accountNum;
+                    // add the transfer to be run async.
+                    await transferTasks.AddAsync(TryTransfer(coordinator, accounts[posAccToWithdrawFrom], accounts[posAccToDepositTo], transferAmmount));
+                }
+                output.WriteLine("Sent all transfer requests... Waiting for them to finish...");
+                await Task.WhenAll(transferTasks);
+                var numAborted = transferTasks.Count(t => !t.Result);
+                output.WriteLine($"Done. {numAborted} of {transferNum} transactions aborted, {(double)numAborted / transferNum:P3}.");
+            });
 
-            output.WriteLine("Check that money was not lost in the process, or created out of thin air...");
-            var finalMoneyInBank = await ComputeFinalBalance(accounts);
-            //var finalMoneyInBank = await coordinator.ComputeSum(accounts, 100);
+            await RunWithTimeout("Check Result", 20000, async () => 
+            {
+                output.WriteLine("Check that money was not lost in the process, or created out of thin air...");
+                var finalMoneyInBank = await ComputeFinalBalance(accounts);
+                //var finalMoneyInBank = await coordinator.ComputeSum(accounts, 100);
 
-            if (finalMoneyInBank == (accountNum * initialBalance))
+                if (finalMoneyInBank == (accountNum * initialBalance))
+                {
+                    output.WriteLine("All transactions were executed and final bank balance was verified.");
+                }
+                else
+                {
+                    output.WriteLine("ERROR: The bank should have {0} and has {1}", (accountNum * initialBalance), finalMoneyInBank);
+                }
+            });
+        }
+
+        private async Task RunWithTimeout(string name, int msec, Func<Task> test)
+        {
+            output.WriteLine("--- Starting {0}", name);
+            var stopwatch = new System.Diagnostics.Stopwatch();
+            stopwatch.Start();
+            var testtask = test();
+            await Task.WhenAny(testtask, Task.Delay(System.Diagnostics.Debugger.IsAttached ? 3600000 : msec));
+            stopwatch.Stop();
+            if (!testtask.IsCompleted)
             {
-                output.WriteLine("All transactions were executed and final bank balance was verified.");
+                output.WriteLine("--- {0} Timed out after {1})", name, stopwatch.Elapsed);
+                Assert.True(false, string.Format("{0} took too long, timed out", name));
             }
-            else
+            try // see if there was an exception and print it for logging
             {
-                output.WriteLine("ERROR: The bank should have {0} and has {1}", (accountNum * initialBalance), finalMoneyInBank);
+                await testtask;
+                output.WriteLine("--- {0} Done (elapsed = {1})", name, stopwatch.Elapsed);
+            }
+            catch (Exception e)
+            {
+                output.WriteLine("--- Exception observed in {0}: {1})", name, e);
+                throw;
             }
         }
 
