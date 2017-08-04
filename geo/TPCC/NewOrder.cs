@@ -38,28 +38,32 @@ namespace TPCC.Operations
         public bool AllLocal { get; set; }
 
         /// <summary>
-        /// Specifies that we require this operation to be atomic.
+        /// Number of stock buckets for this bench
         /// </summary>
-        public bool IsTransactional => true;
+        public int NumberOfItemBuckets { get; set; }
 
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal)
+        public bool IsTransactional { get; set; }
+
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int NumberOfItemBuckets)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
             this.CustomerId = CustomerId;
             this.OrderLines = OrderLines;
             this.AllLocal = AllLocal;
+            this.NumberOfItemBuckets = NumberOfItemBuckets;
         }
 
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
             // i.Warehouse(W_ID).get_tax_value()
+            
+            // TODO: defer i, ii, and iii to the end.
             Task<double> GetWarehouseTaxValue = context.Perform(new Warehouse.GetTaxValue()
             {
                 WarehouseId = WarehouseId
             });
-            // todo: defer the following line to the end.
             double WarehouseTax = await GetWarehouseTaxValue;
 
             // we defer getting the value from the tax to the end.
@@ -72,8 +76,6 @@ namespace TPCC.Operations
             });
             double DistrictTax = DistrictTaxAndOrder.Item1;
             int NewOrderNumber = DistrictTaxAndOrder.Item2;
-            
-
 
             // iii.Customer(C_ID).get_order_info()
             Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
@@ -104,9 +106,10 @@ namespace TPCC.Operations
             foreach (OrderLine OL in OrderLines)
             {
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
-                GetStockInfoTasks.Add(context.Perform(new Stock.UpdateStock()
+                GetStockInfoTasks.Add(context.Perform(new StockBucket.UpdateStock()
                 {
-                    StockId = OL.ItemId + "-S",
+                    StockBucketId = Support.getStockBucketForItem(OL.ItemId, NumberOfItemBuckets),
+                    ItemId = OL.ItemId,
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
                 }));

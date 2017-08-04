@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using GeoBenchmarks.Operations;
 using System.Diagnostics;
 using TPCC.Operations;
+using TPCC.Operations.StockBucket;
 
 namespace TPCC.Benchmarks
 {
@@ -196,47 +197,49 @@ namespace TPCC.Benchmarks
             {
                 StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
             }
-            for (int i = myIndex; i < (parameters.NumberOfItems); i += numPartitions)
+            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
+            // Initializate Stock BUCKETS
+            for (int bucketNumber = myIndex; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numPartitions)
             {
-                if (rnd.Next(1, 100) <= 10)
-                { 
-                    // the Stock is "original" 10% of the times
-                    // meaning that it contains the "original" substring in its desctription.
-                    Data = "this is an original Stock " + i.ToString().PadLeft(5, '0');
-                }
-                else
-                { // the Stock is not original
-                    Data = "this is an interesting Stock " + i.ToString().PadLeft(5, '0');
-                }
+                var StockBucketId = "W00-SB" + bucketNumber.ToString().PadLeft(4, '0');
+                SortedDictionary<string,StockLine> StockBucket = new SortedDictionary<string, StockLine>();
 
-                var StockCreationOp = new Operations.Stock.CreateStock
+                for (int itemInBucketNumber=0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                 {
-                    StockId = "W00-I" + i.ToString().PadLeft(5, '0') + "-S",
-                    ItemStock = rnd.Next(10, 100),
-                    StockDataPerDistrict = StockDistrictInfo.ToList<string>(),
-                    YTD = 0,
-                    OrderCount = 0,
-                    RemoteCount = 0,
-                    Data = Data,
+                    var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
+                    var itemId = Support.createItemIdFromNumber(itemNumber, "W00");
+                    if (rnd.Next(1, 100) <= 10)
+                    {
+                        // the Stock is "original" 10% of the times
+                        // meaning that it contains the "original" substring in its desctription.
+                        Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
+                    }
+                    else
+                    { // the Stock is not original
+                        Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
+                    }
+
+                    var StockLine = new StockLine
+                    {
+                        Quantity = rnd.Next(10, 100),
+                        StockInfoPerDistrict = StockDistrictInfo.ToList<string>(),
+                        YTD = 0,
+                        OrderCount = 0,
+                        RemoteCount = 0,
+                        StockData = Data,
+                    };
+
+                    StockBucket.Add(itemId, StockLine);
+            
+                }
+
+                var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
+                {
+                    StockBucketId = StockBucketId,
+                    ItemStockDict = StockBucket
                 };
-                await StockCreationTasks.AddAsync(operationsContext.Perform(StockCreationOp));
-
-                string StockId = "W00-I" + i.ToString().PadLeft(5, '0') + "-S";
-                int ItemStock = rnd.Next(10, 100);
-                List<string> StockDataPerDistrict = StockDistrictInfo.ToList<string>();
-                double YTD = 0;
-                int OrderCount = 0;
-                int RemoteCount = 0;
-
-                context.Trace($"Robot {myIndex} initialized Stock:" +
-                    $"StockId = {StockId} " +
-                    $"ItemStock = {ItemStock} " +
-                    $"StockDataPerDistrict = {StockDataPerDistrict[5]} " +
-                    $"YTD = {YTD} " +
-                    $"OrderCount = {OrderCount} " +
-                    $"RemoteCount = {RemoteCount} " +
-                    $"Data = {Data} " +
-                    "");
+                await StockCreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
+                context.Trace($"Created bucket {StockBucketId}, containing: \n {StockBucket.ToString()}");
                 initialized++;
             }
 

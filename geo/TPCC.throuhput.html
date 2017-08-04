@@ -41,6 +41,7 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
+                        ItemGrainBuckets: 100,
                         Robots: 10,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -55,15 +56,16 @@
                 } else {
                     // Robots must be 1 here for local runs, 
                     prototype = {
-                        IsDebugTest: false,
+                        IsDebugTest: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,
+                        ItemGrainBuckets: 10,
                         Robots: 1,
                         RunClientsInSilo: true,
-                        StartLoad: 3,
-                        MaxLoad: 10,
+                        StartLoad: 0,
+                        MaxLoad: 1,
                         RampDuration: 1,
                         HoldDuration: 30,
                         Resolution: 2,
@@ -91,6 +93,7 @@
                         NumberOfDistricts: prototype.NumberOfDistricts,
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
+                        ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
                        BenchmarkOperation: "NewOrder",
                     });
@@ -107,8 +110,7 @@
                     }
 
                     makeseries(false);
-                    //makeseries(true, false)
-                    //makeseries(true);
+
 
                 }
 

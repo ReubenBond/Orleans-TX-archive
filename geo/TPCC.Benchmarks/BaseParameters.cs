@@ -42,9 +42,17 @@ namespace TPCC.Benchmarks
         /// </summary>
         public int CustomersPerDistrict { get; set; }
 
+        /// <summary>
         /// Number of Items
         /// </summary>
         public int NumberOfItems { get; set; }
+
+        /// <summary>
+        /// All stock/item info is partitioned into this amount of grains.
+        /// Used for not keeping a grain per item/stock entry, which causes
+        /// large activation/deactivation overhead.
+        /// </summary>
+        public int ItemGrainBuckets { get; set; }
 
         /// <summary>
         /// The grain mode

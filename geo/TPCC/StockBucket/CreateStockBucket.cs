@@ -1,0 +1,22 @@
+using GeoBenchmarks.Operations;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Collections.Specialized;
+
+namespace TPCC.Operations.StockBucket
+{
+    [Serializable]
+    public class CreateStockBucket : StockBucketOperation, IMixedOperation<StockBucketState, bool>
+    {
+        public SortedDictionary<string, StockLine> ItemStockDict { get; set; }
+
+        public bool Execute(StockBucketState state)
+        {
+            state.Stock = ItemStockDict;
+            return true;
+        }
+    }
+}
