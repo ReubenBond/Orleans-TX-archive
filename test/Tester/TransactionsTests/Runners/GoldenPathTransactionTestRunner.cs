@@ -120,5 +120,32 @@ namespace Tester.TransactionsTests.Runners
             int actual = await grains[0].Get();
             Assert.Equal(expected, actual);
         }
+
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.SingleStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
+        public virtual async Task MultiGrainReadWriteManyTransactions(string transactionTestGrainClassName)
+        {
+            const int delta = 5;
+            const int grainCount = 100;
+
+            List<ITransactionTestGrain> grains =
+                Enumerable.Range(0, grainCount)
+                    .Select(i => RandomTestGrain(transactionTestGrainClassName))
+                    .ToList();
+
+            ITransactionCoordinatorGrain coordinator = this.grainFactory.GetGrain<ITransactionCoordinatorGrain>(Guid.NewGuid());
+
+            await coordinator.MultiGrainSet(grains, delta);
+            await coordinator.MultiGrainDouble(grains);
+
+            int expected = delta + delta;
+            foreach (var grain in grains)
+            {
+                int actual = await grain.Get();
+                Assert.Equal(expected, actual);
+            }
+        }
     }
 }
