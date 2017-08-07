@@ -612,8 +612,11 @@ namespace GeoBenchmarks.Common.Templates
 
                 await tcs.Task.WithTimeout(RunTimeout, "run ticks");
 
-                avgcpu.Add(metricsCollector.AverageCpu);
-                maxcpu.Add(metricsCollector.MaxCpu);
+                if(metricsCollector != null)
+                {
+                    avgcpu.Add(metricsCollector.AverageCpu);
+                    maxcpu.Add(metricsCollector.MaxCpu);
+                }                
 
                 // cancel the request loops
                 cts.Cancel();
