@@ -5,9 +5,8 @@ using Orleans;
 namespace Accounts.Interfaces
 {
     
-    public interface IAccountGrain : Orleans.IGrainWithGuidKey
+    public interface ITransactionalAccountGrain : Orleans.IGrainWithGuidKey
     {
-
         [Transaction(TransactionOption.Required)]
         Task Deposit(int amount);
 
@@ -18,5 +17,10 @@ namespace Accounts.Interfaces
         Task<bool> TryWithdraw(int amount);
 
 
+    }
+
+    public interface IAccountGrain : Orleans.IGrainWithGuidKey
+    {
+        Task Deposit(int amount);
     }
 }
