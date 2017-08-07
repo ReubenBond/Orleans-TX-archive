@@ -25,11 +25,11 @@ using Orleans.Runtime.Configuration;
 using Orleans.Runtime.Host;
 using static Orleans.Runtime.Configuration.GlobalConfiguration;
 using GeoBenchmarks.Common;
+using GeoBenchmarks.Common.Providers;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
 using Orleans.Runtime.Transactions;
-using Common;
 
 namespace Orleans.Azure.Silos
 {
@@ -102,23 +102,19 @@ namespace Orleans.Azure.Silos
             config.AddMemoryStorageProvider("MemoryStore", 100);
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
-            // config.AddAzureTableStorageProvider("Default", localstorageaccount);
-            config.AddMemoryStorageProvider("Default");
+
+            // defaults
+            config.AddSimulationStorageProvider("Default", 10);
+            config.AddSimulationLogConsistencyProvider("Default", 10);
+
+            // configure transaction manager storage
             config.UseMemoryTransactionLog();
 
-            // configure log-consistency providers
-            config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
-            config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
-            config.AddStateStorageBasedLogConsistencyProvider("Default");
-
-
             // bootstrap provider
-            config.Globals.RegisterBootstrapProvider<SiloAgent>(SiloAgent.ProviderName);
-
+            config.AddSiloAgentBootstrapProvider();
 
             // add startup class
             config.UseStartupType<Startup>();
-
 
             // It is IMPORTANT to start the silo not in OnStart but in Run.
             // Azure may not have the firewalls open yet (on the remote silos) at the OnStart phase.
@@ -154,6 +150,9 @@ namespace Orleans.Azure.Silos
 
                 // we use the memory transaction log storage
                 services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));
+
+                // we need the custom transaction storage
+                // services.AddSimulationTransactionalStorageProvider("Default");
 
                 return services.BuildServiceProvider();
             }

@@ -9,5 +9,6 @@ namespace GeoBenchmarks.Operations
     public static class StaticConfiguration
     {
         public const bool UsePerGrainTM = false;
+
     }
 }
