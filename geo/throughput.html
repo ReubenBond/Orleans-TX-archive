@@ -82,8 +82,8 @@
                 function makeall(accountrate) {
                     makeseries("SetBalance", "TransactionalJournaledState", true);   
                     makeseries("SetBalance", "Grain", true);
-                    makeseries("OperationlessTransactionalDeposit", "TransactionalJournaledState", true);   
-                    makeseries("OperationlessDeposit", "Grain", true);                   
+                    makeseries("OperationlessSetBalance", "TransactionalJournaledState", true);   
+                    makeseries("OperationlessSetBalance", "Grain", true);                   
                 }
 
                 if (cloud) {
