@@ -5,28 +5,34 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TPCC.Operations.Item
+namespace TPCC.Operations.ItemBucket
 {
     [Serializable]
-    public abstract class ItemOperation : IStorageOperation<ItemState>
+    public abstract class ItemBucketOperation : IStorageOperation<ItemBucketState>
     {
         /// <summary>
         /// GrainId and Tpc-c addressable ID
         /// Should be of the form: WNN-INNNNN, 
         /// example: W00-I55000 is item 55001 from at warehouse1
         /// </summary>
-        public string ItemId { get; set; }
+        public string ItemBucketId { get; set; }
 
-        public string Key => ItemId;
+        public string Key => ItemBucketId;
     }
 
     [Serializable]
-    public class ItemState
+    public struct ItemLine
     {
         public double ItemPrice { get; set; }
         public string ImageId { get; set; }
         public string ItemName { get; set; }
         public string ItemData { get; set; }
+    }
+
+    [Serializable]
+    public class ItemBucketState
+    {
+        public SortedDictionary<string, ItemLine> Items { get; set; }
 
     }
 }
