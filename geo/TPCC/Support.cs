@@ -12,7 +12,7 @@ namespace TPCC.Operations
         public static int warehouseIdStringSize = 2;
         public static int districtIdStringSize = 1;
         public static int itemIdStringSize = 5;
-        public static int stockBucketIdStringSize = itemIdStringSize - 1;
+        public static int itemBucketIdStringSize = itemIdStringSize - 1;
         public static int customerdStringSize = 4;
 
 
@@ -25,13 +25,19 @@ namespace TPCC.Operations
             return ((fst | snd + C) % (Y - X + 1) + X);
         }
 
-        // returns, for a given input ItemId,
+        // returns, for a given input ItemBucketId,
         // the stockbucketId that contains its stock info.
-        public static string getStockBucketForItem(string ItemId, int NumberOfBuckets)
+        public static string getBucketForItem(string ItemId, int NumberOfBuckets, char KindOfBucket)
         {
             string warehouseId = ItemId.Substring(0, warehouseIdStringSize + 1);
             int bucketNumber = Convert.ToInt16(ItemId.Substring(ItemId.Length - itemIdStringSize)) / NumberOfBuckets;
-            return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(stockBucketIdStringSize, '0');
+            if (KindOfBucket == 'S') //stock bucket
+                return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
+            else
+                if (KindOfBucket == 'I') // item bucket
+                    return warehouseId + "-IB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
+            else
+                throw new Exception($"Support.GetBucketForItem called with wrong KindOfBucket parameter = {KindOfBucket}; only accepts I (item) or S(stock)");
         }
         public static string createItemIdFromNumber(int itemNumber, string warehouseId)
         {

@@ -108,7 +108,7 @@ namespace TPCC.Operations
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
                 GetStockInfoTasks.Add(context.Perform(new StockBucket.UpdateStock()
                 {
-                    StockBucketId = Support.getStockBucketForItem(OL.ItemId, NumberOfItemBuckets),
+                    StockBucketId = Support.getBucketForItem(OL.ItemId, NumberOfItemBuckets, 'S'),
                     ItemId = OL.ItemId,
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
@@ -137,10 +137,12 @@ namespace TPCC.Operations
                 //      a) Item.updateBrandInfo(true)
                 //   Else
                 //       a) Item.updateBrandInfo(false)
-                GetItemInfoTasks.Add(context.Perform(new Item.GetItemInfo()
+                GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetItemInfo()
                 {
+                    ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, NumberOfItemBuckets, 'I'),
+
                     StockData = GetStockInfoTasks[i].Result.Item2,
-                    ItemId = OrderLine.ItemId
+                    itemId = OrderLine.ItemId
                 }));
                 i++;
             }

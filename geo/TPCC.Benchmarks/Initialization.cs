@@ -9,6 +9,7 @@ using GeoBenchmarks.Operations;
 using System.Diagnostics;
 using TPCC.Operations;
 using TPCC.Operations.StockBucket;
+using TPCC.Operations.ItemBucket;
 
 namespace TPCC.Benchmarks
 {
@@ -111,71 +112,73 @@ namespace TPCC.Benchmarks
         }
 
 
-        /// <summary>
-        /// Create Items following spec 4.3.3.1
-        /// </summary>
-        /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-        /// <returns></returns>
-        public static async Task<bool> PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
-        {
-            int numPartitions = parameters.Robots;
-            int myIndex = context.RobotNumber;
+        ///// <summary>
+        ///// Create Items following spec 4.3.3.1
+        ///// </summary>
+        ///// <param name="numPartitions">the total number of partitions</param>
+        ///// <param name="myIndex">the partition to initialize</param>
+        ///// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        ///// <returns></returns>
+        //public static async Task<bool> PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        //{
+        //    int numPartitions = parameters.Robots;
+        //    int myIndex = context.RobotNumber;
 
-            context.Trace($"Robot {myIndex} Creating Items...");
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+        //    context.Trace($"Robot {myIndex} Creating Items...");
+        //    var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
-            var itemCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+        //    var itemCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
-            int initialized = 0;
+        //    int initialized = 0;
 
-            var stopwatch = new Stopwatch();
+        //    var stopwatch = new Stopwatch();
 
-            Random rnd = new Random();
-            string Data;
-            for (int i = myIndex; i < parameters.NumberOfItems; i += numPartitions)
-            {
-                if (rnd.Next(1, 100) <= 10)
-                { // the item is "original" 10% of the times
-                    Data = "this is an original item " + i.ToString().PadLeft(5,'0') + " that can solve all pr";
-                }
-                else
-                { // the item is not original
-                    Data = "this is an interesting item " + i.ToString().PadLeft(5, '0') + " that can solve all";
-                }
-                var ItemCreationOp = new Operations.Item.CreateItem
-                {
-                    ItemId = "W00-I" + i.ToString().PadLeft(5, '0'),
-                    ImageId = rnd.Next(1, 10000).ToString(),
-                    Name = "Item" + i.ToString().PadLeft(5, '0') + "fill toreach 24",
-                    Price = i + 1,
-                    Data = Data,
-                };    
-                await itemCreationTasks.AddAsync(operationsContext.Perform(ItemCreationOp));
-                initialized++;
-            }
+        //    Random rnd = new Random();
+        //    string Data;
 
-            await Task.WhenAll(itemCreationTasks);
-            foreach (Task<bool> Task in itemCreationTasks)
-            {
-                if (!Task.Result)
-                {
-                    return false;
-                }
-            }
-            TimeSpan time = stopwatch.Elapsed;
-            stopwatch.Stop();
-            context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-            return true;
-        }
+
+        //    for (int i = myIndex; i < parameters.NumberOfItems; i += numPartitions)
+        //    {
+        //        if (rnd.Next(1, 100) <= 10)
+        //        { // the item is "original" 10% of the times
+        //            Data = "this is an original item " + i.ToString().PadLeft(5,'0') + " that can solve all pr";
+        //        }
+        //        else
+        //        { // the item is not original
+        //            Data = "this is an interesting item " + i.ToString().PadLeft(5, '0') + " that can solve all";
+        //        }
+        //        var ItemCreationOp = new Operations.Item.CreateItem
+        //        {
+        //            ItemId = "W00-I" + i.ToString().PadLeft(5, '0'),
+        //            ImageId = rnd.Next(1, 10000).ToString(),
+        //            Name = "Item" + i.ToString().PadLeft(5, '0') + "fill toreach 24",
+        //            Price = i + 1,
+        //            Data = Data,
+        //        };    
+        //        await itemCreationTasks.AddAsync(operationsContext.Perform(ItemCreationOp));
+        //        initialized++;
+        //    }
+
+        //    await Task.WhenAll(itemCreationTasks);
+        //    foreach (Task<bool> Task in itemCreationTasks)
+        //    {
+        //        if (!Task.Result)
+        //        {
+        //            return false;
+        //        }
+        //    }
+        //    TimeSpan time = stopwatch.Elapsed;
+        //    stopwatch.Stop();
+        //    context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+        //    return true;
+        //}
 
         /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
             int numPartitions = parameters.Robots;
             int myIndex = context.RobotNumber;
@@ -184,7 +187,7 @@ namespace TPCC.Benchmarks
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
-            var StockCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
             int initialized = 0;
 
@@ -198,16 +201,22 @@ namespace TPCC.Benchmarks
                 StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
             }
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
-            // Initializate Stock BUCKETS
+
             for (int bucketNumber = myIndex; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numPartitions)
             {
-                var StockBucketId = "W00-SB" + bucketNumber.ToString().PadLeft(4, '0');
-                SortedDictionary<string,StockLine> StockBucket = new SortedDictionary<string, StockLine>();
+                var StockBucketId = "W00-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+                SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
+
+                var ItemBucketId = "W00-IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+                SortedDictionary<string, ItemLine> ItemBucket = new SortedDictionary<string, ItemLine>();
 
                 for (int itemInBucketNumber=0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                 {
                     var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
                     var itemId = Support.createItemIdFromNumber(itemNumber, "W00");
+
+
+                    // CREATE STOCK LINE
                     if (rnd.Next(1, 100) <= 10)
                     {
                         // the Stock is "original" 10% of the times
@@ -230,7 +239,25 @@ namespace TPCC.Benchmarks
                     };
 
                     StockBucket.Add(itemId, StockLine);
-            
+
+
+                    // CREATE ITEM LINE
+                    if (rnd.Next(1, 100) <= 10)
+                    { // the item is "original" 10% of the times
+                        Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
+                    }
+                    else
+                    { // the item is not original
+                        Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
+                    }
+                    var ItemLine = new ItemLine
+                    {
+                        ImageId = rnd.Next(1, 10000).ToString(),
+                        ItemName = itemId + "fill toreach 24",
+                        ItemPrice = (double)rnd.Next(1, 100),
+                        ItemData = Data,
+                    };
+                    ItemBucket.Add(itemId, ItemLine);
                 }
 
                 var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
@@ -238,13 +265,45 @@ namespace TPCC.Benchmarks
                     StockBucketId = StockBucketId,
                     ItemStockDict = StockBucket
                 };
-                await StockCreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
-                context.Trace($"Created bucket {StockBucketId}, containing: \n {StockBucket.ToString()}");
+                await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
+
+                context.Trace($"Created Stock bucket {StockBucketId}, containing:");
+                foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                {
+                    //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                    context.Trace($"Key = {kvp.ToString()}, " +
+                        $"OrderCount = {kvp.Value.OrderCount}, " +
+                        $"Quantity = {kvp.Value.Quantity}, " +
+                        $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                        $"StockData = {kvp.Value.StockData}, " +
+                        $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                        $"");
+                }
+
+                var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
+                {
+                    ItemBucketId = ItemBucketId,
+                    ItemDict = ItemBucket
+                };
+                await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
+
+                context.Trace($"Created Item bucket {ItemBucketId}, containing:");
+                foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
+                {
+                    //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                    context.Trace($"Key = {kvp.ToString()}, " +
+                        $"ImageId = {kvp.Value.ImageId}, " +
+                        $"ItemData = {kvp.Value.ItemData}, " +
+                        $"ItemName = {kvp.Value.ItemName}, " +
+                        $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
+                        $"");
+                }
+
                 initialized++;
             }
 
-            await Task.WhenAll(StockCreationTasks);
-            foreach (Task<bool> Task in StockCreationTasks)
+            await Task.WhenAll(CreationTasks);
+            foreach (Task<bool> Task in CreationTasks)
             {
                 if (!Task.Result)
                 {
@@ -253,7 +312,7 @@ namespace TPCC.Benchmarks
             }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-            context.Trace($"Finished initializing stock; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            context.Trace($"Finished initializing items and stock; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
         
