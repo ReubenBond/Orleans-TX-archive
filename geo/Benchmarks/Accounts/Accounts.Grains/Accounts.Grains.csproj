@@ -41,6 +41,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AccountGrain.cs" />
+    <Compile Include="TransactionalAccountGrain.cs" />
     <Compile Include="TxBankGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

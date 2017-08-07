@@ -10,6 +10,8 @@ using Orleans;
 using System.Diagnostics;
 using Transfer.Operations.Bank;
 using GeoBenchmarks.Operations;
+using Accounts.Interfaces;
+using Accounts.Grains;
 
 namespace Transfer.Benchmarks
 {
@@ -164,40 +166,59 @@ namespace Transfer.Benchmarks
                         tracer?.Trace($"Transfer");
 
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+                        Tuple<bool, int> successful;
 
                         IComposedOperation<Tuple<bool, int>> op;
 
-                        if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
+                        if (parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
                         {
-                            // context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
-
                             op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.SetBalance)
                         {
-                            // context.Trace($"Issuing transfer from {posAccToWithdrawFrom} to {posAccToDepositTo} out of {RequestLoopAccounts.Count()}.");
-
                             op = new SetBalance { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
                         {
                             op = new Deposit { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.ParallelAccountToAccountTransfer)
                         {
                             op = new ParallelAccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
                         }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.NoOperation)
                         {
                             op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
+                        }
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessSetBalance)
+                        {
+                            if (parameters.Implementation == GrainImplementations.TransactionalJournaledState)
+                            {
+                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
+                                await Bank.TransactionalSetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
+                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
+                            }
+                            else if (parameters.Implementation == GrainImplementations.Grain)
+                            {
+                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
+                                await Bank.SetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
+                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
+                            }
+                            else
+                            {
+                                throw new System.ArgumentException("Invalid grain implementation.", "parameters.Implementation");
+                            }
                         }
                         else
                         {
                             throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
                         }
                         
-                        var successful = await operationsClientContext.Perform(op);
-
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 

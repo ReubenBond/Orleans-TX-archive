@@ -51,7 +51,7 @@ namespace Hello.Grains
         {
             Log.Info("Hello " + arg);
             RaiseEvent(new Append() { Message = arg } );
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public async Task<string[]> GetTopMessagesAsync(bool syncGlobal)

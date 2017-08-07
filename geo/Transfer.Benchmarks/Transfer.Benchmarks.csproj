@@ -131,6 +131,14 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Benchmarks\Accounts\Accounts.Grains\Accounts.Grains.csproj">
+      <Project>{7b39965e-b5e5-42e4-aad8-0de05f64791d}</Project>
+      <Name>Accounts.Grains</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Benchmarks\Accounts\Accounts.Interfaces\Accounts.Interfaces.csproj">
+      <Project>{2433e8e0-9337-4efc-bc84-9e0f3b6a6679}</Project>
+      <Name>Accounts.Interfaces</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Framework\Common\Common.csproj">
       <Project>{821b5607-bf7f-4c50-8aec-61f4afefda1b}</Project>
       <Name>Common</Name>

@@ -25,9 +25,6 @@
 
             function makescenarioall() {
 
-                // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = true;
-
                 // Determine if we are in the cloud or not.
                 var cloud = false;
 
@@ -70,12 +67,12 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional, avoidContention) {
+                var makeseries = function (operation, implementation, avoidContention) {
 
                     spec.scenarios.push({
                         Accounts: prototype.Accounts,
-                        Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                        BenchmarkOperation: "SetBalance",
+                        Implementation: implementation,
+                        BenchmarkOperation: operation,
                         AvoidContention: avoidContention
                     });
 
@@ -83,19 +80,10 @@
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-
-                    if (transactionless) {
-                        // makeseries(false, true);
-
-                        //makeseries(false);
-                        //makeseries(false);
-                        
-                    }
-                     
-                    makeseries(true, true);
-                    //makeseries(true, false)
-                    //makeseries(true);
-                    
+                    makeseries("SetBalance", "TransactionalJournaledState", true);   
+                    makeseries("SetBalance", "Grain", true);
+                    makeseries("OperationlessTransactionalDeposit", "TransactionalJournaledState", true);   
+                    makeseries("OperationlessDeposit", "Grain", true);                   
                 }
 
                 if (cloud) {
@@ -105,11 +93,12 @@
                     makeall();
                 }
 
-                // Low to high for the number of clients.
                 spec.scenarios = spec.scenarios.reverse();
+
 
                 return spec;
             }
+
 
             var spec = makescenarioall();
 

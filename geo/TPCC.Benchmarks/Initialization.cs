@@ -110,69 +110,7 @@ namespace TPCC.Benchmarks
                 return true;
             }
         }
-
-
-        ///// <summary>
-        ///// Create Items following spec 4.3.3.1
-        ///// </summary>
-        ///// <param name="numPartitions">the total number of partitions</param>
-        ///// <param name="myIndex">the partition to initialize</param>
-        ///// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-        ///// <returns></returns>
-        //public static async Task<bool> PopulateItems(IRobotContext context, BaseParameters parameters, int maxConcurrency)
-        //{
-        //    int numPartitions = parameters.Robots;
-        //    int myIndex = context.RobotNumber;
-
-        //    context.Trace($"Robot {myIndex} Creating Items...");
-        //    var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-
-        //    var itemCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
-
-        //    int initialized = 0;
-
-        //    var stopwatch = new Stopwatch();
-
-        //    Random rnd = new Random();
-        //    string Data;
-
-
-        //    for (int i = myIndex; i < parameters.NumberOfItems; i += numPartitions)
-        //    {
-        //        if (rnd.Next(1, 100) <= 10)
-        //        { // the item is "original" 10% of the times
-        //            Data = "this is an original item " + i.ToString().PadLeft(5,'0') + " that can solve all pr";
-        //        }
-        //        else
-        //        { // the item is not original
-        //            Data = "this is an interesting item " + i.ToString().PadLeft(5, '0') + " that can solve all";
-        //        }
-        //        var ItemCreationOp = new Operations.Item.CreateItem
-        //        {
-        //            ItemId = "W00-I" + i.ToString().PadLeft(5, '0'),
-        //            ImageId = rnd.Next(1, 10000).ToString(),
-        //            Name = "Item" + i.ToString().PadLeft(5, '0') + "fill toreach 24",
-        //            Price = i + 1,
-        //            Data = Data,
-        //        };    
-        //        await itemCreationTasks.AddAsync(operationsContext.Perform(ItemCreationOp));
-        //        initialized++;
-        //    }
-
-        //    await Task.WhenAll(itemCreationTasks);
-        //    foreach (Task<bool> Task in itemCreationTasks)
-        //    {
-        //        if (!Task.Result)
-        //        {
-        //            return false;
-        //        }
-        //    }
-        //    TimeSpan time = stopwatch.Elapsed;
-        //    stopwatch.Stop();
-        //    context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
-        //    return true;
-        //}
-
+        
         /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
@@ -267,7 +205,7 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                context.Trace($"Created Stock bucket {StockBucketId}, containing:");
+                context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
                 foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
                 {
                     //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
@@ -287,7 +225,7 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
 
-                context.Trace($"Created Item bucket {ItemBucketId}, containing:");
+                context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
                 foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
                 {
                     //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
@@ -339,16 +277,18 @@ namespace TPCC.Benchmarks
 
             Random rnd = new Random();
 
-            // TODO: Generate LastNames according to spec clause: 4.3.2.3 
-            //string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
+            // Generate String LastNames according to spec clause: 4.3.2.3 
+            string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
             string LastName;
             string LastNameCode;
 
-            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts -1; districtNumber++) {
-                for (int customerNumber = myIndex; customerNumber < parameters.CustomersPerDistrict; customerNumber += numPartitions)
-                {
+            int totalCustomers = parameters.CustomersPerDistrict * parameters.NumberOfDistricts;
 
-                    if ((customerNumber + 1) <= (parameters.CustomersPerDistrict / 3))
+            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts -1; districtNumber++) {
+                for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
+                {
+                    var customerNumber = districtNumber * parameters.CustomersPerDistrict + customerNumberInDistrict;
+                    if ((customerNumber + 1) <= (totalCustomers / 3))
                     {
                         LastNameCode = customerNumber.ToString().PadLeft(3, '0');
                     }
@@ -357,10 +297,13 @@ namespace TPCC.Benchmarks
                         var RandomNumber = Support.NURand(1, 255, 0, 999);
                         LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
                     }
-                    LastName = LastNameCode;
-                    //names[Convert.ToInt16(LastNameCode.ElementAt(0))] +
-                    //        names[Convert.ToInt16(LastNameCode.ElementAt(1))] +
-                    //        names[Convert.ToInt16(LastNameCode.ElementAt(2))];
+                    //LastName = LastNameCode;
+                    LastName = names[Convert.ToInt16(LastNameCode.Substring(0,1))] +
+                            names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
+                            names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
+
+                    context.Trace($"Created customer with last name: {LastName}, code {LastNameCode}");
+
 
                     if (rnd.Next(1, 100) <= 10)
                     {
@@ -373,7 +316,7 @@ namespace TPCC.Benchmarks
 
                     var CustomerCreationOp = new Operations.Customer.CreateCustomer
                     {
-                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString().PadLeft(4, '0'),
+                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString().PadLeft(Support.customerdStringSize, '0'),
                         Last = LastName,
                         Middle = "OE",
                         First = customerNumber.ToString().PadLeft(rnd.Next(8, 16), 'F'),

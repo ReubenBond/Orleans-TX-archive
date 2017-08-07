@@ -40,18 +40,18 @@ namespace TPCC.Operations
         /// <summary>
         /// Number of stock buckets for this bench
         /// </summary>
-        public int NumberOfItemBuckets { get; set; }
+        public int ItemsPerBucket { get; set; }
 
         public bool IsTransactional { get; set; }
 
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int NumberOfItemBuckets)
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
             this.CustomerId = CustomerId;
             this.OrderLines = OrderLines;
             this.AllLocal = AllLocal;
-            this.NumberOfItemBuckets = NumberOfItemBuckets;
+            this.ItemsPerBucket = ItemsPerBucket;
         }
 
 
@@ -82,7 +82,6 @@ namespace TPCC.Operations
             {
                 CustomerId = CustomerId
             });
-            Console.WriteLine("debug break");
 
             // CREATE THE NEW ORDER'S ID
             string NewOrderId = CustomerId + "-O" + NewOrderNumber.ToString().PadLeft(5,'0');
@@ -100,6 +99,7 @@ namespace TPCC.Operations
                 return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {CurrentTask.Item2}");
             }
 
+
             //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)
             List<Task<Tuple<bool,string, string>>> GetStockInfoTasks = new List<Task<Tuple<bool, string, string>>>();
@@ -108,7 +108,7 @@ namespace TPCC.Operations
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
                 GetStockInfoTasks.Add(context.Perform(new StockBucket.UpdateStock()
                 {
-                    StockBucketId = Support.getBucketForItem(OL.ItemId, NumberOfItemBuckets, 'S'),
+                    StockBucketId = Support.getBucketForItem(OL.ItemId, ItemsPerBucket, 'S'),
                     ItemId = OL.ItemId,
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
@@ -139,7 +139,7 @@ namespace TPCC.Operations
                 //       a) Item.updateBrandInfo(false)
                 GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetItemInfo()
                 {
-                    ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, NumberOfItemBuckets, 'I'),
+                    ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, ItemsPerBucket, 'I'),
 
                     StockData = GetStockInfoTasks[i].Result.Item2,
                     itemId = OrderLine.ItemId
@@ -159,7 +159,7 @@ namespace TPCC.Operations
             for (i = 0; i < OrderLines.Count; i++)
             {
                 // 3) Amount = itemPrice * OL_QTTY
-                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1;
+                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity;
                 // 5) Order.addline(OL_ID, itemInfo + stockInfo) // check spec when implementing on how to update the various fields of the order line.
                 OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item3;
                 // 6) TotalAmount += Amount
