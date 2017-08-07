@@ -58,12 +58,18 @@ namespace GeoBenchmarks.Common
         Task<string> RobotScript(IRobotContext context, int robotnumber, string parameters);
     }
 
-    
+    public interface ITestContext
+    {
+        TestConfiguration Configuration { get; }
+
+        TestCoordinates Coordinates { get; }
+    }
+
 
     /// <summary>
     /// Functionality available to conductor scripts.
     /// </summary>
-    public interface IConductorContext
+    public interface IConductorContext : ITestContext
     {
         /// <summary>
         /// Calls a robot with the given parameters. The robot executes the robot script and returns a string.
@@ -83,7 +89,7 @@ namespace GeoBenchmarks.Common
     /// <summary>
     /// Functionality available to robot scripts.
     /// </summary>
-    public interface IRobotContext
+    public interface IRobotContext : ITestContext
     {
         /// <summary>
         /// the number of this robot

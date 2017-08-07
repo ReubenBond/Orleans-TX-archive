@@ -76,7 +76,7 @@ namespace Orleans.FrontEnd
 
         private ScenarioTracker currentscenario;
 
-        private class ScenarioTracker
+        private class ScenarioTracker : ITestContext
         {
             public BatchingLogger logger = null;
             public int robotcount = 0;
@@ -108,7 +108,7 @@ namespace Orleans.FrontEnd
             {
                 if (! robotcontexts.TryGetValue(robotnr, out var robotcontext))
                 {
-                    robotcontext = robotcontexts[robotnr] = new RobotContext(robotnr, (string msg) => RobotTrace(robotnr, msg));
+                    robotcontext = robotcontexts[robotnr] = new RobotContext(robotnr, this, (string msg) => RobotTrace(robotnr, msg));
                 }
                 return robotcontext;
             }
@@ -120,6 +120,11 @@ namespace Orleans.FrontEnd
                 await shutdowntask;
             }
             private Task shutdowntask;
+
+            public TestConfiguration Configuration => configuration;
+
+            public TestCoordinates Coordinates => coordinates;
+
             private async Task ScenarioCompleted()
             {
                 int limit_sec = 30;
@@ -215,14 +220,16 @@ namespace Orleans.FrontEnd
 
         public class RobotContext : IRobotContext
         {
-            public RobotContext(int robotnumber, Action<string> tracer)
+            public RobotContext(int robotnumber, ITestContext context, Action<string> tracer)
             {
                 this.robotnumber = robotnumber;
                 this.tracer = tracer;
+                this.context = context;
             }
 
             int robotnumber;
             Action<string> tracer;
+            ITestContext context;
             
             public int RobotNumber { get { return robotnumber; } }
 
@@ -232,6 +239,10 @@ namespace Orleans.FrontEnd
             }
 
             public Object State { get; set; }
+
+            public TestConfiguration Configuration => context.Configuration;
+
+            public TestCoordinates Coordinates => context.Coordinates;
         }
 
         private async Task<string> StartRobotAsync(ScenarioTracker scenariotracker, JObject testdata, WebSocket ws, CancellationToken cancellationToken)
@@ -487,7 +498,8 @@ namespace Orleans.FrontEnd
                                     currentscenario.ScenarioTrace("Started Scenario on " + DateTime.UtcNow);
 
                                     // set trace levels in all silos
-                                    if (currentscenario.scenario is IScenarioWithTracing)
+                                    if (currentscenario.lgname.EndsWith("-000") 
+                                        && currentscenario.scenario is IScenarioWithTracing)
                                     {
                                         try
                                         {

@@ -1,5 +1,8 @@
-﻿using Newtonsoft.Json;
+﻿using Common;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Orleans;
+using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -103,45 +106,62 @@ namespace GeoBenchmarks.Common.Templates
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
-            string result;
+            try
             {
-                context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
-                var tasks = new Task<string>[NumRobots];
-                for (int i = 0; i < tasks.Length; i++)
-                    tasks[i] = context.RunRobot(i, "setup");
-                await Task.WhenAll(tasks).WithTimeout(SetupTimeout + TimeSpan.FromSeconds(10), "setup robots").WithCancellation(token);
-                for (int i = 0; i < tasks.Length; i++)
-                    if (tasks[i].Result != "ok")
+                string result;
+                {
+                    context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
+                    var tasks = new Task<string>[NumRobots];
+                    for (int i = 0; i < tasks.Length; i++)
+                        tasks[i] = context.RunRobot(i, "setup");
+                    await Task.WhenAll(tasks).WithTimeout(SetupTimeout + TimeSpan.FromSeconds(10), "setup robots").WithCancellation(token);
+                    for (int i = 0; i < tasks.Length; i++)
+                        if (tasks[i].Result != "ok")
+                        {
+                            context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
+                            throw new Exception("initialization failed");
+                        }
+                    context.Trace("Setup Completed.");
+                }
+                {
+                    context.Trace($"Run {NumRobots} Robots at {DateTime.UtcNow}...");
+                    var tasks = new Task<string>[NumRobots];
+                    for (int i = 0; i < tasks.Length; i++)
+                        tasks[i] = context.RunRobot(i, "run");
+                    await Task.WhenAll(tasks).WithTimeout(RunTimeout + TimeSpan.FromSeconds(10), "run robots").WithCancellation(token);
+                    context.Trace("Experiment Completed.");
+                    result = CollectResults(context, tasks);
+                }
+                {
+                    context.Trace($"Cleanup {NumRobots} Robots at {DateTime.UtcNow}...");
+                    var tasks = new Task<string>[NumRobots];
+                    for (int i = 0; i < tasks.Length; i++)
+                        tasks[i] = context.RunRobot(i, "cleanup");
+                    await Task.WhenAll(tasks).WithTimeout(CleanupTimeout + TimeSpan.FromSeconds(10), "cleanup robots").WithCancellation(token);
+                    for (int i = 0; i < tasks.Length; i++)
+                        if (tasks[i].Result != "ok")
+                        {
+                            context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
+                            throw new Exception("cleanup failed");
+                        }
+                    context.Trace("Cleanup Completed.");
+                }
+                return result;
+            }
+            finally
+            {
+                if (context.Coordinates.islastscenario)
+                {
+                    context.Trace($"Copying logs at {DateTime.UtcNow}...");
+                    var result = await context.RunRobot(0, "copylogs");
+                    if (result != "ok")
                     {
-                        context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
-                        throw new Exception("initialization failed");
+                        context.Trace("error: " + result);
+                        throw new Exception("Copying logs failed");
                     }
-                context.Trace("Setup Completed.");
+                    context.Trace("Copying logs completed.");
+                }
             }
-            {
-                context.Trace($"Run {NumRobots} Robots at {DateTime.UtcNow}...");
-                var tasks = new Task<string>[NumRobots];
-                for (int i = 0; i < tasks.Length; i++)
-                    tasks[i] = context.RunRobot(i, "run");
-                await Task.WhenAll(tasks).WithTimeout(RunTimeout + TimeSpan.FromSeconds(10), "run robots").WithCancellation(token);
-                context.Trace("Experiment Completed.");
-                result = CollectResults(context, tasks);
-            }
-            {
-                context.Trace($"Cleanup {NumRobots} Robots at {DateTime.UtcNow}...");
-                var tasks = new Task<string>[NumRobots];
-                for (int i = 0; i < tasks.Length; i++)
-                    tasks[i] = context.RunRobot(i, "cleanup");
-                await Task.WhenAll(tasks).WithTimeout(CleanupTimeout + TimeSpan.FromSeconds(10), "cleanup robots").WithCancellation(token);
-                for (int i = 0; i < tasks.Length; i++)
-                    if (tasks[i].Result != "ok")
-                    {
-                        context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
-                        throw new Exception("cleanup failed");
-                    }
-                context.Trace("Cleanup Completed.");
-            }
-            return result;
         }
 
 
@@ -239,6 +259,13 @@ namespace GeoBenchmarks.Common.Templates
                 var wrapper = (RobotContextWrapper)context.State;
                 wrapper.recorder = (m, l) => throw new InvalidOperationException("cannot record latency during cleanup");
                 await wrapper.Robot.Cleanup().WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
+                return "ok";
+            }
+
+            else if (args == "copylogs")
+            {
+                var mgmt = GrainClient.GrainFactory.GetGrain<IManagementGrain>(0);
+                await mgmt.SendControlCommandToProvider(typeof(SiloAgent).FullName, SiloAgent.ProviderName, (int)SiloAgent.Commands.CopyLog, context.Coordinates);
                 return "ok";
             }
 

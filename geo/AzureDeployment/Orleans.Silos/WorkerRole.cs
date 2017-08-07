@@ -29,6 +29,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
 using Orleans.Runtime.Transactions;
+using Common;
 
 namespace Orleans.Azure.Silos
 {
@@ -109,6 +110,11 @@ namespace Orleans.Azure.Silos
             config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
             config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
             config.AddStateStorageBasedLogConsistencyProvider("Default");
+
+
+            // bootstrap provider
+            config.Globals.RegisterBootstrapProvider<SiloAgent>(SiloAgent.ProviderName);
+
 
             // add startup class
             config.UseStartupType<Startup>();
