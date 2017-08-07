@@ -3,6 +3,7 @@ using Orleans.Providers;
 using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -52,12 +53,17 @@ namespace Common
         {
             var testdir = await TestResultStorage.GetOrCreateTestDirectory(coordinates.testname);
             var scenariodir = testdir.GetDirectoryReference(coordinates.scenarioname);
-            var destinationblob = scenariodir.GetBlockBlobReference(SecUtility.Escape(Environment.MachineName));
+            var machinedir = scenariodir.GetDirectoryReference(SecUtility.Escape(Environment.MachineName));
 
-            logger.Info($"Copying log to {destinationblob.Uri}");
-
-            //TODO copy the log file to the destinationblob
-
+            string[] logs = Directory.GetFiles(Environment.CurrentDirectory, "*.log");
+            for(int i = 0; i < logs.Length; i++)
+            {
+                var file = logs[i];
+                var destinationblob = machinedir.GetBlockBlobReference(SecUtility.Escape($"{i}.log"));
+                logger.Info($"Copying log {file} to {destinationblob.Uri}");
+                var inStream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                destinationblob.UploadFromStream(inStream);
+            }
         }
     }
 }
