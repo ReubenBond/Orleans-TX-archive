@@ -103,7 +103,7 @@ namespace GeoBenchmarks.Common.Templates
 
         public static void GeneratePowerQueryForResults(PowerQueryBuilder pq)
         {
-            var tpstats = new string[] { "time", "load", "started", "finished", "failed" };
+            var tpstats = new string[] { "time", "load", "started", "finished", "failed", "max_cpu", "avg_cpu", "exceptions", "deadline_misses", "precondition_failures" };
 
             // expand columns
             pq.ExpandColumn("Content", nameof(TestSummary.coordinates), nameof(TestSummary.parameters), nameof(TestSummary.results));
