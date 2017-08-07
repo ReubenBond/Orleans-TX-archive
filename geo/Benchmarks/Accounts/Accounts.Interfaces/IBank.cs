@@ -15,9 +15,12 @@ namespace Accounts.Interfaces
         Task<bool> TryTransferNonTransactional(Guid fromAccount, Guid toAccount, int ammount);
 
         [Transaction(TransactionOption.NotSupported)]
+        Task SetBalance(Guid toAccount, int amount);
+
+        [Transaction(TransactionOption.Required)]
         Task Deposit(Guid toAccount, int amount);
 
         [Transaction(TransactionOption.Required)]
-        Task TransactionalDeposit(Guid toAccount, int amount);
+        Task TransactionalSetBalance(Guid toAccount, int amount);
     }
 }

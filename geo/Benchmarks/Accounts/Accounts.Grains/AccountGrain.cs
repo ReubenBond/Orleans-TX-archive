@@ -18,12 +18,20 @@ namespace Accounts.Grains
     
     public class AccountGrain : Grain<AccountState>, IAccountGrain
     {
-        
+
         //deposit method
-        public Task Deposit(int amount)
+        public async Task Deposit(int amount)
+        {
+            State.Balance = amount + State.Balance;
+            await WriteStateAsync();
+        }
+
+        //set balance method
+        public async Task SetBalance(int amount)
         {
             State.Balance = amount;
-            return Task.CompletedTask;
+            await WriteStateAsync();
         }
+
     }
 }

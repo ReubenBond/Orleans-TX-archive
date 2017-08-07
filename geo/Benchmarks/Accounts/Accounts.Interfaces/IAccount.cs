@@ -8,6 +8,9 @@ namespace Accounts.Interfaces
     public interface ITransactionalAccountGrain : Orleans.IGrainWithGuidKey
     {
         [Transaction(TransactionOption.Required)]
+        Task SetBalance(int amount);
+
+        [Transaction(TransactionOption.Required)]
         Task Deposit(int amount);
 
         [Transaction(TransactionOption.Required)]
@@ -21,6 +24,7 @@ namespace Accounts.Interfaces
 
     public interface IAccountGrain : Orleans.IGrainWithGuidKey
     {
+        Task SetBalance(int amount);
         Task Deposit(int amount);
     }
 }

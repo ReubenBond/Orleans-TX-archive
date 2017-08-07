@@ -24,16 +24,22 @@ namespace Accounts.Grains
             return TryTransfer(fromAccount, toAccount, ammount);
         }
 
+        public async Task SetBalance(Guid toAccount, int amount)
+        {
+            var AccountToDepositTo = GrainFactory.GetGrain<IAccountGrain>(toAccount);
+            await AccountToDepositTo.SetBalance(amount);             
+        }
+        
         public async Task Deposit(Guid toAccount, int amount)
         {
             var AccountToDepositTo = GrainFactory.GetGrain<IAccountGrain>(toAccount);
-            await AccountToDepositTo.Deposit(amount);             
+            await AccountToDepositTo.Deposit(amount);
         }
 
-        public async Task TransactionalDeposit(Guid toAccount, int amount)
+        public async Task TransactionalSetBalance(Guid toAccount, int amount)
         {
             var AccountToDepositTo = GrainFactory.GetGrain<ITransactionalAccountGrain>(toAccount);
-            await AccountToDepositTo.Deposit(amount);
+            await AccountToDepositTo.SetBalance(amount);
         }
 
         public async Task<bool> TryTransfer(Guid fromAccount, Guid toAccount, int ammount)

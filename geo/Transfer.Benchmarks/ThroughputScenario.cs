@@ -170,7 +170,7 @@ namespace Transfer.Benchmarks
 
                         IComposedOperation<Tuple<bool, int>> op;
 
-                        if(parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
+                        if (parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
                         {
                             op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                             successful = await operationsClientContext.Perform(op);
@@ -195,17 +195,24 @@ namespace Transfer.Benchmarks
                             op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                             successful = await operationsClientContext.Perform(op);
                         }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessDeposit)
+                        else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessSetBalance)
                         {
-                            var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                            await Bank.Deposit(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
-                            successful = new Tuple<bool, int>(true, parameters.TransferAmount);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessTransactionalDeposit)
-                        {
-                            var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                            await Bank.TransactionalDeposit(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
-                            successful = new Tuple<bool, int>(true, parameters.TransferAmount);
+                            if (parameters.Implementation == GrainImplementations.TransactionalJournaledState)
+                            {
+                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
+                                await Bank.TransactionalSetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
+                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
+                            }
+                            else if (parameters.Implementation == GrainImplementations.Grain)
+                            {
+                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
+                                await Bank.SetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
+                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
+                            }
+                            else
+                            {
+                                throw new System.ArgumentException("Invalid grain implementation.", "parameters.Implementation");
+                            }
                         }
                         else
                         {

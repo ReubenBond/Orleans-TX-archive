@@ -18,7 +18,7 @@ namespace Accounts.Grains
 
         public void Apply(UpdateEvent updateEvent)
         {
-            Balance += updateEvent.Change;
+            Balance = updateEvent.Change;
         }
     }
 
@@ -52,10 +52,18 @@ namespace Accounts.Grains
             return Task.FromResult(currentBalance);
         }
 
-        //deposit method
-        public Task Deposit(int amount)
+        //set balance method
+        public Task SetBalance(int amount)
         {
             storageAdaptor.RaiseEvent(new UpdateEvent() { Change = amount });
+            return Task.CompletedTask;
+        }
+
+        public Task Deposit(int amount)
+        {
+            var currentBalance = storageAdaptor.State.Balance;
+
+            storageAdaptor.RaiseEvent(new UpdateEvent() { Change = currentBalance + amount });
             return Task.CompletedTask;
         }
 
@@ -65,7 +73,7 @@ namespace Accounts.Grains
             var currentBalance = storageAdaptor.State.Balance;
             if (currentBalance <= amount)
             {
-                storageAdaptor.RaiseEvent(new UpdateEvent() { Change = -amount });
+                storageAdaptor.RaiseEvent(new UpdateEvent() { Change = currentBalance - amount });
                 return Task.FromResult(true);
             }
             else
