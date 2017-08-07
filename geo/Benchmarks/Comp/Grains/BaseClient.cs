@@ -83,7 +83,7 @@ namespace Comp.Benchmarks
         public override Task OnDeactivateAsync()
         {
             Log("Deactivated");
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
 
@@ -91,7 +91,7 @@ namespace Comp.Benchmarks
         {
             location = this.AsReference<IClient>().ToString();
             grainlogger = GetLogger();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
         private bool enableLogging;
         private string location;

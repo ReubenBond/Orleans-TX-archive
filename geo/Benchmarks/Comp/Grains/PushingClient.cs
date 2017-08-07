@@ -36,7 +36,7 @@ namespace Comp.Benchmarks
 
         protected override Task Initialize()
         {
-            return TaskDone.Done; // already done in Subscribe
+            return Task.CompletedTask; // already done in Subscribe
         }
 
         // called by a dependency item when it has been mutated
