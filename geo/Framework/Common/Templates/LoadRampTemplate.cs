@@ -1,5 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Orleans;
+using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -176,6 +178,9 @@ namespace GeoBenchmarks.Common.Templates
             public long[] exceptionfailed { get; set; }
             public long[] preconditionfailed { get; set; }
             public List<double>[] finishedlatencies { get; set; }
+
+            public double[] maxcpu { get; set; }
+            public double[] avgcpu { get; set; }
         }
 
         private string CollectResults(IConductorContext context, Task<string>[] robottasks)
@@ -251,6 +256,8 @@ namespace GeoBenchmarks.Common.Templates
             var windowDeadlineFailures = new double[vectorlength - throughputwindow];
             var windowExceptionFailures = new double[vectorlength - throughputwindow];
             var windowPreconditionFailures = new double[vectorlength - throughputwindow];
+            var maxCpu = new double[vectorlength - throughputwindow];
+            var avgCpu = new double[vectorlength - throughputwindow];
             var buckets = Math.Min(vectorlength - throughputwindow, 100);
 
             for (int end = throughputwindow; end < vectorlength; end++)
@@ -277,7 +284,11 @@ namespace GeoBenchmarks.Common.Templates
 
                 // precondition failures.
                 windowPreconditionFailures[start] = (preconditionfailedall[end] - preconditionfailedall[start]) / windowWidthInSeconds;
-                
+
+                // cpu metrics
+                maxCpu[start] = Average(jresults[0].maxcpu, start, end);
+                avgCpu[start] = Average(jresults[0].maxcpu, start, end);
+
                 // attribute to median of clients in window, rounded to next resolution step
                 windowClients[start] = RoundToMultiple(clientall[(start + end)/ 2], Resolution);
 
@@ -293,6 +304,8 @@ namespace GeoBenchmarks.Common.Templates
             results["deadline_misses"] = JToken.FromObject(windowDeadlineFailures);
             results["precondition_failures"] = JToken.FromObject(windowPreconditionFailures);
             results["finished_latencies"] = JToken.FromObject(finishedlatencies[vectorlength - 1]);
+            results["max_cpu"] = JToken.FromObject(maxCpu);
+            results["avg_cpu"] = JToken.FromObject(avgCpu);
             results["num_failed"] = JToken.FromObject(failedall[vectorlength - 1]);
             results["num_started"] = JToken.FromObject(startedall[vectorlength - 1]);
             results["num_finished"] = JToken.FromObject(finishedall[vectorlength - 1]);
@@ -312,6 +325,17 @@ namespace GeoBenchmarks.Common.Templates
         private int RoundToMultiple(double what, int resolution)
         {
             return resolution * (int)Math.Round(what / resolution);
+        }
+
+        private double Average(double[] array, int from, int to)
+        {
+            double sum = 0;
+
+            int pos = from;
+            while (pos < to)
+                sum += array[pos ++];
+
+            return sum / (to - from);
         }
 
         private class RequestLoopWrapper : IRequestLoopContext
@@ -409,9 +433,9 @@ namespace GeoBenchmarks.Common.Templates
         }
 
 
-        public async Task<string> Run(Common.IRobotContext context, int robotnumber)
+        public async Task<string> Run(IRobotContext context, int robotnumber)
         {
-            IRobot robot = (IRobot) context.State;
+            IRobot robot = (IRobot)context.State;
 
             var requestloops = new List<RequestLoopWrapper>(MaxLoad);
             var robotscreated = 0.0;
@@ -424,6 +448,14 @@ namespace GeoBenchmarks.Common.Templates
             var reqexceptionfailed = new List<long[]>();
             var reqpreconditionfailed = new List<long[]>();
             var reqfinishedlatencies = new List<List<double>[]>();
+
+            var maxcpu = new List<double>();
+            var avgcpu = new List<double>();
+            MetricsCollector metricsCollector = null;
+            if (context.RobotNumber == 0) // only robot 0 collects metrics
+            {
+                metricsCollector = await MetricsCollector.Create();
+            }
 
             var numclients = new List<long>();
             var tcs = new TaskCompletionSource<bool>();
@@ -445,13 +477,14 @@ namespace GeoBenchmarks.Common.Templates
                 c.Task = robot.StartNewRequestLoop(c);
             };
 
+
             context.Trace("RobotStart");
 
             // start initial clients
 
             for (var i = 0; i < startclients; i++)
             {
-                startclient((int) (robotscreated++));
+                startclient((int)(robotscreated++));
             }
 
             context.Trace("RobotRamp");
@@ -478,7 +511,7 @@ namespace GeoBenchmarks.Common.Templates
                                 var exceptionfailed = new long[c];
                                 var preconditionfailed = new long[c];
                                 var finishedLatencies = new List<double>[c];
-                                
+
                                 for (var i = 0; i < c; i++)
                                 {
                                     started[i] = requestloops[i].reqstarted;
@@ -501,6 +534,14 @@ namespace GeoBenchmarks.Common.Templates
                                 reqpreconditionfailed.Add(preconditionfailed);
                                 reqfinishedlatencies.Add(finishedLatencies);
 
+                                // robot 0 reports CPU utilizations of silos
+                                if (metricsCollector != null)
+                                {
+                                    avgcpu.Add(metricsCollector.AverageCpu);
+                                    maxcpu.Add(metricsCollector.MaxCpu);
+                                    metricsCollector.Update(context).Ignore();
+                                }
+
                                 // context.Trace($"Latencies so far by robot: {string.Join(",", Array.ConvertAll(finishedLatencies.ToArray(), x => x.Count().ToString()))}.");
 
                                 numclients.Add(c);
@@ -515,7 +556,7 @@ namespace GeoBenchmarks.Common.Templates
                             {
                                 if (cooldownticks-- <= 0)
                                 {
-                                   tcs.TrySetResult(true);
+                                    tcs.TrySetResult(true);
                                 }
                             }
 
@@ -525,12 +566,12 @@ namespace GeoBenchmarks.Common.Templates
                         int curcount;
                         int toadd;
 
-                        lock(robot)
+                        lock (robot)
                         {
                             // context.Trace($"Robots created are {robotscreated}");
                             // context.Trace($"Robots created per step {robotsperstep}");
                             curcount = (int)robotscreated;
-                            robotscreated = Math.Min(robotscreated + robotsperstep, (int) (MaxLoad / Configuration.frontends));
+                            robotscreated = Math.Min(robotscreated + robotsperstep, (int)(MaxLoad / Configuration.frontends));
 
                             //robotscreated += robotsperstep;
                             toadd = (int)robotscreated - curcount; // may be zero if fractional
@@ -567,9 +608,12 @@ namespace GeoBenchmarks.Common.Templates
                 }
             }))
             {
-                timer.Change(0, (int) SamplingPeriod.TotalMilliseconds);
+                timer.Change(0, (int)SamplingPeriod.TotalMilliseconds);
 
                 await tcs.Task.WithTimeout(RunTimeout, "run ticks");
+
+                avgcpu.Add(metricsCollector.AverageCpu);
+                maxcpu.Add(metricsCollector.MaxCpu);
 
                 // cancel the request loops
                 cts.Cancel();
@@ -587,17 +631,55 @@ namespace GeoBenchmarks.Common.Templates
                     deadlinefailed = reqdeadlinefailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     exceptionfailed = reqexceptionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     preconditionfailed = reqpreconditionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
-                    finishedlatencies = reqfinishedlatencies.Select((ns) => ns.Aggregate(new List<double>(), (a, n) => a.Concat(n).ToList())).ToArray()
-
+                    finishedlatencies = reqfinishedlatencies.Select((ns) => ns.Aggregate(new List<double>(), (a, n) => a.Concat(n).ToList())).ToArray(),
+                    maxcpu = maxcpu.Skip(1).ToArray(),
+                    avgcpu = avgcpu.Skip(1).ToArray()
                 });
             }
-
         }
+
+        private class MetricsCollector
+        {
+            public double MaxCpu { get; private set; }
+            public double AverageCpu { get; private set; }
+
+
+            private IManagementGrain mgtgrain;
+            private SiloAddress[] silos;
+            private int count;
+
+            public static async Task<MetricsCollector> Create()
+            {
+                var mgtgrain = GrainClient.GrainFactory.GetGrain<IManagementGrain>(0);
+                var silos = (await mgtgrain.GetHosts(true)).Keys.ToArray();
+                return new MetricsCollector()
+                {
+                    mgtgrain = mgtgrain,
+                    silos = silos
+                };
+            }
+
+            public async Task Update(IRobotContext context)
+            {
+                count++;
+
+                context.Trace($"RuntimeStatistics : Collect {count}");
+
+                var all = (await mgtgrain.GetRuntimeStatistics(silos)).Select(stats => stats.CpuUsage).ToList();
+
+                MaxCpu = all.Max();
+                AverageCpu = all.Average();        
+                
+                context.Trace($"RuntimeStatistics : Received {count} max={MaxCpu} avg={AverageCpu}");
+            }
+        }
+
+        
 
 
         #endregion
     }
 
-  
+
 
 }
