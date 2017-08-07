@@ -186,7 +186,7 @@ namespace TPCC.Benchmarks
                                 {
                                     context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                                 }
-                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.ItemGrainBuckets);
+                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets);
                                 context.Trace("New Order: Created New order op to run...");
                                 break;
 

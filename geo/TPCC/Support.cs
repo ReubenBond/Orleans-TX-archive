@@ -27,10 +27,10 @@ namespace TPCC.Operations
 
         // returns, for a given input ItemBucketId,
         // the stockbucketId that contains its stock info.
-        public static string getBucketForItem(string ItemId, int NumberOfBuckets, char KindOfBucket)
+        public static string getBucketForItem(string ItemId, int ItemsPerBucket, char KindOfBucket)
         {
             string warehouseId = ItemId.Substring(0, warehouseIdStringSize + 1);
-            int bucketNumber = Convert.ToInt16(ItemId.Substring(ItemId.Length - itemIdStringSize)) / NumberOfBuckets;
+            int bucketNumber = Convert.ToInt16(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
             if (KindOfBucket == 'S') //stock bucket
                 return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
             else
