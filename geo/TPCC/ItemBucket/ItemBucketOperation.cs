@@ -21,7 +21,7 @@ namespace TPCC.Operations.ItemBucket
     }
 
     [Serializable]
-    public struct ItemLine
+    public class ItemLine
     {
         public double ItemPrice { get; set; }
         public string ImageId { get; set; }
