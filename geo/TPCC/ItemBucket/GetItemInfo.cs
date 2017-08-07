@@ -17,17 +17,15 @@ namespace TPCC.Operations.ItemBucket
         { //following section 2.4.1.1 of the spec (almost at the end of the subsection)
             try
             {
-                ItemLine ItemLine = state.Items[itemId];
-                if (this.StockData.Contains("original") && ItemLine.ItemData.Contains("original"))
+                if (this.StockData.Contains("original") && state.Items[itemId].ItemData.Contains("original"))
                 {
-                    ItemLine.ItemData = "original-B";
+                    state.Items[itemId].ItemData = "original-B";
                 }
                 else
                 {
-                    ItemLine.ItemData = "original-G";
+                    state.Items[itemId].ItemData = "original-G";
                 }
-                state.Items[itemId] = ItemLine; // is this necessary?
-                return new Tuple<double, string, string, bool>(ItemLine.ItemPrice, ItemLine.ItemName, ItemLine.ItemData, true);
+                return new Tuple<double, string, string, bool>(state.Items[itemId].ItemPrice, state.Items[itemId].ItemName, state.Items[itemId].ItemData, true);
             }
             catch (Exception e)
             {

@@ -22,7 +22,7 @@ namespace TPCC.Operations.StockBucket
     }
 
     [Serializable]
-    public struct StockLine
+    public class StockLine
     {
         public int Quantity { get; set; }
         public List<string> StockInfoPerDistrict { get; set; }

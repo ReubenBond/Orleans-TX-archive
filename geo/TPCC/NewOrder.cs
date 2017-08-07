@@ -159,7 +159,7 @@ namespace TPCC.Operations
             for (i = 0; i < OrderLines.Count; i++)
             {
                 // 3) Amount = itemPrice * OL_QTTY
-                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1;
+                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity;
                 // 5) Order.addline(OL_ID, itemInfo + stockInfo) // check spec when implementing on how to update the various fields of the order line.
                 OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item3;
                 // 6) TotalAmount += Amount
