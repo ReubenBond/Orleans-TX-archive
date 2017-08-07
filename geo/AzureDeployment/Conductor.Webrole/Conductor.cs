@@ -36,6 +36,11 @@ namespace Conductor.Webrole
         private string scenarioname;
         private int scenarioindex;
 
+        private ScenarioInfo currentScenario;
+        public TestConfiguration Configuration => currentScenario.configuration;
+        public TestCoordinates Coordinates => currentScenario.coordinates;
+
+
         private StringBuilder consolelog = new StringBuilder();
 
         public Dictionary<string, LoadGeneratorInfo> LoadGenerators = new Dictionary<string, LoadGeneratorInfo>();
@@ -46,6 +51,7 @@ namespace Conductor.Webrole
         IBenchmark benchmark;
         IReadOnlyList<ScenarioInfo> scenarios;
         public List<RobotInfo> robots;
+
 
         private string CONDUCTORLOGNAME = "conductorlog";
 
@@ -201,6 +207,8 @@ namespace Conductor.Webrole
                     if (polite_cancellation)
                         break;
 
+                    currentScenario = sinfo;
+
                     this.scenarioindex = sinfo.coordinates.scenarioindex;
 
                     this.scenarioname = sinfo.coordinates.scenarioname;
@@ -348,7 +356,6 @@ namespace Conductor.Webrole
 
 
                 }
-
                 teststopwatch.Stop();
                 Broadcast("End Test", string.Format("{0} ({1} result files written) elapsed: {2}", this.testname, fileswritten, teststopwatch.Elapsed));
             }
@@ -397,13 +404,16 @@ namespace Conductor.Webrole
 
             int count = 0;
 
-            foreach (var sc in tests.scenarios)
+            for(int i = 0; i < tests.scenarios.Count(); i++)
             {
+                var sc = tests.scenarios[i];
+
                 var jsonParameters = sc.ToString();
 
                 var coordinates = new TestCoordinates() {
                     benchmark = this.benchmark.Name,
                     scenarioindex = count++,
+                    islastscenario = (i == tests.scenarios.Count() - 1),
                     testname = testname,
                     id = Guid.NewGuid().GetHashCode().ToString("X")
                 };

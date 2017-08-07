@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Common
 {
+    [Serializable]
     public class TestConfiguration
     {
         /// <summary>
