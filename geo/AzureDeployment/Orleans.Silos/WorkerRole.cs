@@ -109,7 +109,8 @@ namespace Orleans.Azure.Silos
             // configure log-consistency providers
             config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
             config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
-            config.AddStateStorageBasedLogConsistencyProvider("Default");
+            // config.AddStateStorageBasedLogConsistencyProvider("Default");
+            config.AddNullLogConsistencyProvider("Default");
 
 
             // bootstrap provider

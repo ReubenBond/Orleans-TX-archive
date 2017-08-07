@@ -32,7 +32,7 @@ namespace Hello.Grains
 
             GetLogger().Info("Done");
 
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         List<string> LastTenMessages = new List<string>();

@@ -97,13 +97,13 @@ namespace Comp.Grains
             listeners.Remove(listener);
             if (listeners.Count() == 0)
                 DeactivateOnIdle();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task Subscribe()
         {
             listenercount++;
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task UnSubscribe()
@@ -111,13 +111,13 @@ namespace Comp.Grains
             listenercount--;
             if (listenercount == 0)
                 DeactivateOnIdle();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task Deactivate()
         {
             DeactivateOnIdle();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
     }
 

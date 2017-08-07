@@ -14,7 +14,7 @@ namespace Comp.Grains
         {
             System.Environment.Exit(0);
 
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
     }
 }

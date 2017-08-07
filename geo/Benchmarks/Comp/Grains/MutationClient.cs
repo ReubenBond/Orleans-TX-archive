@@ -39,7 +39,7 @@ namespace Comp.Benchmarks
 
         protected override Task ShutDown()
         {
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
     }
