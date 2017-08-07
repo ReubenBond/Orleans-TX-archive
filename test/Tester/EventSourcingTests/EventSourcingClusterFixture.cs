@@ -30,7 +30,6 @@ namespace Tester.EventSourcingTests
             // log consistency providers are used to configure journaled grains
             options.ClusterConfiguration.AddLogStorageBasedLogConsistencyProvider("LogStorage");
             options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("StateStorage");
-            options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider("NullStorage");
 
             // we turn on extra logging  to see more tracing from the log consistency providers
             foreach (var o in options.ClusterConfiguration.Overrides)

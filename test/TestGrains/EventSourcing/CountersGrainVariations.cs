@@ -50,17 +50,7 @@ namespace TestGrains
     {
     }
 
-    [LogConsistencyProvider(ProviderName = "NullStorage")]
-    public class CountersGrain_NullStore_NonReentrant : CountersGrain
-    {
-    }
-
-    [LogConsistencyProvider(ProviderName = "NullStorage")]
-    [Reentrant]
-    public class CountersGrain_NullStore_Reentrant : CountersGrain
-    {
-    }
-
+ 
 
 
 }

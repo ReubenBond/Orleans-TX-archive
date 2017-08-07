@@ -65,24 +65,6 @@ namespace Orleans.Runtime.Configuration
         }
 
         /// <summary>
-        /// Adds a log consistency provider of type <see cref="Orleans.EventSourcing.CustomStorage.LogConsistencyProvider"/>
-        /// </summary>
-        /// <param name="config">The cluster configuration object to add provider to.</param>
-        /// <param name="providerName">The provider name.</param>
-        /// <param name="numStorageGrains">The number of storage grains to use.</param>
-        public static void AddNullLogConsistencyProvider(
-            this ClusterConfiguration config,
-            string providerName = "NullStorage")
-        {
-            if (string.IsNullOrWhiteSpace(providerName)) throw new ArgumentNullException(nameof(providerName));
-
-            var properties = new Dictionary<string, string>();
-
-            config.Globals.RegisterLogConsistencyProvider<EventSourcing.NullStorage.LogConsistencyProvider>(providerName, properties);
-        }
-
-
-        /// <summary>
         /// Adds support for Transactional Journaling
         /// </summary>
         /// <param name="config">The cluster configuration object to add provider to.</param>

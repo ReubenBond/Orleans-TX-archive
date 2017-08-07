@@ -43,9 +43,7 @@ namespace Tester.EventSourcingTests
                 this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_StateStore_NonReentrant").Reset(true),
                 this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_StateStore_Reentrant").Reset(true),
                 this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_LogStore_NonReentrant").Reset(true),
-                this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_LogStore_Reentrant").Reset(true),
-                this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_NonReentrant").Reset(true),
-                this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_Reentrant").Reset(true)
+                this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_LogStore_Reentrant").Reset(true)
             );
         }
 
@@ -74,18 +72,6 @@ namespace Tester.EventSourcingTests
             await ConcurrentIncrements(grain, iterations, false);
         }
         [Fact, TestCategory("EventSourcing")]
-        public async Task Perf_ConfirmEachUpdate_NullStore_NonReentrant()
-        {
-            var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_NonReentrant");
-            await ConcurrentIncrements(grain, iterations, true);
-        }
-        [Fact, TestCategory("EventSourcing")]
-        public async Task Perf_ConfirmAtEndOnly_NullStore_NonReentrant()
-        {
-            var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_NonReentrant");
-            await ConcurrentIncrements(grain, iterations, false);
-        }
-        [Fact, TestCategory("EventSourcing")]
         public async Task Perf_ConfirmEachUpdate_MemoryStateStore_Reentrant()
         {
             var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_StateStore_Reentrant");
@@ -107,18 +93,6 @@ namespace Tester.EventSourcingTests
         public async Task Perf_ConfirmAtEndOnly_MemoryLogStore_Reentrant()
         {
             var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_LogStore_Reentrant");
-            await ConcurrentIncrements(grain, iterations, false);
-        }
-        [Fact, TestCategory("EventSourcing")]
-        public async Task Perf_ConfirmEachUpdate_NullStore_Reentrant()
-        {
-            var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_Reentrant");
-            await ConcurrentIncrements(grain, iterations, true);
-        }
-        [Fact, TestCategory("EventSourcing")]
-        public async Task Perf_ConfirmAtEndOnly_NullStore_Reentrant()
-        {
-            var grain = this.fixture.GrainFactory.GetGrain<ICountersGrain>(0, "TestGrains.CountersGrain_NullStore_Reentrant");
             await ConcurrentIncrements(grain, iterations, false);
         }
 

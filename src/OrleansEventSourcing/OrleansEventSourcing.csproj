@@ -55,8 +55,6 @@
     <Compile Include="LogStorage\LogConsistencyProvider.cs" />
     <Compile Include="LogStorage\LogViewAdaptor.cs" />
     <Compile Include="Common\StringEncodedWriteVector.cs" />
-    <Compile Include="NullStorage\LogConsistencyProvider.cs" />
-    <Compile Include="NullStorage\LogViewAdaptor.cs" />
     <Compile Include="StateStorage\DefaultAdaptorFactory.cs" />
     <Compile Include="StateStorage\GrainStateWithMetaData.cs" />
     <Compile Include="StateStorage\LogConsistencyProvider.cs" />
