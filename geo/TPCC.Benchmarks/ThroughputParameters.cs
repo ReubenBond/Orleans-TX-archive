@@ -8,7 +8,8 @@ namespace TPCC.Benchmarks
 {
     public enum BenchmarkOperation
     {
-        NewOrder
+        NewOrder,
+        Payment
     }
 
     [Serializable]

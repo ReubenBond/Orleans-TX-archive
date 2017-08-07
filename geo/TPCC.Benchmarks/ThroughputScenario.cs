@@ -125,76 +125,84 @@ namespace TPCC.Benchmarks
 
                         IComposedOperation<Tuple<bool, string>> op;
 
-                        if (parameters.BenchmarkOperation == BenchmarkOperation.NewOrder)
+                        //ToDo: now all transactions are local and served by one warehouse.
+                        string WarehouseId = "W00";
+
+                        switch (parameters.BenchmarkOperation)
                         {
-                            // Define the parameters of this new order transaction.
-
-                            //ToDo: now all transactions are local and served by one warehouse.
-                            //Change that.
-                            bool IsLocal = true;                            
-                            string WarehouseId = "W00";
-                            int CustomerNumber;
-                            // District ID.
-                            string DistrictId = WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
-
-                            // Customer ID (concatenate the district Id to a number between 1 and 3000,
-                            // and add zero padding to make it four digit.
-                            int Constant = 0; //ToDo: read spec 2.6.1 to change this. 
-                            if (parameters.IsDebugTest)
-                            {
-                                CustomerNumber = localrandom.Next(0, parameters.CustomersPerDistrict - 1);
-                            }
-                            else
-                            {
-                                CustomerNumber = Support.NURand(Constant, 1023, 1, parameters.CustomersPerDistrict);
-                            }
-                            string CustomerId = DistrictId + "-C" + CustomerNumber.ToString("0000");
-                            // Order Lines
-                            int OrderLineCount = localrandom.Next(5, 15);
-                            List<OrderLine> OrderLines = new List<OrderLine>();
-                            DateTime NewOrderDateTime = DateTime.Now;
-                            // ToDo: simulate the case of entrying wrong Item Ids (spec 2.4.1.5)
-                            for (int i = 0; i < OrderLineCount; i++)
-                            {
-                                OrderLine OrderLine = new OrderLine();
-                                // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
-                                int ItemNumber;
-                                if (parameters.IsDebugTest)
+                            // RUNNING NEW ORDER TRANSACTION
+                            case BenchmarkOperation.NewOrder:
+                                // Define the parameters of this new order transaction.
+                                bool IsLocal = true; // as there is a single warehouse.
+                                // District ID.
+                                string DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
+                                // Customer ID (concatenate the district Id to a number between 1 and 3000,
+                                // and add zero padding to make it four digit.
+                                int Constant = 0; //ToDo: read spec 2.6.1 to change this. We use 0 for experiments and 1 for db population.
+                                int CustomerNumber;
+                                if (parameters.IsDebugTest) //chose customer uniformly at random.
                                 {
-                                    ItemNumber = localrandom.Next(0, parameters.NumberOfItems - 1);
+                                    CustomerNumber = localrandom.Next(0, parameters.CustomersPerDistrict - 1);
                                 }
                                 else
                                 {
-                                    ItemNumber = Support.NURand(Constant, 8190, 0, parameters.NumberOfItems);
+                                    CustomerNumber = Support.NURand(Constant, 1023, 1, parameters.CustomersPerDistrict);
                                 }
-                                OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString("00000");
-                                OrderLine.SupplyingWarehouseId = WarehouseId;
-                                OrderLine.Quantity = localrandom.Next(1, 10);
-                                OrderLine.EntryDate = NewOrderDateTime;
-                                OrderLines.Add(OrderLine);
-                            }
-                            // create a new order transaction with the parameters just created
-                            context.Trace($"Issuing NewOrderTransaction " +
-                                $"with WarehouseId {WarehouseId}," +
-                                $"DistrictId {DistrictId}," +
-                                $"CustomerId {CustomerId}," +
-                                $"OrderLineCount {OrderLineCount}," +
-                                $"NewOrderDateTime {NewOrderDateTime}," +
-                                $"{OrderLineCount} OrderLines," +
-                                $".");
-                            foreach (OrderLine o in OrderLines)
-                            {
-                                context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                            }
+                                string CustomerId = DistrictId + "-C" + CustomerNumber.ToString("0000");
+                                // Order Lines
+                                int OrderLineCount = localrandom.Next(5, 15);
+                                List<OrderLine> OrderLines = new List<OrderLine>();
+                                DateTime NewOrderDateTime = DateTime.Now;
+                                // ToDo: simulate the case of entrying wrong Item Ids (spec 2.4.1.5)
+                                for (int i = 0; i < OrderLineCount; i++)
+                                {
+                                    OrderLine OrderLine = new OrderLine();
+                                    // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
+                                    int ItemNumber;
+                                    if (parameters.IsDebugTest)
+                                    {
+                                        ItemNumber = localrandom.Next(0, parameters.NumberOfItems - 1);
+                                    }
+                                    else
+                                    {
+                                        ItemNumber = Support.NURand(Constant, 8190, 0, parameters.NumberOfItems);
+                                    }
+                                    OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString("00000");
+                                    OrderLine.SupplyingWarehouseId = WarehouseId;
+                                    OrderLine.Quantity = localrandom.Next(1, 10);
+                                    OrderLine.EntryDate = NewOrderDateTime;
+                                    OrderLines.Add(OrderLine);
+                                }
+                                // create a new order transaction with the parameters just created
+                                context.Trace($"Issuing NewOrderTransaction " +
+                                    $"with WarehouseId {WarehouseId}," +
+                                    $"DistrictId {DistrictId}," +
+                                    $"CustomerId {CustomerId}," +
+                                    $"OrderLineCount {OrderLineCount}," +
+                                    $"NewOrderDateTime {NewOrderDateTime}," +
+                                    $"{OrderLineCount} OrderLines," +
+                                    $".");
+                                foreach (OrderLine o in OrderLines)
+                                {
+                                    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                                }
+                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.ItemGrainBuckets);
+                                context.Trace("New Order: Created New order op to run...");
+                                break;
+
+                            case BenchmarkOperation.Payment:
+                                // RUNNING PAYMENT TRANSACTION
+                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
+                                op = null;
+                                break;
 
 
-                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal);
-                            context.Trace("New Order: Created New order op to run...");
+
+                            default:
+                                throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
                         }
-                        else
-                        {
-                            throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
-                        }
+                    
+
                         context.Trace("ThroughputScenario: New Order: wait for operation to succeed");
                         var successful = await operationsClientContext.Perform(op);
                         time = stopwatch.Elapsed;
@@ -222,7 +230,6 @@ namespace TPCC.Benchmarks
                         }
                         else
                         {
-                            context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
                             requestLoopContext.RecordFailed();
                             //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
