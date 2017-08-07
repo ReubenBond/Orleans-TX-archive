@@ -40,6 +40,10 @@ namespace Orleans.EventSourcing.Transactions
             HashSet<string> cancel);
     }
 
+    public interface ICustomTransactionalStorageFactory
+    {
+        ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new() where E : class;
+    }
 
     /// <summary>
     /// The data returned from the transactional storage upon load. 

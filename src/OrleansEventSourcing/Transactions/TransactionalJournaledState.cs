@@ -490,8 +490,21 @@ namespace Orleans.EventSourcing.Transactions
             // setup custom storage
             if (!string.IsNullOrWhiteSpace(this.config.StorageName))
             {
+                // try to get the concrete type first
                 this.customStorage = serviceProvider.GetServiceByName<ICustomTransactionalStorage<TState, TEvent>>(
                         this.config.StorageName);
+
+                // if not found, try to get a factory for it
+                if (this.customStorage == null)
+                {
+                    var customStorageFactory = serviceProvider.GetServiceByName<ICustomTransactionalStorageFactory>(
+                        this.config.StorageName);
+
+                    if (customStorageFactory != null)
+                    {
+                        this.customStorage = customStorageFactory.Create<TState, TEvent>();
+                    }
+                }
             }
             if (this.customStorage != null)
             {
