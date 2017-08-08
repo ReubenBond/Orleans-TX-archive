@@ -21,10 +21,10 @@ namespace Orleans.Transactions
 
         public TransactionInfo Info { get; set; }
 
-        // Transactions waiting on the result of this transactions.
+        // Transactions waiting on the result of this transaction.
         public HashSet<Transaction> WaitingTransactions { get; private set; }
 
-        // Number of transactions this transaction is waiting for their outcome.
+        // Number of transactions this transaction is waiting for an outcome of.
         public int PendingCount { get; set; }
 
         public long HighestActiveTransactionIdAtCheckpoint { get; set; }
