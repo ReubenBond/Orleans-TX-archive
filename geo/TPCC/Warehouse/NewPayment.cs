@@ -8,15 +8,13 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Warehouse
 {
     [Serializable]
-    public class NewPayment : WarehouseOperation, IMixedOperation<WarehouseState, bool>
+    public class NewPayment : WarehouseOperation, IMixedOperation<WarehouseState, Tuple<bool, string, string, string, string, string, string>>
     {
         public double Amount { get; set; }
-
-        public bool Execute(WarehouseState state)
+        public Tuple<bool, string, string, string, string, string, string> Execute(WarehouseState state)
         {
             state.YTD += Amount;
-
-            return true;
+            return new Tuple<bool, string, string, string, string, string, string>(true, state.Name, state.Street1, state.Street2, state.City, state.State, state.Zip);
         }
     }
 }

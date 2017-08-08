@@ -14,7 +14,7 @@ namespace TPCC.Operations.Customer
 
         public bool Execute(CustomerState state)
         {
-            state.Balance -= Amount;
+            state.CustomerInfo.Balance -= Amount;
             state.DeliveryCount++;
 
             return true;

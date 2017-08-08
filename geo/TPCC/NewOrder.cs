@@ -132,7 +132,7 @@ namespace TPCC.Operations
             foreach (OrderLine OrderLine in OrderLines)
             {
                 //1) itemInfo { itemName, itemData, stockData, itemPrice, districtInfo} = Item(I_ID).get_info(I_ID)
-                // the following happens witin the call to getItemInfo, by passing it the Stock data got before.
+                // the following happens witin the call to getItemInfo, by passing it the Stock Data got before.
                 //4) If I_DATA and S_DATA contain "Original"
                 //      a) Item.updateBrandInfo(true)
                 //   Else

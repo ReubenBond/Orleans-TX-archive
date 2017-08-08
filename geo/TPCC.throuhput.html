@@ -95,7 +95,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "NewOrder",
+                       BenchmarkOperation: "Payment",
                     });
 
                 };
@@ -109,6 +109,7 @@
 
                     }
 
+                    makeseries(true);
                     makeseries(false);
 
 

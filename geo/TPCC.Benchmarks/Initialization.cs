@@ -21,6 +21,7 @@ namespace TPCC.Benchmarks
         /// <param name="numPartitions">the total number of partitions</param>
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
         public static async Task<bool> CreateWarehouses(IRobotContext context, BaseParameters parameters)
         {
@@ -205,17 +206,20 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                if (parameters.IsDebugTest)
                 {
-                    //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                    context.Trace($"Key = {kvp.ToString()}, " +
-                        $"OrderCount = {kvp.Value.OrderCount}, " +
-                        $"Quantity = {kvp.Value.Quantity}, " +
-                        $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                        $"StockData = {kvp.Value.StockData}, " +
-                        $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
-                        $"");
+                    context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                    foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                    {
+                        //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                        context.Trace($"Key = {kvp.ToString()}, " +
+                            $"OrderCount = {kvp.Value.OrderCount}, " +
+                            $"Quantity = {kvp.Value.Quantity}, " +
+                            $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                            $"StockData = {kvp.Value.StockData}, " +
+                            $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                            $"");
+                    }
                 }
 
                 var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
@@ -225,16 +229,19 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
 
-                context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
-                foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
+                if (parameters.IsDebugTest)
                 {
-                    //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                    context.Trace($"Key = {kvp.ToString()}, " +
-                        $"ImageId = {kvp.Value.ImageId}, " +
-                        $"ItemData = {kvp.Value.ItemData}, " +
-                        $"ItemName = {kvp.Value.ItemName}, " +
-                        $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
-                        $"");
+                    context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
+                    foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
+                    {
+                        //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                        context.Trace($"Key = {kvp.ToString()}, " +
+                            $"ImageId = {kvp.Value.ImageId}, " +
+                            $"ItemData = {kvp.Value.ItemData}, " +
+                            $"ItemName = {kvp.Value.ItemName}, " +
+                            $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
+                            $"");
+                    }
                 }
 
                 initialized++;
@@ -259,7 +266,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateCustomers(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency)
         {
             int numPartitions = parameters.Robots;
             int myIndex = context.RobotNumber;
@@ -267,7 +274,7 @@ namespace TPCC.Benchmarks
             context.Trace($"Robot {myIndex} populating Customers...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
-            var customerCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            var customerAndHistoryCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
 
             int initialized = 0;
 
@@ -282,15 +289,12 @@ namespace TPCC.Benchmarks
             string LastName;
             string LastNameCode;
 
-            int totalCustomers = parameters.CustomersPerDistrict * parameters.NumberOfDistricts;
-
-            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts -1; districtNumber++) {
+            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts; districtNumber++) {
                 for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
                 {
-                    var customerNumber = districtNumber * parameters.CustomersPerDistrict + customerNumberInDistrict;
-                    if ((customerNumber + 1) <= (totalCustomers / 3))
+                    if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
                     {
-                        LastNameCode = customerNumber.ToString().PadLeft(3, '0');
+                        LastNameCode = customerNumberInDistrict.ToString().PadLeft(3, '0');
                     }
                     else
                     {
@@ -302,7 +306,6 @@ namespace TPCC.Benchmarks
                             names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
                             names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
 
-                    context.Trace($"Created customer with last name: {LastName}, code {LastNameCode}");
 
 
                     if (rnd.Next(1, 100) <= 10)
@@ -314,43 +317,65 @@ namespace TPCC.Benchmarks
                         CreditLimitProbability = "BC";
                     }
 
-                    var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                    var CustomerInfo = new Operations.Customer.CustomerInfo
                     {
-                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumber.ToString().PadLeft(Support.customerdStringSize, '0'),
-                        Last = LastName,
-                        Middle = "OE",
-                        First = customerNumber.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+
+                        LastName = LastName,
+                        MiddleName = "OE",
+                        FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F'),
                         Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
                         Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
                         City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
                         Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                        Phone = customerNumber.ToString().PadLeft(16, 'P'),
+                        Phone = customerNumberInDistrict.ToString().PadLeft(16, 'P'),
                         Since = DateTime.Now,
                         Credit = CreditLimitProbability,
                         CreditLimit = 50000.00,
                         Discount = rnd.Next(0, 5) / 10.00,
-                        Balance = -10,
+                        Balance = -10.00,
+                        State = "WA"
+                        
+                    };
+
+                    var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                    {
+                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
+                        CustomerInfo = CustomerInfo,
                         YTD = 10.00,
                         paymentCount = 1,
                         deliveryCount = 0,
-                        data = customerNumber.ToString().PadLeft(rnd.Next(300, 500), 'D')
+                        Data = customerNumberInDistrict.ToString().PadLeft(rnd.Next(300, 500), 'D'),
                     };
-                    await customerCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+                    await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+
+                    var HistoryCreationOp = new Operations.History.CreateHistoryLine
+                    {
+                        HistoryId = "W00-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
+                        HistoryAmount = 10,
+                        HistoryData = customerNumberInDistrict.ToString().PadLeft(rnd.Next(12, 24), 'H'),
+                        isInit = true
+                    };
+                    await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(HistoryCreationOp));
+
+                    context.Trace($"Creating customer: {"W00-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
+                    context.Trace($"Creating history: {"W00-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
                     initialized++;
+
                 }
             }
 
-            await Task.WhenAll(customerCreationTasks);
-            foreach (Task<bool> Task in customerCreationTasks)
+            await Task.WhenAll(customerAndHistoryCreationTasks);
+            foreach (Task<Tuple<bool, string>> Task in customerAndHistoryCreationTasks)
             {
-                if (!Task.Result)
+                if (!Task.Result.Item1)
                 {
+                    context.Trace($"Error while creating customers and histories: {Task.Result.Item2}");
                     return false;
                 }
             }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-            context.Trace($"Finished initializing Customers; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            context.Trace($"Finished initializing Customers and History; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
     }

@@ -12,7 +12,7 @@ namespace TPCC.Operations.Customer
     {
         public Tuple<double, String, string> Execute(CustomerState state)
         {
-            return new Tuple<double, String, string>(state.Discount, state.LastName, state.Credit);
+            return new Tuple<double, String, string>(state.CustomerInfo.Discount, state.CustomerInfo.LastName, state.CustomerInfo.Credit);
         }
     }
 }

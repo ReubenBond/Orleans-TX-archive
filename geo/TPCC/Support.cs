@@ -14,6 +14,7 @@ namespace TPCC.Operations
         public static int itemIdStringSize = 5;
         public static int itemBucketIdStringSize = itemIdStringSize - 1;
         public static int customerdStringSize = 4;
+        public static int maxCustomerDataLength = 500;
 
 
 
@@ -43,5 +44,24 @@ namespace TPCC.Operations
         {
             return warehouseId + "-I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
         }
+
+        public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
+        {
+            int CustomerNumber;
+            if (IsDebugTest) //chose customer uniformly at random.
+            {
+                CustomerNumber = localrandom.Next(0, CustomersPerDistrict - 1);
+            }
+            else
+            {
+                CustomerNumber = Support.NURand(Constant, 1023, 1, CustomersPerDistrict);
+            }
+            return DistrictId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+        }
+
+        public static string getCustomerNumberFromId(string CustomerId)
+        {
+            return CustomerId.Substring(CustomerId.Length - customerdStringSize);
+        } 
     }
 }

@@ -41,6 +41,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
+    <Compile Include="History\CreateHistoryEntry.cs" />
+    <Compile Include="History\HistoryOperation.cs" />
     <Compile Include="Customer\CreateCustomer.cs" />
     <Compile Include="District\CreateDistrict.cs" />
     <Compile Include="ItemBucket\CreateItemBucket.cs" />
