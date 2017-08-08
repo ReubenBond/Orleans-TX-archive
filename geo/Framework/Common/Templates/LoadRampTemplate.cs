@@ -307,7 +307,7 @@ namespace GeoBenchmarks.Common.Templates
 
                 // cpu metrics
                 maxCpu[start] = Average(jresults[0].maxcpu, start, end);
-                avgCpu[start] = Average(jresults[0].maxcpu, start, end);
+                avgCpu[start] = Average(jresults[0].avgcpu, start, end);
 
                 // attribute to median of clients in window, rounded to next resolution step
                 windowClients[start] = RoundToMultiple(clientall[(start + end)/ 2], Resolution);
@@ -694,14 +694,14 @@ namespace GeoBenchmarks.Common.Templates
             {
                 count++;
 
-                context.Trace($"RuntimeStatistics : Collect {count}");
+                context.Trace($"RuntimeStatistics {count}: Collect");
 
                 var all = (await mgtgrain.GetRuntimeStatistics(silos)).Select(stats => stats.CpuUsage).ToList();
 
                 MaxCpu = all.Max();
                 AverageCpu = all.Average();        
                 
-                context.Trace($"RuntimeStatistics : Received {count} max={MaxCpu} avg={AverageCpu}");
+                context.Trace($"RuntimeStatistics {count}: Received all=[{string.Join(", ", all.Select(x => x.ToString()))}] max={MaxCpu} avg={AverageCpu}");
             }
         }
 
