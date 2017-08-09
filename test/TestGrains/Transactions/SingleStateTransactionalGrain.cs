@@ -1,9 +1,8 @@
-﻿
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using Orleans;
 using Orleans.Transactions;
-using Test.TransactionsTests;
+using Orleans.Transactions.Tests;
 using UnitTests.GrainInterfaces;
 
 namespace UnitTests.Grains
@@ -29,7 +28,7 @@ namespace UnitTests.Grains
         {
             this.data.State.Value = newValue;
             this.data.Save();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task<int> Add(int numberToAdd)
@@ -54,7 +53,7 @@ namespace UnitTests.Grains
         public Task Deactivate()
         {
             DeactivateOnIdle();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
     }
 }

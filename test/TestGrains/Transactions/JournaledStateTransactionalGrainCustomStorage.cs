@@ -2,7 +2,7 @@
 using Orleans.EventSourcing.Transactions;
 using System;
 using System.Threading.Tasks;
-using Test.TransactionsTests;
+using Orleans.Transactions.Tests;
 using UnitTests.GrainInterfaces;
 
 namespace UnitTests.Grains

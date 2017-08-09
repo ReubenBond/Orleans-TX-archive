@@ -1,11 +1,8 @@
-﻿using Orleans;
-using System;
-using Microsoft.Extensions.DependencyInjection;
-using Orleans.EventSourcing.Transactions;
+﻿using System;
 using UnitTests.GrainInterfaces;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Runners
+namespace Orleans.Transactions.Tests
 {
     public class TransactionTestRunnerBase
     {

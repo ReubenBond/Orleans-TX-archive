@@ -4,9 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
-using Tester.TransactionsTests.Runners;
 
-namespace Tester.TransactionsTests.Memory
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class RecoveryTransactionMemoryTests : OrleansTestingBase, IClassFixture<MemoryTransactionsFixture>

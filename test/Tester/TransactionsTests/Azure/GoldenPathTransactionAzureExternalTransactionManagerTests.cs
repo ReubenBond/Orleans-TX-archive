@@ -1,15 +1,13 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
-using Test.TransactionsTests;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
-using Orleans.Transactions;
-using Tester.TransactionsTests.Runners;
+using Tester;
 
-namespace Tester.TransactionsTests.Azure
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
     public class GoldenPathTransactionAzureExternalTransactionManagerTests : GoldenPathTransactionTestRunner, IClassFixture<GoldenPathTransactionAzureExternalTransactionManagerTests.Fixture>

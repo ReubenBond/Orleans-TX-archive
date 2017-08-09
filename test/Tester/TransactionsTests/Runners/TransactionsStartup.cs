@@ -2,7 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.Runtime.Configuration;
 
-namespace Tester.TransactionsTests.Runners
+namespace Orleans.Transactions.Tests
 {
     public class TransactionsStartup
     {

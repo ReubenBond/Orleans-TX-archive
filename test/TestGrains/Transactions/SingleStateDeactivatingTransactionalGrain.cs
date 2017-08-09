@@ -1,12 +1,8 @@
-﻿
-using System.Threading.Tasks;
-using Orleans;
-using Orleans.Transactions;
-using Test.TransactionsTests;
-using Tester.TransactionsTests;
+﻿using System.Threading.Tasks;
 using UnitTests.GrainInterfaces;
+using UnitTests.Grains;
 
-namespace UnitTests.Grains
+namespace Orleans.Transactions.Tests
 {
     public class SingleStateDeactivatingTransactionalGrain : Grain, IDeactivatingTransactionTestGrain
     {
@@ -23,7 +19,7 @@ namespace UnitTests.Grains
         {
             this.data.State.Value = newValue;
             this.data.Save();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task Add(int numberToAdd, TransactionDeactivationPhase deactivationPhase = TransactionDeactivationPhase.None)
@@ -31,7 +27,7 @@ namespace UnitTests.Grains
             this.data.DeactivationPhase = deactivationPhase;
             this.data.State.Value += numberToAdd;
             this.data.Save();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task<int> Get()
@@ -42,7 +38,7 @@ namespace UnitTests.Grains
         public Task Deactivate()
         {
             this.DeactivateOnIdle();
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
     }
 }

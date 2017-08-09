@@ -1,8 +1,6 @@
-﻿
-using Orleans.Transactions;
-using UnitTests.GrainInterfaces;
+﻿using UnitTests.GrainInterfaces;
 
-namespace Tester.TransactionsTests
+namespace Orleans.Transactions.Tests
 {
     public interface IDeactivatingTransactionState<out TState> : ITransactionalState<TState> where TState : class, new()
     {

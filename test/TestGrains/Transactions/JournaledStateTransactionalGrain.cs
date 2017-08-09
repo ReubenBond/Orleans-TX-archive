@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Orleans;
-using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Orleans.EventSourcing.Transactions;
+using Orleans.Transactions.Tests;
 
 namespace UnitTests.Grains
 {
@@ -86,8 +86,4 @@ namespace UnitTests.Grains
             s.Apply(e);
         }
     }
-
-
- 
-
 }

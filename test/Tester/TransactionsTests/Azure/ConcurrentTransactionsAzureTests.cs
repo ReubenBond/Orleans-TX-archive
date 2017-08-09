@@ -1,8 +1,7 @@
-﻿using Tester.TransactionsTests.Runners;
-using Xunit;
+﻿using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Azure
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class ConcurrentTransactionsAzureTests : ConcurrentTransactionsTestRunner, IClassFixture<AzureTransactionsFixture>

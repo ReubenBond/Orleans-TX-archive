@@ -1,7 +1,5 @@
-﻿
-using Orleans.EventSourcing.Transactions;
 
-namespace Test.TransactionsTests
+namespace Orleans.Transactions.Tests
 {
     public static class TransactionTestConstants
     {

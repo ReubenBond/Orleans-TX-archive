@@ -1,13 +1,10 @@
-﻿
-using System.Threading.Tasks;
-using Orleans;
+﻿using System.Threading.Tasks;
 using Orleans.Facet;
 using Orleans.Runtime;
 using Orleans.Serialization;
-using Orleans.Transactions;
 using UnitTests.GrainInterfaces;
 
-namespace Tester.TransactionsTests
+namespace Orleans.Transactions.Tests
 {
     public class DeactivatingTransactionState<TState> : TransactionalState<TState>, IDeactivatingTransactionState<TState>, ITransactionalResource, IGrainBinder
         where TState : class, new()

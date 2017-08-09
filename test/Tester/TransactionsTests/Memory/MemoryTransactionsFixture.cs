@@ -4,13 +4,10 @@ using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
-using Orleans.Transactions;
-using Test.TransactionsTests;
 using TestExtensions;
-using Tester.TransactionsTests.Runners;
 using UnitTests.Grains;
 
-namespace Tester.TransactionsTests.Memory
+namespace Orleans.Transactions.Tests
 {
     public class MemoryTransactionsFixture : BaseTestClusterFixture
     {

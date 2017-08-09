@@ -4,12 +4,11 @@ using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
-using Test.TransactionsTests;
-using Tester.TransactionsTests.Runners;
+using Tester;
 using TestExtensions;
 using UnitTests.Grains;
 
-namespace Tester.TransactionsTests.Azure
+namespace Orleans.Transactions.Tests
 {
     public class AzureTransactionsFixture : BaseAzureTestClusterFixture
     {

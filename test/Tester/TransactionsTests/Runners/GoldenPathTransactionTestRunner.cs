@@ -2,13 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Orleans;
-using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Runners
+namespace Orleans.Transactions.Tests
 {
     public abstract class GoldenPathTransactionTestRunner : TransactionTestRunnerBase
     {

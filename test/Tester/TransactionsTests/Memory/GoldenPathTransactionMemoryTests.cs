@@ -1,8 +1,7 @@
-﻿using Tester.TransactionsTests.Runners;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Memory
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class GoldenPathTransactionMemoryTests : GoldenPathTransactionTestRunner, IClassFixture<MemoryTransactionsFixture>

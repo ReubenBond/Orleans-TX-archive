@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Orleans;
 using Orleans.EventSourcing.Transactions;
 
-namespace Tester.TransactionsTests.Memory
+namespace Orleans.Transactions.Tests
 {
     public class MemoryCustomTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()

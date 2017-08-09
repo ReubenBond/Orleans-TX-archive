@@ -1,10 +1,9 @@
-﻿using System.Threading.Tasks;
-using Tester.TransactionsTests.Runners;
+using System.Threading.Tasks;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Azure
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("Functional"), TestCategory("Transactions"), TestCategory("Azure")]
     public class RecoveryTransactionAzureTests : OrleansTestingBase, IClassFixture<AzureTransactionsFixture>

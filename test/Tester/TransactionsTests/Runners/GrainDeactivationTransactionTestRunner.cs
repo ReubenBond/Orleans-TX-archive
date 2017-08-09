@@ -1,16 +1,12 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Orleans;
-using Orleans.Transactions;
-using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Tester.TransactionsTests.Runners
+namespace Orleans.Transactions.Tests
 {
     public class GrainDeactivationTransactionTestRunner : TransactionTestRunnerBase
     {

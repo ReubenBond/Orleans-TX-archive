@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.WindowsAzure.Storage.Table;
-using Orleans;
 using Orleans.AzureUtils;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using Orleans.Serialization;
 
-namespace Tester.TransactionsTests.Azure
+namespace Orleans.Transactions.Tests
 {
     public class CustomTransactionalStorageEntity : TableEntity
     {

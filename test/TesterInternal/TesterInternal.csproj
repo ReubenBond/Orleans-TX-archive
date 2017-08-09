@@ -124,7 +124,6 @@
     <Compile Include="TimeoutTests.cs" />
     <Compile Include="TimerTests\ReminderTests_TableGrain.cs" />
     <Compile Include="TimerTests\ReminderTests_Base.cs" />
-    <Compile Include="TransactionsTests\TransactionManagerTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClientGenerator\ClientGenerator.csproj">

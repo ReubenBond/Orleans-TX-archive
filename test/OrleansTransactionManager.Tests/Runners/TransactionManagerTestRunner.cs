@@ -1,47 +1,40 @@
 ﻿using System;
 using System.Threading.Tasks;
-using Orleans.Transactions;
-using System.Threading;
 using Xunit;
+using Xunit.Abstractions;
 
-namespace UnitTests.TransactionsTests
+namespace Orleans.Transactions.Tests
 {
-    /// <summary>
-    /// Tests for operation of Orleans Transaction Manager
-    /// </summary>
-    [TestCategory("Transactions")]
-    public class TransactionManagerTests
+    public abstract class TransactionManagerTestRunner : IDisposable
     {
-        private ITransactionManager tm;
+        private readonly ITestOutputHelper output;
 
-        public TransactionManagerTests()
+        protected abstract ITransactionManager TransactionManager { get; }
+        
+        protected TransactionManagerTestRunner(ITestOutputHelper output)
         {
-            var transactionConfiguration = new TransactionsConfiguration();
-            tm = new TransactionManager(new TransactionLog(new MemoryTransactionLogStorage()), transactionConfiguration);
-
-            CancellationTokenSource cts = new CancellationTokenSource();
-            tm.StartAsync().Wait(cts.Token);
+            this.output = output;
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task StartCommitTransaction()
         {
-            var id = tm.StartTransaction(TimeSpan.FromMinutes(1));
+            var id = TransactionManager.StartTransaction(TimeSpan.FromMinutes(1));
             var info = new TransactionInfo(id);
-            tm.CommitTransaction(info);
+            TransactionManager.CommitTransaction(info);
             await WaitForTransactionCommit(id);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task TransactionTimeout()
         {
-            var id = tm.StartTransaction(TimeSpan.FromSeconds(1));
+            var id = TransactionManager.StartTransaction(TimeSpan.FromSeconds(1));
             var info = new TransactionInfo(id);
             await Task.Delay(3000);
 
             try
             {
-                tm.CommitTransaction(info);
+                TransactionManager.CommitTransaction(info);
                 await WaitForTransactionCommit(id);
                 Assert.True(false, "Transaction commit succeeded when it should have timed out");
             }
@@ -51,55 +44,55 @@ namespace UnitTests.TransactionsTests
             }
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task DependentTransaction()
         {
-            var id1 = tm.StartTransaction(TimeSpan.FromMinutes(1));
-            var id2 = tm.StartTransaction(TimeSpan.FromMinutes(2));
+            var id1 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(1));
+            var id2 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(2));
 
             var info = new TransactionInfo(id1);
-            tm.CommitTransaction(info);
+            TransactionManager.CommitTransaction(info);
             await WaitForTransactionCommit(id1);
 
             var info2 = new TransactionInfo(id2);
             info2.DependentTransactions.Add(id1);
-            tm.CommitTransaction(info2);
+            TransactionManager.CommitTransaction(info2);
             await WaitForTransactionCommit(id2);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task OutOfOrderCommitTransaction()
         {
-            var id1 = tm.StartTransaction(TimeSpan.FromMinutes(1));
-            var id2 = tm.StartTransaction(TimeSpan.FromMinutes(2));
+            var id1 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(1));
+            var id2 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(2));
 
             var info2 = new TransactionInfo(id2);
             info2.DependentTransactions.Add(id1);
 
-            tm.CommitTransaction(info2);
+            TransactionManager.CommitTransaction(info2);
             OrleansTransactionAbortedException e;
-            Assert.True(tm.GetTransactionStatus(id2, out e) == TransactionStatus.InProgress);
+            Assert.True(TransactionManager.GetTransactionStatus(id2, out e) == TransactionStatus.InProgress);
 
             var info = new TransactionInfo(id1);
-            tm.CommitTransaction(info);
+            TransactionManager.CommitTransaction(info);
 
             await WaitForTransactionCommit(id2);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task CascadingAbortTransaction()
         {
-            var id1 = tm.StartTransaction(TimeSpan.FromMinutes(1));
-            var id2 = tm.StartTransaction(TimeSpan.FromMinutes(2));
+            var id1 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(1));
+            var id2 = TransactionManager.StartTransaction(TimeSpan.FromMinutes(2));
 
             var info2 = new TransactionInfo(id2);
             info2.DependentTransactions.Add(id1);
 
-            tm.CommitTransaction(info2);
+            TransactionManager.CommitTransaction(info2);
             OrleansTransactionAbortedException abort;
-            Assert.True(tm.GetTransactionStatus(id2, out abort) == TransactionStatus.InProgress);
+            Assert.True(TransactionManager.GetTransactionStatus(id2, out abort) == TransactionStatus.InProgress);
 
-            tm.AbortTransaction(id1, new OrleansTransactionAbortedException(id1));
+            TransactionManager.AbortTransaction(id1, new OrleansTransactionAbortedException(id1));
 
             try
             {
@@ -121,7 +114,7 @@ namespace UnitTests.TransactionsTests
             while (DateTime.UtcNow < endTime)
             {
                 OrleansTransactionAbortedException e;
-                var result = tm.GetTransactionStatus(transactionId, out e);
+                var result = TransactionManager.GetTransactionStatus(transactionId, out e);
                 switch (result)
                 {
                     case TransactionStatus.Committed:
@@ -139,5 +132,11 @@ namespace UnitTests.TransactionsTests
 
             throw new TimeoutException("Timed out waiting for the transaction to complete");
         }
+
+        public void Dispose()
+        {
+            (this.TransactionManager as IDisposable)?.Dispose();
+        }
     }
+
 }

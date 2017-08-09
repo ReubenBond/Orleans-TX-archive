@@ -2,14 +2,11 @@
 using System.Threading.Tasks;
 using Orleans.Runtime.Configuration;
 using Orleans.TestingHost;
-using Orleans.Transactions;
-using Test.TransactionsTests;
 using TestExtensions;
 using Xunit;
 using Xunit.Abstractions;
-using Tester.TransactionsTests.Runners;
 
-namespace Tester.TransactionsTests.Memory
+namespace Orleans.Transactions.Tests
 {
     [TestCategory("BVT"), TestCategory("Transactions")]
     public class GoldenPathTransactionMemoryExternalTransactionManagerTests : GoldenPathTransactionTestRunner, IClassFixture<GoldenPathTransactionMemoryExternalTransactionManagerTests.Fixture>

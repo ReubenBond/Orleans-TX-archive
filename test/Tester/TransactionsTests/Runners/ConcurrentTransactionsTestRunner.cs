@@ -1,15 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using Orleans;
-using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
 using Xunit;
 using Xunit.Abstractions;
-using Orleans.Runtime;
 
-namespace Tester.TransactionsTests.Runners
+namespace Orleans.Transactions.Tests
 {
     /// <summary>
     /// A series of tests that run multiple transactions and can interleave them
