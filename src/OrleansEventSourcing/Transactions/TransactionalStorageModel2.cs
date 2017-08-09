@@ -147,6 +147,8 @@ namespace Orleans.EventSourcing.Transactions
         {
             public DateTime TimeStamp { get; set; }
 
+            public Guid TransactionId { get; set; }
+
             public List<ITransactionalResource> Participants { get; set; } = new List<ITransactionalResource>();
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)

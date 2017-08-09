@@ -106,6 +106,7 @@ namespace Orleans.Transactions
             {
                 await tm.Handle(new CommitRequest()
                 {
+                    TransactionId = transactionInfo.TransactionId,
                     Participants = participants,
                     TimeStamp = transactionInfo.TimeStamp
                 });

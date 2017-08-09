@@ -120,6 +120,8 @@ namespace Orleans.Transactions
         /// </summary>
         public DateTime TimeStamp;
 
+        public Guid TransactionId;
+
         public override string ToString()
         {
             return $"ConfirmRequest({TimeStamp})";
@@ -141,6 +143,8 @@ namespace Orleans.Transactions
         /// timestamp of the transaction to commit
         /// </summary>
         public DateTime TimeStamp;
+
+        public Guid TransactionId;
 
         /// <summary>
         /// list of participants of the transaction

@@ -615,6 +615,7 @@ namespace Orleans.EventSourcing.Transactions
 
             var commitrecord = new StorageModel2<TState, TEvent>.CommitEvent()
             {
+                TransactionId = request.TransactionId,
                 TimeStamp = request.TimeStamp,
                 Participants = request.Participants
             };
@@ -639,7 +640,7 @@ namespace Orleans.EventSourcing.Transactions
 
             foreach (var p in cr.Participants)
             {
-                tasks.Add(p.Handle(new ConfirmRequest() { TimeStamp = cr.TimeStamp }));
+                tasks.Add(p.Handle(new ConfirmRequest() { TransactionId = cr.TransactionId, TimeStamp = cr.TimeStamp }));
             }
 
             await Task.WhenAll(tasks);
