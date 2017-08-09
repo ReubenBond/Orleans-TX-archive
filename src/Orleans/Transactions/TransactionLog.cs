@@ -83,7 +83,7 @@ namespace Orleans.Transactions
 
             currentLogMode = TransactionLogOperatingMode.AppendMode;
 
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public async Task<long> GetStartRecord()

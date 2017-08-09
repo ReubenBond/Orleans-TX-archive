@@ -143,7 +143,7 @@ namespace Orleans.Transactions
             {
                 Rollback(transactionId);
             }
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         /// <summary>

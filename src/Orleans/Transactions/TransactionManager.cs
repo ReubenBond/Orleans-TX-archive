@@ -115,7 +115,7 @@ namespace Orleans.Transactions
         {
             this.Dispose(true);
 
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public long StartTransaction(TimeSpan timeout)
