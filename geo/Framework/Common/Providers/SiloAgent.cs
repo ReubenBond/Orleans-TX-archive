@@ -52,8 +52,7 @@ namespace GeoBenchmarks.Common.Providers
         private async Task CopyLog(TestCoordinates coordinates)
         {
             var testdir = await TestResultStorage.GetOrCreateTestDirectory(coordinates.testname);
-            var scenariodir = testdir.GetDirectoryReference(coordinates.scenarioname);
-            var machinedir = scenariodir.GetDirectoryReference(SecUtility.Escape(Environment.MachineName));
+            var machinedir = testdir.GetDirectoryReference(SecUtility.Escape(Environment.MachineName));
 
             string[] logs = Directory.GetFiles(Environment.CurrentDirectory, "*.log");
             for(int i = 0; i < logs.Length; i++)
