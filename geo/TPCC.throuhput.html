@@ -44,6 +44,7 @@
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
                         ItemGrainBuckets: 100,
+                        NumberOfOrdersToInit:3000,
                         Robots: 10,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -59,13 +60,14 @@
                     // Robots must be 1 here for local runs,
                     prototype = {
                         InitializeDB: true,
-                        IsDebugTest: false,
+                        IsDebugTest: true,
                         commentsOn: true,
                         NumberOfWarehouses: 1,
-                        NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000,
+                        NumberOfDistricts: 3,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,
+                        ItemGrainBuckets: 10,
+                        NumberOfOrdersToInit: 30,
                         Robots: 1,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -100,8 +102,9 @@
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
+                        NumberOfOrdersToInit: prototype.NumberOfOrdersToInit,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "Payment",
+                       BenchmarkOperation: "NewOrder",
                     });
 
                 };

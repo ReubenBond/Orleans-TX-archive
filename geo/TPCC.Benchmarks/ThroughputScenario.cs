@@ -74,16 +74,20 @@ namespace TPCC.Benchmarks
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
                 }
-                //context.Trace("InitializeRobot: create items");
-                //if (!await Initialization.PopulateItems(context, parameters, maxConcurrency))
-                //{
-                //    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
-                //}            
+         
                 context.Trace("InitializeRobot: create items and stock");
                 if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
                 }
+
+                context.Trace("InitializeRobot: create orders");
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
+                }
+
+
                 context.Trace("Done populating the database acording to TPCC spec.");
             }
             else
@@ -150,53 +154,31 @@ namespace TPCC.Benchmarks
                                 // and add zero padding to make it four digit.
                                 string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
                                 // Order Lines
-                                int OrderLineCount = localrandom.Next(5, 15);
-                                List<OrderLine> OrderLines = new List<OrderLine>();
                                 DateTime NewOrderDateTime = DateTime.Now;
-                                // ToDo: simulate the case of entrying wrong Item Ids (spec 2.4.1.5)
-                                for (int i = 0; i < OrderLineCount; i++)
-                                {
-                                    OrderLine OrderLine = new OrderLine();
-                                    // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
-                                    int ItemNumber;
-                                    if (parameters.IsDebugTest)
-                                    {
-                                        ItemNumber = localrandom.Next(0, parameters.NumberOfItems - 1);
-                                    }
-                                    else
-                                    {
-                                        ItemNumber = Support.NURand(Constant, 8190, 0, parameters.NumberOfItems);
-                                    }
-                                    OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString("00000");
-                                    OrderLine.SupplyingWarehouseId = WarehouseId;
-                                    OrderLine.Quantity = localrandom.Next(1, 10);
-                                    OrderLine.EntryDate = NewOrderDateTime;
-                                    OrderLines.Add(OrderLine);
-                                }
-                                // create a new order transaction with the parameters just created
+                                List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(0, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+
                                 if (parameters.commentsOn)
                                 {
                                     context.Trace($"Issuing NewOrderTransaction " +
                                         $"with WarehouseId {WarehouseId}," +
                                         $"DistrictId {DistrictId}," +
                                         $"CustomerId {CustomerId}," +
-                                        $"OrderLineCount {OrderLineCount}," +
+                                        $"OrderLineCount {OrderLines.Count}," +
                                         $"NewOrderDateTime {NewOrderDateTime}," +
-                                        $"{OrderLineCount} OrderLines," +
                                         $".");
                                     foreach (OrderLine o in OrderLines)
                                     {
                                         context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                                     }
                                 }
-
-                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets);
+                                // create a new order transaction with the parameters just created
+                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
                                 context.Trace("New Order: Created New order op to run...");
                                 break;
 
                             case BenchmarkOperation.Payment:
                                 // RUNNING PAYMENT TRANSACTION
-                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, 9).ToString();
+                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
 
                                 // ToDo: get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
 
@@ -277,7 +259,8 @@ namespace TPCC.Benchmarks
                         requestLoopContext.RecordFailed();
                     }
                 }
-        }
+        
+            }
         }
     }
 }

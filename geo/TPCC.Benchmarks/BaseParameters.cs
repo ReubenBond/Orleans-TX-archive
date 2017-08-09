@@ -58,6 +58,11 @@ namespace TPCC.Benchmarks
         public int NumberOfItems { get; set; }
 
         /// <summary>
+        /// Number of orders to create on initialization
+        /// </summary>
+        public int NumberOfOrdersToInit { get; set; }
+
+        /// <summary>
         /// All stock/item info is partitioned into this amount of grains.
         /// Used for not keeping a grain per item/stock entry, which causes
         /// large activation/deactivation overhead.

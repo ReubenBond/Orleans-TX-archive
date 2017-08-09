@@ -10,6 +10,8 @@ using System.Diagnostics;
 using TPCC.Operations;
 using TPCC.Operations.StockBucket;
 using TPCC.Operations.ItemBucket;
+using TPCC.Operations.Order;
+using TPCC.Operations.District;
 
 namespace TPCC.Benchmarks
 {
@@ -77,7 +79,7 @@ namespace TPCC.Benchmarks
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Robot {myIndex} Creating Districts in W00...");
                 List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
-                for (int i=0; i < (parameters.NumberOfDistricts); i++)
+                for (int i = 0; i < (parameters.NumberOfDistricts); i++)
                 {
                     var DistrictCreationOp = new Operations.District.CreateDistrict
                     {
@@ -90,7 +92,7 @@ namespace TPCC.Benchmarks
                         Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
                         Tax = (double)rnd.Next(0, 2000) / 10000,
                         Balance = 30000.00,
-                        NextOrderId = 1
+                        NextOrderId = 2100 // the following 900 orders will be added by the order population
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
                 }
@@ -111,7 +113,7 @@ namespace TPCC.Benchmarks
                 return true;
             }
         }
-        
+
         /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
@@ -149,7 +151,7 @@ namespace TPCC.Benchmarks
                 var ItemBucketId = "W00-IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
                 SortedDictionary<string, ItemLine> ItemBucket = new SortedDictionary<string, ItemLine>();
 
-                for (int itemInBucketNumber=0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
+                for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                 {
                     var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
                     var itemId = Support.createItemIdFromNumber(itemNumber, "W00");
@@ -260,7 +262,7 @@ namespace TPCC.Benchmarks
             context.Trace($"Finished initializing items and stock; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
-        
+
         /// <summary>
         /// Create Customers following spec 4.3.3.1
         /// </summary>
@@ -289,7 +291,8 @@ namespace TPCC.Benchmarks
             string LastName;
             string LastNameCode;
 
-            for (int districtNumber = 0; districtNumber< parameters.NumberOfDistricts; districtNumber++) {
+            for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+            {
                 for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
                 {
                     if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
@@ -302,7 +305,7 @@ namespace TPCC.Benchmarks
                         LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
                     }
                     //LastName = LastNameCode;
-                    LastName = names[Convert.ToInt16(LastNameCode.Substring(0,1))] +
+                    LastName = names[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
                             names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
                             names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
 
@@ -334,7 +337,7 @@ namespace TPCC.Benchmarks
                         Discount = rnd.Next(0, 5) / 10.00,
                         Balance = -10.00,
                         State = "WA"
-                        
+
                     };
 
                     var CustomerCreationOp = new Operations.Customer.CreateCustomer
@@ -376,6 +379,93 @@ namespace TPCC.Benchmarks
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
             context.Trace($"Finished initializing Customers and History; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            return true;
+        }
+
+        /// <summary>
+        /// Create Orders following spec 4.3.3.1
+        /// </summary>
+        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        /// <returns></returns>
+        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        {
+            int Initialized = 0;
+            Stopwatch stopwatch = new Stopwatch();
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
+            var DistrictAddOrderTasks = new ThrottledTaskList<Task<Tuple<bool, double, string>>>(maxConcurrency);
+            bool IsLocal = true;
+            double TotalOrderAmount = 0;
+            Random localrandom = new Random();
+            string WarehouseId = "W00";
+            for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+            {
+                var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
+                for (int orderNumber = context.RobotNumber; orderNumber < parameters.NumberOfOrdersToInit; orderNumber += parameters.Robots)
+                {
+                    var CustomerId = Support.generateRandomCustomerId(false, parameters.CustomersPerDistrict, localrandom, 1, DistrictId);
+                    var NewOrderId = Support.createOrderId(CustomerId, orderNumber);
+                    DateTime NewOrderDateTime = DateTime.Now;
+                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+
+                    foreach (OrderLine orderLine in OrderLines)
+                        TotalOrderAmount += orderLine.Amount;
+                        
+
+                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
+                    {
+                        OrderId = NewOrderId,
+                        CustomerId = CustomerId,
+                        AllLocal = IsLocal,
+                        OrderLines = OrderLines,
+                        TotalAmount = TotalOrderAmount
+                    }));
+                    if (parameters.commentsOn)
+                    {
+                        context.Trace($"Populating new order " +
+                            $"with OrderId {NewOrderId}," +
+                            $"DistrictId {DistrictId}," +
+                            $"CustomerId {CustomerId}," +
+                            $"TotalAmount {TotalOrderAmount}," +
+                            $".");
+                        foreach (OrderLine o in OrderLines)
+                        {
+                            context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                        }
+                    }
+
+                    if (orderNumber >= 2000)
+                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder{DistrictId = DistrictId, CustomerId = CustomerId}));
+                }
+
+            }
+            await Task.WhenAll(OrderCreationTasks);
+            foreach (Task<Tuple<bool, string>> Task in OrderCreationTasks)
+            {
+                if (!Task.Result.Item1)
+                {
+                    context.Trace($"Error while creating orders: {Task.Result.Item2}");
+                    return false;
+                }
+
+                Initialized++;
+            }
+            await Task.WhenAll(DistrictAddOrderTasks);
+            foreach (Task<Tuple<bool, double, string>> Task in DistrictAddOrderTasks)
+            {
+                if (!Task.Result.Item1)
+                {
+                    context.Trace($"Error while adding orders to districts: {Task.Result.Item3}");
+                    return false;
+                }
+                else
+                    context.Trace($"Created order {Task.Result.Item3}");
+
+                Initialized++;
+            }
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+            context.Trace($"Robot {context.RobotNumber} Finished initializing Orders; {Initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
     }
