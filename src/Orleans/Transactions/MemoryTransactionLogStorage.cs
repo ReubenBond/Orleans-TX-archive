@@ -26,7 +26,7 @@ namespace Orleans.Transactions
 
         public Task Initialize()
         {
-            return TaskDone.Done;
+            return Task.CompletedTask;
         }
 
         public Task<CommitRecord> GetFirstCommitRecord()
