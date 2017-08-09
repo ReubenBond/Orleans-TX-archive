@@ -44,7 +44,11 @@ namespace TPCC.Operations
 
         public bool IsTransactional { get; set; }
 
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket)
+
+        /// <summary>
+        /// The TPCC new order transaction
+        /// </summary>
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
@@ -70,36 +74,25 @@ namespace TPCC.Operations
             // ii.District(D_ID).get_order_info()
             // TODO: the following function only returns the tax now.
             // todo: defer the following line to the end.
-            Tuple<double, int> DistrictTaxAndOrder = await context.Perform(new District.GetTaxAndNextOrderId()
+            Tuple<bool, double, string> DistrictTaxAndOrder = await context.Perform(new District.AddNewOrder()
             {
-                DistrictId = DistrictId
+                DistrictId = DistrictId,
+                CustomerId = CustomerId
             });
-            double DistrictTax = DistrictTaxAndOrder.Item1;
-            int NewOrderNumber = DistrictTaxAndOrder.Item2;
+            if (!DistrictTaxAndOrder.Item1)
+            {
+                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {DistrictTaxAndOrder.Item3}");
+            }
+            double DistrictTax = DistrictTaxAndOrder.Item2;
+            string NewOrderId = DistrictTaxAndOrder.Item3;
 
             // iii.Customer(C_ID).get_order_info()
+            //vi.District(D_ID).add_new_order(O_ID)
+            // ToDo: looks like this could be deferred to the end.
             Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
             {
                 CustomerId = CustomerId
             });
-
-            // CREATE THE NEW ORDER'S ID
-            string NewOrderId = CustomerId + "-O" + NewOrderNumber.ToString().PadLeft(5,'0');
-
-            //vi.District(D_ID).add_new_order(O_ID)
-            // ToDo: looks like this could be deferred to the end.
-            var CurrentTask = await context.Perform(new District.AddNewOrder()
-            {
-                DistrictId = DistrictId,
-                OrderId = NewOrderId
-            });
-            
-            if (!CurrentTask.Item1)
-            {
-                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {CurrentTask.Item2}");
-            }
-
-
             //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)
             List<Task<Tuple<bool,string, string>>> GetStockInfoTasks = new List<Task<Tuple<bool, string, string>>>();
@@ -172,7 +165,7 @@ namespace TPCC.Operations
 
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
             // moved the creation and insertion of the order to the end, as only now we have the total amount.
-            CurrentTask = await context.Perform(new Order.Create()
+            var CurrentTask = await context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
                 CustomerId = CustomerId,

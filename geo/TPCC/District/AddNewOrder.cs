@@ -8,20 +8,22 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable]
-    public class AddNewOrder : DistrictOperation, IMixedOperation<DistrictState, Tuple<bool, string>>
+    public class AddNewOrder : DistrictOperation, IMixedOperation<DistrictState, Tuple<bool, double, string>>
     {
-        public string OrderId { get; set; }
-
-        public Tuple<bool, string> Execute(DistrictState state)
+        public string CustomerId { get; set; }
+        public Tuple<bool, double, string> Execute(DistrictState state)
         {
             try
             {
-                state.NewOrders.Add(OrderId);
-                return new Tuple<bool, string>(true, "Ok.");
+                // CREATE THE NEW ORDER'S ID
+                string NewOrderId = Support.createOrderId(CustomerId, state.NextOrderId);
+                state.NextOrderId++;
+                state.NewOrders.Add(NewOrderId);
+                return new Tuple<bool, double, string>(true, state.Tax, NewOrderId);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
-                return new Tuple<bool, string>(false, e.StackTrace);
+                return new Tuple<bool, double, string>(false, 0,  e.StackTrace);
             }
         }
     }
