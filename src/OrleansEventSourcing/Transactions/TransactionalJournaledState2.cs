@@ -79,13 +79,11 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private bool ExitLock(Guid transactionId)
+        private bool LockHeld(Guid transactionId)
         {
             if (currentTransaction == transactionId)
             {
                 currentTransaction = null;
-
-                waitList.Release();
 
                 return true;
             }
@@ -93,6 +91,12 @@ namespace Orleans.EventSourcing.Transactions
             {
                 return false;
             }
+        }
+
+        private bool ExitLock(Guid transactionId)
+        {
+            waitList.Release();
+            return true;
         }
 
         private async Task LockBreaker()
@@ -466,11 +470,17 @@ namespace Orleans.EventSourcing.Transactions
 
         public async Task Prepare(PrepareRequest request)
         {
+ 
             // release the lock
-            if (!ExitLock(request.TransactionId))
+            if (!LockHeld(request.TransactionId))
             {
                 // the lock was lost (by timeout or by duplicate activations)
                 throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost lock");
+            }
+
+            if (request.ShouldUseEarlyLockRelease)
+            {
+                ExitLock(request.TransactionId);
             }
 
             // validate access counts
@@ -562,6 +572,9 @@ namespace Orleans.EventSourcing.Transactions
 
         public async Task Confirm(ConfirmRequest request)
         {
+            // Ensure lock is released always.
+            ExitLock(request.TransactionId);
+            
             // fulfill promise to release waiting dependents
             if (promises.TryGetValue(request.TimeStamp, out var tcs))
             {

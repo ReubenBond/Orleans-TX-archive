@@ -9,6 +9,7 @@ using Orleans.Runtime;
 using Orleans.Concurrency;
 using System.Threading;
 using System.Linq;
+using Orleans.Runtime.Configuration;
 
 namespace Orleans.Transactions
 {
@@ -55,6 +56,8 @@ namespace Orleans.Transactions
             var tm = participants[0];
             var allReads = transactionInfo.Participants.Values.All(count => count.Writes == 0);
 
+            var config = new ClusterConfiguration();
+
             if (logger.IsVerbose2) logger.Verbose2($"prepare {transactionInfo}"); 
 
             // ------ prepare phase
@@ -64,6 +67,7 @@ namespace Orleans.Transactions
             {
                 prepareTasks.Add(p.Handle(new PrepareRequest()
                 {
+                    ShouldUseEarlyLockRelease = config.Globals.Transactions.UseEarlyLockRelease,
                     TimeStamp = transactionInfo.TimeStamp,
                     TransactionId = transactionInfo.TransactionId,
                     TransactionManager = tm,

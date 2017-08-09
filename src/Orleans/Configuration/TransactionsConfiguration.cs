@@ -9,6 +9,8 @@ namespace Orleans.Transactions
     {
         public const string DefaultTableName = "OTXLog";
 
+        public bool UseEarlyLockRelease { get; set; } = true;
+
         /// <summary>
         /// The LogStorageType as string.
         /// </summary>

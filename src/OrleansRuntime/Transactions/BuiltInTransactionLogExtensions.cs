@@ -8,6 +8,12 @@ namespace Orleans.Transactions
     /// </summary>
     public static class BuiltInTransactionLogExtensions
     {
+        public static void UseEarlyLockRelease(
+            this ClusterConfiguration config)
+        {
+            config.Globals.Transactions.UseEarlyLockRelease = true;
+        }
+
         /// <summary>
         /// Configures the transaction manager to use <see cref="MemoryTransactionLogStorage"/>.
         /// </summary>

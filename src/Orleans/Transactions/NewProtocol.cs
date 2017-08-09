@@ -62,6 +62,8 @@ namespace Orleans.Transactions
         /// </summary>
         public Guid TransactionId;
 
+        public bool ShouldUseEarlyLockRelease;
+
         /// <summary>
         /// number of reads/writes performed to this resource by this transaction
         /// </summary>
