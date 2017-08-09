@@ -206,7 +206,7 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                if (parameters.IsDebugTest)
+                if (parameters.commentsOn)
                 {
                     context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
                     foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
@@ -229,7 +229,7 @@ namespace TPCC.Benchmarks
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
 
-                if (parameters.IsDebugTest)
+                if (parameters.commentsOn)
                 {
                     context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
                     foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)

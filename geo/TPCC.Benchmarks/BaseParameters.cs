@@ -23,6 +23,16 @@ namespace TPCC.Benchmarks
         public bool IsDebugTest { get; set; }
 
         /// <summary>
+        /// Initialize the DB or not.
+        /// </summary>
+        public bool InitializeDB { get; set; }
+
+        /// <summary>
+        /// Show tracing or not.
+        /// </summary>
+        public bool commentsOn { get; set; }
+
+        /// <summary>
         /// Number of robots to run
         /// </summary>
         public int Robots { get; set; }

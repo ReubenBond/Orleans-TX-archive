@@ -43,42 +43,52 @@ namespace TPCC.Benchmarks
         {
             var robot = new Robot(context, parameters);
 
-            context.Trace($"InitializeRobot :{context.RobotNumber};" +
-                $"Warehouses: {parameters.NumberOfWarehouses};" +
-                $"Districts: {parameters.NumberOfDistricts};" +
-                $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
-                $"Items: {parameters.NumberOfItems};" +
-                $"Debug mode: {parameters.IsDebugTest};" +
-                $"");
+            if (parameters.InitializeDB)
+            {
 
 
-            int maxConcurrency = 100;
+                context.Trace($"InitializeRobot :{context.RobotNumber};" +
+                    $"Warehouses: {parameters.NumberOfWarehouses};" +
+                    $"Districts: {parameters.NumberOfDistricts};" +
+                    $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
+                    $"Items: {parameters.NumberOfItems};" +
+                    $"Debug mode: {parameters.IsDebugTest};" +
+                    $"Debug mode: {parameters.commentsOn};" +
+                    $"");
 
-            context.Trace("InitializeRobot: create warehouses");
-            if (!await Initialization.CreateWarehouses(context, parameters)){
-                throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+
+                int maxConcurrency = 100;
+
+                context.Trace("InitializeRobot: create warehouses");
+                if (!await Initialization.CreateWarehouses(context, parameters))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+                }
+                context.Trace("InitializeRobot: create districts");
+                if (!await Initialization.CreateDistricts(context, parameters))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
+                }
+                context.Trace("InitializeRobot: create customers");
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
+                }
+                //context.Trace("InitializeRobot: create items");
+                //if (!await Initialization.PopulateItems(context, parameters, maxConcurrency))
+                //{
+                //    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
+                //}            
+                context.Trace("InitializeRobot: create items and stock");
+                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
+                }
+                context.Trace("Done populating the database acording to TPCC spec.");
             }
-            context.Trace("InitializeRobot: create districts");
-            if (!await Initialization.CreateDistricts(context, parameters))
-            {
-                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
-            }
-            context.Trace("InitializeRobot: create customers");
-            if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency))
-            {
-                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
-            }
-            //context.Trace("InitializeRobot: create items");
-            //if (!await Initialization.PopulateItems(context, parameters, maxConcurrency))
-            //{
-            //    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
-            //}            
-            context.Trace("InitializeRobot: create items and stock");
-            if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency))
-            {
-                throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
-            }
-            context.Trace("Done populating the database acording to TPCC spec.");
+            else
+                context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
+
             return robot;
         }
 
@@ -164,7 +174,7 @@ namespace TPCC.Benchmarks
                                     OrderLines.Add(OrderLine);
                                 }
                                 // create a new order transaction with the parameters just created
-                                if (parameters.IsDebugTest)
+                                if (parameters.commentsOn)
                                 {
                                     context.Trace($"Issuing NewOrderTransaction " +
                                         $"with WarehouseId {WarehouseId}," +
@@ -202,7 +212,7 @@ namespace TPCC.Benchmarks
                                     PaymentDate=  PaymentDate,
                                      IsLocal = IsLocal};
 
-                                if (parameters.IsDebugTest)
+                                if (parameters.commentsOn)
                                 {
                                     context.Trace($"Issuing PAYMENT transaction " +
                                         $"with WarehouseId {WarehouseId}," +
@@ -212,9 +222,9 @@ namespace TPCC.Benchmarks
                                         $"PaymentDate {PaymentDate}," +
                                         $"{IsLocal} IsLocal," +
                                         $".");
-                                }
 
-                                context.Trace("New Order: Created Payment transaction to run...");
+                                    context.Trace("New Order: Created Payment transaction to run...");
+                                }
                                 break;
                             default:
                                 throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
@@ -247,7 +257,7 @@ namespace TPCC.Benchmarks
                         }
                         else
                         {
-                            context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
+                            context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
                             requestLoopContext.RecordFailed();
                             //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                         }

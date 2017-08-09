@@ -13,7 +13,6 @@ namespace TPCC.Operations.StockBucket
         public string ItemId;
         public string DistrictId { get; set; }
         public int Quantity { get; set; }
-
         public Tuple<bool, string, string> Execute(StockBucketState state)
         {
             try
