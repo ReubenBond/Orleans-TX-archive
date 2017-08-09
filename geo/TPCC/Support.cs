@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
 
     public static class Support
     {
+        public static int orderStringSize = 5;
         public static int warehouseIdStringSize = 2;
         public static int districtIdStringSize = 1;
         public static int itemIdStringSize = 5;
@@ -62,6 +64,10 @@ namespace TPCC.Operations
         public static string getCustomerNumberFromId(string CustomerId)
         {
             return CustomerId.Substring(CustomerId.Length - customerdStringSize);
-        } 
+        }
+        public static string createOrderId(string CustomerId, int Ordernumber)
+        {
+            return CustomerId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
+        }
     }
 }
