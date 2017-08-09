@@ -54,7 +54,7 @@ namespace TPCC.Operations
             }
             else
             {
-                CustomerNumber = Support.NURand(Constant, 1023, 1, CustomersPerDistrict);
+                CustomerNumber = Support.NURand(Constant, 1023, 0, CustomersPerDistrict -1);
             }
             return DistrictId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
         }
