@@ -33,13 +33,13 @@
                 
                 if (cloud) {
                     prototype = {
-                        Accounts: 10000,
+                        Accounts: 15000,
                         StartLoad: 2,
-                        MaxLoad: 2000,
+                        MaxLoad: 5000,
                         RampDuration: 30,
-                        HoldDuration: 60,
+                        HoldDuration: 600,
                         Resolution: 2,
-                        LatencyLimit: 5000,
+                        LatencyLimit: 15000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
@@ -80,10 +80,13 @@
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-                    makeseries("SetBalance", "TransactionalJournaledState", true);   
-                    makeseries("SetBalance", "Grain", true);
-                    makeseries("OperationlessSetBalance", "TransactionalJournaledState", true);   
-                    makeseries("OperationlessSetBalance", "Grain", true);                   
+                    makeseries("DepositWithdrawTransfer", "TransactionalJournaledState", true);
+                    //makeseries("ParallelAccountToAccountTransfer", "TransactionalJournaledState", true);
+                    //makeseries("AccountToAccountTransfer", "TransactionalJournaledState", true);   
+                    //makeseries("AccountToAccountTransfer", "TransactionalState", true);
+                    //makeseries("AccountToAccountTransfer", "Grain", true);
+                    //makeseries("OperationlessSetBalance", "TransactionalJournaledState", true);   
+                    //makeseries("OperationlessSetBalance", "Grain", true);                   
                 }
 
                 if (cloud) {
