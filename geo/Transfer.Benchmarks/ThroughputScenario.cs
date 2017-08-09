@@ -195,6 +195,11 @@ namespace Transfer.Benchmarks
                             op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                             successful = await operationsClientContext.Perform(op);
                         }
+                        else if(parameters.BenchmarkOperation == BenchmarkOperation.DepositWithdrawTransfer)
+                        {
+                            op = new DepositWithdrawTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                            successful = await operationsClientContext.Perform(op);
+                        }
                         else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessSetBalance)
                         {
                             if (parameters.Implementation == GrainImplementations.TransactionalJournaledState)

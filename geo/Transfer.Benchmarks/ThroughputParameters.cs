@@ -13,7 +13,8 @@ namespace Transfer.Benchmarks
         ParallelAccountToAccountTransfer,
         NoOperation,
         SetBalance,
-        OperationlessSetBalance
+        OperationlessSetBalance,
+        DepositWithdrawTransfer
     }
 
     [Serializable]
