@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace Transfer.Operations.Bank
 {
+    [Serializable]
     public class DepositWithdrawTransfer : IComposedOperation<Tuple<bool, int>>
     {
         /// <summary>
