@@ -7,7 +7,7 @@ using GeoBenchmarks.Operations.Implementation;
 
 namespace GeoBenchmarks.Operations
 {
-    public interface IComposedOperation<TReturn>  
+    public interface IComposedOperation<TReturn> : IOperation
     {
         /// <summary>
         /// The definition of this operation. May perform zero or more other operations.

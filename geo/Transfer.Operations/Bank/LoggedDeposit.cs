@@ -28,14 +28,20 @@ namespace Transfer.Operations.Bank
                 Amount = Amount
             });
 
-
-            await context.Perform(new Log.Deposit()
+            var logOperation = new Log.Deposit()
             {
                 AccountNumber = To,
                 Amount = Amount
+            };
+
+            // Durably enqueue an operation to the log for later processing.
+            await context.Perform(new QueueOperation()
+            {
+                QueueName = "log",
+                Operation = logOperation
             });
 
-           return new Tuple<bool, int>(true, 0);
+            return new Tuple<bool, int>(true, 0);
         }
     }
 }

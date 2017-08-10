@@ -10,7 +10,7 @@ namespace GeoBenchmarks.Operations
     /// An operation that targets a storage record.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record</typeparam>
-    public interface IStorageOperation<TState>  
+    public interface IStorageOperation<TState> : IOperation
     {
         /// <summary>
         /// The key used to locate the storage record

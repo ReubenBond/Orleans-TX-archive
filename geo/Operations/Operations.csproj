@@ -124,6 +124,8 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Api\IOperation.cs" />
+    <Compile Include="Api\QueueOperation.cs" />
     <Compile Include="Api\StaticConfiguration.cs" />
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
