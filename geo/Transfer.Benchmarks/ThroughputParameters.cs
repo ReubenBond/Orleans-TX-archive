@@ -14,7 +14,8 @@ namespace Transfer.Benchmarks
         NoOperation,
         SetBalance,
         OperationlessSetBalance,
-        DepositWithdrawTransfer
+        DepositWithdrawTransfer,
+        LoggedDeposit
     }
 
     [Serializable]

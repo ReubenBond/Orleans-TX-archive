@@ -51,10 +51,12 @@
     <Compile Include="Bank\AccountToAccountTransfer.cs" />
     <Compile Include="Bank\Deposit.cs" />
     <Compile Include="Bank\DepositWithdrawTransfer.cs" />
+    <Compile Include="Bank\LoggedDeposit.cs" />
     <Compile Include="Bank\NoOperation.cs" />
     <Compile Include="Bank\ParallelAccountToAccountTransfer.cs" />
     <Compile Include="Bank\SetBalance.cs" />
     <Compile Include="CodeGeneration.cs" />
+    <Compile Include="Log\Deposit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
