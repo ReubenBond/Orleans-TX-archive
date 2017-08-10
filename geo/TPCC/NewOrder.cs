@@ -89,9 +89,10 @@ namespace TPCC.Operations
             // iii.Customer(C_ID).get_order_info()
             //vi.District(D_ID).add_new_order(O_ID)
             // ToDo: looks like this could be deferred to the end.
-            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.GetOrderInfo()
+            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
             {
-                CustomerId = CustomerId
+                CustomerId = CustomerId,
+                NewOrderId = NewOrderId
             });
             //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)

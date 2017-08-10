@@ -41,16 +41,18 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
+    <Compile Include="Customer\SetLatestOrderIdAndGetInfo - Copy.cs" />
     <Compile Include="History\CreateHistoryEntry.cs" />
     <Compile Include="History\HistoryOperation.cs" />
     <Compile Include="Customer\CreateCustomer.cs" />
     <Compile Include="District\CreateDistrict.cs" />
     <Compile Include="ItemBucket\CreateItemBucket.cs" />
+    <Compile Include="Order\GetInfo.cs" />
     <Compile Include="Order\OrderUtils.cs" />
     <Compile Include="StockBucket\CreateStockBucket.cs" />
     <Compile Include="Support.cs" />
     <Compile Include="Customer\CustomerOperation.cs" />
-    <Compile Include="Customer\GetOrderInfo.cs" />
+    <Compile Include="Customer\GetNameAndBalance.cs" />
     <Compile Include="Customer\NewPayment.cs" />
     <Compile Include="Customer\OrderWasDelivered.cs" />
     <Compile Include="Deliver.cs" />
@@ -61,7 +63,7 @@
     <Compile Include="ItemBucket\GetItemInfo.cs" />
     <Compile Include="ItemBucket\ItemBucketOperation.cs" />
     <Compile Include="Order\Create.cs" />
-    <Compile Include="Order\Item.cs" />
+    <Compile Include="ItemBucket\Item.cs" />
     <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
     <Compile Include="StockBucket\UpdateStock.cs" />

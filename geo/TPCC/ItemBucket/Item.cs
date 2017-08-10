@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TPCC.Operations.Order
+namespace TPCC.Operations.ItemBucket
 {
     [Serializable]
     public class Item

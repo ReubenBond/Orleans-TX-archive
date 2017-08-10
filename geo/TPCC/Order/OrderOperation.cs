@@ -33,5 +33,17 @@ namespace TPCC.Operations.Order
         public bool AllLocal { get; set; }
         public List<OrderLine> OrderLines { get; set; }
         public double TotalAmount { get; set; }
+
+        public override string ToString()
+        {
+            return $"OrderId = {OrderId}, " +
+                $"DistrictId = {DistrictId}, " +
+                $"WarehouseId = {WarehouseId}, " +
+                $"CustomerId = {CustomerId}, " +
+                $"EntryDate = {EntryDate}, " +
+                $"CarrierId = {CarrierId}, " +
+                $"TotalAmount = {TotalAmount}, " +
+                $"OrderLines: \n = {OrderLines.ToString()}, ";
+        }
     }
 }

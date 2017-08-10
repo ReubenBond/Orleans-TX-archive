@@ -136,9 +136,8 @@ namespace TPCC.Benchmarks
                         tracer?.Trace($"TPCC");
 
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-
                         IComposedOperation<Tuple<bool, string>> op;
-
+                        Tuple<bool, string> IsSuccesful;
                         //ToDo: now all transactions are local and served by one warehouse.
                         string WarehouseId = "W00";
 
@@ -205,8 +204,18 @@ namespace TPCC.Benchmarks
                                         $"{IsLocal} IsLocal," +
                                         $".");
 
-                                    context.Trace("New Order: Created Payment transaction to run...");
+                                    context.Trace("Created Payment transaction to run...");
                                 }
+                                break;
+                            case BenchmarkOperation.OrderStatus:
+                                // RUNNING ORDER STATUS TRANSACTION
+                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
+                                CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
+                                op = new OrderStatus
+                                {
+                                    CustomerId = CustomerId
+                                };
+                                context.Trace($"Created Order Status transactopn op to run for client {CustomerId}...");
                                 break;
                             default:
                                 throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
@@ -225,7 +234,7 @@ namespace TPCC.Benchmarks
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: {successful.Item2}");
+                                context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
                                 //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }

@@ -8,10 +8,12 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable]
-    public class GetOrderInfo : CustomerOperation, IReadOperation<CustomerState, Tuple<double, String, string>>
+    public class SetLatestOrderIdAndGetInfo : CustomerOperation, IMixedOperation<CustomerState, Tuple<double, String, string>>
     {
+        public string NewOrderId { get; set; }
         public Tuple<double, String, string> Execute(CustomerState state)
         {
+            state.LatestOrderId = NewOrderId;
             return new Tuple<double, String, string>(state.CustomerInfo.Discount, state.CustomerInfo.LastName, state.CustomerInfo.Credit);
         }
     }
