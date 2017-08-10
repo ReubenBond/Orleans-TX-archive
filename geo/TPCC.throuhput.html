@@ -59,7 +59,7 @@
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
-                        InitializeDB: false,
+                        InitializeDB: true,
                         IsDebugTest: true,
                         commentsOn: true,
                         NumberOfWarehouses: 1,
@@ -104,7 +104,7 @@
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         NumberOfOrdersToInit: prototype.NumberOfOrdersToInit,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "NewOrder",
+                       BenchmarkOperation: "OrderStatus",
                     });
 
                 };

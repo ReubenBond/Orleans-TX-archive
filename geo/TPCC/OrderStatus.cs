@@ -20,17 +20,24 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            Tuple<double, string, string, string, string> CustomerInfo = await context.Perform(new Customer.GetInfo()
+            try
             {
-                CustomerId = CustomerId,
-            });
+                Tuple<double, string, string, string, string> CustomerInfo = await context.Perform(new Customer.GetInfo()
+                {
+                    CustomerId = CustomerId,
+                });
 
-            OrderState OrderState = await context.Perform(new Order.GetInfo()
+                OrderState OrderState = await context.Perform(new Order.GetInfo()
+                {
+                    OrderId = CustomerInfo.Item4,
+                });
+
+                return new Tuple<bool, string>(true, OrderState.ToString());
+            }
+            catch (Exception e)
             {
-                OrderId = CustomerInfo.Item4,
-            });
-
-            return new Tuple<bool, string>(true, OrderState.ToString());
+                return new Tuple<bool, string>(false, $"OrderStatus for client {CustomerId} Failed while trying to execute Order.Create, \nexception was:\n {e.ToString()}"); ;
+            }
         }
     }
 }

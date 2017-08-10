@@ -47,6 +47,11 @@ namespace TPCC.Operations
             return warehouseId + "-I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
         }
 
+        public static string createCustomerId(int CustomerNumber, string districtId)
+        {
+            return districtId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+        }
+
         public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
         {
             int CustomerNumber;
@@ -58,7 +63,7 @@ namespace TPCC.Operations
             {
                 CustomerNumber = Support.NURand(Constant, 1023, 0, CustomersPerDistrict -1);
             }
-            return DistrictId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+            return createCustomerId(CustomerNumber, DistrictId);
         }
 
         public static string getCustomerNumberFromId(string CustomerId)

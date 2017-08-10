@@ -402,9 +402,9 @@ namespace TPCC.Benchmarks
             for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
             {
                 var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                for (int orderNumber = context.RobotNumber; orderNumber < parameters.NumberOfOrdersToInit; orderNumber += parameters.Robots)
+                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += parameters.Robots)
                 {
-                    var CustomerId = Support.generateRandomCustomerId(false, parameters.CustomersPerDistrict, localrandom, 1, DistrictId);
+                    var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                     var NewOrderId = Support.createOrderId(CustomerId, orderNumber);
                     DateTime NewOrderDateTime = DateTime.Now;
                     List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
@@ -442,7 +442,7 @@ namespace TPCC.Benchmarks
                         CustomerId = CustomerId
                     }));
 
-                    if (orderNumber >= parameters.NumberOfOrdersToInit / 10 * 7)
+                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
                         await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder{DistrictId = DistrictId, CustomerId = CustomerId}));
                 }
 
