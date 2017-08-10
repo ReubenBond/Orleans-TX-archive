@@ -104,8 +104,8 @@ namespace Orleans.Azure.Silos
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
 
             // defaults
-            config.AddSimulationStorageProvider("Default", 10);
-            config.AddSimulationLogConsistencyProvider("Default", 10);
+            config.AddSimulationStorageProvider("Default", 150);
+            config.AddSimulationLogConsistencyProvider("Default", 150);
 
             // configure transaction manager storage
             config.UseMemoryTransactionLog();
