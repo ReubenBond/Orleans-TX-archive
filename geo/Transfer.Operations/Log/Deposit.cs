@@ -8,27 +8,24 @@ using System.Threading.Tasks;
 
 namespace Transfer.Operations.Log
 {
-    public abstract class LogOperation
-    {
-        public string Key => "the-log-identifier";
-    }
-
     [Serializable]
     public class LogState
     {
-        public List<Object> OperationsLog { get; set; } = new List<Object>();
+        public List<String> Log { get; set; } = new List<String>();
     }
 
     [Serializable, Immutable]
-    public class Deposit : LogOperation, IUpdateOperation<LogState>
+    public class Deposit : IUpdateOperation<LogState>
     {
+        public String Key => AccountNumber.ToString();
+
         public Guid AccountNumber { get; set; }
 
         public int Amount { get; set; }
 
         public void Execute(LogState state)
         {
-            state.OperationsLog.Add(this);
+            state.Log.Add($"Deposited {Amount} into {AccountNumber}.");
         }
     }
 }
