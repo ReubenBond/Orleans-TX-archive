@@ -36,20 +36,12 @@ namespace Transfer.Operations.Bank
 
             if (rand > 90)
             {
-                var withdrawTask = context.Perform(new Account.AbortingWithdrawal()
+                await context.Perform(new ParallelAccountToAccountTransfer
                 {
-                    AccountNumber = From,
+                    From = From,
+                    To = To,
                     Amount = Amount
                 });
-
-                var depositTask = context.Perform(new Account.Deposit()
-                {
-                    AccountNumber = To,
-                    Amount = Amount
-                });
-
-                var withdrawalResult = await withdrawTask;
-                await depositTask;
             }
             else if (rand % 2 == 0)
             {
