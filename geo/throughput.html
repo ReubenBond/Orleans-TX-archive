@@ -35,9 +35,9 @@
                     prototype = {
                         Accounts: 15000,
                         StartLoad: 2,
-                        MaxLoad: 5000,
+                        MaxLoad: 3000,
                         RampDuration: 30,
-                        HoldDuration: 600,
+                        HoldDuration: 60,
                         Resolution: 2,
                         LatencyLimit: 15000,
                         ThroughputWindow: 5,
@@ -51,7 +51,7 @@
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 2,
-                        LatencyLimit: 300,
+                        LatencyLimit: 15000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
@@ -67,9 +67,10 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (operation, implementation, avoidContention) {
+                var makeseries = function (prefix, operation, implementation, avoidContention) {
 
                     spec.scenarios.push({
+                        Prefix: prefix,
                         Accounts: prototype.Accounts,
                         Implementation: implementation,
                         BenchmarkOperation: operation,
@@ -79,14 +80,8 @@
                 };
 
                 // Generate varying scenarios for each.
-                function makeall(accountrate) {
-                    makeseries("DepositWithdrawTransfer", "TransactionalJournaledState", true);
-                    //makeseries("ParallelAccountToAccountTransfer", "TransactionalJournaledState", true);
-                    //makeseries("AccountToAccountTransfer", "TransactionalJournaledState", true);   
-                    //makeseries("AccountToAccountTransfer", "TransactionalState", true);
-                    //makeseries("AccountToAccountTransfer", "Grain", true);
-                    //makeseries("OperationlessSetBalance", "TransactionalJournaledState", true);   
-                    //makeseries("OperationlessSetBalance", "Grain", true);                   
+                function makeall(prefix, accountrate) {
+                    makeseries("EarlyLockReleaseDisabled", "DepositWithdrawTransfer", "TransactionalJournaledState", false);
                 }
 
                 if (cloud) {
