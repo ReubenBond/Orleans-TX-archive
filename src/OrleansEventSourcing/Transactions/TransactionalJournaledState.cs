@@ -642,6 +642,8 @@ namespace Orleans.EventSourcing.Transactions
 
         private MetaData metaData;
 
+        private HashSet<string> prepared;
+
         public async Task<KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>> ReadStateFromStorage()
         {
             var result = await this.customStorage.Load();
@@ -663,14 +665,24 @@ namespace Orleans.EventSourcing.Transactions
 
             eTag = result.ETag;
 
+
+            prepared = new HashSet<string>();
+            var tentativeChanges = new SortedDictionary<TransactionalResourceVersion, TEvent>();
+
+            foreach (var kvp in result.PreparedEvents)
+            {
+                prepared.Add(kvp.Key);
+                var version = TransactionalResourceVersion.Parse(kvp.Key);
+                tentativeChanges.Add(version, kvp.Value);
+            }
+
             return new KeyValuePair<int, StorageModel<TState, TEvent, TransactionalResourceVersion>>
                 (metaData.UpdateCount, new StorageModel<TState, TEvent, TransactionalResourceVersion>()
                 { 
                     HighestRead = TransactionalResourceVersion.Create(metaData.HighestRead,0),
                     StableVersion = TransactionalResourceVersion.Parse(metaData.StableVersion),
                     StableState = result.StableState,
-                    TentativeChanges = result.PreparedEvents.Select(kvp =>  new KeyValuePair<TransactionalResourceVersion, TEvent>(
-                        TransactionalResourceVersion.Parse(kvp.Key), kvp.Value)).ToSortedDictionary()
+                    TentativeChanges = tentativeChanges
                 });
         }
 
@@ -685,45 +697,50 @@ namespace Orleans.EventSourcing.Transactions
             var preparedUpdatesInStorage = storageAdaptor.ConfirmedView.TentativeChanges;
 
             // assemble the batches
-            Dictionary<string, TEvent> prepare = new Dictionary<string, TEvent>();
-            List<string> confirm = new List<string>();
-            HashSet<string> cancel = new HashSet<string>();
+            Dictionary<string, TEvent> prepares = new Dictionary<string, TEvent>();
+            List<string> confirms = new List<string>();
+            HashSet<string> cancels = new HashSet<string>();
 
             foreach (var e in updates)
             {
-                var readEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent;
-                var prepareEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.PrepareEvent;
-                var confirmEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.ConfirmedEvent;
-                var cancelEvent = e as StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent;
-                if (readEvent != null)
+                if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.ReadEvent readEvent)
                 {
-                    if (readEvent.ReadingTransaction.TransactionId > metaData.HighestRead)
+                    if (metaData.HighestRead < readEvent.ReadingTransaction.TransactionId)
                         metaData.HighestRead = readEvent.ReadingTransaction.TransactionId;
                 }
-                else if (prepareEvent != null)
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.PrepareEvent prepareEvent)
                 {
-                    prepare.Add(prepareEvent.Version.ToString(), prepareEvent.Event);
+                    var key = prepareEvent.Version.ToString();
+                    prepared.Add(key);
+                    prepares.Add(key, prepareEvent.Event);
                 }
-                else if (confirmEvent != null)
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.ConfirmedEvent confirmEvent)
                 {
-                    // filter duplicates that may be introduced by extra commit calls
-                    if (preparedUpdatesInStorage.ContainsKey(confirmEvent.Version))
+                    var key = confirmEvent.Version.ToString();
+                    // filter duplicates that may be introduced by duplicate notifications
+                    if (prepared.Contains(key))
                     {
-                        confirm.Add(confirmEvent.Version.ToString());
+                        prepared.Remove(key);
+                        confirms.Add(key);
+                        metaData.StableVersion = key;
                     }
                 }
-                else if (cancelEvent != null)
+                else if (e is StorageModel<TState, TEvent, TransactionalResourceVersion>.CancelledEvent cancelEvent)
                 {
                     var key = cancelEvent.Version.ToString();
-                    if (prepare.ContainsKey(key))
+                    // filter duplicates that may be introduced by duplicate notifications
+                    if (prepared.Contains(key))
                     {
-                        // cancel out without ever going to storage
-                        prepare.Remove(key);
-                    }
-                    // filter duplicates that may be introduced by extra abort calls
-                    else if (preparedUpdatesInStorage.ContainsKey(cancelEvent.Version))
-                    {
-                        cancel.Add(key);
+                        prepared.Remove(key);
+                        if (prepares.ContainsKey(key))
+                        {
+                            // cancel out without ever going to storage
+                            prepares.Remove(key);
+                        }
+                        else 
+                        {
+                            cancels.Add(key);
+                        }
                     }
                 }
             }
@@ -732,7 +749,7 @@ namespace Orleans.EventSourcing.Transactions
             // write to storage
             try
             {
-                eTag = await this.customStorage.UpdateStorage(eTag, JsonConvert.SerializeObject(metaData), prepare, confirm, cancel);
+                eTag = await this.customStorage.UpdateStorage(eTag, JsonConvert.SerializeObject(metaData), prepares, confirms, cancels);
 
                 // all updates were successfully applied to storage.
                 return true;

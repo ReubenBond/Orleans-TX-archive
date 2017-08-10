@@ -24,6 +24,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2CustomStorage)]
         public async Task AbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int expected = 5;
@@ -46,6 +47,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2CustomStorage)]
         public async Task MultiGrainAbortTransactionOnExceptions(string transactionTestGrainClassName)
         {
             const int grainCount = TransactionTestConstants.MaxCoordinatedTransactions-1;
@@ -79,6 +81,7 @@ namespace Tester.TransactionsTests.Runners
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrainCustomStorage)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2CustomStorage)]
         public async Task AbortTransactionOnOrphanCalls(string transactionTestGrainClassName)
         {
             const int expected = 5;

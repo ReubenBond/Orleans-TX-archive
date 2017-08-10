@@ -1,24 +1,22 @@
-﻿using System;
+﻿using Orleans;
+using Orleans.Concurrency;
+using Orleans.EventSourcing.Transactions;
+using System;
 using System.Threading.Tasks;
-using Orleans;
 using Test.TransactionsTests;
 using UnitTests.GrainInterfaces;
-using Orleans.EventSourcing.Transactions;
-using Orleans.Concurrency;
 
 namespace UnitTests.Grains
 {
-    
- 
     [Reentrant] // TODO once we fix lock acquisition on message processing, remove this
-    public class JournaledStateTransactionalGrain2 : Grain, ITransactionTestGrain
+    public class JournaledStateTxGrain2CustomStorage : Grain, ITransactionTestGrain
     {
         private readonly ITransactionalJournaledState2<JournaledGrainData, IJournaledGrainDataEvent> data;
 
-        public JournaledStateTransactionalGrain2(
+        // override the constructor to change the configuration parameters
+        public JournaledStateTxGrain2CustomStorage(
             [TransactionalJournaledState(
-                LogConsistencyProviderName = TransactionTestConstants.StateStorageLogConsistency,
-                StorageName = TransactionTestConstants.TransactionStore
+                StorageName = TransactionTestConstants.CustomStorage
             )]
             ITransactionalJournaledState2<JournaledGrainData, IJournaledGrainDataEvent> data)
         {
@@ -28,25 +26,24 @@ namespace UnitTests.Grains
 
         public Task Set(int newValue)
         {
-            data.RaiseEvent(new SetEvent() { NewValue = newValue });
+            this.data.RaiseEvent(new SetEvent() { NewValue = newValue });
             return Task.CompletedTask;
         }
 
         public async Task<int> Add(int numberToAdd)
         {
-            await data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
-            var state = await data.GetState();
-            return state.Value;
+            await this.data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            return (await data.GetState()).Value;
         }
 
         public async Task<int> Get()
         {
-            return (await data.GetState()).Value;
+            return (await this.data.GetState()).Value;
         }
 
-        public Task<int> AddAndThrow(int numberToAdd)
+        public async Task<int> AddAndThrow(int numberToAdd)
         {
-            data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            await this.data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
             throw new Exception($"{GetType().Name} test exception");
         }
 
@@ -55,7 +52,6 @@ namespace UnitTests.Grains
             DeactivateOnIdle();
             return Task.CompletedTask;
         }
-
         private static void ApplicationFunction(JournaledGrainData state, IJournaledGrainDataEvent @event)
         {
             dynamic s = state;
@@ -63,8 +59,4 @@ namespace UnitTests.Grains
             s.Apply(e);
         }
     }
-
-
-
-
 }

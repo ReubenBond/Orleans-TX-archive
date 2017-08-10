@@ -132,7 +132,7 @@ namespace Tester.TransactionsTests.Azure
             foreach (var kvp in prepare)
             {
                 var entity = CustomTransactionalStorageEntity.CreateFromEvent(this.serializationManager, this.partitionKey, kvp.Key, kvp.Value);
-                prepared.Add(kvp.Key, CustomTransactionalStorageEntity.CreateFromEvent(this.serializationManager, this.partitionKey, kvp.Key, kvp.Value));
+                prepared.Add(kvp.Key, entity);
                 batchOperation.Insert(entity);
                 this.logger.Verbose($"Prepare {kvp.Key}");
             }

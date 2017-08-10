@@ -21,7 +21,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public DateTime StableVersion { get; set; }
 
-        public DateTime LastPrepared { get; set; }
+        public DateTime TimeStamp { get; set; }
 
         public DateTime CommitLowerBound { get; set; }
 
@@ -84,8 +84,8 @@ namespace Orleans.EventSourcing.Transactions
                     state.PrepareRecords.Add(this);
                 }
 
-                if (state.LastPrepared < TimeStamp)
-                    state.LastPrepared = TimeStamp;
+                if (state.TimeStamp < TimeStamp)
+                    state.TimeStamp = TimeStamp;
             }
         }
 
@@ -97,8 +97,8 @@ namespace Orleans.EventSourcing.Transactions
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                if (state.LastPrepared < TimeStamp)
-                    state.LastPrepared = TimeStamp;
+                if (state.TimeStamp < TimeStamp)
+                    state.TimeStamp = TimeStamp;
             }
         }
 
@@ -124,20 +124,18 @@ namespace Orleans.EventSourcing.Transactions
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                if (state.PrepareRecords.Count == 0
-                    || state.PrepareRecords[0].TimeStamp != TimeStamp)
+                var pos = state.PrepareRecords.FindIndex(pe => pe.TimeStamp == TimeStamp);
+                if (pos != -1)
                 {
-                    return; // must have already been confirmed.  
+                    var record = state.PrepareRecords[pos];
+                    state.PrepareRecords.RemoveAt(pos);
+
+                    // apply changes to stable state
+                    foreach (var change in record.Events)
+                        ApplicationFunction(state.StableState, change);
+
+                    state.StableVersion = record.TimeStamp;
                 }
-
-                var record = state.PrepareRecords[0];
-                state.PrepareRecords.RemoveAt(0);
-
-                // apply changes to stable state
-                foreach (var change in record.Events)
-                    ApplicationFunction(state.StableState, change);
-
-                state.StableVersion = record.TimeStamp;
             }
         }
 

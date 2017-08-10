@@ -149,7 +149,8 @@
     <Compile Include="Transactions\DeactivatingTransactionState.cs" />
     <Compile Include="Transactions\IDeactivatingTransactionState.cs" />
     <Compile Include="Transactions\JournaledStateTransactionalGrain.cs" />
-    <Compile Include="Transactions\JournaledStateTransactionalGrain2.cs" />
+    <Compile Include="Transactions\JournaledStateTxGrain2.cs" />
+    <Compile Include="Transactions\JournaledStateTxGrain2CustomStorage.cs" />
     <Compile Include="Transactions\JournaledStateTransactionalGrainCustomStorage.cs" />
     <Compile Include="Transactions\SingleStateDeactivatingTransactionalGrain.cs" />
     <Compile Include="Transactions\SingleStateTransactionalGrain.cs" />

@@ -30,7 +30,8 @@ namespace Orleans.EventSourcing.Transactions
         ITransactionalResource,
         ITransactionalJournaledState2<TState, TEvent>,
         IConfigurableTransactionalJournaledState,
-        IGrainBinder
+        IGrainBinder,
+        ICustomStorageInterface<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent>
 
         where TState : class, new()
         where TEvent : class
@@ -238,7 +239,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoWrite #{writeNumber} {info}");
 
-            info.RecordWrite(transactionalResource, storageAdaptor.TentativeView.LastPrepared);
+            info.RecordWrite(transactionalResource, storageAdaptor.TentativeView.TimeStamp);
 
             // add to list of events by this transaction
             events.Add(@event);
@@ -269,7 +270,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoRead {info}");
 
-            info.RecordRead(transactionalResource, storageAdaptor.TentativeView.LastPrepared);
+            info.RecordRead(transactionalResource, storageAdaptor.TentativeView.TimeStamp);
 
             if (logger.IsVerbose2)
             {
@@ -504,7 +505,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             else
             {
-                // create a preparation record
+                // create a read-preparation record
                 storageEvent = new StorageModel2<TState, TEvent>.ReadPrepareEvent()
                 {
                     TimeStamp = request.TimeStamp
@@ -723,6 +724,17 @@ namespace Orleans.EventSourcing.Transactions
             {
                 this.customStorage = serviceProvider.GetServiceByName<ICustomTransactionalStorage<TState, TEvent>>(
                         this.config.StorageName);
+                // if not found, try to get a factory for it
+                if (this.customStorage == null)
+                {
+                    var customStorageFactory = serviceProvider.GetServiceByName<ICustomTransactionalStorageFactory>(
+                        this.config.StorageName);
+
+                    if (customStorageFactory != null)
+                    {
+                        this.customStorage = customStorageFactory.Create<TState, TEvent>();
+                    }
+                }
             }
             if (this.customStorage != null)
             {
@@ -795,9 +807,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             // only used by old alg
             throw new NotImplementedException();
-        }
-
-      
+        }      
 
         #endregion
 
@@ -845,6 +855,220 @@ namespace Orleans.EventSourcing.Transactions
 
         #endregion
 
+        #region custom storage interface
+
+        [Serializable]
+        public class MetaData
+        {
+            public int UpdateCount { get; set; }
+
+            public DateTime StableVersion { get; set; }
+
+            public DateTime TimeStamp { get; set; }
+
+            public Dictionary<DateTime, PrepareRecord> PrepareRecords { get; set; }
+
+            public DateTime CommitLowerBound { get; set; }
+
+            public Dictionary<DateTime, StorageModel2<TState,TEvent>.CommitEvent> CommitRecords { get; set; } 
+        }
+
+        private string eTag;
+
+        private MetaData metaData;
+
+        private struct EventId
+        {
+            public DateTime TimeStamp { get; private set; }
+            public int WriteNumber { get; private set; }
+
+            public EventId(string source)
+            {
+                try
+                {
+                    var pos = source.IndexOf('#');
+                    TimeStamp = DateTime.Parse(source.Substring(0, pos));
+                    WriteNumber = int.Parse(source.Substring(pos + 1));
+                }
+                catch (Exception e)
+                {
+                    throw new FormatException($"cannot parse {nameof(EventId)}: {source}", e);
+                }
+            }
+
+            public static string ToString(DateTime timeStamp, int WriteNumber)
+            {
+                return $"{timeStamp:o}#{WriteNumber}";
+            }
+        }
+
+        public struct PrepareRecord
+        {
+            public ITransactionalResource TransactionManager { get; set; }
+            public int EventCount { get; set; }        
+        }
+
+        public async Task<KeyValuePair<int, StorageModel2<TState, TEvent>>> ReadStateFromStorage()
+        {
+            var result = await this.customStorage.Load();
+
+            if (string.IsNullOrEmpty(result.JsonMetaData))
+            {
+                // did not exist in storage yet
+                metaData = new MetaData()
+                {
+                    UpdateCount = 0,
+                    StableVersion = default(DateTime),
+                    TimeStamp = default(DateTime),
+                    PrepareRecords = new Dictionary<DateTime, PrepareRecord>(),
+                    CommitLowerBound = default(DateTime),
+                    CommitRecords = new Dictionary<DateTime, StorageModel2<TState, TEvent>.CommitEvent>()
+                };
+            }
+            else
+            {
+                metaData = JsonConvert.DeserializeObject<MetaData>(result.JsonMetaData, serializerSettings);
+            }
+
+            eTag = result.ETag;
+
+            var model = new StorageModel2<TState, TEvent>()
+            {
+                StableState = result.StableState,
+                StableVersion = metaData.StableVersion,
+                TimeStamp = metaData.TimeStamp,
+                CommitLowerBound = metaData.CommitLowerBound,
+                PrepareRecords = new List<StorageModel2<TState, TEvent>.PrepareEvent>()
+            };
+
+            // populate prepare records
+            StorageModel2<TState, TEvent>.PrepareEvent cur = null;
+            foreach (var kvp in result.PreparedEvents)
+            {
+                var id = new EventId(kvp.Key);
+                if (id.WriteNumber == 0)
+                {
+                    var info = metaData.PrepareRecords[id.TimeStamp];
+                    cur = new StorageModel2<TState, TEvent>.PrepareEvent()
+                    {
+                        Events = new List<TEvent>(info.EventCount),
+                        TimeStamp = id.TimeStamp,
+                        TransactionManager = info.TransactionManager
+                    };
+                    model.PrepareRecords.Add(cur);
+                }
+                cur.Events.Add(kvp.Value);
+            }
+
+            return new KeyValuePair<int, StorageModel2<TState, TEvent>> (metaData.UpdateCount, model);
+        }
+
+        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel2<TState, TEvent>.IEvent> updates, int expectedversion)
+        {
+            if (expectedversion != metaData.UpdateCount)
+            {
+                // somehow we got out of sync with storage
+                return false;
+            }
+
+            // assemble the batches
+            Dictionary<string, TEvent> prepares = new Dictionary<string, TEvent>();
+            List<string> confirms = new List<string>();
+            HashSet<string> cancels = new HashSet<string>();
+
+            foreach (var e in updates)
+            {
+                
+                if (e is StorageModel2<TState, TEvent>.ReadPrepareEvent readPrepareEvent)
+                {
+                    if (metaData.TimeStamp < readPrepareEvent.TimeStamp)
+                        metaData.TimeStamp = readPrepareEvent.TimeStamp;
+                }
+                else if (e is StorageModel2<TState, TEvent>.PrepareEvent prepareEvent)
+                {
+                    if (metaData.TimeStamp < prepareEvent.TimeStamp)
+                        metaData.TimeStamp = prepareEvent.TimeStamp;
+                    metaData.PrepareRecords.Add(prepareEvent.TimeStamp, new PrepareRecord()
+                    {
+                        TransactionManager = prepareEvent.TransactionManager,
+                        EventCount = prepareEvent.Events.Count
+                    });
+                    for (int i = 0; i < prepareEvent.Events.Count; i++)
+                    {
+                        prepares.Add(EventId.ToString(prepareEvent.TimeStamp, i), prepareEvent.Events[i]);
+                    }
+                }
+                else if (e is StorageModel2<TState, TEvent>.ConfirmedEvent confirmedEvent)
+                {
+                    // only applies if prepare record has not been removed already
+                    if (metaData.PrepareRecords.TryGetValue(confirmedEvent.TimeStamp, out var r))
+                    {
+                        metaData.PrepareRecords.Remove(confirmedEvent.TimeStamp);
+                        for (int i = 0; i < r.EventCount; i++)
+                        {
+                            confirms.Add(EventId.ToString(confirmedEvent.TimeStamp, i));
+                        }
+                        metaData.StableVersion = confirmedEvent.TimeStamp;
+                    }
+                }
+                else if (e is StorageModel2<TState, TEvent>.CancelledEvent cancelledEvent)
+                {
+                    // only applies if prepare record has not been removed already
+                    if (metaData.PrepareRecords.TryGetValue(cancelledEvent.TimeStamp, out var r))
+                    {
+                        metaData.PrepareRecords.Remove(cancelledEvent.TimeStamp);
+                        for (int i = 0; i < r.EventCount; i++)
+                        {
+                            var key = EventId.ToString(cancelledEvent.TimeStamp, i);
+                            if (prepares.ContainsKey(key))
+                            {
+                                // cancel out without ever going to storage
+                                prepares.Remove(key);
+                            }
+                            else
+                            {
+                                cancels.Add(key);
+                            }
+                        }
+                    }
+                }
+                else if (e is StorageModel2<TState, TEvent>.CommitEvent commitEvent)
+                {
+                    metaData.CommitRecords[commitEvent.TimeStamp] = commitEvent;
+                }
+                else if (e is StorageModel2<TState, TEvent>.RaiseCommitLowerBoundEvent raiseCommitLowerBoundEvent)
+                {
+                    metaData.CommitLowerBound = raiseCommitLowerBoundEvent.CommitLowerBound;
+                }
+                else if (e is StorageModel2<TState, TEvent>.CollectEvent collectEvent)
+                {
+                    metaData.CommitRecords.Remove(collectEvent.TimeStamp);
+                }
+            }
+            metaData.UpdateCount += updates.Count;
+
+            // write to storage
+            try
+            {
+                var jsonMetaData = JsonConvert.SerializeObject(metaData, serializerSettings);
+                eTag = await this.customStorage.UpdateStorage(eTag, jsonMetaData, prepares, confirms, cancels);
+
+                // all updates were successfully applied to storage.
+                return true;
+            }
+            // storage conflicts are reported by returning false
+            catch (EtagViolationException e)
+            {
+                logger.Info("{0} reload from storage triggered by e-tag mismatch {1}", logIdentity, e);
+
+                return false;
+            }
+            // other exceptions are left for the adaptor to catch and report
+        }
+
+        static JsonSerializerSettings serializerSettings = new JsonSerializerSettings() { TypeNameHandling = TypeNameHandling.Auto };
+
+        #endregion
 
     }
 }
