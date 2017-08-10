@@ -36,12 +36,15 @@
 
                 if (cloud) {
                     prototype = {
-                        IsDebugTest: true,
+                        InitializeDB: true,
+                        IsDebugTest: false,
+                        commentsOn: false,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
                         ItemGrainBuckets: 100,
+                        NumberOfOrdersToInit:3000,
                         Robots: 10,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -54,22 +57,25 @@
                         Trace: ""
                     };
                 } else {
-                    // Robots must be 1 here for local runs, 
+                    // Robots must be 1 here for local runs,
                     prototype = {
+                        InitializeDB: true,
                         IsDebugTest: true,
+                        commentsOn: true,
                         NumberOfWarehouses: 1,
-                        NumberOfDistricts: 10,
+                        NumberOfDistricts: 3,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
                         ItemGrainBuckets: 10,
+                        NumberOfOrdersToInit: 30,
                         Robots: 1,
                         RunClientsInSilo: true,
-                        StartLoad: 0,
-                        MaxLoad: 1,
+                        StartLoad: 2,
+                        MaxLoad: 5,
                         RampDuration: 1,
                         HoldDuration: 30,
                         Resolution: 2,
-                        LatencyLimit: 300,
+                        LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         Trace: "lt"
                     };
@@ -88,12 +94,15 @@
                 var makeseries = function (transactional) {
 
                     spec.scenarios.push({
+                        InitializeDB: prototype.InitializeDB,
                         IsDebugTest: prototype.IsDebugTest,
+                        commentsOn: prototype.commentsOn,
                         NumberOfWarehouses: prototype.NumberOfWarehouses,
                         NumberOfDistricts: prototype.NumberOfDistricts,
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
+                        NumberOfOrdersToInit: prototype.NumberOfOrdersToInit,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
                        BenchmarkOperation: "NewOrder",
                     });
@@ -109,6 +118,7 @@
 
                     }
 
+                    makeseries(true);
                     makeseries(false);
 
 

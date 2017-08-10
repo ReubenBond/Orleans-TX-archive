@@ -16,7 +16,7 @@ namespace TPCC.Benchmarks
     public class ThroughputParameters : BaseParameters
     {
         /// <summary>
-        /// Which operation should be used for the benchmark: one of the Bank.* classes.
+        /// Which operation should be used for the benchmark.
         /// </summary>
         public BenchmarkOperation BenchmarkOperation { get; set; }
 

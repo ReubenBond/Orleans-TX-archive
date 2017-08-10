@@ -27,12 +27,9 @@ namespace TPCC.Operations.Customer
 
         public string Key => CustomerId;
     }
-
     [Serializable]
-    public class CustomerState
+    public class CustomerInfo
     {
-        public string CustomerId { get; set; }
-        public String Data { get; set; }
         public double Discount { get; set; }
         public String Credit { get; set; }
         public String LastName { get; set; }
@@ -47,9 +44,17 @@ namespace TPCC.Operations.Customer
         public DateTime Since { get; set; }
         public double CreditLimit { get; set; }
         public double Balance { get; set; }
+
+    }
+    [Serializable]
+    public class CustomerState
+    {
+        public String Data { get; set; }
+        public CustomerInfo CustomerInfo { get; set; }
         public double YTDPayments { get; set; }
         public int PaymentCount { get; set; }
         public int DeliveryCount { get; set; }
         public string LatestOrderId { get; set; }
+
     }
 }

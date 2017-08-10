@@ -23,6 +23,16 @@ namespace TPCC.Benchmarks
         public bool IsDebugTest { get; set; }
 
         /// <summary>
+        /// Initialize the DB or not.
+        /// </summary>
+        public bool InitializeDB { get; set; }
+
+        /// <summary>
+        /// Show tracing or not.
+        /// </summary>
+        public bool commentsOn { get; set; }
+
+        /// <summary>
         /// Number of robots to run
         /// </summary>
         public int Robots { get; set; }
@@ -46,6 +56,11 @@ namespace TPCC.Benchmarks
         /// Number of Items
         /// </summary>
         public int NumberOfItems { get; set; }
+
+        /// <summary>
+        /// Number of orders to create on initialization
+        /// </summary>
+        public int NumberOfOrdersToInit { get; set; }
 
         /// <summary>
         /// All stock/item info is partitioned into this amount of grains.

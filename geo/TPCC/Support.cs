@@ -3,17 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
 
     public static class Support
     {
+        public static int orderStringSize = 5;
         public static int warehouseIdStringSize = 2;
         public static int districtIdStringSize = 1;
         public static int itemIdStringSize = 5;
         public static int itemBucketIdStringSize = itemIdStringSize - 1;
         public static int customerdStringSize = 4;
+        public static int maxCustomerDataLength = 500;
 
 
 
@@ -42,6 +45,29 @@ namespace TPCC.Operations
         public static string createItemIdFromNumber(int itemNumber, string warehouseId)
         {
             return warehouseId + "-I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
+        }
+
+        public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
+        {
+            int CustomerNumber;
+            if (IsDebugTest) //chose customer uniformly at random.
+            {
+                CustomerNumber = localrandom.Next(0, CustomersPerDistrict - 1);
+            }
+            else
+            {
+                CustomerNumber = Support.NURand(Constant, 1023, 0, CustomersPerDistrict -1);
+            }
+            return DistrictId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+        }
+
+        public static string getCustomerNumberFromId(string CustomerId)
+        {
+            return CustomerId.Substring(CustomerId.Length - customerdStringSize);
+        }
+        public static string createOrderId(string CustomerId, int Ordernumber)
+        {
+            return CustomerId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
         }
     }
 }
