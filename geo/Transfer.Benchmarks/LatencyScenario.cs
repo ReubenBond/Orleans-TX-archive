@@ -110,7 +110,7 @@ namespace Transfer.Benchmarks
                 try
                 {
                     var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-                    var op = new AccountToAccountTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
+                    var op = new DepositWithdrawTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
                     await operationsClientContext.Perform(op);
 
                     sw.Stop();
