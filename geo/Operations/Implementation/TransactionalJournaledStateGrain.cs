@@ -6,10 +6,11 @@ using System.Threading.Tasks;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Serialization;
+using Orleans.Concurrency;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
-
+    [Reentrant]
     public class TransactionalJournaledStateGrain<TState> : Grain, ITransactionalJournaledStateGrain<TState>
         where TState : class, new()
     {
