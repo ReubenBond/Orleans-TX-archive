@@ -20,8 +20,6 @@ namespace Transfer.Benchmarks
     [Serializable]
     public class ThroughputParameters : BaseParameters
     {
-        public String Prefix;
-
         /// <summary>
         /// Which operation should be used for the benchmark: one of the Bank.* classes.
         /// </summary>
@@ -79,7 +77,7 @@ namespace Transfer.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{Prefix}-{MaxLoad}maxload-{Accounts}accounts-{AvoidContention}avoid-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
+            return string.Format($"{base.Prefix}-{MaxLoad}maxload-{Accounts}accounts-{AvoidContention}avoid-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}-{BenchmarkOperation}");
         }
     }
 }

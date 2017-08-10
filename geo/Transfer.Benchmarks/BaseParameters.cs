@@ -15,6 +15,8 @@ namespace Transfer.Benchmarks
     [Serializable]
     public class BaseParameters
     {
+        public String Prefix { get; set; }
+
         /// <summary>
         /// Number of account grains
         /// </summary>
