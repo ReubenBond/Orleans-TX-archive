@@ -41,7 +41,7 @@ namespace Transfer.Operations.Bank
                 Operation = logOperation
             });
 
-            return new Tuple<bool, int>(true, 0);
+            return new Tuple<bool, int>(true, Amount);
         }
     }
 }
