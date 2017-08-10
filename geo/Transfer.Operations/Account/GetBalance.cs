@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace Transfer.Operations.Account
     /// <summary>
     /// Deposits money into an account.
     /// </summary>
-    [Serializable]
+    [Serializable, Immutable]
     public class GetBalance : AccountOperation, IReadOperation<AccountState, int>
     {
         public int Execute(AccountState state)

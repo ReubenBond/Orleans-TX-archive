@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace Transfer.Operations.Account
     /// <summary>
     /// Base class for all operations targeting accounts.
     /// </summary>
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class AccountOperation : IStorageOperation<AccountState>
     {
         /// <summary>

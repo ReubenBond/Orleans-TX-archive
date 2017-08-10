@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace Transfer.Operations.Account
     /// <summary>
     /// Tries to withdraw money from an account. Returns false if the balance is insufficient.
     /// </summary>
-    [Serializable]
+    [Serializable, Immutable]
     public class Withdrawal : AccountOperation, IMixedOperation<AccountState, Tuple<bool, int>>
     {
         /// <summary>
