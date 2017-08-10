@@ -11,7 +11,7 @@ namespace GeoBenchmarks.Operations
     [Serializable]
     public class QueueState
     {
-        public Queue<IOperation> Queue = new Queue<IOperation>();
+        public Queue<IUpdateOperation> Queue = new Queue<IUpdateOperation>();
     }
 
     [Serializable, Immutable]
@@ -21,7 +21,7 @@ namespace GeoBenchmarks.Operations
 
         public string Key => QueueName.ToString();
 
-        public IOperation Operation { get; set; }
+        public IUpdateOperation Operation { get; set; }
 
         public void Execute(QueueState state)
         {
