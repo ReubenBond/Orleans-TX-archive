@@ -26,6 +26,7 @@ namespace TPCC.Operations
             string noPendingOrder = "";
             for (int districtNumber=0; districtNumber < NumberOfDistricts; districtNumber++)
             {
+                //GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetItemInfo()
                 var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
                 string OrderIdToDeliver = await context.Perform(new District.GetOldestNewOrder()
                 {
@@ -33,7 +34,7 @@ namespace TPCC.Operations
                 });
                 if (OrderIdToDeliver == null)
                 {
-                    noPendingOrder += DistrictId;
+                    noPendingOrder += (", " + OrderIdToDeliver + ": " + DistrictId);
                     continue;
                 }
                 deliveredOrders += (", " + OrderIdToDeliver);

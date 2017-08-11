@@ -44,7 +44,6 @@
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
                         ItemGrainBuckets: 100,
-                        NumberOfOrdersToInit:3000,
                         Robots: 10,
                         RunClientsInSilo: true,
                         StartLoad: 2,
@@ -64,10 +63,9 @@
                         commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 300,
-                        NumberOfItems: 10000,
-                        ItemGrainBuckets: 100,
-                        NumberOfOrdersToInit: 300,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,
+                        ItemGrainBuckets: 10,
                         Robots: 1,
                         RunClientsInSilo: true,
                         StartLoad: 1,
@@ -102,9 +100,8 @@
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
-                        NumberOfOrdersToInit: prototype.NumberOfOrdersToInit,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "OrderStatus",
+                       BenchmarkOperation: "Delivery",
                     });
 
                 };
