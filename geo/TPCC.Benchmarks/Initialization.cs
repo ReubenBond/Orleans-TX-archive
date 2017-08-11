@@ -301,7 +301,7 @@ namespace TPCC.Benchmarks
                     }
                     else
                     {
-                        var RandomNumber = Support.NURand(1, 255, 0, 999);
+                        var RandomNumber = Support.NURand(rnd, 1, 255, 0, 999);
                         LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
                     }
                     //LastName = LastNameCode;
@@ -407,7 +407,7 @@ namespace TPCC.Benchmarks
                     var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                     var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                     DateTime NewOrderDateTime = DateTime.Now;
-                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
 
                     foreach (OrderLine orderLine in OrderLines)
                         TotalOrderAmount += orderLine.Amount;

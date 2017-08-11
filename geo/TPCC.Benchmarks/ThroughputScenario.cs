@@ -154,7 +154,7 @@ namespace TPCC.Benchmarks
                                 string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
                                 // Order Lines
                                 DateTime NewOrderDateTime = DateTime.Now;
-                                List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(0, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                                List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, 0, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
 
                                 if (parameters.commentsOn)
                                 {
