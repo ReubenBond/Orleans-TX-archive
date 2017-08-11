@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
-VisualStudioVersion = 15.0.26403.3
+VisualStudioVersion = 15.0.26228.9
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Framework", "Framework", "{4FFD5CB8-CA2D-4785-8F3A-C48FAEC3CF5A}"
 EndProject
@@ -92,7 +92,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TPCC.Operations", "TPCC\TPC
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TPCC", "TPCC", "{83FC0DB7-ECC2-4E68-94A0-3104E1B906D5}"
 	ProjectSection(SolutionItems) = preProject
-		TPCC.throuhput.html = TPCC.throuhput.html
+		TPCC.throughput.html = TPCC.throughput.html
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TPCC.Benchmarks", "TPCC.Benchmarks\TPCC.Benchmarks.csproj", "{D970CC9F-B1B5-4690-B386-C53A0FBA6366}"
