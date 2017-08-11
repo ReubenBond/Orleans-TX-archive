@@ -77,7 +77,6 @@ namespace TPCC.Operations
             Tuple<bool, double, string> DistrictTaxAndOrder = await context.Perform(new District.AddNewOrder()
             {
                 DistrictId = DistrictId,
-                CustomerId = CustomerId
             });
             if (!DistrictTaxAndOrder.Item1)
             {

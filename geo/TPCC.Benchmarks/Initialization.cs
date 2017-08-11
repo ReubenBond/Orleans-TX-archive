@@ -405,21 +405,24 @@ namespace TPCC.Benchmarks
                 for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += parameters.Robots)
                 {
                     var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
-                    var NewOrderId = Support.createOrderId(CustomerId, orderNumber);
+                    var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                     DateTime NewOrderDateTime = DateTime.Now;
                     List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
 
                     foreach (OrderLine orderLine in OrderLines)
                         TotalOrderAmount += orderLine.Amount;
-                        
 
+                    string CarrierId = null;
+                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
+                        CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
                     await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
                     {
                         OrderId = NewOrderId,
                         CustomerId = CustomerId,
                         AllLocal = IsLocal,
                         OrderLines = OrderLines,
-                        TotalAmount = TotalOrderAmount
+                        TotalAmount = TotalOrderAmount,
+                        CarrierId = CarrierId
                     }));
                     if (parameters.commentsOn)
                     {
@@ -443,7 +446,7 @@ namespace TPCC.Benchmarks
                     }));
 
                     if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
-                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder{DistrictId = DistrictId, CustomerId = CustomerId}));
+                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId }));
                 }
 
             }
@@ -466,8 +469,6 @@ namespace TPCC.Benchmarks
                 }
                 else
                     context.Trace($"Created order {Task.Result.Item3}");
-
-                Initialized++;
             }
             await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
             foreach (Task<Tuple<double, string, string>> Task in CustomerUpdateLatestOrderIdTasks)

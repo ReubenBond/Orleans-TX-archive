@@ -17,6 +17,7 @@ namespace TPCC.Operations
         public static int itemBucketIdStringSize = itemIdStringSize - 1;
         public static int customerdStringSize = 4;
         public static int maxCustomerDataLength = 500;
+        public static int carrierStringSize = 1;
 
 
 
@@ -70,9 +71,9 @@ namespace TPCC.Operations
         {
             return CustomerId.Substring(CustomerId.Length - customerdStringSize);
         }
-        public static string createOrderId(string CustomerId, int Ordernumber)
+        public static string createOrderId(string DistrictId, int Ordernumber)
         {
-            return CustomerId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
+            return DistrictId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
         }
     }
 }
