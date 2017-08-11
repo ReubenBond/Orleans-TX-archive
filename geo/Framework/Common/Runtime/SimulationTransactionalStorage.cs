@@ -8,7 +8,7 @@ using Orleans;
 using Orleans.Runtime.Configuration;
 using Orleans.Storage;
 
-namespace GeoBenchmarks.Common.Providers
+namespace GeoBenchmarks.Common.Runtime
 {
     public class SimulationTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()

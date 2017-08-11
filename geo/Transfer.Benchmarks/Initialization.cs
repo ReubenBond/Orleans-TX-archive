@@ -34,6 +34,43 @@ namespace Transfer.Benchmarks
         }
 
 
+        public static List<Guid> GetAccountPartition(Guid[] accounts, int numPartitions, int partition)
+        {
+            var list = new List<Guid>();
+            int pos = partition;
+            while (pos < accounts.Length)
+            {
+                list.Add(accounts[pos]);
+                pos += numPartitions;
+            }
+            return list;
+        }
+
+        public static async Task SetLogLevels(BaseParameters parameters, Action<string> trace)
+        {
+            try
+            {
+                var loglevels = parameters.OrleansLogLevels().ToList();
+                var mgtgrain = GrainClient.GrainFactory.GetGrain<Orleans.Runtime.IManagementGrain>(0);
+                var hosts = (await mgtgrain.GetHosts(true)).Keys.ToArray();
+                foreach (var kvp in loglevels)
+                    foreach (var host in hosts)
+                        try
+                        {
+                            await mgtgrain.SetLogLevel(new Orleans.Runtime.SiloAddress[1] { host }, kvp.Key, (int)kvp.Value);
+                            trace($"{host} logger {kvp.Key}={kvp.Value}");
+                        }
+                        catch (ArgumentException)
+                        {
+                            trace($"{host} logger {kvp.Key} not found");
+                        }         
+            }
+            catch (Exception e)
+            {
+                trace($"Error setting log level: {e}");
+            }
+        }
+
         /// <summary>
         /// Deposit money to a partition of the accounts
         /// </summary>
@@ -43,10 +80,10 @@ namespace Transfer.Benchmarks
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <param name="initialBalance">the initial balance to deposit</param>
         /// <returns></returns>
-        public static async Task DepositInitialMoney(IRobotContext context, BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance)
+        public static async Task DepositInitialMoney(BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, int initialBalance, Action<string> trace)
         {
-            context.Trace($"Initial balance being set to {initialBalance} starting at account {myIndex} to {numPartitions}");
-            context.Trace($"Accounts Length: {accounts.Length}");
+            trace($"Initial balance being set to {initialBalance} starting at account {myIndex} to {numPartitions}");
+            trace($"Accounts Length: {accounts.Length}");
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
@@ -62,7 +99,7 @@ namespace Transfer.Benchmarks
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
                 if (i % 100 == 0)
-                    context.Trace($"Accounts initialized: {i}");
+                    trace($"Accounts initialized: {i}");
 
                 initialized++;
             }
@@ -85,7 +122,7 @@ namespace Transfer.Benchmarks
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
 
-            context.Trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
         }
     }

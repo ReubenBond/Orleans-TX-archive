@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Common.Providers
+namespace GeoBenchmarks.Common.Runtime
 {
     public static class ConfigurationExtensions
     {

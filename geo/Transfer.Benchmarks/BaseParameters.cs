@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Orleans.Runtime;
 
 namespace Transfer.Benchmarks
 {
@@ -21,6 +22,16 @@ namespace Transfer.Benchmarks
         /// Number of account grains
         /// </summary>
         public int Accounts { get; set; }
+
+        /// <summary>
+        /// Configure whether the accounts are accessed concurrently or not
+        /// </summary>
+        public bool AvoidContention { get; set; }
+
+        /// <summary>
+        /// Which operation should be used for the benchmark: one of the Bank.* classes.
+        /// </summary>
+        public BenchmarkOperation BenchmarkOperation { get; set; }
 
         /// <summary>
         /// The mode in which to execute the transfers
@@ -43,11 +54,6 @@ namespace Transfer.Benchmarks
         /// </summary>
         public string TraceFlags { get; set; } = "";
 
-        public const char TraceRequestLoops = 'l';
-        public const char TraceTransactionalState = 't';
-        public const char TraceTransactionAgent = 'a';
-        public const char TraceTransactionParticipants = 'p';
-
         /// <summary>
         /// the random seed for this scenario
         /// if not explicitly specified, or specified as zero, it is filled
@@ -66,5 +72,22 @@ namespace Transfer.Benchmarks
             }
         }
 
+        public const char TraceRequestLoops = 'l';
+        public const char TraceTransactionParticipants = 'p';
+        public const char TraceTransactionAgent = 'a';
+
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels()
+        {
+
+            var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
+            yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
+
+            var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose2 : Severity.Info;
+            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
+            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", pSeverity);
+            yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
+
+        }
+    
     }
 }

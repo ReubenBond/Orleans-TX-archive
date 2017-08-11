@@ -25,11 +25,12 @@ using Orleans.Runtime.Configuration;
 using Orleans.Runtime.Host;
 using static Orleans.Runtime.Configuration.GlobalConfiguration;
 using GeoBenchmarks.Common;
-using GeoBenchmarks.Common.Providers;
+using GeoBenchmarks.Common.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
 using Orleans.Runtime.Transactions;
+using GeoBenchmarks.Operations;
 
 namespace Orleans.Azure.Silos
 {
@@ -104,8 +105,16 @@ namespace Orleans.Azure.Silos
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
 
             // defaults
-            config.AddSimulationStorageProvider("Default", 150);
-            config.AddSimulationLogConsistencyProvider("Default", 150);
+            config.AddSimulationStorageProvider("Default", RuntimeConfiguration.Instance.SimulatedStorageDelay);
+
+            if (!RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
+            {
+                config.AddSimulationLogConsistencyProvider("Default", RuntimeConfiguration.Instance.SimulatedStorageDelay);
+            }
+            else
+            {
+                config.AddCustomStorageInterfaceBasedLogConsistencyProvider("Default");
+            }
 
             // configure transaction manager storage
             config.UseMemoryTransactionLog();
@@ -132,7 +141,7 @@ namespace Orleans.Azure.Silos
             public IServiceProvider ConfigureServices(IServiceCollection services)
             {
                 // uncomment one of the following to choose the TM algorithm
-                if (GeoBenchmarks.Operations.StaticConfiguration.UsePerGrainTM)
+                if (RuntimeConfiguration.Instance.UsePerGrainTM)
                 {
                     services.UsePerGrainTM();
                 }
@@ -152,7 +161,10 @@ namespace Orleans.Azure.Silos
                 services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));
 
                 // we need the custom transaction storage
-                // services.AddSimulationTransactionalStorageProvider("Default");
+                if (RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
+                {
+                    services.AddSimulationTransactionalStorageProvider("Default");
+                }
 
                 return services.BuildServiceProvider();
             }

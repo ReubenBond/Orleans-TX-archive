@@ -11,7 +11,7 @@ using Orleans.Storage;
 using System.Threading;
 using Orleans.Providers;
 
-namespace GeoBenchmarks.Common.Providers
+namespace GeoBenchmarks.Common.Runtime
 {
     /// <summary>
     /// A log-consistency provider that does not store or replicate anything and commits all updates instantly.

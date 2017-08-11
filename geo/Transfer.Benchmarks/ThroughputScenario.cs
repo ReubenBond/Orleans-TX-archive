@@ -15,7 +15,7 @@ using Accounts.Grains;
 
 namespace Transfer.Benchmarks
 {
-    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName, IScenarioWithTracing
+    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName
     {
         public ThroughputParameters parameters;
 
@@ -48,24 +48,18 @@ namespace Transfer.Benchmarks
 
             await robot.DepositInitialMoney(context);
 
+            if (context.RobotNumber == 0)
+            {
+                context.Trace("setting log levels...");
+                await Initialization.SetLogLevels(parameters, context.Trace);
+            }
+
+
             context.Trace("done.");
 
             return robot;
         }
 
-        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
-        {
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionAgent))
-            {
-                yield return new KeyValuePair<string, Severity>("TransactionAgent", Severity.Verbose2);
-            }
-
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionParticipants))
-            {
-                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2);
-                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2);
-            }
-        }
 
         public class Robot : IRobot
         {
@@ -86,7 +80,7 @@ namespace Transfer.Benchmarks
 
             public Task DepositInitialMoney(IRobotContext context)
             {
-                return Initialization.DepositInitialMoney(context, parameters, accounts, numRobots, context.RobotNumber, 100, parameters.InitialBalance);
+                return Initialization.DepositInitialMoney(parameters, accounts, numRobots, context.RobotNumber, 100, parameters.InitialBalance, context.Trace);
             }
 
             public Task Cleanup()
@@ -104,48 +98,26 @@ namespace Transfer.Benchmarks
 
                 var stopwatch = new Stopwatch();
 
-                // Build list of accounts that only this request loop will touch, to avoid contention.
-                var RequestLoopAccounts = new List<Guid>();
-
-                // Ensure we have enough accounts for the scenario to complete correctly.
-                if ((parameters.MaxLoad * 2) > parameters.Accounts)
-                {
-                    throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
-                }
+                Guid[] RequestLoopAccounts;
 
                 if (parameters.AvoidContention)
                 {
-                    // Subdivide the list of accounts to avoid any possible contention.
-                    var RobotAccounts = new List<Guid>();
-
-                    // Get the list of all accounts for this particular robot.
-                    for (int i = context.RobotNumber; i < accounts.Length; i += numRobots)
+                    // Ensure we have enough accounts for the scenario to complete correctly.
+                    if ((parameters.MaxLoad * 2) > parameters.Accounts)
                     {
-                        RobotAccounts.Add(accounts[i]);
-                    }
-                    
-                    // Then get the list of all accounts for this particular request loop.
-                    var numberOfLoopsPerRobots = (int) parameters.MaxLoad / numRobots;
-                    for (int i = requestLoopContext.RequestLoopNumber; i < RobotAccounts.Count(); i += numberOfLoopsPerRobots)
-                    {
-                        RequestLoopAccounts.Add(RobotAccounts[i]);
+                        throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
                     }
 
-                    // Assert.
-                    var accountsPerRequestLoop = (int) parameters.Accounts / parameters.MaxLoad;
-                    if (RequestLoopAccounts.Count() < accountsPerRequestLoop)
-                    {
-                        throw new System.ArgumentException($"Loop {requestLoopContext.RequestLoopNumber}: too few accounts, is {RequestLoopAccounts.Count()} but should be {accountsPerRequestLoop}! [accounts: {parameters.Accounts}; maxload: {parameters.MaxLoad}]", "RequestLoopAccounts");
-                    }
+                    var mypartition = requestLoopContext.RequestLoopNumber + (context.RobotNumber * numRobots);
+
+                    if (mypartition >= parameters.MaxLoad)
+                        throw new System.InvalidOperationException("too many request loops");
+
+                    RequestLoopAccounts = Initialization.GetAccountPartition(accounts, parameters.MaxLoad, mypartition).ToArray();
                 }
                 else
                 {
-                    // Otherwise, use the full list of accounts.
-
-                    for (int i = 0; i < accounts.Length; i += 1)
-                    {
-                        RequestLoopAccounts.Add(accounts[i]);
-                    }
+                    RequestLoopAccounts = accounts;
                 }
 
                 while (!requestLoopContext.CancellationToken.IsCancellationRequested)
@@ -156,74 +128,22 @@ namespace Transfer.Benchmarks
                     {
                         // chose two different accounts at random from the account list
                         // (the destination account is the next in the list).
-                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Count());
+                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length);
 
                         // make sure not to go out of the bounds of the array.
-                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Count() - 1);
+                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Length - 1);
 
                         requestLoopContext.RecordStarted();
 
                         tracer?.Trace($"Transfer");
 
-                        var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-                        Tuple<bool, int> successful;
+                        var successful = await Dispatcher.Execute(
+                            parameters.BenchmarkOperation,
+                            RequestLoopAccounts[posAccToWithdrawFrom],
+                            RequestLoopAccounts[posAccToDepositTo],
+                            parameters
+                        );
 
-                        IComposedOperation<Tuple<bool, int>> op;
-
-                        if (parameters.BenchmarkOperation == BenchmarkOperation.AccountToAccountTransfer)
-                        {
-                            op = new AccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.SetBalance)
-                        {
-                            op = new SetBalance { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.Deposit)
-                        {
-                            op = new Deposit { To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.ParallelAccountToAccountTransfer)
-                        {
-                            op = new ParallelAccountToAccountTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.NoOperation)
-                        {
-                            op = new NoOperation { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if(parameters.BenchmarkOperation == BenchmarkOperation.DepositWithdrawTransfer)
-                        {
-                            op = new DepositWithdrawTransfer { From = RequestLoopAccounts[posAccToWithdrawFrom], To = RequestLoopAccounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                            successful = await operationsClientContext.Perform(op);
-                        }
-                        else if (parameters.BenchmarkOperation == BenchmarkOperation.OperationlessSetBalance)
-                        {
-                            if (parameters.Implementation == GrainImplementations.TransactionalJournaledState)
-                            {
-                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                                await Bank.TransactionalSetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
-                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
-                            }
-                            else if (parameters.Implementation == GrainImplementations.Grain)
-                            {
-                                var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                                await Bank.SetBalance(RequestLoopAccounts[posAccToDepositTo], parameters.TransferAmount);
-                                successful = new Tuple<bool, int>(true, parameters.TransferAmount);
-                            }
-                            else
-                            {
-                                throw new System.ArgumentException("Invalid grain implementation.", "parameters.Implementation");
-                            }
-                        }
-                        else
-                        {
-                            throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
-                        }
-                        
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 

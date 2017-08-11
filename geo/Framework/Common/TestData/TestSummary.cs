@@ -13,6 +13,8 @@ namespace GeoBenchmarks.Common
 
         public TestConfiguration configuration;
 
+        public RuntimeConfiguration runtimeConfiguration;
+
         public TestCoordinates coordinates;
 
         public JObject parameters;

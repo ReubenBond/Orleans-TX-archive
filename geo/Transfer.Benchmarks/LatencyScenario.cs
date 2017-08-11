@@ -18,7 +18,7 @@ using Transfer.Operations.Bank;
 
 namespace Transfer.Benchmarks
 {
-    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName, IScenarioWithTracing
+    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName
     {
         public LatencyParameters parameters;
 
@@ -45,18 +45,13 @@ namespace Transfer.Benchmarks
 
         public enum LatencyCategories
         {
-            success,
-            failure
+            ok,
+            preconditionfailed,
+            timeout,
+            exception
         };
 
 
-        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
-        {
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionalState))
-            {
-                yield return new KeyValuePair<string, Severity>("AccountGrain.storageAdaptor", Severity.Verbose3);
-            }
-        }
 
         public override async Task<IRobot> CreateRobot(IRobotContext context)
         {
@@ -70,23 +65,50 @@ namespace Transfer.Benchmarks
 
         public class Robot : IRobot
         {
-            public IRobotContext context;
-            public Random random;
-            public LatencyParameters parameters;
-            public Guid[] accounts;
+            private IRobotContext context;
+            private Random random;
+            private LatencyParameters parameters;
+            private Guid[] accountPartition;
+            private IRobotContext tracer = null;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
 
+                if (parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops))
+                    tracer = context;
+
                 context.Trace("getting the account list...");
 
-                accounts = Initialization.GetAccountList(parameters);
+                var accounts = Initialization.GetAccountList(parameters);
+
+                if (parameters.AvoidContention)
+                {
+                    accountPartition = Initialization.GetAccountPartition(accounts, parameters.Robots, context.RobotNumber).ToArray();
+                }
+                else
+                {
+                    accountPartition = accounts;
+                }
+
+                // Ensure we have enough accounts for the scenario to complete correctly.
+                if (accountPartition.Length < 1)
+                {
+                    throw new System.ArgumentException("not enough accounts", "parameters.Robots");
+                }
+
 
                 context.Trace("depositing initial money...");
 
-                await Initialization.DepositInitialMoney((GeoBenchmarks.Common.IRobotContext) context, parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance);
+                await Initialization.DepositInitialMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
+
+
+                if (context.RobotNumber == 0)
+                {
+                    context.Trace("setting log levels...");
+                    await Initialization.SetLogLevels(parameters, context.Trace);
+                }
 
                 context.Trace("done.");
 
@@ -98,10 +120,12 @@ namespace Transfer.Benchmarks
             {
                 // chose two different accounts at random from the account list
                 // (the destination account is the next in the list).
-                var posAccToWithdrawFrom = random.Next(0, parameters.Accounts);
+                var posAccToWithdrawFrom = random.Next(0, accountPartition.Length);
 
                 // make sure not to go out of the bounds of the array.
-                var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (parameters.Accounts - 1);
+                var posAccToDepositTo = (posAccToWithdrawFrom + 1) % accountPartition.Length;
+
+                tracer?.Trace("Issue Request");
 
                 // run the transfer
                 var sw = new Stopwatch();
@@ -109,17 +133,37 @@ namespace Transfer.Benchmarks
 
                 try
                 {
-                    var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-                    var op = new DepositWithdrawTransfer { From = accounts[posAccToDepositTo], To = accounts[posAccToDepositTo], Amount = parameters.TransferAmount };
-                    await operationsClientContext.Perform(op);
+                    var successful = await Dispatcher.Execute(
+                            parameters.BenchmarkOperation,
+                            accountPartition[posAccToWithdrawFrom],
+                            accountPartition[posAccToDepositTo],
+                            parameters
+                        );
 
                     sw.Stop();
-                    context.RecordLatency(nameof(LatencyCategories.success), (float)sw.Elapsed.TotalMilliseconds);
+
+                    if (successful.Item1)
+                    {
+                        tracer?.Trace("Success");
+                        context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
+                    }
+                    else
+                    {
+                        tracer?.Trace("Precondition Failed");
+                        context.RecordLatency(nameof(LatencyCategories.preconditionfailed), (float)sw.Elapsed.TotalMilliseconds);
+                    }
+                }
+                catch (TimeoutException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Timeout exception");
+                    context.RecordLatency(nameof(LatencyCategories.timeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {
                     sw.Stop();
-                    context.RecordLatency(nameof(LatencyCategories.failure), (float)sw.Elapsed.TotalMilliseconds);
+                    tracer?.Trace("Exception");
+                    context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
             }
 

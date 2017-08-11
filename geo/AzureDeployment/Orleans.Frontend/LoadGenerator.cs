@@ -519,6 +519,13 @@ namespace Orleans.FrontEnd
                                     }
                                 }
 
+                                //  Conductor -> LoadGenerator : END 
+                                if (msgtype == "END")
+                                {
+                                    if (currentscenario != null)
+                                        await currentscenario.shutdown();
+                                }
+
                                 //  Conductor -> LoadGenerator : START 
                                 else if (msgtype == "START")
                                 {

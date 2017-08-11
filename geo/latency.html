@@ -32,20 +32,29 @@
                 var cloud = false;
 
                 // Generate appropriate prototype;
-                var duration = 0;
                 var prototype = {};
 
                 if (cloud) {
-                    duration = 120;
-
                     prototype = {
-                        Robots: 100, Rate: 4, Duration: duration, Warmup: 5, Cooldown: 5, Trace: ""
+                        Accounts: 1,
+                        Robots: 1,
+                        Rate: 1,
+                        AvoidContention: false,
+                        Duration: 40,
+                        Warmup: 5,
+                        Cooldown: 5,
+                        TraceFlags: ""
                     };
                 } else {
-                    duration = 10;
-
                     prototype = {
-                        Robots: 10, Rate: 2, Duration: duration, Warmup: 1, Cooldown: 1, Trace: "lt"
+                        Accounts : 1,
+                        Robots: 1,
+                        Rate: 1,
+                        AvoidContention: false,
+                        Duration: 10,
+                        Warmup: 2,
+                        Cooldown: 2,
+                        TraceFlags: "lpa"
                     }
                 }
 
@@ -59,35 +68,20 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional, accountrate, duration) {
-
+                var makeseries = function (prefix, operation, implementation) {
                     spec.scenarios.push({
-                        Accounts: Math.round((prototype.Robots * prototype.Rate) / accountrate),
-                        Implementation: transactional ? "TransactionalJournaledState" : "Grain" ,
-                        Duration: duration
+                        Prefix: prefix,
+                        Implementation: implementation,
+                        BenchmarkOperation: operation,
                     });
-
                 };
 
-                // Generate varying scenarios for each.
-                function makeall(accountrate, duration) {
-                    if (transactionless) {
-                        makeseries(false, accountrate, duration);
-                    }
 
-                    makeseries(true, accountrate, duration);
-                }
 
-                if (cloud) {
-                    makeall(0.01, duration);
-                    makeall(0.1, duration);
-                    makeall(1, duration);
-                    makeall(10, duration);
-                    makeall(100, duration);
-                }
-                else {
-                    makeall(10, duration);
-                }
+
+                makeseries("single", "SetBalanceViaStateless", "TransactionalJournaledState");
+                makeseries("single", "SetBalance", "TransactionalJournaledState");
+ 
 
                 // Low to high for the number of clients.
                 spec.scenarios = spec.scenarios.reverse();
