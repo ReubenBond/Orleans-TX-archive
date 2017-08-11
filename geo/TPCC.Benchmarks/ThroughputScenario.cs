@@ -41,7 +41,7 @@ namespace TPCC.Benchmarks
 
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
-            var robot = new Robot(context, parameters);
+            var robot = new Robot(context, parameters, NumRobots);
 
             if (parameters.InitializeDB)
             {
@@ -56,7 +56,6 @@ namespace TPCC.Benchmarks
                     $"Debug mode: {parameters.commentsOn};" +
                     $"");
 
-
                 int maxConcurrency = 100;
 
                 context.Trace("InitializeRobot: create warehouses");
@@ -70,19 +69,19 @@ namespace TPCC.Benchmarks
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
                 }
                 context.Trace("InitializeRobot: create customers");
-                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
                 }
          
                 context.Trace("InitializeRobot: create items and stock");
-                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
                 }
 
                 context.Trace("InitializeRobot: create orders");
-                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
                 }
@@ -102,10 +101,12 @@ namespace TPCC.Benchmarks
             private readonly IRobotContext context;
             private readonly ThroughputParameters parameters;
             private readonly Random random;
+            private readonly int numRobots;
 
-            public Robot(IRobotContext context, ThroughputParameters parameters)
+            public Robot(IRobotContext context, ThroughputParameters parameters, int numRobots)
             {
                 this.context = context;
+                this.numRobots = numRobots;
                 this.parameters = parameters;
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }

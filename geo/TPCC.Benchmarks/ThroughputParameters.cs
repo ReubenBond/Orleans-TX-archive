@@ -74,7 +74,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{BenchmarkOperation}-{base.Robots}robots-{MaxLoad}maxload-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}");
+            return string.Format($"{BenchmarkOperation}-{MaxLoad}maxload-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}");
         }
     }
 }

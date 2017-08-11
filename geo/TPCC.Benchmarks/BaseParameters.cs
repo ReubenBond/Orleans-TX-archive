@@ -33,11 +33,6 @@ namespace TPCC.Benchmarks
         public bool commentsOn { get; set; }
 
         /// <summary>
-        /// Number of robots to run
-        /// </summary>
-        public int Robots { get; set; }
-
-        /// <summary>
         /// Number of Warehouses
         /// </summary>
         public int NumberOfWarehouses { get; set; }

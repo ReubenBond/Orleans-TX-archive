@@ -119,9 +119,9 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int numPartitions = parameters.Robots;
+            int numPartitions = numRobots;
             int myIndex = context.RobotNumber;
 
             context.Trace($"Robot {myIndex} Populating Stock...");
@@ -268,9 +268,9 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int numPartitions = parameters.Robots;
+            int numPartitions = numRobots;
             int myIndex = context.RobotNumber;
 
             context.Trace($"Robot {myIndex} populating Customers...");
@@ -387,7 +387,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int Initialized = 0;
             Stopwatch stopwatch = new Stopwatch();
@@ -402,7 +402,7 @@ namespace TPCC.Benchmarks
             for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
             {
                 var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += parameters.Robots)
+                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
                 {
                     var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                     var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
