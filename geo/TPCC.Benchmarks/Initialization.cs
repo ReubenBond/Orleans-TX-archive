@@ -415,15 +415,7 @@ namespace TPCC.Benchmarks
                     string CarrierId = null;
                     if (orderNumber >= parameters.CustomersPerDistrict  * 7 / 10)
                         CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
-                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
-                    {
-                        OrderId = NewOrderId,
-                        CustomerId = CustomerId,
-                        AllLocal = IsLocal,
-                        OrderLines = OrderLines,
-                        TotalAmount = TotalOrderAmount,
-                        CarrierId = CarrierId
-                    }));
+                    
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Populating new order " +
@@ -438,7 +430,17 @@ namespace TPCC.Benchmarks
                             context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                         }
                     }
-                    
+
+                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
+                    {
+                        OrderId = NewOrderId,
+                        CustomerId = CustomerId,
+                        AllLocal = IsLocal,
+                        OrderLines = OrderLines,
+                        TotalAmount = TotalOrderAmount,
+                        CarrierId = CarrierId
+                    }));
+
                     // update the customer's latest order id, needed by the order-status transaction.
                     await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
                     {
