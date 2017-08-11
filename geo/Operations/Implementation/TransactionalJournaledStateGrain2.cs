@@ -7,11 +7,12 @@ using Orleans;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Serialization;
 using Orleans.Concurrency;
+using Orleans.Runtime;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
     [Reentrant]
-    public class TransactionalJournaledStateGrain2<TState> : Grain, ITransactionalJournaledStateGrain2<TState>
+    public class TransactionalJournaledStateGrain2<TState> : Grain, IRemindable, ITransactionalJournaledStateGrain2<TState>
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
@@ -57,8 +58,20 @@ namespace GeoBenchmarks.Operations.Implementation
             return result;
         }
 
+        // TODO Is this actually being called?
+        Task IRemindable.ReceiveReminder(string reminderName, TickStatus status)
+        {
+            Console.WriteLine("Thanks for reminding me -- I almost forgot!");
+            return Task.CompletedTask;
+        }
+
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
+            if(op is IQueueOperation)
+            {
+                RegisterOrUpdateReminder("queue", TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            }
+
             return storageAdaptor.RaiseEvent(op);
         }
     }
