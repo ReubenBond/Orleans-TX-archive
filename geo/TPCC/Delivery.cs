@@ -22,31 +22,46 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
+            List<Task<string>> GetOrderIdTasks = new List<Task<string>>();
+            List<Task<Tuple<bool,string>>> ProcessOrderTasks = new List<Task<Tuple<bool, string>>>();
             string deliveredOrders = "";
             string noPendingOrder = "";
-            for (int districtNumber=0; districtNumber < NumberOfDistricts; districtNumber++)
+
+            for (int districtNumber = 0; districtNumber < NumberOfDistricts; districtNumber++)
             {
+
                 var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
-                string OrderIdToDeliver = await context.Perform(new District.GetOldestNewOrder()
+                GetOrderIdTasks.Add(context.Perform(new District.GetOldestNewOrder()
                 {
                     DistrictId = DistrictId
-                });
-                if (OrderIdToDeliver == null)
+                }));
+            }
+            await Task.WhenAll(GetOrderIdTasks);
+            foreach (Task<string> Task in GetOrderIdTasks) { 
+                if (Task.Result == null)
                 {
-                    noPendingOrder += DistrictId;
+                    noPendingOrder += (", " + Task.Result);
                     continue;
                 }
-                deliveredOrders += (", " + OrderIdToDeliver);
-                Tuple<bool, string> DeliveryOrderOp = await context.Perform(new Order.ProcessOrder()
+                deliveredOrders += (", " + Task.Result);
+
+                ProcessOrderTasks.Add(context.Perform(new Order.ProcessOrder()
                 {
-                    OrderId = OrderIdToDeliver,
+                    OrderId = Task.Result,
                     DeliveryDateTime = DeliveryDateTime,
                     CarrierId = CarrierId,
-                });
-                if (!DeliveryOrderOp.Item1)
-                    return new Tuple<bool, string>(false, $"Delivery of order fail when running Order.ProcessOrder if order:{OrderIdToDeliver}  \nexception was: {DeliveryOrderOp.Item2}");
-
+                }));
             }
+            await Task.WhenAll(ProcessOrderTasks);
+            foreach (Task<Tuple<bool, string>> Task in ProcessOrderTasks)
+            {
+                if (!Task.Result.Item1)
+                {
+                    return new Tuple<bool, string>(true, $"Delivery of orders failed with exception: {Task.Result.Item2}");
+                }
+            }
+
+
             return new Tuple<bool, string>(true, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
         }
     }

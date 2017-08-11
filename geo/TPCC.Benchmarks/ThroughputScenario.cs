@@ -223,7 +223,8 @@ namespace TPCC.Benchmarks
                                 {
                                     WarehouseId = WarehouseId,
                                     DeliveryDateTime = DateTime.Now,
-                                    CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0')
+                                    CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
+                                    NumberOfDistricts = parameters.NumberOfDistricts
                         };
                                 context.Trace($"Created Delivery transactopn op to run...");
                                 break;

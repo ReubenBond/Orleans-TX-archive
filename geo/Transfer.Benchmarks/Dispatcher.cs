@@ -16,14 +16,16 @@ namespace Transfer.Benchmarks
         SetBalance,
         Deposit,
         BalanceInquiry,
+        LoggedDeposit,
         SetBalanceViaStateless,
         DepositViaStateless,
         BalanceInquiryViaStateless,
+        LoggedDepositViaStateless,
         AccountToAccountTransfer,
         ParallelAccountToAccountTransfer,
         NoOperation,
         OperationlessSetBalance,
-        DepositWithdrawTransfer
+        DepositWithdrawTransfer,
     }
 
 
@@ -64,6 +66,17 @@ namespace Transfer.Benchmarks
                             To = to,
                             Amount = parameters.TransferAmount,
                             IsTransactional = (select == BenchmarkOperation.DepositViaStateless)
+                        };
+                        return await operationsClientContext.Perform(op);
+                    }
+                case BenchmarkOperation.LoggedDeposit:
+                case BenchmarkOperation.LoggedDepositViaStateless:
+                    {
+                        var op = new Transfer.Operations.Bank.LoggedDeposit
+                        {
+                            To = to,
+                            Amount = parameters.TransferAmount,
+                            IsTransactional = (select == BenchmarkOperation.LoggedDepositViaStateless)
                         };
                         return await operationsClientContext.Perform(op);
                     }

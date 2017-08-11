@@ -47,13 +47,13 @@
                     prototype = {
                         Accounts: 1000,
                         StartLoad: 0,
-                        MaxLoad: 50,
+                        MaxLoad: 20,
                         RampDuration: 5,
                         HoldDuration: 30,
                         Resolution: 1,
                         LatencyLimit: 15000,
                         ThroughputWindow: 5,
-                        TraceFlags: ""
+                        TraceFlags: "lta"
                     };
                 }
 
@@ -78,7 +78,7 @@
 
                 // Generate varying scenarios for each.
                 function makeall(prefix, accountrate) {
-                    makeseries("EarlyLockReleaseEnabled", "DepositWithdrawTransfer", "TransactionalJournaledState", false);
+                    makeseries("", "LoggedDeposit", "TransactionalJournaledState", false);
                 }
 
                 // Define various test series

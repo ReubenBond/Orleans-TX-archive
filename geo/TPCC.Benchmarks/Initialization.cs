@@ -92,7 +92,7 @@ namespace TPCC.Benchmarks
                         Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
                         Tax = (double)rnd.Next(0, 2000) / 10000,
                         Balance = 30000.00,
-                        NextOrderId = 2100 // the following 900 orders will be added by the order population
+                        NextOrderId = parameters.CustomersPerDistrict * 7 /10 // the following 30% of orders orders will be added by the order population
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
                 }
@@ -413,7 +413,7 @@ namespace TPCC.Benchmarks
                         TotalOrderAmount += orderLine.Amount;
 
                     string CarrierId = null;
-                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
+                    if (orderNumber >= parameters.CustomersPerDistrict  * 7 / 10)
                         CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
                     await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
                     {
@@ -429,6 +429,7 @@ namespace TPCC.Benchmarks
                         context.Trace($"Populating new order " +
                             $"with OrderId {NewOrderId}," +
                             $"DistrictId {DistrictId}," +
+                            $"CarrierId {CarrierId}," +
                             $"CustomerId {CustomerId}," +
                             $"TotalAmount {TotalOrderAmount}," +
                             $".");
@@ -445,8 +446,8 @@ namespace TPCC.Benchmarks
                         CustomerId = CustomerId
                     }));
 
-                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
-                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId }));
+                    if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10 )
+                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId, inputOrderId = NewOrderId }));
                 }
 
             }
