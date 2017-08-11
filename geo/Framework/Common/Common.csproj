@@ -188,12 +188,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Abstractions\FeatureInterfaces.cs" />
-    <Compile Include="Providers\SiloAgent.cs" />
-    <Compile Include="Providers\ConfigurationExtensions.cs" />
-    <Compile Include="Providers\SimulationLogConsistencyProvider.cs" />
-    <Compile Include="Providers\SimulationLogViewAdaptor.cs" />
-    <Compile Include="Providers\SimulationStorageProvider.cs" />
-    <Compile Include="Providers\SimulationTransactionalStorage.cs" />
+    <Compile Include="RuntimeConfiguration.cs" />
+    <Compile Include="Runtime\SiloAgent.cs" />
+    <Compile Include="Runtime\ConfigurationExtensions.cs" />
+    <Compile Include="Runtime\SimulationLogConsistencyProvider.cs" />
+    <Compile Include="Runtime\SimulationLogViewAdaptor.cs" />
+    <Compile Include="Runtime\SimulationStorageProvider.cs" />
+    <Compile Include="Runtime\SimulationTransactionalStorage.cs" />
     <Compile Include="TestData\TestConfiguration.cs" />
     <Compile Include="TestData\TestCoordinates.cs" />
     <Compile Include="TestData\TestSummary.cs" />

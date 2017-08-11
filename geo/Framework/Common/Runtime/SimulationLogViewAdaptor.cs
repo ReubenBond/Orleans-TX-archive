@@ -11,7 +11,7 @@ using Orleans.EventSourcing.Common;
 using Orleans.Runtime;
 using Orleans.MultiCluster;
 
-namespace GeoBenchmarks.Common.Providers
+namespace GeoBenchmarks.Common.Runtime
 {
     /// <summary>
     /// A log view adaptor that does not store or replicate anything and commits all updates instantly.
@@ -101,12 +101,16 @@ namespace GeoBenchmarks.Common.Providers
         public void Submit(TLogEntry entry)
         {
             host.UpdateView(state, entry);
+            version++;
         }
 
         public void SubmitRange(IEnumerable<TLogEntry> entries)
         {
             foreach (var entry in entries)
+            {
                 host.UpdateView(state, entry);
+                version++;
+            }
         }
 
         public Task Synchronize()
@@ -117,6 +121,7 @@ namespace GeoBenchmarks.Common.Providers
         public async Task<bool> TryAppend(TLogEntry entry)
         {
             host.UpdateView(state, entry);
+            version++;
 
             await Task.Delay(millisecondsDelay);
 
@@ -126,7 +131,10 @@ namespace GeoBenchmarks.Common.Providers
         public async Task<bool> TryAppendRange(IEnumerable<TLogEntry> entries)
         {
             foreach (var entry in entries)
+            {
                 host.UpdateView(state, entry);
+                version++;
+            }
 
             await Task.Delay(millisecondsDelay);
 

@@ -117,6 +117,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="BaseParameters.cs" />
+    <Compile Include="Dispatcher.cs" />
     <Compile Include="Initialization.cs" />
     <Compile Include="LatencyBenchmark.cs" />
     <Compile Include="LatencyParameters.cs" />

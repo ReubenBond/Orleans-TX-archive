@@ -49,6 +49,7 @@
     <Compile Include="Account\AbortingWithdrawal.cs" />
     <Compile Include="Account\Withdrawal.cs" />
     <Compile Include="Bank\AccountToAccountTransfer.cs" />
+    <Compile Include="Bank\BalanceInquiry.cs" />
     <Compile Include="Bank\Deposit.cs" />
     <Compile Include="Bank\DepositWithdrawTransfer.cs" />
     <Compile Include="Bank\NoOperation.cs" />

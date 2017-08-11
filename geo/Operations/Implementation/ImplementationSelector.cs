@@ -25,14 +25,14 @@ namespace GeoBenchmarks.Operations.Implementation
                     }
                 case GrainImplementations.TransactionalJournaledState:
                     {
-                        if (!Operations.StaticConfiguration.UsePerGrainTM)
+                        if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
                             return grainFactory.GetGrain<ITransactionalJournaledStateGrain<TState>>(key);
                         else
                             return grainFactory.GetGrain<ITransactionalJournaledStateGrain2<TState>>(key);
                     }
                 case GrainImplementations.TransactionalState:
                     {
-                        if (!Operations.StaticConfiguration.UsePerGrainTM)
+                        if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
                             return grainFactory.GetGrain<ITransactionalStateGrain<TState>>(key);
                         else
                             throw new NotImplementedException();

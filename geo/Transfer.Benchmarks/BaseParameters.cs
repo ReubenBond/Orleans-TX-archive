@@ -23,6 +23,16 @@ namespace Transfer.Benchmarks
         public int Accounts { get; set; }
 
         /// <summary>
+        /// Configure whether the accounts are accessed concurrently or not
+        /// </summary>
+        public bool AvoidContention { get; set; }
+
+        /// <summary>
+        /// Which operation should be used for the benchmark: one of the Bank.* classes.
+        /// </summary>
+        public BenchmarkOperation BenchmarkOperation { get; set; }
+
+        /// <summary>
         /// The mode in which to execute the transfers
         /// </summary>
         [JsonConverter(typeof(StringEnumConverter))]

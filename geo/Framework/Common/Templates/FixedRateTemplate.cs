@@ -1,4 +1,4 @@
-﻿using GeoBenchmarks.Common.Providers;
+﻿using GeoBenchmarks.Common.Runtime;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Orleans;

@@ -318,6 +318,7 @@ namespace Conductor.Webrole
                                 results = measurements,
                                 parameters = sinfo.parameters,
                                 benchmark = testspec.spec.benchmark,
+                                runtimeConfiguration = RuntimeConfiguration.Instance
                             };
                             var jsonReport = JsonConvert.SerializeObject(report, Formatting.Indented);
                             var blobname = string.Format("result-{0}.json", sinfo.coordinates.id);

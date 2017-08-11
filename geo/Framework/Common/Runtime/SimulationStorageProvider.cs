@@ -9,7 +9,7 @@ using Orleans.Providers;
 using Orleans.Runtime;
 using System.Threading;
 
-namespace GeoBenchmarks.Common.Providers
+namespace GeoBenchmarks.Common.Runtime
 {
     class SimulationStorageProvider : IStorageProvider
     {
