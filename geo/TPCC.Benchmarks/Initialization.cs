@@ -393,6 +393,7 @@ namespace TPCC.Benchmarks
             Stopwatch stopwatch = new Stopwatch();
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
+            var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Tuple<double, string, string>>>(maxConcurrency);
             var DistrictAddOrderTasks = new ThrottledTaskList<Task<Tuple<bool, double, string>>>(maxConcurrency);
             bool IsLocal = true;
             double TotalOrderAmount = 0;
@@ -401,24 +402,27 @@ namespace TPCC.Benchmarks
             for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
             {
                 var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                for (int orderNumber = context.RobotNumber; orderNumber < parameters.NumberOfOrdersToInit; orderNumber += parameters.Robots)
+                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += parameters.Robots)
                 {
-                    var CustomerId = Support.generateRandomCustomerId(false, parameters.CustomersPerDistrict, localrandom, 1, DistrictId);
-                    var NewOrderId = Support.createOrderId(CustomerId, orderNumber);
+                    var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
+                    var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                     DateTime NewOrderDateTime = DateTime.Now;
                     List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
 
                     foreach (OrderLine orderLine in OrderLines)
                         TotalOrderAmount += orderLine.Amount;
-                        
 
+                    string CarrierId = null;
+                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
+                        CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
                     await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
                     {
                         OrderId = NewOrderId,
                         CustomerId = CustomerId,
                         AllLocal = IsLocal,
                         OrderLines = OrderLines,
-                        TotalAmount = TotalOrderAmount
+                        TotalAmount = TotalOrderAmount,
+                        CarrierId = CarrierId
                     }));
                     if (parameters.commentsOn)
                     {
@@ -433,9 +437,16 @@ namespace TPCC.Benchmarks
                             context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                         }
                     }
+                    
+                    // update the customer's latest order id, needed by the order-status transaction.
+                    await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
+                    {
+                        NewOrderId = NewOrderId,
+                        CustomerId = CustomerId
+                    }));
 
-                    if (orderNumber >= 2000)
-                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder{DistrictId = DistrictId, CustomerId = CustomerId}));
+                    if (orderNumber >= parameters.CustomersPerDistrict / 10 * 7)
+                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId }));
                 }
 
             }
@@ -447,8 +458,6 @@ namespace TPCC.Benchmarks
                     context.Trace($"Error while creating orders: {Task.Result.Item2}");
                     return false;
                 }
-
-                Initialized++;
             }
             await Task.WhenAll(DistrictAddOrderTasks);
             foreach (Task<Tuple<bool, double, string>> Task in DistrictAddOrderTasks)
@@ -460,6 +469,17 @@ namespace TPCC.Benchmarks
                 }
                 else
                     context.Trace($"Created order {Task.Result.Item3}");
+            }
+            await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
+            foreach (Task<Tuple<double, string, string>> Task in CustomerUpdateLatestOrderIdTasks)
+            {
+                if (Task.IsFaulted)
+                {
+                    context.Trace($"Error while adding orders to districts: {Task.Exception}");
+                    return false;
+                }
+                else
+                    context.Trace($"Updated Customer's new order status for customer:  {Task.Result.Item2 + Task.Result.Item3}");
 
                 Initialized++;
             }

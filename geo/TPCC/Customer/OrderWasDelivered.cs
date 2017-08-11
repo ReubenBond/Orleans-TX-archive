@@ -8,16 +8,14 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable]
-    public class OrderWasDelivered : CustomerOperation, IMixedOperation<CustomerState, bool>
+    public class OrderWasDelivered : CustomerOperation, IStorageOperation<CustomerState>
     {
         public double Amount { get; set; }
 
-        public bool Execute(CustomerState state)
+        public void Execute(CustomerState state)
         {
             state.CustomerInfo.Balance -= Amount;
             state.DeliveryCount++;
-
-            return true;
         }
     }
 }

@@ -14,7 +14,7 @@ namespace TPCC.Operations.Order
         /// GrainId and Tpc-c addressable ID
         /// Should be of the form: WNN-CNNNN-ONNNNN 
         /// (30k orders per warehouse, assuming each client won't have more than 10k), 
-        /// example: W00-C0001-O25000 is order 25001 from client 2 at warehouse1
+        /// example: W00-O25000 is order 25001 from client 2 at warehouse1
         /// </summary>
         public string OrderId { get; set; }
 
@@ -29,9 +29,21 @@ namespace TPCC.Operations.Order
         public string WarehouseId { get; set; }
         public string CustomerId { get; set; }
         public DateTime EntryDate { get; set; }
-        public string CarrierId { get; set; }
+        public string CarrierId { get; set; } 
         public bool AllLocal { get; set; }
         public List<OrderLine> OrderLines { get; set; }
         public double TotalAmount { get; set; }
+
+        public override string ToString()
+        {
+            return $"OrderId = {OrderId}, " +
+                $"DistrictId = {DistrictId}, " +
+                $"WarehouseId = {WarehouseId}, " +
+                $"CustomerId = {CustomerId}, " +
+                $"EntryDate = {EntryDate}, " +
+                $"CarrierId = {CarrierId}, " +
+                $"TotalAmount = {TotalAmount}, " +
+                $"OrderLines: \n = {OrderLines.ToString()}, ";
+        }
     }
 }

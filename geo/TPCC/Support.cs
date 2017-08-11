@@ -17,6 +17,7 @@ namespace TPCC.Operations
         public static int itemBucketIdStringSize = itemIdStringSize - 1;
         public static int customerdStringSize = 4;
         public static int maxCustomerDataLength = 500;
+        public static int carrierStringSize = 1;
 
 
 
@@ -47,6 +48,11 @@ namespace TPCC.Operations
             return warehouseId + "-I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
         }
 
+        public static string createCustomerId(int CustomerNumber, string districtId)
+        {
+            return districtId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+        }
+
         public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
         {
             int CustomerNumber;
@@ -58,16 +64,21 @@ namespace TPCC.Operations
             {
                 CustomerNumber = Support.NURand(Constant, 1023, 0, CustomersPerDistrict -1);
             }
-            return DistrictId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+            return createCustomerId(CustomerNumber, DistrictId);
         }
 
         public static string getCustomerNumberFromId(string CustomerId)
         {
             return CustomerId.Substring(CustomerId.Length - customerdStringSize);
         }
-        public static string createOrderId(string CustomerId, int Ordernumber)
+        public static string createOrderId(string DistrictId, int Ordernumber)
         {
-            return CustomerId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
+            return DistrictId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
+        }
+
+        public static string createDistrictId(int districtNumber, string warehouseId)
+        {
+            return warehouseId + "-D" + districtNumber.ToString().PadLeft(districtIdStringSize, '0');
         }
     }
 }

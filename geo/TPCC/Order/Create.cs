@@ -14,11 +14,13 @@ namespace TPCC.Operations.Order
         public bool AllLocal { get; set; }
         public double TotalAmount { get; set; }
         public List<OrderLine> OrderLines { get; set; }
+        public string CarrierId { get; set; }
 
         public Tuple<bool, string> Execute(OrderState state)
         {
             try
             {
+                state.CarrierId = CarrierId;
                 state.CustomerId = CustomerId;
                 state.AllLocal = AllLocal;
                 state.OrderLines = OrderLines;
