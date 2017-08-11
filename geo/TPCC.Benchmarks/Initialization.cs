@@ -119,9 +119,9 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int numPartitions = parameters.Robots;
+            int numPartitions = numRobots;
             int myIndex = context.RobotNumber;
 
             context.Trace($"Robot {myIndex} Populating Stock...");
@@ -268,9 +268,9 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int numPartitions = parameters.Robots;
+            int numPartitions = numRobots;
             int myIndex = context.RobotNumber;
 
             context.Trace($"Robot {myIndex} populating Customers...");
@@ -301,7 +301,7 @@ namespace TPCC.Benchmarks
                     }
                     else
                     {
-                        var RandomNumber = Support.NURand(1, 255, 0, 999);
+                        var RandomNumber = Support.NURand(rnd, 1, 255, 0, 999);
                         LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
                     }
                     //LastName = LastNameCode;
@@ -387,7 +387,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency)
+        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int Initialized = 0;
             Stopwatch stopwatch = new Stopwatch();
@@ -402,12 +402,12 @@ namespace TPCC.Benchmarks
             for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
             {
                 var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += parameters.Robots)
+                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
                 {
                     var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                     var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                     DateTime NewOrderDateTime = DateTime.Now;
-                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
 
                     foreach (OrderLine orderLine in OrderLines)
                         TotalOrderAmount += orderLine.Amount;
@@ -415,16 +415,7 @@ namespace TPCC.Benchmarks
                     string CarrierId = null;
                     if (orderNumber >= parameters.CustomersPerDistrict  * 7 / 10)
                         CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
-                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
-                    {
-                        OrderId = NewOrderId,
-                        DistrictId = DistrictId,
-                        CustomerId = CustomerId,
-                        AllLocal = IsLocal,
-                        OrderLines = OrderLines,
-                        TotalAmount = TotalOrderAmount,
-                        CarrierId = CarrierId
-                    }));
+                    
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Populating new order " +
@@ -439,7 +430,17 @@ namespace TPCC.Benchmarks
                             context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                         }
                     }
-                    
+                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
+                    {
+                        OrderId = NewOrderId,
+                        DistrictId = DistrictId,
+                        CustomerId = CustomerId,
+                        AllLocal = IsLocal,
+                        OrderLines = OrderLines,
+                        TotalAmount = TotalOrderAmount,
+                        CarrierId = CarrierId
+                    }));
+
                     // update the customer's latest order id, needed by the order-status transaction.
                     await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
                     {

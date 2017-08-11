@@ -48,13 +48,13 @@
                 } else {
                     prototype = {
                         Accounts : 1,
-                        Robots: 1,
-                        Rate: 1,
+                        Robots: 10,
+                        Rate: 5,
                         AvoidContention: false,
                         Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "lpa"
+                        TraceFlags: "as"
                     }
                 }
 
@@ -80,7 +80,7 @@
 
 
                 makeseries("single", "SetBalanceViaStateless", "TransactionalJournaledState");
-                makeseries("single", "SetBalance", "TransactionalJournaledState");
+                //makeseries("single", "SetBalance", "TransactionalJournaledState");
  
 
                 // Low to high for the number of clients.

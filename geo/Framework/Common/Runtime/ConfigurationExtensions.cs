@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Orleans;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
@@ -61,9 +62,14 @@ namespace GeoBenchmarks.Common.Runtime
 
         private class SimulationTransactionalStorageFactory : ICustomTransactionalStorageFactory
         {
+            public SimulationTransactionalStorageFactory(Factory<string,Logger> loggerFactory)
+            {
+                this.loggerFactory = loggerFactory;
+            }
+            private Factory<string, Logger> loggerFactory;
             public ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new() where E : class
             {
-                return new SimulationTransactionalStorage<S, E>();
+                return new SimulationTransactionalStorage<S, E>(loggerFactory);
             }
         }
     }
