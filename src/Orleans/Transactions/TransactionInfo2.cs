@@ -139,7 +139,7 @@ namespace Orleans.Transactions
         public override string ToString()
         {
             return string.Join("",
-                $"{TransactionId} {TimeStamp}",
+                $"{TransactionId} {TimeStamp:o}",
                 (IsReadOnly ? " RO" : ""),
                 (IsAborted ? " Aborted" : ""),
                 $" {{{string.Join(" ", Participants.Select(kvp => $"{kvp.Key.ToShortString()}:{kvp.Value.Reads},{kvp.Value.Writes}"))}}}"

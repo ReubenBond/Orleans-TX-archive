@@ -910,6 +910,9 @@ namespace Orleans.EventSourcing.Transactions
 
         public async Task<KeyValuePair<int, StorageModel2<TState, TEvent>>> ReadStateFromStorage()
         {
+            if (logger.IsVerbose)
+                logger.Verbose($"{logIdentity} Load");
+
             var result = await this.customStorage.Load();
 
             if (string.IsNullOrEmpty(result.JsonMetaData))
@@ -1046,6 +1049,9 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
             metaData.UpdateCount += updates.Count;
+
+            if (logger.IsVerbose)
+                logger.Verbose($"{logIdentity} Store batchsize: {updates.Count}");
 
             // write to storage
             try

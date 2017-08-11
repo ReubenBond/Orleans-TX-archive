@@ -39,7 +39,7 @@ namespace Orleans.Transactions
             var guid = Guid.NewGuid();
             var ts = clock.Read();
 
-            if (logger.IsVerbose2) logger.Verbose2($"start transaction {guid} at {ts}");
+            if (logger.IsVerbose2) logger.Verbose2($"start transaction {guid} at {ts:o}");
 
             return Task.FromResult<ITransactionInfo>(new TransactionInfo2(guid, ts));
         }
