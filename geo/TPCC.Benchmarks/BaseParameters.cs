@@ -14,7 +14,12 @@ namespace TPCC.Benchmarks
 
     [Serializable]
     public class BaseParameters
-    {
+    { 
+        /// <summary>
+        /// Run the TPCC workload or not.
+        /// </summary>
+        public bool IsTpccWorkload { get; set; }
+
         /// <summary>
         /// Run in a mode with small number of items, etc,
         /// and do not use the NURand functions.

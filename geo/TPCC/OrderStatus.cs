@@ -30,12 +30,12 @@ namespace TPCC.Operations
 
                 orderId = CustomerInfo.Item5;
 
-                OrderState OrderState = await context.Perform(new Order.GetInfo()
+                Tuple<string, OrderState> OrderState = await context.Perform(new Order.GetInfo()
                 {
                     OrderId = orderId
                 });
 
-                return new Tuple<bool, string>(true, OrderState.ToString());
+                return new Tuple<bool, string>(true, OrderState.Item1);
             }
             catch (Exception e)
             {

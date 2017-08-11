@@ -60,8 +60,6 @@ namespace TPCC.Operations
                     return new Tuple<bool, string>(true, $"Delivery of orders failed with exception: {Task.Result.Item2}");
                 }
             }
-
-
             return new Tuple<bool, string>(true, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
         }
     }

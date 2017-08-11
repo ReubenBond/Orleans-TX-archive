@@ -418,6 +418,7 @@ namespace TPCC.Benchmarks
                     await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
                     {
                         OrderId = NewOrderId,
+                        DistrictId = DistrictId,
                         CustomerId = CustomerId,
                         AllLocal = IsLocal,
                         OrderLines = OrderLines,
@@ -447,7 +448,7 @@ namespace TPCC.Benchmarks
                     }));
 
                     if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10 )
-                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId, inputOrderId = NewOrderId }));
+                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId}));
                 }
 
             }

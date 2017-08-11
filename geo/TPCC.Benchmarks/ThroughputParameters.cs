@@ -11,7 +11,8 @@ namespace TPCC.Benchmarks
         NewOrder,
         Payment,
         OrderStatus,
-        Delivery
+        Delivery,
+        StockLevel,
     }
 
     [Serializable]

@@ -115,6 +115,24 @@ namespace TPCC.Benchmarks
                 return Task.CompletedTask; // no extra cleanup required... perhaps do validation in the future
             }
 
+            BenchmarkOperation getTPCCTransaction(ThroughputParameters parameters, Random localrandom)
+            {
+                if (!parameters.IsTpccWorkload)
+                    return parameters.BenchmarkOperation;
+
+                // use the mix defined in the TPCC spec, section 5.2.5.7
+                int randomNumber = localrandom.Next(0, 100);
+                if (randomNumber <= 42) // 42% of payment transactions
+                    return BenchmarkOperation.Payment;
+                if (randomNumber <= 88) // 46% of new order transactions
+                    return BenchmarkOperation.NewOrder;
+                if (randomNumber <= 92) // 4% of orderstatus
+                    return BenchmarkOperation.OrderStatus;
+                if (randomNumber <= 96) // 4 % of delivery transactions
+                    return BenchmarkOperation.Delivery;
+                // 4% of stock level transactions.
+                return BenchmarkOperation.StockLevel;
+            }
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
@@ -132,16 +150,16 @@ namespace TPCC.Benchmarks
                     try
                     {
                         requestLoopContext.RecordStarted();
-
                         tracer?.Trace($"TPCC");
-
                         var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
                         IComposedOperation<Tuple<bool, string>> op;
                         Tuple<bool, string> IsSuccesful;
                         //ToDo: now all transactions are local and served by one warehouse.
                         string WarehouseId = "W00";
 
-                        switch (parameters.BenchmarkOperation)
+                        BenchmarkOperation TransactionType = getTPCCTransaction(parameters, localrandom);
+
+                        switch (TransactionType)
                         {
                             // RUNNING NEW ORDER TRANSACTION
                             case BenchmarkOperation.NewOrder:
@@ -225,8 +243,20 @@ namespace TPCC.Benchmarks
                                     DeliveryDateTime = DateTime.Now,
                                     CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
                                     NumberOfDistricts = parameters.NumberOfDistricts
-                        };
-                                context.Trace($"Created Delivery transactopn op to run...");
+                                };
+                                context.Trace($"Created Delivery transaction op to run...");
+                                break;
+                            case BenchmarkOperation.StockLevel:
+                                // RUNNING STOCK LEVEL TRANSACTION
+                                var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, WarehouseId);
+                                var threshold = localrandom.Next(10, 20);
+                                op = new StockLevel
+                                {
+                                    WarehouseId = WarehouseId,
+                                    DistrictId = districtId,
+                                    Threshold = threshold
+                                };
+                                context.Trace($"Created Stock Level transaction op to run with WarehouseId = {WarehouseId}, DistrictId = {districtId}, Threshold = {threshold} ...");
                                 break;
                             default:
                                 throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");

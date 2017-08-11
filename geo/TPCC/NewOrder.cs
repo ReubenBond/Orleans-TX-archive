@@ -168,6 +168,7 @@ namespace TPCC.Operations
             var CurrentTask = await context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
+                DistrictId = DistrictId,
                 CustomerId = CustomerId,
                 AllLocal = AllLocal,
                 OrderLines = OrderLines,

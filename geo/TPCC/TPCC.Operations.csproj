@@ -42,14 +42,17 @@
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Customer\SetLatestOrderIdAndGetInfo - Copy.cs" />
+    <Compile Include="District\GetNextOrderId.cs" />
     <Compile Include="History\CreateHistoryEntry.cs" />
     <Compile Include="History\HistoryOperation.cs" />
     <Compile Include="Customer\CreateCustomer.cs" />
     <Compile Include="District\CreateDistrict.cs" />
     <Compile Include="ItemBucket\CreateItemBucket.cs" />
-    <Compile Include="Order\ProcessOrder.cs" />
     <Compile Include="Order\GetInfo.cs" />
+    <Compile Include="Order\ProcessOrder.cs" />
+    <Compile Include="Order\GetItemIds.cs" />
     <Compile Include="Order\OrderUtils.cs" />
+    <Compile Include="StockBucket\GetItemStock.cs" />
     <Compile Include="StockBucket\CreateStockBucket.cs" />
     <Compile Include="Support.cs" />
     <Compile Include="Customer\CustomerOperation.cs" />

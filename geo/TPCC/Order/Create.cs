@@ -10,6 +10,7 @@ namespace TPCC.Operations.Order
     [Serializable]
     public class Create : OrderOperation, IMixedOperation<OrderState, Tuple<bool, string>>
     {
+        public string DistrictId { get; set; }
         public string CustomerId { get; set; }
         public bool AllLocal { get; set; }
         public double TotalAmount { get; set; }
@@ -20,6 +21,8 @@ namespace TPCC.Operations.Order
         {
             try
             {
+                state.OrderId = this.OrderId;
+                state.DistrictId = DistrictId;
                 state.CarrierId = CarrierId;
                 state.CustomerId = CustomerId;
                 state.AllLocal = AllLocal;

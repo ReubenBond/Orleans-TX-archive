@@ -36,6 +36,7 @@
 
                 if (cloud) {
                     prototype = {
+                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: false,
@@ -58,6 +59,7 @@
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
+                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: true,
                         commentsOn: true,
@@ -101,7 +103,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "Delivery",
+                       BenchmarkOperation: "StockLevel",
                     });
 
                 };
