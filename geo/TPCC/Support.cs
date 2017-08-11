@@ -75,5 +75,10 @@ namespace TPCC.Operations
         {
             return DistrictId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
         }
+
+        public static string createDistrictId(int districtNumber, string warehouseId)
+        {
+            return warehouseId + "-D" + districtNumber.ToString().PadLeft(districtIdStringSize, '0');
+        }
     }
 }

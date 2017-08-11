@@ -47,6 +47,7 @@
     <Compile Include="Customer\CreateCustomer.cs" />
     <Compile Include="District\CreateDistrict.cs" />
     <Compile Include="ItemBucket\CreateItemBucket.cs" />
+    <Compile Include="Order\ProcessOrder.cs" />
     <Compile Include="Order\GetInfo.cs" />
     <Compile Include="Order\OrderUtils.cs" />
     <Compile Include="StockBucket\CreateStockBucket.cs" />
@@ -55,10 +56,10 @@
     <Compile Include="Customer\GetNameAndBalance.cs" />
     <Compile Include="Customer\NewPayment.cs" />
     <Compile Include="Customer\OrderWasDelivered.cs" />
-    <Compile Include="Deliver.cs" />
+    <Compile Include="Delivery.cs" />
     <Compile Include="District\AddNewOrder.cs" />
     <Compile Include="District\DistrictOperation.cs" />
-    <Compile Include="District\GetAndIncrementNewOrderId.cs" />
+    <Compile Include="District\GetOldestNewOrder.cs" />
     <Compile Include="District\NewPayment.cs" />
     <Compile Include="ItemBucket\GetItemInfo.cs" />
     <Compile Include="ItemBucket\ItemBucketOperation.cs" />

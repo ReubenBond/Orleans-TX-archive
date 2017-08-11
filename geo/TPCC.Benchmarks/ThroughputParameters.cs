@@ -10,7 +10,8 @@ namespace TPCC.Benchmarks
     {
         NewOrder,
         Payment,
-        OrderStatus
+        OrderStatus,
+        Delivery
     }
 
     [Serializable]

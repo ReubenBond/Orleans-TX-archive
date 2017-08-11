@@ -217,6 +217,16 @@ namespace TPCC.Benchmarks
                                 };
                                 context.Trace($"Created Order Status transactopn op to run for client {CustomerId}...");
                                 break;
+                            case BenchmarkOperation.Delivery:
+                                // RUNNING DELIVERY TRANSACTION
+                                op = new Delivery
+                                {
+                                    WarehouseId = WarehouseId,
+                                    DeliveryDateTime = DateTime.Now,
+                                    CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0')
+                        };
+                                context.Trace($"Created Delivery transactopn op to run...");
+                                break;
                             default:
                                 throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
                         }
