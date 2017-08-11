@@ -15,7 +15,7 @@ namespace GeoBenchmarks.Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor;
+        private readonly ITransactionalJournaledState<TState, IUpdateOperation<TState>> store;
 
         //constructor method
         public TransactionalJournaledStateGrain(
@@ -23,12 +23,12 @@ namespace GeoBenchmarks.Operations.Implementation
                 LogConsistencyProviderName = "Default",
                 StorageName = "Default"
             )]
-            ITransactionalJournaledState<TState, IUpdateOperation<TState>> storageAdaptor,
+            ITransactionalJournaledState<TState, IUpdateOperation<TState>> store,
             SerializationManager sm
             )
         {
-            this.storageAdaptor = storageAdaptor;
-            storageAdaptor.ApplicationFunction = (state, update) =>
+            this.store = store;
+            store.ApplicationFunction = (state, update) =>
             {
                 update.Execute(state);
             };
@@ -39,27 +39,27 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            return Task.FromResult(op.Execute(storageAdaptor.State));
+            return Task.FromResult(op.Execute(store.State));
         }
 
         public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
             // TODO improve api to avoid this extra copy
 
-            var state = storageAdaptor.State;
+            var state = store.State;
 
             var copiedState = (TState)sm.DeepCopy(state);
 
             var result = op.Execute(copiedState);
 
-            storageAdaptor.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
+            store.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
 
             return Task.FromResult(result);
         }
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            storageAdaptor.RaiseEvent(op);
+            store.RaiseEvent(op);
 
             return Task.CompletedTask;
         }

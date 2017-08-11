@@ -43,7 +43,7 @@
                         Duration: 40,
                         Warmup: 5,
                         Cooldown: 5,
-                        Trace: ""
+                        TraceFlags: ""
                     };
                 } else {
                     prototype = {
@@ -54,7 +54,7 @@
                         Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        Trace: ""
+                        TraceFlags: "lpa"
                     }
                 }
 
@@ -75,6 +75,8 @@
                         BenchmarkOperation: operation,
                     });
                 };
+
+
 
 
                 makeseries("single", "SetBalanceViaStateless", "TransactionalJournaledState");

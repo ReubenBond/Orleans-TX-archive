@@ -18,7 +18,7 @@ using Transfer.Operations.Bank;
 
 namespace Transfer.Benchmarks
 {
-    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName, IScenarioWithTracing
+    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName
     {
         public LatencyParameters parameters;
 
@@ -52,13 +52,6 @@ namespace Transfer.Benchmarks
         };
 
 
-        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
-        {
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionalState))
-            {
-                yield return new KeyValuePair<string, Severity>("AccountGrain.storageAdaptor", Severity.Verbose3);
-            }
-        }
 
         public override async Task<IRobot> CreateRobot(IRobotContext context)
         {
@@ -72,15 +65,19 @@ namespace Transfer.Benchmarks
 
         public class Robot : IRobot
         {
-            public IRobotContext context;
-            public Random random;
-            public LatencyParameters parameters;
-            public Guid[] accountPartition;
+            private IRobotContext context;
+            private Random random;
+            private LatencyParameters parameters;
+            private Guid[] accountPartition;
+            private IRobotContext tracer = null;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
+
+                if (parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops))
+                    tracer = context;
 
                 context.Trace("getting the account list...");
 
@@ -106,6 +103,13 @@ namespace Transfer.Benchmarks
 
                 await Initialization.DepositInitialMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
 
+
+                if (context.RobotNumber == 0)
+                {
+                    context.Trace("setting log levels...");
+                    await Initialization.SetLogLevels(parameters, context.Trace);
+                }
+
                 context.Trace("done.");
 
                 // create random generator for local use during the test
@@ -120,6 +124,8 @@ namespace Transfer.Benchmarks
 
                 // make sure not to go out of the bounds of the array.
                 var posAccToDepositTo = (posAccToWithdrawFrom + 1) % accountPartition.Length;
+
+                tracer?.Trace("Issue Request");
 
                 // run the transfer
                 var sw = new Stopwatch();
@@ -138,21 +144,25 @@ namespace Transfer.Benchmarks
 
                     if (successful.Item1)
                     {
+                        tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
                     }
                     else
                     {
+                        tracer?.Trace("Precondition Failed");
                         context.RecordLatency(nameof(LatencyCategories.preconditionfailed), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
                 catch (TimeoutException)
                 {
                     sw.Stop();
+                    tracer?.Trace("Timeout exception");
                     context.RecordLatency(nameof(LatencyCategories.timeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {
                     sw.Stop();
+                    tracer?.Trace("Exception");
                     context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
             }

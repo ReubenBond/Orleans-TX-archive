@@ -15,7 +15,7 @@ using Accounts.Grains;
 
 namespace Transfer.Benchmarks
 {
-    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName, IScenarioWithTracing
+    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName
     {
         public ThroughputParameters parameters;
 
@@ -48,24 +48,18 @@ namespace Transfer.Benchmarks
 
             await robot.DepositInitialMoney(context);
 
+            if (context.RobotNumber == 0)
+            {
+                context.Trace("setting log levels...");
+                await Initialization.SetLogLevels(parameters, context.Trace);
+            }
+
+
             context.Trace("done.");
 
             return robot;
         }
 
-        public IEnumerable<KeyValuePair<string, Severity>> GetLogLevels()
-        {
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionAgent))
-            {
-                yield return new KeyValuePair<string, Severity>("TransactionAgent", Severity.Verbose2);
-            }
-
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceTransactionParticipants))
-            {
-                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2);
-                yield return new KeyValuePair<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2);
-            }
-        }
 
         public class Robot : IRobot
         {

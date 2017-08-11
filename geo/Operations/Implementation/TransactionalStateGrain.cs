@@ -16,36 +16,36 @@ namespace GeoBenchmarks.Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalState<TState> storageAdaptor;
+        private readonly ITransactionalState<TState> store;
 
         //constructor method
         public TransactionalStateGrain(
             [TransactionalState("Default")]
-            ITransactionalState<TState> storageAdaptor
+            ITransactionalState<TState> store
             )
         {
-            this.storageAdaptor = storageAdaptor;
+            this.store = store;
         }
 
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            return Task.FromResult(op.Execute(storageAdaptor.State));
+            return Task.FromResult(op.Execute(store.State));
         }
 
         public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
-            var result = op.Execute(storageAdaptor.State);
+            var result = op.Execute(store.State);
 
-            storageAdaptor.Save();
+            store.Save();
 
             return Task.FromResult(result);
         }
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            op.Execute(storageAdaptor.State);
+            op.Execute(store.State);
 
-            storageAdaptor.Save();
+            store.Save();
 
             return Task.CompletedTask;
         }
