@@ -29,7 +29,7 @@
                 var transactionless = false;
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -38,7 +38,7 @@
                     prototype = {
                         InitializeDB: true,
                         IsDebugTest: false,
-                        commentsOn: false,
+                        commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
@@ -101,7 +101,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "Delivery",
+                       BenchmarkOperation: "NewOrder",
                     });
 
                 };
@@ -116,7 +116,7 @@
                     }
 
                     makeseries(true);
-                    makeseries(false);
+                    //makeseries(false);
 
 
                 }
