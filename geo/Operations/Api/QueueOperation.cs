@@ -8,6 +8,11 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Operations
 {
+    public interface IQueueOperation
+    {
+
+    }
+
     [Serializable]
     public class QueueState
     {
@@ -15,7 +20,7 @@ namespace GeoBenchmarks.Operations
     }
 
     [Serializable, Immutable]
-    public class QueueOperation : IUpdateOperation<QueueState>
+    public class QueueOperation : IQueueOperation, IUpdateOperation<QueueState>
     {
         public String QueueName { get; set; }
 
