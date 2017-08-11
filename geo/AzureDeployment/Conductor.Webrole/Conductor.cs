@@ -218,11 +218,12 @@ namespace Conductor.Webrole
                     try
                     {
                         this.robots = new List<RobotInfo>();
+                        Dictionary<string, List<LoadGeneratorInfo>> lgs;
 
                         lock (LoadGenerators)
                         {
                             // sort load generators into data centers
-                            var lgs = new Dictionary<string, List<LoadGeneratorInfo>>();
+                            lgs = new Dictionary<string, List<LoadGeneratorInfo>>();
                             foreach (var lg in LoadGenerators.Values)
                             {
                                 // retrieve the list of load generators for the same data center
@@ -288,7 +289,12 @@ namespace Conductor.Webrole
                         if (canceller.IsCancellationRequested)
                             throw new Exception("Canceled");
 
-                        var result = scenariotask.Result;
+
+                        var endmsg = JObject.FromObject(new { type = "END" }).ToString();
+                        foreach (var lg in LoadGenerators.Values)
+                            SendToLoadGenerator(lg, endmsg);
+ 
+                                var result = scenariotask.Result;
                         JObject measurements = null;
                         string result_displayed = null;
 
