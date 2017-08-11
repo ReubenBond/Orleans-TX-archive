@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Orleans;
 using Orleans.Runtime.Configuration;
 using Orleans.Storage;
+using Orleans.Runtime;
 
 namespace GeoBenchmarks.Common.Runtime
 {
@@ -14,20 +15,28 @@ namespace GeoBenchmarks.Common.Runtime
         where S : class, new()
         where E : class
     {
-        public SimulationTransactionalStorage()
+        public SimulationTransactionalStorage(Factory<string, Logger> logFactory)
         {
+            this.logFactory = logFactory;
         }
+
+        private Grain grain;
+        private Factory<string, Logger> logFactory;
+        private Logger logger;
 
         public Task Initialize(Grain grain, string stateName, Action<S, E> applicationFunction)
         {
+            this.grain = grain;
+            logger = logFactory("SimulationTransactionalStorage");
             return Task.CompletedTask;
         }
 
-        public const int millisecondsDelay = 10;
-
         public async Task<TransactionalStorageLoadResponse<S, E>> Load()
         {
-            await Task.Delay(millisecondsDelay);
+            if (logger.IsVerbose2)
+                logger.Verbose2("{grain} load");
+
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
             return new TransactionalStorageLoadResponse<S, E>()
             {
@@ -40,10 +49,13 @@ namespace GeoBenchmarks.Common.Runtime
 
         public async Task<string> UpdateStorage(string expectedETag, string jsonMetaData, Dictionary<string, E> prepare, List<string> confirm, HashSet<string> cancel)
         {
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{grain} store prepares={prepare.Count} confirms={confirm.Count} cancels={cancel.Count}");
+
             if (expectedETag != "etag")
                 throw new InconsistentStateException();
 
-            await Task.Delay(millisecondsDelay);
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
             return "etag";
         }
