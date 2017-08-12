@@ -79,7 +79,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp})";
+            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o})";
         }
     }
 
@@ -98,7 +98,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"CancelRequest({TimeStamp})";
+            return $"CancelRequest({TimeStamp:o})";
         }
     }
 
@@ -122,7 +122,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"ConfirmRequest({TimeStamp})";
+            return $"ConfirmRequest({TimeStamp:o})";
         }
     }
 
@@ -150,7 +150,7 @@ namespace Orleans.Transactions
         public override string ToString()
         {
             var p = string.Join(",", Participants.Select(x => x.ToShortString()));
-            return $"CommitRequest({TimeStamp},{p})";
+            return $"CommitRequest({TimeStamp:o},{p})";
         }
     }
 
@@ -168,7 +168,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"PingRequest({TimeStamp})";
+            return $"PingRequest({TimeStamp:o})";
         }
     }
 
