@@ -51,7 +51,6 @@ namespace Orleans.EventSourcing.Transactions
         private TimeSpan LockTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
         private static TimeSpan RaiseLowerBoundDelay => TimeSpan.FromSeconds(15);
 
-
         // promises for prepare calls waiting on transactions they depend on
         private Dictionary<DateTime, TaskCompletionSource<bool>> promises = new Dictionary<DateTime, TaskCompletionSource<bool>>();
 
@@ -60,18 +59,21 @@ namespace Orleans.EventSourcing.Transactions
 
         // the lock used for 2-phase locking concurrency control
         private Guid? currentTransaction;
-        private SemaphoreSlim waitList = new SemaphoreSlim(1);
+        private MutexWithTimestampQueue waitList;
+        //private SemaphoreSlim waitList = new SemaphoreSlim(1);
         private Task lockBreakerTask;
 
         // operations belonging to current unprepared transaction
         private List<TEvent> events = new List<TEvent>();
         private int readCount;
 
-        private async Task EnterLock(Guid transactionId)
+        // queue of transactions waiting to acquire the lock
+
+        private async Task EnterLock(Guid transactionId, DateTime timeStamp)
         {
             if (currentTransaction != transactionId)
             {
-                await waitList.WaitAsync();
+                await waitList.WaitAsync(transactionId, timeStamp);
 
                 currentTransaction = transactionId;
 
@@ -79,6 +81,8 @@ namespace Orleans.EventSourcing.Transactions
                     lockBreakerTask = LockBreaker();
             }
         }
+
+
 
         private bool ExitLock(Guid transactionId)
         {
@@ -233,7 +237,7 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansReadOnlyViolatedException(info.Id);
             }
 
-            await EnterLock(info.TransactionId);
+            await EnterLock(info.TransactionId, info.TimeStamp);
 
             var writeNumber = events.Count + 1;
 
@@ -264,7 +268,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} StartRead {info}");
 
-            await EnterLock(info.TransactionId);
+            await EnterLock(info.TransactionId, info.TimeStamp);
 
             readCount++;
 
@@ -427,7 +431,7 @@ namespace Orleans.EventSourcing.Transactions
 
             foreach (var pr in storageAdaptor.TentativeView.PrepareRecords)
             {
-                PingTheTM(pr).Ignore(); 
+                PingTheTM(pr).Ignore();
             }
 
             foreach (var cr in storageAdaptor.TentativeView.CommitRecords)
@@ -438,7 +442,7 @@ namespace Orleans.EventSourcing.Transactions
 
         private async Task PingTheTM(StorageModel2<TState, TEvent>.PrepareEvent pe)
         {
-            var response = (PingResponse) await pe.TransactionManager.Handle(new PingRequest()
+            var response = (PingResponse)await pe.TransactionManager.Handle(new PingRequest()
             {
                 TimeStamp = pe.TimeStamp
             });
@@ -475,7 +479,7 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             // validate access counts
-            if (this.events.Count != request.AccessCount.Writes 
+            if (this.events.Count != request.AccessCount.Writes
                 || this.readCount != request.AccessCount.Reads)
             {
                 Rollback();
@@ -526,7 +530,7 @@ namespace Orleans.EventSourcing.Transactions
             {
                 await Task.WhenAll(dependencies);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 Cancel(new CancelRequest() { TimeStamp = request.TimeStamp }).Ignore();
 
@@ -807,7 +811,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             // only used by old alg
             throw new NotImplementedException();
-        }      
+        }
 
         #endregion
 
@@ -870,7 +874,7 @@ namespace Orleans.EventSourcing.Transactions
 
             public DateTime CommitLowerBound { get; set; }
 
-            public Dictionary<DateTime, StorageModel2<TState,TEvent>.CommitEvent> CommitRecords { get; set; } 
+            public Dictionary<DateTime, StorageModel2<TState, TEvent>.CommitEvent> CommitRecords { get; set; }
         }
 
         private string eTag;
@@ -905,7 +909,7 @@ namespace Orleans.EventSourcing.Transactions
         public struct PrepareRecord
         {
             public ITransactionalResource TransactionManager { get; set; }
-            public int EventCount { get; set; }        
+            public int EventCount { get; set; }
         }
 
         public async Task<KeyValuePair<int, StorageModel2<TState, TEvent>>> ReadStateFromStorage()
@@ -963,7 +967,7 @@ namespace Orleans.EventSourcing.Transactions
                 cur.Events.Add(kvp.Value);
             }
 
-            return new KeyValuePair<int, StorageModel2<TState, TEvent>> (metaData.UpdateCount, model);
+            return new KeyValuePair<int, StorageModel2<TState, TEvent>>(metaData.UpdateCount, model);
         }
 
         public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel2<TState, TEvent>.IEvent> updates, int expectedversion)
@@ -981,7 +985,7 @@ namespace Orleans.EventSourcing.Transactions
 
             foreach (var e in updates)
             {
-                
+
                 if (e is StorageModel2<TState, TEvent>.ReadPrepareEvent readPrepareEvent)
                 {
                     if (metaData.TimeStamp < readPrepareEvent.TimeStamp)
@@ -1075,6 +1079,7 @@ namespace Orleans.EventSourcing.Transactions
         static JsonSerializerSettings serializerSettings = new JsonSerializerSettings() { TypeNameHandling = TypeNameHandling.Auto };
 
         #endregion
-
     }
+
+
 }
