@@ -11,6 +11,7 @@ namespace TPCC.Operations.Customer
     public class SetLatestOrderIdAndGetInfo : CustomerOperation, IMixedOperation<CustomerState, Tuple<double, String, string>>
     {
         public string NewOrderId { get; set; }
+
         public Tuple<double, String, string> Execute(CustomerState state)
         {
             state.LatestOrderId = NewOrderId;
