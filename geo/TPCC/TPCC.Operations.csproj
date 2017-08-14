@@ -41,7 +41,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
-    <Compile Include="Customer\SetLatestOrderIdAndGetInfo - Copy.cs" />
+    <Compile Include="Customer\SetLatestOrderIdAndGetInfo.cs" />
     <Compile Include="District\GetNextOrderId.cs" />
     <Compile Include="History\CreateHistoryEntry.cs" />
     <Compile Include="History\HistoryOperation.cs" />
