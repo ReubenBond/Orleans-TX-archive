@@ -291,8 +291,8 @@ namespace TPCC.Benchmarks
                         else
                         {
                             context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            requestLoopContext.RecordExceptionFailed();
                             requestLoopContext.RecordFailed();
-                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                         }
 
 
