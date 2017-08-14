@@ -121,10 +121,7 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int numPartitions = numRobots;
-            int myIndex = context.RobotNumber;
-
-            context.Trace($"Robot {myIndex} Populating Stock...");
+            context.Trace($"Robot {context.RobotNumber} Populating Stock...");
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
@@ -137,13 +134,14 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
             string Data;
             string[] StockDistrictInfo = new string[10];
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < parameters.NumberOfDistricts; i++)
             {
                 StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
             }
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
 
-            for (int bucketNumber = myIndex; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numPartitions)
+            // PARALALLELIZE BUCKET CREATION PER ROBOT
+            for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
             {
                 var StockBucketId = "W00-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
                 SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
@@ -155,7 +153,6 @@ namespace TPCC.Benchmarks
                 {
                     var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
                     var itemId = Support.createItemIdFromNumber(itemNumber, "W00");
-
 
                     // CREATE STOCK LINE
                     if (rnd.Next(1, 100) <= 10)
