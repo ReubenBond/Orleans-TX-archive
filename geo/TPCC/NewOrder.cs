@@ -61,38 +61,6 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            // i.Warehouse(W_ID).get_tax_value()
-            
-            // TODO: defer i, ii, and iii to the end.
-            Task<double> GetWarehouseTaxValue = context.Perform(new Warehouse.GetTaxValue()
-            {
-                WarehouseId = WarehouseId
-            });
-            double WarehouseTax = await GetWarehouseTaxValue;
-
-            // we defer getting the value from the tax to the end.
-            // ii.District(D_ID).get_order_info()
-            // TODO: the following function only returns the tax now.
-            // todo: defer the following line to the end.
-            Tuple<bool, double, string> DistrictTaxAndOrder = await context.Perform(new District.AddNewOrder()
-            {
-                DistrictId = DistrictId,
-            });
-            if (!DistrictTaxAndOrder.Item1)
-            {
-                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {DistrictTaxAndOrder.Item3}");
-            }
-            double DistrictTax = DistrictTaxAndOrder.Item2;
-            string NewOrderId = DistrictTaxAndOrder.Item3;
-
-            // iii.Customer(C_ID).get_order_info()
-            //vi.District(D_ID).add_new_order(O_ID)
-            // ToDo: looks like this could be deferred to the end.
-            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
-            {
-                CustomerId = CustomerId,
-                NewOrderId = NewOrderId
-            });
             //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)
             List<Task<Tuple<bool,string, string>>> GetStockInfoTasks = new List<Task<Tuple<bool, string, string>>>();
@@ -159,12 +127,44 @@ namespace TPCC.Operations
                 TotalOrderAmount += GetItemInfoTasks[i].Result.Item1;
             }
 
+            // Now we need the warehouse tax info, the district warehouse info and the customer's info.
+            // First, send request to get the next order Id from the district and update it (async).
+            Task<Tuple<bool, double, string>> DistrictTaxAndOrderTask = context.Perform(new District.AddNewOrder()
+            {
+                DistrictId = DistrictId,
+            });
+
+            // Second, send the request to get the tax information fom the warehouse.
+            Task<double> GetWarehouseTaxValue = context.Perform(new Warehouse.GetTaxValue()
+            {
+                WarehouseId = WarehouseId
+            });
+
+            // await the result of the next order id, to update it at the customer.
+            Tuple<bool, double, string>  DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
+            if (!DistrictTaxAndOrder.Item1)
+            {
+                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {DistrictTaxAndOrder.Item3}");
+            }
+            double DistrictTax = DistrictTaxAndOrder.Item2;
+            string NewOrderId = DistrictTaxAndOrder.Item3;
+
+            // get the customer info, and update its latest order id.
+            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
+            {
+                CustomerId = CustomerId,
+                NewOrderId = NewOrderId
+            });
+
+            // await the tax task.
+            double WarehouseTax = await GetWarehouseTaxValue;
+
             //   ix.totalAmount = TotalAmount * (1-C_DISCOUNT) * (1 + W_TAX + D_TAX)
             TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTax);
             //   x.Store order.
 
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
-            // moved the creation and insertion of the order to the end, as only now we have the total amount.
+            // store the new order.
             var CurrentTask = await context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
