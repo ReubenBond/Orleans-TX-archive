@@ -277,13 +277,14 @@ namespace TPCC.Benchmarks
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
                                 context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
-                                //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
                             // throw away requests that took too long
                             else
                             {
                                 context.Trace($"Transaction Type: {parameters.BenchmarkOperation} took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordDeadlineFailed();
                                 requestLoopContext.RecordFailed();
                             }
