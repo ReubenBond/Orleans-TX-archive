@@ -136,6 +136,7 @@ namespace TPCC.Benchmarks
             }
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
+                var RandomTxSelector = new Random(random.Next());
                 var localrandom = new Random(random.Next());
                 int Constant = 0; //ToDo: read spec 2.6.1 to change this. We use 0 for experiments and 1 for db population.
                 var tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
@@ -158,7 +159,7 @@ namespace TPCC.Benchmarks
                         //ToDo: now all transactions are local and served by one warehouse.
                         string WarehouseId = "W00";
 
-                        BenchmarkOperation TransactionType = getTPCCTransaction(parameters, localrandom);
+                        BenchmarkOperation TransactionType = getTPCCTransaction(parameters, RandomTxSelector);
 
                         switch (TransactionType)
                         {
@@ -187,11 +188,11 @@ namespace TPCC.Benchmarks
                                     foreach (OrderLine o in OrderLines)
                                     {
                                         context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+
                                     }
                                 }
                                 // create a new order transaction with the parameters just created
                                 op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
-                                context.Trace("New Order: Created New order op to run...");
                                 break;
 
                             case BenchmarkOperation.Payment:
@@ -222,8 +223,6 @@ namespace TPCC.Benchmarks
                                         $"PaymentDate {PaymentDate}," +
                                         $"{IsLocal} IsLocal," +
                                         $".");
-
-                                    context.Trace("Created Payment transaction to run...");
                                 }
                                 break;
                             case BenchmarkOperation.OrderStatus:
@@ -234,7 +233,6 @@ namespace TPCC.Benchmarks
                                 {
                                     CustomerId = CustomerId
                                 };
-                                context.Trace($"Created Order Status transactopn op to run for client {CustomerId}...");
                                 break;
                             case BenchmarkOperation.Delivery:
                                 // RUNNING DELIVERY TRANSACTION
@@ -245,7 +243,6 @@ namespace TPCC.Benchmarks
                                     CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
                                     NumberOfDistricts = parameters.NumberOfDistricts
                                 };
-                                context.Trace($"Created Delivery transaction op to run...");
                                 break;
                             case BenchmarkOperation.StockLevel:
                                 // RUNNING STOCK LEVEL TRANSACTION
@@ -257,14 +254,13 @@ namespace TPCC.Benchmarks
                                     DistrictId = districtId,
                                     Threshold = threshold
                                 };
-                                context.Trace($"Created Stock Level transaction op to run with WarehouseId = {WarehouseId}, DistrictId = {districtId}, Threshold = {threshold} ...");
                                 break;
                             default:
-                                throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
+                                throw new System.ArgumentException($"Invalid benchmark operation.", $"TransactionType: {TransactionType}");
                         }
                     
 
-                        context.Trace($"ThroughputScenario: wait for operation {parameters.BenchmarkOperation} to succeed");
+                        context.Trace($"ThroughputScenario: wait for operation {TransactionType} to succeed");
                         var successful = await operationsClientContext.Perform(op);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
@@ -276,21 +272,21 @@ namespace TPCC.Benchmarks
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
+                                context.Trace($"{TransactionType} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
                                 //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
                             // throw away requests that took too long
                             else
                             {
-                                context.Trace($"Transaction Type: {parameters.BenchmarkOperation} took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                context.Trace($"Transaction Type: {TransactionType} took too long to finish: {time.TotalMilliseconds} miliseconds");
                                 requestLoopContext.RecordDeadlineFailed();
                                 requestLoopContext.RecordFailed();
                             }
                         }
                         else
                         {
-                            context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            context.Trace($"Transaction Type: {TransactionType} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
                             requestLoopContext.RecordFailed();
                             //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                         }
