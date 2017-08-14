@@ -35,6 +35,10 @@
                 var prototype = {};
 
                 if (cloud) {
+                    var scale = 1000;
+                    var numItems = 100000 / scale;
+                    var numBuckets = numItems;
+
                     prototype = {
                         IsTpccWorkload: true,
                         InitializeDB: true,
@@ -42,9 +46,9 @@
                         commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 100,
+                        CustomersPerDistrict: 3000 / scale,
+                        NumberOfItems: numItems,
+                        ItemGrainBuckets: numBuckets,
                         RunClientsInSilo: true,
                         StartLoad: 2,
                         MaxLoad: 2000,
