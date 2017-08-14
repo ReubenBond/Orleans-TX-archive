@@ -28,7 +28,6 @@ namespace TPCC.Operations.Order
                 else
                 {
                     ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
-                    context.Trace($"Item Number: {ItemNumber}");
                 }
                 OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
                 OrderLine.SupplyingWarehouseId = WarehouseId;
