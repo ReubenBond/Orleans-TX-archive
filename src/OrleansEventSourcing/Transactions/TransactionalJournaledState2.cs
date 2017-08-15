@@ -536,15 +536,18 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             // wait for dependent transactions
-            try
+            if (dependencyPromises != null)
             {
-                await Task.WhenAll(dependencyPromises);
-            }
-            catch (Exception e)
-            {
-                Cancel(new CancelRequest() { TimeStamp = request.TimeStamp }).Ignore();
+                try
+                {
+                    await Task.WhenAll(dependencyPromises);
+                }
+                catch (Exception e)
+                {
+                    Cancel(new CancelRequest() { TimeStamp = request.TimeStamp }).Ignore();
 
-                throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "dependent transaction failed", e);
+                    throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "dependent transaction failed", e);
+                }
             }
         }
 
