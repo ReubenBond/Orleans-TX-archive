@@ -14,21 +14,25 @@ namespace TPCC.Benchmarks
 
     [Serializable]
     public class BaseParameters
-    { 
+    {
         /// <summary>
-        /// Run the TPCC workload or not.
+        /// Number of times to retry an operation/transaction
+        /// </summary>
+        public int NumRetries { get; set; }
+        /// <summary>
+        /// Run a mixed workload of all transactions according to the TPCC spec.
+        /// If true, this ignores the "BenchmarkOperation" parameter.
+        /// Otherwise, that parameter is used to run unique transaction benchmarks.
         /// </summary>
         public bool IsTpccWorkload { get; set; }
 
         /// <summary>
-        /// Run in a mode with small number of items, etc,
-        /// and do not use the NURand functions.
-        /// Use uniform random instead.
+        /// Use Random (true) or NuRand (false) function.
         /// </summary>
         public bool IsDebugTest { get; set; }
 
         /// <summary>
-        /// Initialize the DB or not.
+        /// Initialize (populate) the DB or not.
         /// </summary>
         public bool InitializeDB { get; set; }
 
