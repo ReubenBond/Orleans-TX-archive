@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,7 @@ using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class NewOrder : IComposedOperation<Tuple<bool, string>>
     {
         /// <summary>

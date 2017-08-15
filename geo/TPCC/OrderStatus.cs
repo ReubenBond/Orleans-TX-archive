@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +9,7 @@ using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class OrderStatus : IComposedOperation<Tuple<bool, string>>
     {
         public string CustomerId { get; set; }

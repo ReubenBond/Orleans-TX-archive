@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class Delivery : IComposedOperation<Tuple<bool, string>>
     {
         public string WarehouseId { get; set; }

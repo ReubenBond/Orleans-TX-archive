@@ -1,4 +1,5 @@
 using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.History
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class CreateHistoryLine : HistoryOperation, IMixedOperation<HistoryState, Tuple<bool, string>>
     {
         public bool isInit;

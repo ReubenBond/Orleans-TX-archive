@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Customer
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class SetLatestOrderIdAndGetInfo : CustomerOperation, IMixedOperation<CustomerState, Tuple<double, String, string>>
     {
         public string NewOrderId { get; set; }

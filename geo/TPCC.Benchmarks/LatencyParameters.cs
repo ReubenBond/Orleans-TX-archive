@@ -9,6 +9,9 @@ namespace TPCC.Benchmarks
     [Serializable]
     public class LatencyParameters : BaseParameters
     {
+        /// <summary>
+        /// Number of robots
+        /// </summary>
         public int Robots { get; set; }
 
         /// <summary>

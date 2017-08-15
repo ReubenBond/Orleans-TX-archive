@@ -5,10 +5,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Collections.Specialized;
+using Orleans.Concurrency;
 
 namespace TPCC.Operations.StockBucket
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class GetItemStock : StockBucketOperation, IReadOperation<StockBucketState, int>
     {
         public string itemId { get; set; }

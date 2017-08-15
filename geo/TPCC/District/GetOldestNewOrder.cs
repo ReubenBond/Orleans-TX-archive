@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.District
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class GetOldestNewOrder : DistrictOperation, IMixedOperation<DistrictState, string>
     {
         public string Execute(DistrictState state)

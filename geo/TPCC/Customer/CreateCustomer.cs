@@ -1,4 +1,5 @@
 using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Customer
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class CreateCustomer : CustomerOperation, IMixedOperation<CustomerState, Tuple<bool, string>>
     {
         public CustomerInfo CustomerInfo { get; set; }

@@ -5,10 +5,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Collections.Specialized;
+using Orleans.Concurrency;
 
 namespace TPCC.Operations.ItemBucket
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class CreateItemBucket : ItemBucketOperation, IMixedOperation<ItemBucketState, bool>
     {
         public SortedDictionary<string, ItemLine> ItemDict { get; set; }
