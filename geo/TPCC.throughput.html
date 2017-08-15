@@ -101,8 +101,8 @@
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
-                        Implementation: transactional ?  : "Grain",
-                       BenchmarkOperation: "NewOrder",
+                        Implementation: implementation,
+                        BenchmarkOperation: "NewOrder",
                     });
 
                 };
