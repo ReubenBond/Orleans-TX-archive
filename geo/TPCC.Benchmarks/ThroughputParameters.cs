@@ -23,10 +23,6 @@ namespace TPCC.Benchmarks
         /// </summary>
         public BenchmarkOperation BenchmarkOperation { get; set; }
 
-        /// <summary>
-        /// Configure whether or not we should avoid contention in the benchmark execution.
-        /// </summary>
-        public bool AvoidContention { get; set; }
 
         /// <summary>
         /// Latency in ms above which a request is no longer counted towards throughput
