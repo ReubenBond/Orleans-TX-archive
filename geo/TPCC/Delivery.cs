@@ -40,7 +40,7 @@ namespace TPCC.Operations
             foreach (Task<string> Task in GetOrderIdTasks) { 
                 if (Task.Result == null)
                 {
-                    noPendingOrder += (", " + Task.Result);
+                    noPendingOrder += ($"NoOrders, " + Task.Result);
                     continue;
                 }
                 deliveredOrders += (", " + Task.Result);

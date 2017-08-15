@@ -31,14 +31,15 @@ namespace TPCC.Benchmarks
             return BenchmarkOperation.StockLevel;
         }
 
-        public static async Task<Tuple<bool, string>> Execute(ITracingRobotContext context, BaseParameters parameters, Random random)
+        public static Task<Tuple<bool, string>> Execute(ITracingRobotContext context, BaseParameters parameters, Random random)
         {
+            var RandomTxSelector = new Random(random.Next());
             var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
             IComposedOperation<Tuple<bool, string>> op;
             //ToDo: now all transactions are local and served by one warehouse.
             string WarehouseId = "W00";
 
-            BenchmarkOperation TransactionType = getTPCCTransaction(parameters, random);
+            BenchmarkOperation TransactionType = getTPCCTransaction(parameters, RandomTxSelector);
 
             switch (TransactionType)
             {
@@ -67,11 +68,11 @@ namespace TPCC.Benchmarks
                         foreach (OrderLine o in OrderLines)
                         {
                             context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+
                         }
                     }
                     // create a new order transaction with the parameters just created
                     op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
-                    context.Trace("New Order: Created New order op to run...");
                     break;
 
                 case BenchmarkOperation.Payment:
@@ -104,8 +105,6 @@ namespace TPCC.Benchmarks
                             $"PaymentDate {PaymentDate}," +
                             $"{IsLocal} IsLocal," +
                             $".");
-
-                        context.Trace("Created Payment transaction to run...");
                     }
                     break;
                 case BenchmarkOperation.OrderStatus:
@@ -116,7 +115,6 @@ namespace TPCC.Benchmarks
                     {
                         CustomerId = CustomerId
                     };
-                    context.Trace($"Created Order Status transactopn op to run for client {CustomerId}...");
                     break;
                 case BenchmarkOperation.Delivery:
                     // RUNNING DELIVERY TRANSACTION
@@ -127,7 +125,6 @@ namespace TPCC.Benchmarks
                         CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
                         NumberOfDistricts = parameters.NumberOfDistricts
                     };
-                    context.Trace($"Created Delivery transaction op to run...");
                     break;
                 case BenchmarkOperation.StockLevel:
                     // RUNNING STOCK LEVEL TRANSACTION
@@ -139,14 +136,14 @@ namespace TPCC.Benchmarks
                         DistrictId = districtId,
                         Threshold = threshold
                     };
-                    context.Trace($"Created Stock Level transaction op to run with WarehouseId = {WarehouseId}, DistrictId = {districtId}, Threshold = {threshold} ...");
                     break;
                 default:
-                    throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
+                    throw new System.ArgumentException($"Invalid benchmark operation.", $"TransactionType: {TransactionType}");
             }
 
-            context.Trace($"ThroughputScenario: wait for operation {parameters.BenchmarkOperation} to succeed");
-            return await operationsClientContext.Perform(op);
+
+            context.Trace($"ThroughputScenario: wait for operation {TransactionType} to succeed");
+            return operationsClientContext.Perform(op);
         }
     }
 }

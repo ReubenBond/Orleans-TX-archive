@@ -64,7 +64,7 @@ namespace TPCC.Benchmarks
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
                 }
                 context.Trace("InitializeRobot: create districts");
-                if (!await Initialization.CreateDistricts(context, parameters))
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
                 }
@@ -145,14 +145,14 @@ namespace TPCC.Benchmarks
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
+                                context.Trace($"Transaction finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
                                 requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
                             // throw away requests that took too long
                             else
                             {
-                                context.Trace($"Transaction Type: {parameters.BenchmarkOperation} took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                context.Trace($"Transaction took too long to finish: {time.TotalMilliseconds} miliseconds");
                                 requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordDeadlineFailed();
                                 requestLoopContext.RecordFailed();
@@ -160,12 +160,10 @@ namespace TPCC.Benchmarks
                         }
                         else
                         {
-                            context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
                             requestLoopContext.RecordExceptionFailed();
                             requestLoopContext.RecordFailed();
                         }
-
-
                     }
                     catch (OperationCanceledException)
                     {

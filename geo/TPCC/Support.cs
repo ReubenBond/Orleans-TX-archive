@@ -33,7 +33,7 @@ namespace TPCC.Operations
         public static string getBucketForItem(string ItemId, int ItemsPerBucket, char KindOfBucket)
         {
             string warehouseId = ItemId.Substring(0, warehouseIdStringSize + 1);
-            int bucketNumber = Convert.ToInt16(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
+            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
             if (KindOfBucket == 'S') //stock bucket
                 return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
             else
