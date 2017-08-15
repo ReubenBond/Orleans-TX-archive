@@ -18,10 +18,6 @@ namespace TPCC.Benchmarks
     [Serializable]
     public class ThroughputParameters : BaseParameters
     {
-        /// <summary>
-        /// Which operation should be used for the benchmark.
-        /// </summary>
-        public BenchmarkOperation BenchmarkOperation { get; set; }
 
 
         /// <summary>
