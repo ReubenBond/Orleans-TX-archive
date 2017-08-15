@@ -115,7 +115,6 @@ namespace TPCC.Benchmarks
             private IRobotContext context;
             private Random random;
             private LatencyParameters parameters;
-            private Guid[] accountPartition;
             private IRobotContext tracer = null;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
@@ -170,7 +169,6 @@ namespace TPCC.Benchmarks
                 // but we don't in this scenario
                 return Task.CompletedTask;
             }
-
         }
     }
 }
