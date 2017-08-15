@@ -70,29 +70,35 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> CreateDistricts(IRobotContext context, BaseParameters parameters)
+        public static async Task<bool> CreateDistricts(IRobotContext context, BaseParameters parameters, int numRobots)
         {
-            int myIndex = context.RobotNumber;
-            if (myIndex == 0)
+            string warehouseId = "W00";
+            Random rnd = new Random();
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            context.Trace($"Robot {context.RobotNumber} Creating Districts in W00...");
+            List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
+            for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber+= numRobots)
             {
-                Random rnd = new Random();
-                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Robot {myIndex} Creating Districts in W00...");
-                List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
-                for (int i = 0; i < (parameters.NumberOfDistricts); i++)
+                // create new order list including the last 30% of the new orders created by the new order population.
+                List < string > NewOrdersPerDistrictList = new List<string>();
+                for (int orderNumber = parameters.CustomersPerDistrict * 7 / 10; orderNumber < parameters.CustomersPerDistrict; orderNumber++)
                 {
+                    NewOrdersPerDistrictList.Add(Support.createOrderId(Support.createDistrictId(districtNumber, warehouseId), orderNumber));
+                }
                     var DistrictCreationOp = new Operations.District.CreateDistrict
                     {
-                        DistrictId = "W00-D" + i.ToString(),
-                        Name = "District0" + (i).ToString(),
+                        DistrictId = "W00-D" + districtNumber.ToString(),
+                        Name = "District0" + (districtNumber).ToString(),
                         Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
                         Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                        City = "Sammamish City 000" + (i).ToString(),
+                        City = "Sammamish City 000" + (districtNumber).ToString(),
                         State = "WA",
                         Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
                         Tax = (double)rnd.Next(0, 2000) / 10000,
                         Balance = 30000.00,
-                        NextOrderId = parameters.CustomersPerDistrict * 7 /10 // the following 30% of orders orders will be added by the order population
+                        NextOrderId = parameters.CustomersPerDistrict,
+                        NewOrders = NewOrdersPerDistrictList
+                        
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
                 }
@@ -106,12 +112,6 @@ namespace TPCC.Benchmarks
                 }
                 context.Trace($"Done with District creation.");
                 return true;
-            }
-            else
-            {
-                context.Trace($"I'm worker {myIndex}, not suppossed to create districts.");
-                return true;
-            }
         }
 
         /// <summary>
@@ -391,7 +391,7 @@ namespace TPCC.Benchmarks
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
             var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Tuple<double, string, string>>>(maxConcurrency);
-            var DistrictAddOrderTasks = new ThrottledTaskList<Task<Tuple<bool, double, string>>>(maxConcurrency);
+            //var DistrictAddOrderTasks = new ThrottledTaskList<Task<Tuple<bool, double, string>>>(maxConcurrency);
             bool IsLocal = true;
             double TotalOrderAmount = 0;
             Random localrandom = new Random();
@@ -445,8 +445,8 @@ namespace TPCC.Benchmarks
                         CustomerId = CustomerId
                     }));
 
-                    if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10 )
-                        await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId}));
+                    //if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10 )
+                    //    await DistrictAddOrderTasks.AddAsync(operationsContext.Perform(new AddNewOrder { DistrictId = DistrictId}));
                 }
 
             }
@@ -459,17 +459,17 @@ namespace TPCC.Benchmarks
                     return false;
                 }
             }
-            await Task.WhenAll(DistrictAddOrderTasks);
-            foreach (Task<Tuple<bool, double, string>> Task in DistrictAddOrderTasks)
-            {
-                if (!Task.Result.Item1)
-                {
-                    context.Trace($"Error while adding orders to districts: {Task.Result.Item3}");
-                    return false;
-                }
-                else
-                    context.Trace($"Created order {Task.Result.Item3}");
-            }
+            //await Task.WhenAll(DistrictAddOrderTasks);
+            //foreach (Task<Tuple<bool, double, string>> Task in DistrictAddOrderTasks)
+            //{
+            //    if (!Task.Result.Item1)
+            //    {
+            //        context.Trace($"Error while adding orders to districts: {Task.Result.Item3}");
+            //        return false;
+            //    }
+            //    else
+            //        context.Trace($"Created order {Task.Result.Item3}");
+            //}
             await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
             foreach (Task<Tuple<double, string, string>> Task in CustomerUpdateLatestOrderIdTasks)
             {

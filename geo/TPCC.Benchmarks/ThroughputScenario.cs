@@ -64,7 +64,7 @@ namespace TPCC.Benchmarks
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
                 }
                 context.Trace("InitializeRobot: create districts");
-                if (!await Initialization.CreateDistricts(context, parameters))
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
                 }

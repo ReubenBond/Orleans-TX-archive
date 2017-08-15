@@ -19,6 +19,7 @@ namespace TPCC.Operations.District
         public double Tax { get; set; }
         public double Balance { get; set; }
         public int NextOrderId { get; set; }
+        public List<string> NewOrders { get; set; }
 
         public bool Execute(DistrictState state)
         {
@@ -31,7 +32,7 @@ namespace TPCC.Operations.District
             state.Tax = Tax;
             state.YTD = Balance;
             state.NextOrderId = NextOrderId;
-            state.NewOrders = new List<string>();
+            state.NewOrders = NewOrders;
 
             return true;
         }
