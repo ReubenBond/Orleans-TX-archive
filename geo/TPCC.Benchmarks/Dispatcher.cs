@@ -141,7 +141,7 @@ namespace TPCC.Benchmarks
             }
 
 
-            context.Trace($"ThroughputScenario: wait for operation {TransactionType} to succeed");
+            context.Trace($"Waiting for operation {TransactionType} to complete.");
             return operationsClientContext.Perform(op);
         }
     }
