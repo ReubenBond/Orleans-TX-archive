@@ -25,9 +25,6 @@
 
             function makescenarioall() {
 
-                // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = false;
-
                 // Determine if we are in the cloud or not.
                 var cloud = true;
 
@@ -93,7 +90,7 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional) {
+                var makeseries = function (implementation) {
 
                     spec.scenarios.push({
                         InitializeDB: prototype.InitializeDB,
@@ -104,7 +101,7 @@
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
-                        Implementation: transactional ? "TransactionalJournaledState" : "Grain",
+                        Implementation: transactional ?  : "Grain",
                        BenchmarkOperation: "NewOrder",
                     });
 
@@ -112,17 +109,7 @@
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-
-                    if (transactionless) {
-                        //makeseries(false);
-                        //makeseries(false);
-
-                    }
-
-                    makeseries(true);
-                    //makeseries(false);
-
-
+                    makeseries("TransactionalJournaledState");
                 }
 
                 if (cloud) {
