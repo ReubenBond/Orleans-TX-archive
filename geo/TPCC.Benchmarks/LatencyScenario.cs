@@ -56,7 +56,53 @@ namespace TPCC.Benchmarks
         {
             var robot = new Robot();
 
-            await robot.Setup(context, parameters);
+            if (parameters.InitializeDB)
+            {
+
+                context.Trace($"InitializeRobot :{context.RobotNumber};" +
+                    $"Warehouses: {parameters.NumberOfWarehouses};" +
+                    $"Districts: {parameters.NumberOfDistricts};" +
+                    $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
+                    $"Items: {parameters.NumberOfItems};" +
+                    $"Debug mode: {parameters.IsDebugTest};" +
+                    $"Debug mode: {parameters.commentsOn};" +
+                    $"");
+
+                int maxConcurrency = 100;
+
+                context.Trace("InitializeRobot: create warehouses");
+                if (!await Initialization.CreateWarehouses(context, parameters))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+                }
+                context.Trace("InitializeRobot: create districts");
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
+                }
+                context.Trace("InitializeRobot: create customers");
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
+                }
+
+                context.Trace("InitializeRobot: create items and stock");
+                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
+                }
+
+                context.Trace("InitializeRobot: create orders");
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
+                }
+
+
+                context.Trace("Done populating the database acording to TPCC spec.");
+            }
+            else
+                context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
 
             return robot;
         }
