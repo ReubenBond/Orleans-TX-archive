@@ -56,6 +56,8 @@ namespace TPCC.Benchmarks
         {
             var robot = new Robot();
 
+            await robot.Setup(context, parameters);
+
             if (parameters.InitializeDB)
             {
 
