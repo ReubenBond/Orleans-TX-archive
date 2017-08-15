@@ -65,11 +65,10 @@ namespace TPCC.Benchmarks
                             $"OrderLineCount {OrderLines.Count}," +
                             $"NewOrderDateTime {NewOrderDateTime}," +
                             $".");
-                        foreach (OrderLine o in OrderLines)
-                        {
-                            context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-
-                        }
+                        //foreach (OrderLine o in OrderLines)
+                        //{
+                        //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                        //}
                     }
                     // create a new order transaction with the parameters just created
                     op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
