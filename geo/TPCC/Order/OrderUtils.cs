@@ -11,7 +11,7 @@ namespace TPCC.Operations.Order
 {
     public static class OrderUtils
     {
-        public static List<OrderLine> CreateOrderLines(IRobotContext context, int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime)
+        public static List<OrderLine> CreateOrderLines(ITracingRobotContext context, int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime)
         {
             int OrderLineCount = localrandom.Next(5, 15);
             List<OrderLine> OrderLines = new List<OrderLine>();

@@ -25,7 +25,7 @@ namespace TPCC.Benchmarks
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> CreateWarehouses(IRobotContext context, BaseParameters parameters)
+        public static async Task<bool> CreateWarehouses(ITracingRobotContext context, BaseParameters parameters)
         {
             int myIndex = context.RobotNumber;
             if (myIndex == 0)
@@ -70,7 +70,7 @@ namespace TPCC.Benchmarks
         /// <param name="myIndex">the partition to initialize</param>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> CreateDistricts(IRobotContext context, BaseParameters parameters, int numRobots)
+        public static async Task<bool> CreateDistricts(ITracingRobotContext context, BaseParameters parameters, int numRobots)
         {
             string warehouseId = "W00";
             Random rnd = new Random();
@@ -119,7 +119,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateItemsAndStock(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        public static async Task<bool> PopulateItemsAndStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             context.Trace($"Robot {context.RobotNumber} Populating Stock...");
 
@@ -265,7 +265,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateCustomersAndHistory(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        public static async Task<bool> PopulateCustomersAndHistory(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int numPartitions = numRobots;
             int myIndex = context.RobotNumber;
@@ -384,7 +384,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateOrders(IRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        public static async Task<bool> PopulateOrders(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int Initialized = 0;
             Stopwatch stopwatch = new Stopwatch();

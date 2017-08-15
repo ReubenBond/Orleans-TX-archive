@@ -506,6 +506,7 @@ namespace GeoBenchmarks.Common.Templates
             };
 
 
+            context.Trace($"startclients: {startclients} numclients: {numclients} reqestloops: {requestloops}");
             context.Trace("RobotStart");
 
             // start initial clients
@@ -576,7 +577,7 @@ namespace GeoBenchmarks.Common.Templates
                             }
 
                         // End of scenario
-                        // context.Trace($"Each robot should run {MaxLoad / Configuration.frontends}: {robotscreated} / {MaxLoad / Configuration.frontends}.");
+                        context.Trace($"Each robot should run {MaxLoad / Configuration.frontends}: {robotscreated} / {MaxLoad / Configuration.frontends}.");
 
                         if (robotscreated >= (MaxLoad / Configuration.frontends))
                         {
@@ -596,21 +597,21 @@ namespace GeoBenchmarks.Common.Templates
 
                         lock (robot)
                         {
-                            // context.Trace($"Robots created are {robotscreated}");
-                            // context.Trace($"Robots created per step {robotsperstep}");
+                            context.Trace($"Robots created are {robotscreated}");
+                            context.Trace($"Robots created per step {robotsperstep}");
                             curcount = (int)robotscreated;
                             robotscreated = Math.Min(robotscreated + robotsperstep, (int)(MaxLoad / Configuration.frontends));
 
                             //robotscreated += robotsperstep;
                             toadd = (int)robotscreated - curcount; // may be zero if fractional
                             //robotscreated += toadd;
-                            // context.Trace($"Need to add {toadd} robots to reach: {robotscreated}!");
+                            context.Trace($"Need to add {toadd} robots to reach: {robotscreated}!");
                         }
 
                         if (toadd > 0)
                         {
                             // add and start the new request loops
-                            context.Trace($"Adding {toadd} new request loops ({curcount}..{curcount + toadd - 1} at {DateTime.UtcNow}");
+                            context.Trace($"Adding {toadd} new request loops ({curcount}...{curcount + toadd - 1} at {DateTime.UtcNow}");
 
                             for (var i = 0; i < toadd; i++)
                             {

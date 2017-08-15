@@ -56,12 +56,10 @@ namespace GeoBenchmarks.Common.Templates
 
         public abstract Task<IRobot> CreateRobot(IRobotContext context);
 
-        public interface IRobotContext
+        public interface IRobotContext : ITracingRobotContext
         {
 
             int RobotNumber { get; }
-
-            void Trace(string msg);
 
             void RecordLatency(string metric, float latency);
         }

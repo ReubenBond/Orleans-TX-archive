@@ -30,7 +30,8 @@ namespace GeoBenchmarks
             Register(new Transfer.Benchmarks.ThroughputBenchmark());
             Register(new Transfer.Benchmarks.LatencyBenchmark());
             Register(new TPCC.Benchmarks.ThroughputBenchmark());
-            
+            Register(new TPCC.Benchmarks.LatencyBenchmark());
+
             //----------------------------------------------------------------------------------
         }
 

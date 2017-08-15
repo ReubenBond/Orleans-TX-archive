@@ -5,7 +5,7 @@
     <title>TPCC Throughput Experiments</title>
 </head>
 <body>
-    <h3>These tests measure throughput of account TPCCs.</h3>
+    <h3>These tests measure throughput of TPCC.</h3>
     <p><button onclick="generate()">Generate</button></p>
     <p><input type="text" id="line" style="width:98%" /></p>
     <p><textarea id="multline" style="height:700px; width:98%"></textarea></p>
@@ -25,9 +25,6 @@
 
             function makescenarioall() {
 
-                // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = false;
-
                 // Determine if we are in the cloud or not.
                 var cloud = true;
 
@@ -35,6 +32,10 @@
                 var prototype = {};
 
                 if (cloud) {
+                    var scale = 1000;
+                    var numItems = 100000 / scale;
+                    var numBuckets = numItems;
+
                     prototype = {
                         IsTpccWorkload: true,
                         InitializeDB: true,
@@ -42,9 +43,9 @@
                         commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 100,
+                        CustomersPerDistrict: 3000 / scale,
+                        NumberOfItems: numItems,
+                        ItemGrainBuckets: numBuckets,
                         RunClientsInSilo: true,
                         StartLoad: 2,
                         MaxLoad: 2000,
@@ -66,12 +67,12 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        ItemGrainBuckets: 10,
+                        ItemGrainBuckets: 100,
                         RunClientsInSilo: true,
                         StartLoad: 1,
-                        MaxLoad: 1,
-                        RampDuration: 1,
-                        HoldDuration: 30,
+                        MaxLoad: 100,
+                        RampDuration: 30,
+                        HoldDuration: 60,
                         Resolution: 2,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
@@ -89,7 +90,7 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (transactional) {
+                var makeseries = function (implementation) {
 
                     spec.scenarios.push({
                         InitializeDB: prototype.InitializeDB,
@@ -100,25 +101,15 @@
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
-                        Implementation: transactional ? "TransactionalJournaledState" : "Grain",
-                       BenchmarkOperation: "NewOrder",
+                        Implementation: implementation,
+                        BenchmarkOperation: "NewOrder",
                     });
 
                 };
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-
-                    if (transactionless) {
-                        //makeseries(false);
-                        //makeseries(false);
-
-                    }
-
-                    makeseries(true);
-                    //makeseries(false);
-
-
+                    makeseries("TransactionalJournaledState");
                 }
 
                 if (cloud) {
@@ -135,7 +126,7 @@
             }
 
             var spec = makescenarioall();
-
+            
             // output result both using multiple lines and
             document.getElementById("multline").innerHTML = JSON.stringify(spec, null, 2);
             document.getElementById("line").value = JSON.stringify(spec);

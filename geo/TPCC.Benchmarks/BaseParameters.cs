@@ -15,6 +15,15 @@ namespace TPCC.Benchmarks
     [Serializable]
     public class BaseParameters
     {
+
+        //ToDo: read spec 2.6.1 to change this. We use 0 for experiments and 1 for db population.
+        public int Constant { get; set; }
+
+        /// <summary>
+        /// Which operation should be used for the benchmark.
+        /// </summary>
+        public BenchmarkOperation BenchmarkOperation { get; set; }
+
         /// <summary>
         /// Number of times to retry an operation/transaction
         /// </summary>
