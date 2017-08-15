@@ -87,7 +87,7 @@ namespace TPCC.Benchmarks
 
                 try
                 {
-                    var successful = await Dispatcher.Execute(tracer, parameters, random);
+                    var successful = await Dispatcher.Execute(context, parameters, random);
 
                     sw.Stop();
 
