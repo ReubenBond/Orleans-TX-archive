@@ -14,6 +14,7 @@ using Orleans.EventSourcing.CustomStorage;
 using Newtonsoft.Json;
 using System.Threading;
 using System.Diagnostics;
+using System.Text;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -492,9 +493,18 @@ namespace Orleans.EventSourcing.Transactions
             readCount = 0;
 
             // capture dependencies
-            var dependencies = storageAdaptor.TentativeView.PrepareRecords
-                .Select(e => GetPromise(e.TimeStamp).Task)
-                .ToList();
+            List<Task> dependencyPromises = null;
+            StringBuilder sb = logger.IsVerbose2 ? new StringBuilder() : null;
+            foreach (var pr in storageAdaptor.TentativeView.PrepareRecords)
+            {
+                if (dependencyPromises == null)
+                    dependencyPromises = new List<Task>();
+                dependencyPromises.Add(GetPromise(pr.TimeStamp).Task);
+                sb?.Append($" {pr.TimeStamp:o}");
+            }
+
+            if (sb != null)
+                logger.Verbose2($"{logIdentity} TakeDependencies ({dependencyPromises.Count}): {sb}");
 
             StorageModel2<TState, TEvent>.IEvent storageEvent;
             if (events.Count > 0)
@@ -528,7 +538,7 @@ namespace Orleans.EventSourcing.Transactions
             // wait for dependent transactions
             try
             {
-                await Task.WhenAll(dependencies);
+                await Task.WhenAll(dependencyPromises);
             }
             catch (Exception e)
             {
