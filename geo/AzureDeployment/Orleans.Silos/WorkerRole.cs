@@ -103,6 +103,13 @@ namespace Orleans.Azure.Silos
             config.AddMemoryStorageProvider("MemoryStore", 100);
             config.AddAzureTableStorageProvider("GlobalStore", Config.GetConductorStorageConnectionString());
             config.AddAzureTableStorageProvider("LocalStore", localstorageaccount);
+            //config.AddAzureTableStorageProvider("Default", localstorageaccount);
+            //config.AddMemoryStorageProvider("Default");
+            //config.UseMemoryTransactionLog();
+
+            //config.AddStateStorageBasedLogConsistencyProvider("StateStorage");
+            //config.AddLogStorageBasedLogConsistencyProvider("LogStorage");
+            //config.AddStateStorageBasedLogConsistencyProvider("Default");
 
             // defaults
             config.AddSimulationStorageProvider("Default", RuntimeConfiguration.Instance.SimulatedStorageDelay);
