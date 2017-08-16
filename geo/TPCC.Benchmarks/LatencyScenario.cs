@@ -121,7 +121,20 @@ namespace TPCC.Benchmarks
             {
                 this.context = context;
                 this.parameters = parameters;
+
+                if (parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops))
+                    tracer = context;
+
+                if (context.RobotNumber == 0)
+                {
+                    context.Trace("setting log levels...");
+                    await Initialization.SetLogLevels(parameters, context.Trace);
+                }
+
+                context.Trace("done.");
+
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
+
             }
 
             public async Task IssueRequest()
