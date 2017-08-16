@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Orleans.Runtime;
 
 namespace TPCC.Benchmarks
 {
@@ -87,9 +88,6 @@ namespace TPCC.Benchmarks
         /// set character flags to control tracing options
         /// </summary>
         public string TraceFlags { get; set; } = "";
-   
-        public const char TraceRequestLoops = 'l';
-        public const char TraceTransactionalState = 't';
 
         /// <summary>
         /// the random seed for this scenario
@@ -107,6 +105,27 @@ namespace TPCC.Benchmarks
             {
                 RandomSeed = new Random(coordinates.testname.GetHashCode() + coordinates.scenarioindex).Next();
             }
+        }
+
+        public const char TraceRequestLoops = 'l';
+        public const char TraceTransactionParticipants = 'p';
+        public const char TraceTransactionAgent = 'a';
+        public const char TraceStorage = 's';
+
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels()
+        {
+
+            var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
+            yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
+
+            var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
+            yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
+
+            var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose2 : Severity.Info;
+            yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
+            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
+            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", (Severity)Math.Max((int)pSeverity, (int)sSeverity));
+
         }
 
     }
