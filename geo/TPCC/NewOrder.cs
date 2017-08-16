@@ -142,15 +142,14 @@ namespace TPCC.Operations
             });
 
             // await the result of the next order id, to update it at the customer.
-            var DistrictTaxAndOrder = DistrictTaxAndOrderTask;
-            await DistrictTaxAndOrderTask;
+            var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
             if (DistrictTaxAndOrderTask.IsFaulted)
             {
                 throw DistrictTaxAndOrderTask.Exception;
             }
 
-            double DistrictTax = DistrictTaxAndOrder.Result.Item2;
-            string NewOrderId = DistrictTaxAndOrder.Result.Item3;
+            double DistrictTax = DistrictTaxAndOrder.Item2;
+            string NewOrderId = DistrictTaxAndOrder.Item3;
 
             // get the customer info, and update its latest order id.
             Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
@@ -161,6 +160,8 @@ namespace TPCC.Operations
 
             // await the tax task.
             double WarehouseTax = await GetWarehouseTaxValue;
+            if (GetWarehouseTaxValue.IsFaulted)
+                throw GetWarehouseTaxValue.Exception;
 
             //   ix.totalAmount = TotalAmount * (1-C_DISCOUNT) * (1 + W_TAX + D_TAX)
             TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTax);
