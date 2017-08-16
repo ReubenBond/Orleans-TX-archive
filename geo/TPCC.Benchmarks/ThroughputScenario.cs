@@ -43,6 +43,13 @@ namespace TPCC.Benchmarks
         {
             var robot = new Robot(context, parameters, NumRobots);
 
+
+            if (context.RobotNumber == 0)
+            {
+                context.Trace("setting log levels...");
+                await Initialization.SetLogLevels(parameters, context.Trace);
+            }
+
             if (parameters.InitializeDB)
             {
 
