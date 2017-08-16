@@ -40,7 +40,9 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            return op.Execute(await store.GetState());
+            var state = await store.GetState();
+            var copiedState = (TState)sm.DeepCopy(state);
+            return op.Execute(copiedState);
         }
 
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
