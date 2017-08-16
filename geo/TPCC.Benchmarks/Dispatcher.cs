@@ -133,7 +133,8 @@ namespace TPCC.Benchmarks
                     {
                         WarehouseId = WarehouseId,
                         DistrictId = districtId,
-                        Threshold = threshold
+                        Threshold = threshold,
+                        ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets
                     };
                     break;
                 default:

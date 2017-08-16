@@ -12,7 +12,6 @@ namespace TPCC.Operations.Customer
     public class OrderWasDelivered : CustomerOperation, IStorageOperation<CustomerState>
     {
         public double Amount { get; set; }
-
         public void Execute(CustomerState state)
         {
             state.CustomerInfo.Balance -= Amount;

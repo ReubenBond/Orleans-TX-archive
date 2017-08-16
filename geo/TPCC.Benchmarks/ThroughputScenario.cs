@@ -161,7 +161,7 @@ namespace TPCC.Benchmarks
                         else
                         {
                             context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
-                            requestLoopContext.RecordExceptionFailed();
+                            requestLoopContext.RecordPreconditionFailed();
                             requestLoopContext.RecordFailed();
                         }
                     }

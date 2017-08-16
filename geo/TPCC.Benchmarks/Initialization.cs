@@ -50,8 +50,7 @@ namespace TPCC.Benchmarks
                     context.Trace($"Initialization.CreateWarehouses: Done with Warehouse creation task succesfully.");
                     return true;
                 }
-                else
-                {
+                else                {
                     context.Trace("Initialization.CreateWarehouses: Warehouse creation task FAILED.");
                     return false;
                 }
@@ -273,7 +272,7 @@ namespace TPCC.Benchmarks
             context.Trace($"Robot {myIndex} populating Customers...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
-            var customerAndHistoryCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
+            var customerAndHistoryCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
             int initialized = 0;
 
@@ -365,11 +364,11 @@ namespace TPCC.Benchmarks
             }
 
             await Task.WhenAll(customerAndHistoryCreationTasks);
-            foreach (Task<Tuple<bool, string>> Task in customerAndHistoryCreationTasks)
+            foreach (Task Task in customerAndHistoryCreationTasks)
             {
-                if (!Task.Result.Item1)
+                if (Task.IsFaulted)
                 {
-                    context.Trace($"Error while creating customers and histories: {Task.Result.Item2}");
+                    context.Trace($"Error while creating customers and histories: {Task.Exception}");
                     return false;
                 }
             }

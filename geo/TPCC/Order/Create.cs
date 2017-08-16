@@ -20,21 +20,16 @@ namespace TPCC.Operations.Order
 
         public Tuple<bool, string> Execute(OrderState state)
         {
-            try
-            {
-                state.OrderId = this.OrderId;
-                state.DistrictId = DistrictId;
-                state.CarrierId = CarrierId;
-                state.CustomerId = CustomerId;
-                state.AllLocal = AllLocal;
-                state.OrderLines = OrderLines;
-                state.TotalAmount = TotalAmount;
-                return new Tuple<bool, string>(true, OrderId);
-            }
-            catch (Exception e)
-            {
-                return new Tuple<bool, string>(false, e.ToString());
-            }
+
+            state.OrderId = this.OrderId;
+            state.DistrictId = DistrictId;
+            state.CarrierId = CarrierId;
+            state.CustomerId = CustomerId;
+            state.AllLocal = AllLocal;
+            state.OrderLines = OrderLines;
+            state.TotalAmount = TotalAmount;
+            return new Tuple<bool, string>(true, OrderId);
+
         }
     }
 }

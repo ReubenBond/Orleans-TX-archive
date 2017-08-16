@@ -80,9 +80,9 @@ namespace TPCC.Operations
             //check if any of them failed.
             foreach (Task<Tuple<bool, string, string>> Task in GetStockInfoTasks)
             {
-                if (!Task.Result.Item1)
+                if (Task.IsFaulted)
                 {
-                    return new Tuple<bool, string>(false, $"Failed while trying to execute UpdateStock, exception was: {Task.Result.Item2}");
+                    throw Task.Exception;
                 }
             }
             
@@ -111,9 +111,9 @@ namespace TPCC.Operations
             await Task.WhenAll(GetItemInfoTasks);
             foreach (Task<Tuple<double, string, string, bool>> Task in GetItemInfoTasks)
             {
-                if (!Task.Result.Item4)
+                if (Task.IsFaulted)
                 {
-                    return new Tuple<bool, string>(false, $"Failed while trying to execute GetItemInfoTasks, exception was: {Task.Result.Item3}");
+                    throw Task.Exception;
                 }
             }
 
@@ -142,13 +142,15 @@ namespace TPCC.Operations
             });
 
             // await the result of the next order id, to update it at the customer.
-            Tuple<bool, double, string>  DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
-            if (!DistrictTaxAndOrder.Item1)
+            var DistrictTaxAndOrder = DistrictTaxAndOrderTask;
+            await DistrictTaxAndOrderTask;
+            if (DistrictTaxAndOrderTask.IsFaulted)
             {
-                return new Tuple<bool, string>(false, $"Failed while trying to execute AddNewOrder, exception was: {DistrictTaxAndOrder.Item3}");
+                throw DistrictTaxAndOrderTask.Exception;
             }
-            double DistrictTax = DistrictTaxAndOrder.Item2;
-            string NewOrderId = DistrictTaxAndOrder.Item3;
+
+            double DistrictTax = DistrictTaxAndOrder.Result.Item2;
+            string NewOrderId = DistrictTaxAndOrder.Result.Item3;
 
             // get the customer info, and update its latest order id.
             Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
@@ -166,7 +168,7 @@ namespace TPCC.Operations
 
             // v.O_ID = Order.new(D_ID, C_ID_ O_ALL_LOCAL, ol_cnt).
             // store the new order.
-            var CurrentTask = await context.Perform(new Order.Create()
+            var CurrentTask = context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
                 DistrictId = DistrictId,
@@ -175,13 +177,13 @@ namespace TPCC.Operations
                 OrderLines = OrderLines,
                 TotalAmount = TotalOrderAmount
             });
-
-            if (!CurrentTask.Item1)
+            await CurrentTask;
+            if (CurrentTask.IsFaulted)
             {
-                return new Tuple<bool, string>(false, $"New Order Failed while trying to execute Order.Create, \nexception was: {CurrentTask.Item2}");
+                throw CurrentTask.Exception;
             }
 
-            return new Tuple<bool, string>(true, CurrentTask.Item2);
+            return new Tuple<bool, string>(true, $"NEW ORDER transactions created correctly {NewOrderId}");
         }
     }
 }

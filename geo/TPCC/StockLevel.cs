@@ -46,16 +46,13 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(getItemIdTasks);
-
             List<string> ItemIdList = new List<string>();
 
             foreach (Task<List<string>> OrderStateTask in getItemIdTasks)
             {
                 if (OrderStateTask.IsFaulted)
-                    return new Tuple<bool, string>(false, OrderStateTask.Exception.ToString());
-                if (OrderStateTask.Result == null)
-                    return new Tuple<bool, string>(false, $"The order did not exist!");
-                ItemIdList.Concat(OrderStateTask.Result);
+                    throw OrderStateTask.Exception;
+                ItemIdList.AddRange(OrderStateTask.Result);
             }
             List<string> ItemIdListNoDuplicates = ItemIdList.Distinct().ToList();
 
@@ -69,12 +66,11 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(getStockTasks);
-
             // count how many of the items have a stock smaller than Threshold.
             foreach(Task<int> Task in getStockTasks)
             {
                 if (Task.IsFaulted)
-                    return new Tuple<bool, string>(false, $"Stock level transaction failed when trying to get stock information for items: {ItemIdListNoDuplicates}.");
+                    throw Task.Exception;
                 if (Task.Result < Threshold)
                     LowStockCount++;
             }

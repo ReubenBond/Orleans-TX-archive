@@ -16,24 +16,16 @@ namespace TPCC.Operations.StockBucket
         public int Quantity { get; set; }
         public Tuple<bool, string, string> Execute(StockBucketState state)
         {
-            try
+            if ((state.Stock[ItemId].Quantity - Quantity) < 10)
             {
-                if ((state.Stock[ItemId].Quantity - Quantity)  < 10)
-                {
-                    state.Stock[ItemId].Quantity += 91 - Quantity;
-                }
-                else
-                {
-                    state.Stock[ItemId].Quantity -= Quantity;
-                }
-                int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
-                return new Tuple<bool, string, string>(true, state.Stock[ItemId].StockData, state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber));
+                state.Stock[ItemId].Quantity += 91 - Quantity;
             }
-            catch (Exception e)
+            else
             {
-
-                return new Tuple<bool, string, string>(false, e.ToString(), "");
+                state.Stock[ItemId].Quantity -= Quantity;
             }
+            int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
+            return new Tuple<bool, string, string>(true, state.Stock[ItemId].StockData, state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber));
         }
     }
 }

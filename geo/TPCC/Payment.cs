@@ -42,28 +42,28 @@ namespace TPCC.Operations
                 Amount = Amount
             });
             Tuple<bool, CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;
-            if (!CustomerInfo.Item1)
-                return new Tuple<bool, string>(false, CustomerInfo.Item3);
+            if (GetCustomerInfoTask.IsFaulted)
+                throw GetCustomerInfoTask.Exception;
             Tuple<bool, string, string, string, string, string, string> DistrictInfo = await GetDistrictInfoTask;
-            if (!DistrictInfo.Item1)
-                return new Tuple<bool, string>(false, DistrictInfo.Item2);
+            if (GetDistrictInfoTask.IsFaulted)
+                throw GetDistrictInfoTask.Exception;
             Tuple<bool, string, string, string, string, string, string> WarehouseInfo = await GetWarehouseInfoTask;
-            if (!WarehouseInfo.Item1)
-                return new Tuple<bool, string>(false, WarehouseInfo.Item2);
+            if (GetWarehouseInfoTask.IsFaulted)
+                throw GetWarehouseInfoTask.Exception;
 
-            Task<Tuple<bool, string>> HistoryCreationTask = context.Perform(new Operations.History.CreateHistoryLine()
+            var HistoryCreationTask = context.Perform(new Operations.History.CreateHistoryLine()
             {
                 HistoryId = DistrictId + "-H" + Support.getCustomerNumberFromId(CustomerId),
                 HistoryAmount = Amount,
                 HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2,
                 isInit = false
             });
-            Tuple<bool, string> HistoryCreated = await HistoryCreationTask;
-            if (!HistoryCreated.Item1)
-                return new Tuple<bool, string>(false, HistoryCreated.Item2);
+            await HistoryCreationTask;
+            if (HistoryCreationTask.IsFaulted)
+                throw HistoryCreationTask.Exception;
 
 
-            return new Tuple<bool, string>(true, "ok!");
+            return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
         }
     }
 }

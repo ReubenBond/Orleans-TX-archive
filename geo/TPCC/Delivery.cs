@@ -38,7 +38,10 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(GetOrderIdTasks);
-            foreach (Task<string> Task in GetOrderIdTasks) { 
+            foreach (Task<string> Task in GetOrderIdTasks) {
+                if (Task.IsFaulted)
+                    throw Task.Exception; // abort the transaction.
+
                 if (Task.Result == null)
                 {
                     noPendingOrder += ($"NoOrders, " + Task.Result);
@@ -56,9 +59,9 @@ namespace TPCC.Operations
             await Task.WhenAll(ProcessOrderTasks);
             foreach (Task<Tuple<bool, string>> Task in ProcessOrderTasks)
             {
-                if (!Task.Result.Item1)
+                if (Task.IsFaulted)
                 {
-                    return new Tuple<bool, string>(true, $"Delivery of orders failed with exception: {Task.Result.Item2}");
+                    throw Task.Exception;
                 }
             }
             return new Tuple<bool, string>(true, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
