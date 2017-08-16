@@ -29,10 +29,13 @@ namespace TPCC.Operations
             List<Task<int>> getStockTasks = new List<Task<int>>();
             int LowStockCount = 0;
             // get the next order id for the district
-            int NextOrderId = await context.Perform(new District.GetNextOrderId()
+            Task<int> GetNextOrderIdTask = context.Perform(new District.GetNextOrderId()
             {
                 DistrictId = DistrictId
             });
+            int NextOrderId = await GetNextOrderIdTask;
+            if (GetNextOrderIdTask.IsFaulted)
+                throw GetNextOrderIdTask.Exception;
 
             // for each of the latest 20 orders get the item Ids in them.
             for (int orderNumber = NextOrderId - 20; orderNumber < NextOrderId; orderNumber++)
