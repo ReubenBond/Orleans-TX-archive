@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using System.Threading;
 using System.Diagnostics;
 using System.Text;
+using Orleans.Serialization;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -26,8 +27,6 @@ namespace Orleans.EventSourcing.Transactions
     /// <typeparam name="TEvent">A common base class for the events</typeparam>
     /// </summary>
     public class TransactionalJournaledState2<TState, TEvent> :
-        ILogViewAdaptorHost<StorageModel2<TState, TEvent>,
-            StorageModel2<TState, TEvent>.IEvent>,
         ITransactionalResource,
         ITransactionalJournaledState2<TState, TEvent>,
         IConfigurableTransactionalJournaledState,
@@ -38,9 +37,8 @@ namespace Orleans.EventSourcing.Transactions
         where TEvent : class
     {
         private readonly IServiceProvider serviceProvider;
-        private readonly IProtocolServicesFactory protocolServicesFactory;
+        private readonly SerializationManager serializationManager;
 
-        private ILogConsistencyProtocolServices protocolServices;
         private TransactionalJournaledStateConfiguration config;
         private ITransactionalResource transactionalResource;
         private ICustomTransactionalStorage<TState, TEvent> customStorage;
@@ -48,25 +46,68 @@ namespace Orleans.EventSourcing.Transactions
         private Logger logger;
         private string logIdentity;
 
+        private TimeSpan TransactionTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
+        private TimeSpan RemoteTransactionPingFrequency => TimeSpan.FromSeconds(60);
+
         private TimeSpan DependencyPromiseTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
         private TimeSpan LockTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
         private static TimeSpan RaiseLowerBoundDelay => TimeSpan.FromSeconds(15);
+        private static TimeSpan ConfirmationRetryDelay => TimeSpan.FromSeconds(30);
+        private static int ConfirmationRetryLimit => 3;
 
-        // promises for prepare calls waiting on transactions they depend on
-        private Dictionary<DateTime, TaskCompletionSource<bool>> promises = new Dictionary<DateTime, TaskCompletionSource<bool>>();
+        // the queues handling the various stages
+        private CommitQueue<TEvent> commitQueue;
+        private List<StorageModel2<TState, TEvent>.IEvent> storageQueue;
+        private List<Action> postStorageQueue;
+        private Status problemFlag;
+        private int failCounter;
+
+        // the worker that is servicing the queues
+        private BatchWorker storageWorker;
+
+
+        // collection tasks
+        private Dictionary<DateTime, Task> collectionTasks = new Dictionary<DateTime, Task>();
+
+        private Dictionary<DateTime, PMessages> unprocessedPreparedMessages;
+        private class PMessages
+        {
+            public int Count;
+            public Status Status;
+        }
+
+        // local mirror of storage
+        private StorageModel2<TState, TEvent> storageModel;
+        private int storageVersion;
 
         // cached state 
         private TState cachedCurrentState;
+        private DateTime clock;
 
         // the lock used for 2-phase locking concurrency control
         private Guid? currentTransaction;
-        private MutexWithTimestampQueue waitList;
+        private MutexWithTimestamps waitList;
         //private SemaphoreSlim waitList = new SemaphoreSlim(1);
         private Task lockBreakerTask;
 
         // operations belonging to current unprepared transaction
         private List<TEvent> events = new List<TEvent>();
         private int readCount;
+
+        // clock read and merge
+        private DateTime ReadClock()
+        {
+            return clock = new DateTime(Math.Max(clock.Ticks + 1, DateTime.UtcNow.Ticks));
+        }
+        private DateTime MergeAndReadClock(DateTime other)
+        {
+            return clock = new DateTime(Math.Max(Math.Max(clock.Ticks + 1, other.Ticks + 1), DateTime.UtcNow.Ticks));
+        }
+        private void MergeClock(DateTime other)
+        {
+            if (other > clock)
+                clock = other;
+        }
 
         // queue of transactions waiting to acquire the lock
 
@@ -82,8 +123,6 @@ namespace Orleans.EventSourcing.Transactions
                     lockBreakerTask = LockBreaker();
             }
         }
-
-
 
         private bool ExitLock(Guid transactionId)
         {
@@ -113,6 +152,8 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     ExitLock(cur.Value);
 
+                    logger.Warn(555, $"{logIdentity} lock was lost for transaction {currentTransaction}");
+
                     Rollback();
                 }
             }
@@ -128,22 +169,21 @@ namespace Orleans.EventSourcing.Transactions
                 events.Clear();
             }
             readCount = 0;
+            //lastTimestamp = ? we are not rolling back timestamps. No need.
         }
 
-
-        // the log view adaptor we use for persisting the state & metadata for this participant
-        private ILogViewAdaptor<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent> storageAdaptor;
 
         /// <summary>
         /// Construct a TransactionalJournaledStateFacet. All the arguments are injected.
         /// </summary>
         public TransactionalJournaledState2(
             IServiceProvider serviceProvider,
-            IProtocolServicesFactory protocolServicesFactory
+            SerializationManager serializationManager
             )
         {
             this.serviceProvider = serviceProvider;
-            this.protocolServicesFactory = protocolServicesFactory;
+            this.serializationManager = serializationManager;
+            this.storageWorker = new BatchWorkerFromDelegate(ServiceTheQueues);
         }
 
         public void Configure(TransactionalJournaledStateConfiguration configuration)
@@ -155,16 +195,22 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (cachedCurrentState == null)
             {
-                var tentativeStorageView = storageAdaptor.TentativeView;
-
-                var changes = tentativeStorageView.PrepareRecords
-                      .SelectMany(r => r.Events) // use all the prepared events
-                      .Concat(events) // plus the events done by the current transaction, if any
-                      .ToList();
-
-                cachedCurrentState = ConstructVersion(tentativeStorageView.StableState, changes);
+                cachedCurrentState = ConstructMutableVersion(storageModel.StableState, CollectEvents());
             }
             return cachedCurrentState;
+        }
+
+        public IEnumerable<TEvent> CollectEvents()
+        {
+            // use all the events in the commit queue
+            foreach (var c in commitQueue.Elements)
+                if (c.Events != null)
+                    foreach (var e in c.Events)
+                        yield return e;
+
+            // plus the events done by the current transaction, if any
+            foreach (var e in events)
+                yield return e;
         }
 
         private void InvalidateCachedCurrentState()
@@ -180,16 +226,9 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-
-
-        private TState ConstructVersion(TState from, List<TEvent> changes)
+        private TState ConstructMutableVersion(TState from, IEnumerable<TEvent> changes)
         {
-            if (changes.Count == 0)
-            {
-                return from;
-            }
-
-            var copy = (TState)protocolServices.SerializationManager.DeepCopy(from);
+            TState copy = (TState)serializationManager.DeepCopy(from);
 
             foreach (var c in changes)
             {
@@ -208,9 +247,356 @@ namespace Orleans.EventSourcing.Transactions
             }
             catch (Exception e)
             {
-                protocolServices.CaughtUserCodeException(nameof(ApplicationFunction), nameof(ApplyUserTransitionFunction), e);
+                logger.Warn(444, $"{logIdentity} Caught exception in user code for event", e);
             }
         }
+
+        #region commit queue operations
+
+        private void QueueStorageEvent(StorageModel2<TState,TEvent>.IEvent evt)
+        {
+            if (storageQueue == null)
+                storageQueue = new List<StorageModel2<TState, TEvent>.IEvent>();
+            storageQueue.Add(evt);
+        }
+        private void QueuePostStorageEvent(Action action)
+        {
+            if (postStorageQueue == null)
+                postStorageQueue = new List<Action>();
+            postStorageQueue.Add(action);
+        }
+
+        private async Task ServiceTheQueues()
+        {
+            try
+            {
+                top:
+
+                if (problemFlag != Status.Ok)
+                {
+                    await Restore();
+                }
+
+                // check if there is a committable batch of entries at the bottom of the storage queue
+                int commitbatchsize = 0;
+                while (commitbatchsize < commitQueue.Count && commitQueue[commitbatchsize].ReadyToBatch)
+                {
+                    commitbatchsize++;
+                }
+
+                // if we have any events we can send to storage, do it now
+                if (commitbatchsize > 0
+                    || storageQueue?.Count > 0
+                    || postStorageQueue?.Count > 0
+                    )
+                {
+                    // collect events for the batch
+                    CollectEventsForBatch(commitbatchsize);
+
+                    // remove the entries we are servicing in this batch from the queues
+                    // so new queues can be started while we process the batch
+                    var storageEventsForThisBatch = storageQueue;
+                    var postStorageActionsForThisBatch = postStorageQueue;
+                    storageQueue = null;
+                    postStorageQueue = null;
+
+                    // apply storage events to actual storage
+                    var success = await ApplyUpdatesToStorage(storageEventsForThisBatch, storageVersion);
+                    if (!success)
+                    {
+                        problemFlag = Status.StorageConflict;
+                        throw new InconsistentStateException("version changed in storage");
+                    }
+
+                    // it's all committed now
+                    commitQueue.RemoveFromFront(commitbatchsize);
+
+                    // apply storage events to storage model
+                    if (storageEventsForThisBatch != null)
+                        foreach (var e in storageEventsForThisBatch)
+                        {
+                            e.Apply(storageModel, ApplyUserTransitionFunction);
+                        }
+                    storageVersion += storageEventsForThisBatch.Count;
+
+                    // run post-storage actions
+                    if (postStorageActionsForThisBatch != null)
+                        foreach (var action in postStorageActionsForThisBatch)
+                        {
+                            action();
+                        }
+
+                    goto top; // start over - see if there are more batches we can do
+                }
+
+                // there is nothing we can send to storage
+                // but we may need to work on the bottom commit entry to advance it
+
+                if (commitQueue.Count > 0)
+                {
+                    var bottom = commitQueue[0];
+                    var now = DateTime.UtcNow;
+                    DateTime? nextcheck = null;
+
+                    if (bottom is LocalCommitEntry<TEvent> localEntry)
+                    {
+                        // check for timeout periodically
+                        if (localEntry.WaitingSince + TransactionTimeout <= now)
+                        {
+                            AbortCommits(Status.PrepareTimeout);
+                        }
+                        else
+                        {
+                            nextcheck = localEntry.WaitingSince + TransactionTimeout;
+                            logger.Verbose2($"{logIdentity} stuck: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
+                        }
+                    }
+
+                    else if (bottom is RemoteCommitEntry<TEvent> remoteEntry)
+                    {
+                        if (remoteEntry.PrepareIsPersisted && !remoteEntry.LastSent.HasValue)
+                        {
+                            // send PreparedMessage to remote TM
+                            await remoteEntry.TransactionManager.HandleOneWay(new PreparedMessage()
+                            {
+                                TimeStamp = remoteEntry.TimeStamp,
+                                Participant = transactionalResource,
+                                Status = Status.Ok
+                            });
+                            remoteEntry.LastSent = now;
+
+                            if (remoteEntry.IsReadOnly)
+                            {
+                                storageWorker.Notify(); // we are ready to batch now
+                            }
+                            else
+                            {
+                                nextcheck = remoteEntry.LastSent + RemoteTransactionPingFrequency;
+                            }
+                        }
+
+                        else if (!remoteEntry.IsReadOnly && remoteEntry.LastSent.HasValue)
+                        {
+                            // send ping messages periodically to reactivate crashed TMs
+
+                            if (remoteEntry.LastSent + RemoteTransactionPingFrequency <= now)
+                            {
+                                await remoteEntry.TransactionManager.HandleOneWay(new PingMessage()
+                                {
+                                    TimeStamp = remoteEntry.TimeStamp,
+                                    Participant = transactionalResource
+                                });
+                                remoteEntry.LastSent = now;
+                            }
+                            else
+                            {
+                                nextcheck = remoteEntry.LastSent + RemoteTransactionPingFrequency;
+                            }
+                        }
+
+                        logger.Verbose2($"{logIdentity} stuck: RemoteCommitEntry {remoteEntry.TimeStamp:o} IsReadOnly={remoteEntry.IsReadOnly} PrepareIsPersisted={remoteEntry.PrepareIsPersisted} LastSent={remoteEntry.LastSent}");
+                    }
+
+                    else
+                    {
+                        logger.Error(777, $"{logIdentity} internal error: impossible case");
+                    }
+
+                    if (nextcheck.HasValue)
+                    {
+                        CheckAgainIn(nextcheck.Value, now).Ignore();
+                    }
+                }
+
+
+                failCounter = 0;
+            }
+            catch (Exception e)
+            {
+                logger.Warn(888, "{logIdentity} exception in storageWorker", e);
+
+                if (problemFlag == Status.Ok)
+                {
+                    problemFlag = Status.UnknownException;
+                }
+
+                if (++failCounter < 10)
+                {
+                    await Task.Delay(100);
+
+                    storageWorker.Notify();
+                }
+                else
+                {
+                    // bail out
+                    logger.Warn(999, $"{logIdentity} storageWorker is bailing out", e);
+                }
+            }
+        }
+
+        private async Task CheckAgainIn(DateTime time, DateTime now)
+        {
+            if (nextCheckScheduled.HasValue && nextCheckScheduled.Value < time)
+                return; // not needed
+
+            nextCheckScheduled = time;
+
+            await Task.Delay(time - now);
+
+            if (nextCheckScheduled == time)
+                nextCheckScheduled = null;
+
+            storageWorker.Notify();
+        }
+        private DateTime? nextCheckScheduled = null;
+
+
+        private void CollectEventsForBatch(int batchsize)
+        {
+            // collect events for batch
+            for (int i = 0; i < batchsize; i++)
+            {
+                var entry = commitQueue[i];
+
+                if (entry is LocalCommitEntry<TEvent> localEntry)
+                {
+                    // queue the prepare events   
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
+                    {
+                        TimeStamp = localEntry.TimeStamp,
+                        Events = localEntry.Events,
+                        TransactionManager = transactionalResource
+                    });
+
+                    // queue the commit event
+                    var commitevent = new StorageModel2<TState, TEvent>.CommitEvent()
+                    {
+                        TimeStamp = localEntry.TimeStamp,
+                        WriteParticipants = localEntry.WriteParticipants
+                    };
+                    QueueStorageEvent(commitevent);
+
+                    // queue the confirmed event
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ConfirmedEvent()
+                    {
+                        TimeStamp = localEntry.TimeStamp
+                    });
+
+                    // queue the response that goes back to TA
+                    QueuePostStorageEvent(() =>
+                    {
+                        localEntry.Promise.TrySetResult(Status.Ok);
+                    });
+
+                    if (localEntry.WriteParticipants.Count > 1)
+                    {
+                        // after committing, we need to run a task to confirm and collect
+                        QueuePostStorageEvent(() => RunConfirmationTask(commitevent));
+                    }
+                    else
+                    {
+                        // there are no remote write participants to notify, so we can finish it all in one shot
+                        QueueStorageEvent(new StorageModel2<TState, TEvent>.CollectEvent()
+                        {
+                            TimeStamp = localEntry.TimeStamp
+                        });
+                    }
+                }
+                else if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                {
+                    if (remoteEntry.ConfirmationResponsePromise == null)
+                    {
+                        // this is a read-only participant that has sent
+                        // its prepared message.
+                        // So we are really done and need not store or do anything.
+                    }
+                    else
+                    {
+                        // we must confirm in storage, and then respond to TM so it can collect
+                        QueueStorageEvent(new StorageModel2<TState, TEvent>.ConfirmedEvent()
+                        {
+                            TimeStamp = remoteEntry.TimeStamp
+                        });
+                        QueuePostStorageEvent(() =>
+                        {
+                            remoteEntry.ConfirmationResponsePromise.TrySetResult(Status.Ok);
+                        });
+                    }
+                }
+                else if (entry is ReadEntry<TEvent> readEntry)
+                {
+                    // we are a participant of a read-only transaction. Must store timestamp and then respond.
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
+                    {
+                        TimeStamp = readEntry.TimeStamp
+                    });
+                    QueuePostStorageEvent(() =>
+                    {
+                        readEntry.Promise.TrySetResult(Status.Ok);
+                    });
+                }
+            }
+        }
+
+        private void AbortCommits(Status status, int from = 0)
+        {
+            // emtpy the commit queue
+            for (int i = from; i < commitQueue.Count; i++)
+            {
+                var entry = commitQueue[i];
+                if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                {
+                    AbortRemoteEntry(remoteEntry, i == from ? status : Status.CascadingAbort);
+                }
+                else if (entry is LocalCommitEntry<TEvent> localEntry)
+                {
+                    AbortLocalEntry(localEntry, i == from ? status : Status.CascadingAbort);
+                }
+                else if (entry is ReadEntry<TEvent> readEntry)
+                {
+                    AbortReadEntry(readEntry, i == from ? status : Status.CascadingAbort);
+                }
+            }
+            commitQueue.Clear();
+        }
+
+        private void AbortRemoteEntry(RemoteCommitEntry<TEvent> remoteEntry, Status status)
+        {
+            if (remoteEntry.LastSent.HasValue)
+                return; // cannot abort anymore if we already sent prepare-ok message
+
+            remoteEntry.TransactionManager.HandleOneWay(new PreparedMessage()
+            {
+                TimeStamp = remoteEntry.TimeStamp,
+                Participant = transactionalResource,
+                Status = status
+            });
+        }
+
+        private void AbortLocalEntry(LocalCommitEntry<TEvent> localEntry, Status status)
+        {
+            // reply to transaction agent
+            localEntry.Promise.TrySetResult(status);
+
+            // tell remote participants
+            foreach (var p in localEntry.WriteParticipants)
+                if (p != transactionalResource)
+                {
+                    p.HandleOneWay(new CancelMessage()
+                    {
+                        TimeStamp = localEntry.TimeStamp,
+                        Status = status
+                    });
+                }
+        }
+
+        private void AbortReadEntry(ReadEntry<TEvent> localEntry, Status status)
+        {
+            // reply to transaction agent
+            localEntry.Promise.TrySetResult(status);
+        }
+
+        #endregion
 
         #region user operations
 
@@ -244,7 +630,9 @@ namespace Orleans.EventSourcing.Transactions
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoWrite #{writeNumber} {info}");
 
-            info.RecordWrite(transactionalResource, storageAdaptor.TentativeView.TimeStamp);
+            var timeStamp = ReadClock();
+
+            info.RecordWrite(transactionalResource, timeStamp);
 
             // add to list of events by this transaction
             events.Add(@event);
@@ -252,7 +640,7 @@ namespace Orleans.EventSourcing.Transactions
             // update the cached state
             UpdateCachedCurrentState(@event);
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info}");
+            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
         }
 
         /// <summary>
@@ -271,24 +659,28 @@ namespace Orleans.EventSourcing.Transactions
 
             await EnterLock(info.TransactionId, info.TimeStamp);
 
+            var timeStamp = ReadClock();
+
             readCount++;
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoRead {info}");
 
-            info.RecordRead(transactionalResource, storageAdaptor.TentativeView.TimeStamp);
+            info.RecordRead(transactionalResource, timeStamp);
+
+            var cur =  GetCachedCurrentState();
 
             if (logger.IsVerbose2)
             {
-                logger.Verbose2("{0} EndRead {1} {2}", logIdentity,
-                     events.Count == 0 ? storageAdaptor.TentativeView.TentativeVersion.ToString()
-                     : $"#{events.Count}", info);
+                logger.Verbose2($"{logIdentity} EndRead {cur}");
             }
 
-            return GetCachedCurrentState();
+            return cur;
         }
 
         private TState ReadSnapshot(TransactionInfo2 info)
         {
+            /* TODO
+             
             var tentativeStorageView = storageAdaptor.TentativeView;
 
             if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} ReadSnapshot {info}");
@@ -305,8 +697,7 @@ namespace Orleans.EventSourcing.Transactions
                 // construct version by rolling forward from stable state
                 var changesSinceStable = tentativeStorageView.PrepareRecords
                     .Where(r => r.TimeStamp <= info.TimeStamp)
-                    .SelectMany(r => r.Events)
-                    .ToList();
+                    .SelectMany(r => r.Events);
 
                 return ConstructVersion(tentativeStorageView.StableState, changesSinceStable);
             }
@@ -318,11 +709,11 @@ namespace Orleans.EventSourcing.Transactions
                 // construct version by rolling forward from stable state
                 var changesSinceStable = confirmedStorageView.PrepareRecords
                     .Where(r => r.TimeStamp <= info.TimeStamp)
-                    .SelectMany(r => r.Events)
-                    .ToList();
+                    .SelectMany(r => r.Events);
 
                 return ConstructVersion(confirmedStorageView.StableState, changesSinceStable);
             }
+            */
 
             // sorry, we can no longer get ahold of this version.
             throw new OrleansTransactionVersionDeletedException(info.TimeStamp.ToString());
@@ -331,74 +722,62 @@ namespace Orleans.EventSourcing.Transactions
 
         #region transaction management
 
-        public async Task<object> Handle(object call)
+        public Task HandleRpc(object call)
         {
-            if (logger.IsVerbose2)
+            return (logger.IsVerbose2) ? LoggedDispatch(call) : Dispatch(call);
+        }
+        public Task HandleOneWay(object call)
+        {
+            return (logger.IsVerbose2) ? LoggedDispatch(call) : Dispatch(call);
+        }
+        public async Task LoggedDispatch(object call)
+        {
+            logger.Verbose2($"{logIdentity} Start{call}");
+            try
             {
-                logger.Verbose2($"{logIdentity} Start{call}");
-
-                try
-                {
-                    var response = await Dispatch(call);
-
-                    if (response == null)
-                    {
-                        logger.Verbose2($"{logIdentity} End{call} ok");
-                    }
-                    else
-                    {
-                        logger.Verbose2($"{logIdentity} End{call} {response}");
-                    }
-
-                    return response;
-                }
-                catch (Exception e)
-                {
-                    logger.Verbose2($"{logIdentity} End{call} exception: {e}");
-                    throw e;
-                }
+                await Dispatch(call);
+                logger.Verbose2($"{logIdentity} End{call} ok");
             }
-            else
+            catch (Exception e)
             {
-                return await Dispatch(call);
+                logger.Verbose2($"{logIdentity} End{call} exception: {e}");
+                throw e;
             }
         }
-
-        private async Task<object> Dispatch(object call)
+        private Task Dispatch(object call)
         {
             // post-execution phase requests for participants
             if (call is AbortRequest r0)
             {
                 Abort(r0);
-                return null;
+                return Task.CompletedTask;
             }
             if (call is PrepareRequest r1)
             {
-                await Prepare(r1);
-                return null;
+                return Prepare(r1);
             }
 
             // post-commit phase requests for participants
             else if (call is ConfirmRequest r2)
             {
-                await Confirm(r2);
-                return null;
+                return Confirm(r2);
             }
-            else if (call is CancelRequest r3)
+            else if (call is CancelMessage r3)
             {
-                await Cancel(r3);
-                return null;
+                Cancel(r3);
+                return Task.CompletedTask;
             }
 
             // requests for TM
-            else if (call is CommitRequest r4)
+            else if (call is PreparedMessage r4)
             {
-                await Commit(r4);
-                return null;
+                Prepared(r4);
+                return Task.CompletedTask;
             }
-            else if (call is PingRequest r5)
+            else if (call is PingMessage r5)
             {
-                return Ping(r5);
+                Ping(r5);
+                return Task.CompletedTask;
             }
 
             throw new InvalidOperationException();
@@ -407,51 +786,60 @@ namespace Orleans.EventSourcing.Transactions
         /// <summary>
         /// called on activation, and after storage conflicts.
         /// </summary>
-        private void Restore()
+        private async Task Restore()
         {
-            // current cached state may be stale
+            // invalidate cached state and empty all queues 
             InvalidateCachedCurrentState();
-
-            // abort anyone who is waiting for dependent transactions to commit
-            foreach (var kvp in promises)
+            storageQueue = null;
+            postStorageQueue = null;
+            foreach (var entry in commitQueue.Elements)
             {
-                kvp.Value.TrySetException(new OrleansPrepareFailedException(kvp.Key.ToString(), "storage conflict"));
+                if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                {
+                    AbortRemoteEntry(remoteEntry, problemFlag);
+                }
+                else if (entry is LocalCommitEntry<TEvent> localEntry)
+                {
+                    AbortLocalEntry(localEntry, problemFlag);
+                }
+                else if (entry is ReadEntry<TEvent> readEntry)
+                {
+                    AbortReadEntry(readEntry, problemFlag);
+                }
             }
-            promises.Clear();
+            commitQueue.Clear();
 
-            // resume processes that ensure eventual notification and collection
-            ResumeFromRecords();
-        }
+            // load clean state from storage
+            var pair = await this.ReadStateFromStorage();
+            storageModel = pair.Value;
+            storageVersion = pair.Key;
 
-        private void ResumeFromRecords()
-        {
-            // TODO 
-            // the resumptions here should not just be done once
-            // but these may need to be resumed many times, e.g. in some loop
-            // yet probably also monitored for repeated failure and elevated / circuit breaker
+            // set the clock
+            MergeClock(storageModel.TimeStamp);
 
-            foreach (var pr in storageAdaptor.TentativeView.PrepareRecords)
+            // reconstruct remote entries at bottom of commit queue from storage model
+            foreach (var pr in storageModel.PrepareRecords)
             {
-                PingTheTM(pr).Ignore();
+                if (pr.TransactionManager != transactionalResource)
+                    commitQueue.Add(new RemoteCommitEntry<TEvent>()
+                    {
+                        TimeStamp = pr.TimeStamp,
+                        Events = pr.Events,
+                        TransactionManager = pr.TransactionManager,
+                        PrepareIsPersisted = true,
+                        LastSent = default(DateTime),
+                        ConfirmationResponsePromise = null
+                    });
+
             }
 
-            foreach (var cr in storageAdaptor.TentativeView.CommitRecords)
+            // resume commit confirmations
+            foreach (var cr in storageModel.CommitRecords)
             {
-                NotifyAndCollect(cr).Ignore(); // TODO this should not be a one-shot but go into some slow loop
+                RunConfirmationTask(cr);
             }
-        }
 
-        private async Task PingTheTM(StorageModel2<TState, TEvent>.PrepareEvent pe)
-        {
-            var response = (PingResponse)await pe.TransactionManager.Handle(new PingRequest()
-            {
-                TimeStamp = pe.TimeStamp
-            });
-
-            if (response == PingResponse.IsAborted)
-            {
-                await Cancel(new CancelRequest() { TimeStamp = pe.TimeStamp });
-            }
+            problemFlag = Status.Ok;
         }
 
         /// <summary>
@@ -487,229 +875,309 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost some accesses");
             }
 
-            // keep the list of events
-            var events = this.events;
-            this.events = new List<TEvent>();
+            // take the list of events out, and reset the read count
+            List<TEvent> events = null;
+            if (this.events.Count > 0)
+            {
+                events = this.events;
+                this.events = new List<TEvent>();
+            }
             readCount = 0;
 
-            // capture dependencies
-            List<Task> dependencyPromises = null;
-            StringBuilder sb = logger.IsVerbose2 ? new StringBuilder() : null;
-            foreach (var pr in storageAdaptor.TentativeView.PrepareRecords)
+            if (request.TransactionManager == null)
             {
-                if (dependencyPromises == null)
-                    dependencyPromises = new List<Task>();
-                dependencyPromises.Add(GetPromise(pr.TimeStamp).Task);
-                sb?.Append($" {pr.TimeStamp:o}");
+                // case 1 --------- it is a read-only transaction
+                var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+                commitQueue.Add(new ReadEntry<TEvent>()
+                {
+                    Promise = promise,
+                    TimeStamp = request.TimeStamp,
+                    Events = null
+                });
+                storageWorker.Notify();
+
+                var result = await promise.Task;
+                if (result != Status.Ok)
+                    throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
+
+                return;
             }
 
-            if (sb != null)
-                logger.Verbose2($"{logIdentity} TakeDependencies ({dependencyPromises.Count}): {sb}");
-
-            StorageModel2<TState, TEvent>.IEvent storageEvent;
-            if (events.Count > 0)
+            if (request.TransactionManager != transactionalResource)
             {
-                // create a preparation record
-                storageEvent = new StorageModel2<TState, TEvent>.PrepareEvent()
+                // case 2 ---------we are not the TM 
+
+                var remoteEntry = new RemoteCommitEntry<TEvent>()
                 {
+                    TimeStamp = request.TimeStamp,
                     Events = events,
                     TransactionManager = request.TransactionManager,
-                    TimeStamp = request.TimeStamp
+                    LastSent = null, 
+                    PrepareIsPersisted = false
                 };
+
+                commitQueue.Add(remoteEntry);
+
+                if (events != null)
+                {
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
+                    {
+                        Events = events,
+                        TimeStamp = request.TimeStamp,
+                        TransactionManager = request.TransactionManager
+                    });
+                }
+                else
+                {
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
+                    {
+                        TimeStamp = request.TimeStamp,
+                    });
+                }
+
+                QueuePostStorageEvent(() => 
+                {
+                    remoteEntry.PrepareIsPersisted = true;
+                });
+
+                storageWorker.Notify();
             }
             else
             {
-                // create a read-preparation record
-                storageEvent = new StorageModel2<TState, TEvent>.ReadPrepareEvent()
+                // case 3 ---------we are the TM
+
+                var crequest = (CommitRequest)request;
+
+                var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+                var localEntry = new LocalCommitEntry<TEvent>()
                 {
-                    TimeStamp = request.TimeStamp
+                    TimeStamp = crequest.TimeStamp,
+                    Events = events,
+                    Promise = promise,
+                    WaitCount = crequest.TotalParticipants - 1,
+                    WaitingSince = DateTime.UtcNow, 
+                    WriteParticipants = crequest.WriteParticipants
                 };
-            }
-            // append to storage, wait for confirmation 
-            var success = await storageAdaptor.TryAppend(storageEvent);
 
-            // if we lost a race to storage, we must have duplicate activations. Prepare must fail.
-            if (!success)
-            {
-                Restore();
-                throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "storage conflict");
-            }
+                commitQueue.Add(localEntry);
 
-            // wait for dependent transactions
-            if (dependencyPromises != null)
-            {
-                try
+                // process prepared messages received ahead of time
+                if (unprocessedPreparedMessages != null 
+                    && unprocessedPreparedMessages.TryGetValue(crequest.TimeStamp, out var info))
                 {
-                    await Task.WhenAll(dependencyPromises);
+                    if (info.Status == Status.Ok)
+                    {
+                        localEntry.WaitCount -= info.Count;
+                    }
+                    else
+                    {
+                        AbortCommits(info.Status, commitQueue.Count - 1);
+                    }
+                    unprocessedPreparedMessages.Remove(crequest.TimeStamp);
                 }
-                catch (Exception e)
-                {
-                    Cancel(new CancelRequest() { TimeStamp = request.TimeStamp }).Ignore();
 
-                    throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "dependent transaction failed", e);
+                storageWorker.Notify();
+
+                var result = await promise.Task;
+
+                if (result == Status.UnknownException)
+                {
+                    throw new OrleansTransactionInDoubtException(request.TransactionId.ToString(), "TM encountered exception");
+                }
+                else if (result != Status.Ok)
+                {
+                    throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
                 }
             }
         }
 
-        private TaskCompletionSource<bool> GetPromise(DateTime timeStamp)
+
+        public void Prepared(PreparedMessage message)
         {
-            TaskCompletionSource<bool> result;
+            var pos = commitQueue.Find(message.TimeStamp);
 
-            if (!promises.TryGetValue(timeStamp, out result))
+            if (pos != -1)
             {
-                result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var localEntry = (LocalCommitEntry<TEvent>)commitQueue[pos];
 
-                promises[timeStamp] = result;
-
-                // off critical path, start a timer that cancels the promise after it times out        
-                TimeoutTask(timeStamp, result).Ignore();
+                if (message.Status == Status.Ok)
+                {
+                    localEntry.WaitCount--;
+                }
+                else
+                {
+                    AbortCommits(message.Status, pos);
+                }
             }
-
-            return result;
-        }
-
-        private async Task TimeoutTask(DateTime timeStamp, TaskCompletionSource<bool> tcs)
-        {
-            await Task.Delay(DependencyPromiseTimeout);
-
-            if (!tcs.Task.IsCompleted)
+            else
             {
-                tcs.TrySetException(new OrleansTransactionTimeoutException(timeStamp.ToString()));
+                // this message has arrived ahead of the commit request - we need to remember it
+
+                if (unprocessedPreparedMessages == null)
+                    unprocessedPreparedMessages = new Dictionary<DateTime, PMessages>();
+
+                PMessages info;
+                if (! unprocessedPreparedMessages.TryGetValue(message.TimeStamp, out info))
+                {
+                    unprocessedPreparedMessages[message.TimeStamp] = info = new PMessages();
+                }
+                if (message.Status == Status.Ok)
+                {
+                    info.Count++;
+                }
+                else
+                {
+                    info.Status = message.Status;
+                }              
+
+                // TODO fix memory leak if corresponding commit messages never arrive
             }
         }
 
         public async Task Confirm(ConfirmRequest request)
         {
-            // fulfill promise to release waiting dependents
-            if (promises.TryGetValue(request.TimeStamp, out var tcs))
-            {
-                tcs.TrySetResult(true);
-                promises.Remove(request.TimeStamp);
-            }
+            // find in queue
+            var pos = commitQueue.Find(request.TimeStamp);
 
-            // append to storage, wait for confirmation 
-            var success = await storageAdaptor.TryAppend(new StorageModel2<TState, TEvent>.ConfirmedEvent()
+            if (pos == -1)
+                return; // must have already been removed
+
+            var remoteEntry = (RemoteCommitEntry<TEvent>)commitQueue[pos];
+
+            // setting this field makes this entry ready for batching
+
+            remoteEntry.ConfirmationResponsePromise = new TaskCompletionSource<Status>();
+
+            storageWorker.Notify();
+
+            // now we wait for the batch to finish
+
+            var result = await remoteEntry.ConfirmationResponsePromise.Task;
+
+            if (result != Status.Ok)
+            {
+                throw new OrleansException($"could not confirm: {result}");
+            }
+        }
+
+        public void Cancel(CancelMessage request)
+        {
+            // find in queue
+            var pos = commitQueue.Find(request.TimeStamp);
+
+            if (pos == -1)
+                return; // must have already been removed
+
+            AbortCommits(request.Status, pos);
+
+            QueueStorageEvent(new StorageModel2<TState, TEvent>.CancelledEvent()
             {
                 TimeStamp = request.TimeStamp
             });
 
-            // we lost a race to storage, we must have duplicate activations. Prepare must fail.
-            if (!success)
-            {
-                Restore();
-                throw new InconsistentStateException("storage conflict");
-            }
+            storageWorker.Notify();
         }
 
-        public async Task Cancel(CancelRequest request)
+
+        public void Ping(PingMessage message)
         {
-            // fulfill promise to release waiting dependents
-            if (promises.TryGetValue(request.TimeStamp, out var tcs))
+            if (commitQueue.Find(message.TimeStamp) != -1)
             {
-                tcs.TrySetException(new OrleansTransactionAbortedException(request.TimeStamp.ToString()));
-                promises.Remove(request.TimeStamp);
+                // no need to take action now - the transaction is still
+                // in the commit queue and its status is not yet determined.
+                // confirmation or cancellation will be sent after committing or aborting.
+
+                return;
             }
 
-            // append to storage, wait for confirmation 
-            var success = await storageAdaptor.TryAppend(new StorageModel2<TState, TEvent>.CancelledEvent()
+            var cr = storageModel.CommitRecords.Find(r => r.TimeStamp == message.TimeStamp);
+
+            if (cr != null)
             {
-                TimeStamp = request.TimeStamp
-            });
-
-            // we lost a race to storage, we must have duplicate activations. Prepare must fail.
-            if (!success)
-            {
-                Restore();
-                throw new InconsistentStateException("storage conflict");
-            }
-        }
-
-        public async Task Commit(CommitRequest request)
-        {
-            if (storageAdaptor.TentativeView.CommitLowerBound >= request.TimeStamp)
-            {
-                throw new OrleansTransactionAbortedException(request.TimeStamp.ToString(), "commit message was delayed past lower bound");
-            }
-
-            var commitrecord = new StorageModel2<TState, TEvent>.CommitEvent()
-            {
-                TimeStamp = request.TimeStamp,
-                Participants = request.Participants
-            };
-
-            var success = await storageAdaptor.TryAppend(commitrecord);
-
-            if (!success)
-            {
-                Restore();
-                throw new InconsistentStateException("storage conflict");
-            }
-
-            // run phase 2 off the critical path
-            NotifyAndCollect(commitrecord).Ignore();
-
-            return;
-        }
-
-        private async Task NotifyAndCollect(StorageModel2<TState, TEvent>.CommitEvent cr)
-        {
-            var tasks = new List<Task>();
-
-            foreach (var p in cr.Participants)
-            {
-                tasks.Add(p.Handle(new ConfirmRequest() { TimeStamp = cr.TimeStamp }));
-            }
-
-            await Task.WhenAll(tasks);
-
-            // all prepare records have been removed from all participants. 
-            // Now we can remove the commit record.
-
-            var success = await storageAdaptor.TryAppend(new StorageModel2<TState, TEvent>.CollectEvent()
-            {
-                TimeStamp = cr.TimeStamp
-            });
-
-            if (!success)
-            {
-                Restore();
-                throw new InconsistentStateException("storage conflict");
-            }
-        }
-
-        public async Task<PingResponse> Ping(PingRequest request)
-        {
-            if (storageAdaptor.TentativeView.CommitRecords.FindIndex(cr => cr.TimeStamp == request.TimeStamp) != -1)
-            {
-                // we have a commit record, so we will send cancel in due time
-                return PingResponse.None;
+                // (re-)start a confirmation taks
+                RunConfirmationTask(cr);
             }
             else
             {
-                // we don't have a commit record but it could be in transit
-                // so we must make sure we correctly arbit races
-
-                if (storageAdaptor.ConfirmedView.CommitLowerBound >= request.TimeStamp)
+                // we never heard of this transaction - so it must have aborted
+                message.Participant.HandleOneWay(new CancelMessage()
                 {
-                    // we are sure it can not commit because commit lower bound is high enough to prevent it
-                    return PingResponse.IsAborted;
+                    TimeStamp = message.TimeStamp,
+                    Status = Status.PresumedAbort,
+                });
+            }
+        }
+
+
+        private void RunConfirmationTask(StorageModel2<TState, TEvent>.CommitEvent cr)
+        {
+            if (!collectionTasks.ContainsKey(cr.TimeStamp))
+            {
+                collectionTasks.Add(cr.TimeStamp, ConfirmationTask(cr));
+            }
+        }
+
+        private async Task ConfirmationTask(StorageModel2<TState, TEvent>.CommitEvent cr)
+        {
+            try
+            {
+                var tasks = new List<Task>();
+
+                var request = new ConfirmRequest() { TimeStamp = cr.TimeStamp };
+
+                foreach (var p in cr.WriteParticipants)
+                {
+                    if (p != transactionalResource)
+                    {
+                        tasks.Add(ConfirmParticipant(p, request));
+                    }
                 }
 
-                // raising the commit lower bound can prevent pending transactions from committing so just wait a bit here
-                await Task.Delay(RaiseLowerBoundDelay);
+                await Task.WhenAll(tasks);
 
-                var success = await storageAdaptor.TryAppend(new StorageModel2<TState, TEvent>.RaiseCommitLowerBoundEvent()
+                // all prepare records have been removed from all participants. 
+                // Now we can remove the commit record.
+
+                QueueStorageEvent(new StorageModel2<TState, TEvent>.CollectEvent()
                 {
-                    CommitLowerBound = request.TimeStamp
+                    TimeStamp = cr.TimeStamp
                 });
 
-                if (!success)
-                {
-                    Restore();
-                    throw new InconsistentStateException("storage conflict");
-                }
+                collectionTasks.Remove(cr.TimeStamp);
 
-                return PingResponse.IsAborted;
+                storageWorker.Notify();
+            }
+            catch (Exception e)
+            {
+                logger.Warn(333, "Retry count exceeded for notification/collection task:", e);
+            }
+        }
+
+        private async Task ConfirmParticipant(ITransactionalResource participant, ConfirmRequest request)
+        {
+            int retries = ConfirmationRetryLimit;
+            while (true)
+            {
+                try
+                {
+                    await participant.HandleRpc(request);
+
+                    return;
+                }
+                catch (Exception)
+                {
+                    if (retries-- > 0)
+                    {
+                        await Task.Delay(ConfirmationRetryDelay);
+                        continue;
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
             }
         }
 
@@ -753,51 +1221,17 @@ namespace Orleans.EventSourcing.Transactions
                     }
                 }
             }
-            if (this.customStorage != null)
+            if (this.customStorage == null)
             {
-                await this.customStorage.Initialize(grain, config.StateName, ApplicationFunction);
+                throw new OrleansException("this implementation requires a custom storage provider");
             }
 
-            // get log consistency provider
-            string logConsistencyProviderName = !string.IsNullOrWhiteSpace(config.LogConsistencyProviderName)
-                ? config.LogConsistencyProviderName
-                : this.customStorage != null
-                    ? TransactionalJournalingConstants.CustomStorageLogConsistencyProvider
-                    : string.Empty;
-            ILogConsistencyProvider logConsistencyProvider = string.IsNullOrWhiteSpace(logConsistencyProviderName)
-                ? serviceProvider.GetRequiredService<ILogConsistencyProvider>()
-                : serviceProvider.GetServiceByKey<string, ILogConsistencyProvider>(logConsistencyProviderName);
+            await this.customStorage.Initialize(grain, config.StateName, ApplicationFunction);
 
-            // get storage provider if needed
-            IStorageProvider storageProvider = null;
-            if (logConsistencyProvider.UsesStorageProvider)
-            {
-                storageProvider = string.IsNullOrWhiteSpace(this.config.StorageName)
-                   ? serviceProvider.GetRequiredService<IStorageProvider>()
-                    : serviceProvider.GetServiceByKey<string, IStorageProvider>(this.config.StorageName);
-            }
+            await Restore();
 
-            // create the protocol services
-            // TODO: hook these services up so messages can actually be sent and received
-            protocolServices = protocolServicesFactory.Create(containerGrain, logger.GetSubLogger("Adaptor"), logIdentity);
-
-            // create the adaptor
-            storageAdaptor = logConsistencyProvider.MakeLogViewAdaptor<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent>(
-                this,
-                new StorageModel2<TState, TEvent>(),
-                grain.GetType().FullName,
-                storageProvider,
-                protocolServices
-            );
-
-            await storageAdaptor.PreOnActivate();
-
-            // read current contents of storage
-            await storageAdaptor.Synchronize();
-
-            Restore();
-
-            await storageAdaptor.PostOnActivate();
+            // kick off worker
+            storageWorker.Notify();
         }
 
         public bool Equals(ITransactionalResource other)
@@ -825,50 +1259,6 @@ namespace Orleans.EventSourcing.Transactions
             // only used by old alg
             throw new NotImplementedException();
         }
-
-        #endregion
-
-        #region adaptor plumbing
-
-        /// <summary>
-        /// called by adaptor to update view of storage
-        /// </summary>
-        /// <param name="view">log view</param>
-        /// <param name="entry">log entry</param>
-        void ILogViewAdaptorHost<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent>
-            .UpdateView(StorageModel2<TState, TEvent> view, StorageModel2<TState, TEvent>.IEvent entry)
-        {
-            entry.Apply(view, ApplyUserTransitionFunction);
-        }
-
-        /// <summary>
-        /// called by adaptor on state change. 
-        /// </summary>
-        void ILogViewAdaptorHost<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent>
-            .OnViewChanged(bool tentative, bool confirmed)
-        {
-            // currently we ignore all notifications... 
-            // we will possibly revisit when designing geo-replicated transaction algorithms
-        }
-
-        /// <summary>
-        /// called by adaptor on connection issues. 
-        /// </summary>
-        void IConnectionIssueListener.OnConnectionIssue(ConnectionIssue connectionIssue)
-        {
-            // forward to grain if grain is a listener
-            (grain as IConnectionIssueListener)?.OnConnectionIssue(connectionIssue);
-        }
-
-        /// <summary>
-        /// called by adaptor when a connection issue is resolved. 
-        /// </summary>
-        void IConnectionIssueListener.OnConnectionIssueResolved(ConnectionIssue connectionIssue)
-        {
-            // forward to grain if grain is a listener
-            (grain as IConnectionIssueListener)?.OnConnectionIssueResolved(connectionIssue);
-        }
-
 
         #endregion
 
@@ -999,7 +1389,7 @@ namespace Orleans.EventSourcing.Transactions
             foreach (var e in updates)
             {
 
-                if (e is StorageModel2<TState, TEvent>.ReadPrepareEvent readPrepareEvent)
+                if (e is StorageModel2<TState, TEvent>.ReadEvent readPrepareEvent)
                 {
                     if (metaData.TimeStamp < readPrepareEvent.TimeStamp)
                         metaData.TimeStamp = readPrepareEvent.TimeStamp;

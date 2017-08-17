@@ -59,10 +59,15 @@ namespace Orleans.Transactions
 
 
         // for alternate TM protocols we must generalize interface
+
         [AlwaysInterleave]
         [Transaction(TransactionOption.NotSupported)]
-        Task<object> Handle(object call, string resourceId);
+        Task HandleRpc(object call, string resourceId);
 
+        [AlwaysInterleave]
+        [OneWay]
+        [Transaction(TransactionOption.NotSupported)]
+        Task HandleOneWay(object call, string resourceId);
     }
 
     public static class TransactionalExtensionExtensions
@@ -100,9 +105,14 @@ namespace Orleans.Transactions
                 return this.extension.Commit(transactionId, resourceId);
             }
 
-            public Task<object> Handle(object call)
+            public Task HandleRpc(object call)
             {
-                return this.extension.Handle(call, resourceId);
+                return this.extension.HandleRpc(call, resourceId);
+            }
+
+            public Task HandleOneWay(object call)
+            {
+                return this.extension.HandleOneWay(call, resourceId);
             }
 
             public bool Equals(ITransactionalResource other)

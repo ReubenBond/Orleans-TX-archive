@@ -38,18 +38,32 @@ namespace Orleans.Transactions
             }
         }
 
-        public Task<object> Handle(object request, string resourceId)
+        public Task HandleRpc(object request, string resourceId)
         {
             ITransactionalResource transactionalResource;
             if (transactionalResources.TryGetValue(resourceId, out transactionalResource))
             {
-                return transactionalResource.Handle(request);
+                return transactionalResource.HandleRpc(request);
             }
             else
             {
                 throw new OrleansException("request undeliverable - no such transactionalResource");
             }
         }
+
+        public Task  HandleOneWay(object request, string resourceId)
+        {
+            ITransactionalResource transactionalResource;
+            if (transactionalResources.TryGetValue(resourceId, out transactionalResource))
+            {
+                return transactionalResource.HandleOneWay(request);
+            }
+            else
+            {
+                throw new OrleansException("request undeliverable - no such transactionalResource");
+            }
+        }
+
 
         public void Register(string resourceId, ITransactionalResource localTransactionalResource)
         {

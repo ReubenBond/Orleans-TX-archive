@@ -67,9 +67,10 @@
     <Compile Include="Common\RecordedConnectionIssue.cs" />
     <Compile Include="StateStorage\LogViewAdaptor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Transactions\CommitQueue.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
-    <Compile Include="Transactions\MutexWithTimestampQueue.cs" />
+    <Compile Include="Transactions\MutexWithTimestamps.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />

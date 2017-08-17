@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
-    internal struct MutexWithTimestampQueue : IComparer<MutexWithTimestampQueue.QueueEntry>
+    internal struct MutexWithTimestamps : IComparer<MutexWithTimestamps.QueueEntry>
     {
 
         private struct QueueEntry

@@ -49,6 +49,8 @@ namespace Orleans.Transactions
         /// <summary>
         /// need generic message processing for more flexibility when developing new alg
         /// </summary>
-        Task<object> Handle(object call);
+        Task HandleRpc(object call);
+
+        Task HandleOneWay(object call);
     }
 }

@@ -618,7 +618,12 @@ namespace Orleans.EventSourcing.Transactions
             (grain as IConnectionIssueListener)?.OnConnectionIssueResolved(connectionIssue);
         }
 
-        public Task<object> Handle(object request)
+        public Task HandleRpc(object request)
+        {
+            // not used by this implementation
+            throw new NotImplementedException();
+        }
+        public Task HandleOneWay(object request)
         {
             // not used by this implementation
             throw new NotImplementedException();

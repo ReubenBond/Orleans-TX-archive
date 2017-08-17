@@ -91,7 +91,7 @@ namespace Orleans.EventSourcing.Transactions
 
         [Serializable]
         [Immutable]
-        public class ReadPrepareEvent : IEvent
+        public class ReadEvent : IEvent
         {
             public DateTime TimeStamp { get; set; }
 
@@ -145,7 +145,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             public DateTime TimeStamp { get; set; }
 
-            public List<ITransactionalResource> Participants { get; set; } = new List<ITransactionalResource>();
+            public List<ITransactionalResource> WriteParticipants { get; set; } = new List<ITransactionalResource>();
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {

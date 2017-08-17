@@ -61,6 +61,11 @@ namespace Orleans.Transactions
             this.TransactionId = transactionId;
         }
 
+        public OrleansTransactionInDoubtException(string transactionId, string msg) : base(string.Format("Transaction {0} is InDoubt: {1}", transactionId, msg))
+        {
+            this.TransactionId = transactionId;
+        }
+
 #if !NETSTANDARD
         public OrleansTransactionInDoubtException(SerializationInfo info, StreamingContext context)
             : base(info, context)

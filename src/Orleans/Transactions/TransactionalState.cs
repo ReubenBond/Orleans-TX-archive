@@ -513,7 +513,12 @@ namespace Orleans.Transactions
             return $"{grain}.{this.config.StateName}";
         }
 
-        public Task<object> Handle(object request)
+        public Task HandleRpc(object request)
+        {
+            // not used by this implementation.
+            throw new NotImplementedException();
+        }
+        public Task HandleOneWay(object request)
         {
             // not used by this implementation.
             throw new NotImplementedException();

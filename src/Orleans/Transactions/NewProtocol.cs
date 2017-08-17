@@ -26,13 +26,7 @@ namespace Orleans.Transactions
         /// <summary>
         /// Guid of the aborted transaction
         /// </summary>
-        public Guid TransactionId;
-
-        /// <summary>
-        /// timestamp of the aborted transaction, if it has one
-        /// (timestamp is determined at beginning of prepare phase only)
-        /// </summary>
-        public DateTime? TimeStamp;
+        public Guid TransactionId { get; set; }
 
         public override string ToString()
         {
@@ -42,17 +36,8 @@ namespace Orleans.Transactions
 
 
     /// <summary>
-    /// First phase of the 2-phase commit. To succeed the resource
-    /// must have all the writes that were part of the transaction and is able
-    /// to persist these writes to persistent storage.
+    /// Sent by TA to all participants except TM.  
     /// </summary>
-    /// <remarks>
-    /// The resource cannot abort the transaction after it has returned true from
-    /// Prepare.  However, if it can infer that the transaction will definitely
-    /// be aborted (e.g., because it learns that the transaction depends on another
-    /// transaction which has aborted) then it can proceed to rollback the aborted
-    /// transaction.
-    /// </remarks>
     [Serializable]
     [Immutable]
     public class PrepareRequest
@@ -60,26 +45,47 @@ namespace Orleans.Transactions
         /// <summary>
         /// the Guid of the transaction to prepare
         /// </summary>
-        public Guid TransactionId;
+        public Guid TransactionId { get; set; }
 
         /// <summary>
         /// number of reads/writes performed to this resource by this transaction
         /// </summary>
-        public AccessCounter AccessCount;
+        public AccessCounter AccessCount { get; set; }
 
         /// <summary>
         /// a timestamp for this transaction
         /// </summary>
-        public DateTime TimeStamp;
+        public DateTime TimeStamp { get; set; }
 
         /// <summary>
         /// the transaction manager for this transaction
         /// </summary>
-        public ITransactionalResource TransactionManager;
+        public ITransactionalResource TransactionManager { get; set; }
 
         public override string ToString()
         {
-            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o})";
+            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o},{TransactionManager})";
+        }
+    }
+
+    /// <summary>
+    /// Sent by TA to TM.  
+    /// </summary>
+    [Serializable]
+    [Immutable]
+    public class CommitRequest : PrepareRequest
+    {
+        /// <summary>
+        /// list of participants of the transaction
+        /// </summary>
+        public List<ITransactionalResource> WriteParticipants { get; set; }
+
+        public int TotalParticipants { get; set; }
+
+        public override string ToString()
+        {
+            var p = string.Join(",", WriteParticipants.Select(x => x.ToShortString()));
+            return $"CommitRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o},{TotalParticipants},{p})";
         }
     }
 
@@ -89,16 +95,21 @@ namespace Orleans.Transactions
     /// </summary>
     [Serializable]
     [Immutable]
-    public class CancelRequest
+    public class CancelMessage
     {
         /// <summary>
         /// timestamp of the aborted transaction
         /// </summary>
-        public DateTime TimeStamp;
+        public DateTime TimeStamp { get; set; }
+
+        /// <summary>
+        /// Reason for abort
+        /// </summary>
+        public Status Status { get; set; }
 
         public override string ToString()
         {
-            return $"CancelRequest({TimeStamp:o})";
+            return $"CancelMessage({TimeStamp:o})";
         }
     }
 
@@ -118,7 +129,7 @@ namespace Orleans.Transactions
         /// <summary>
         /// timestamp of the committed transaction
         /// </summary>
-        public DateTime TimeStamp;
+        public DateTime TimeStamp { get; set; }
 
         public override string ToString()
         {
@@ -130,57 +141,75 @@ namespace Orleans.Transactions
 
     #region TM interface
 
+
     /// <summary>
-    /// Persists a commit record, and thereby commits the transaction.
+    /// lets the TM know that this participant has finished prepare
     /// </summary>
     [Serializable]
     [Immutable]
-    public class CommitRequest
+    public class PreparedMessage
     {
         /// <summary>
         /// timestamp of the transaction to commit
         /// </summary>
-        public DateTime TimeStamp;
+        public DateTime TimeStamp { get; set; }
 
         /// <summary>
-        /// list of participants of the transaction
+        /// the participant that has finished the prepare
         /// </summary>
-        public List<ITransactionalResource> Participants = new List<ITransactionalResource>();
+        public ITransactionalResource Participant { get; set; }
+
+        /// <summary>
+        /// Whether the prepare succeeded
+        /// </summary>
+        public Status Status { get; set; }
 
         public override string ToString()
         {
-            var p = string.Join(",", Participants.Select(x => x.ToShortString()));
-            return $"CommitRequest({TimeStamp:o},{p})";
+            return $"PreparedMessage({TimeStamp:o},{Participant.ToShortString()},{Status})";
         }
     }
 
+  
+    public enum Status
+    {
+        Ok,
+
+        UserAbort,      // the transaction threw an exception
+        CascadingAbort, // a transaction this transaction depends on aborted
+        PrepareTimeout, // TM could not finish prepare in time
+        PresumedAbort,  // TM never heard of this transaction
+
+        StorageConflict,  // storage was modified by duplicate grain
+        UnknownException, // an unkown exception was caught
+    }
+
+    
+
+
     /// <summary>
-    /// Pings the TM to let it know we are waiting for a notification
+    /// lets the TM know that this participant is still waiting for a notification (confirm or cancel)
     /// </summary>
     [Serializable]
     [Immutable]
-    public class PingRequest
+    public class PingMessage
     {
         /// <summary>
-        /// timestamp of the transaction to check
+        /// timestamp of the transaction
         /// </summary>
-        public DateTime TimeStamp;
+        public DateTime TimeStamp { get; set; }
+
+        /// <summary>
+        /// the participant that sent this ping
+        /// </summary>
+        public ITransactionalResource Participant { get; set; }
 
         public override string ToString()
         {
-            return $"PingRequest({TimeStamp:o})";
+            return $"PingMessage({TimeStamp:o},{Participant.ToShortString()})";
         }
     }
 
-    /// <summary>
-    /// The TM can respond with an aborted status
-    /// </summary>
-    [Serializable]
-    public enum PingResponse
-    {
-        None,
-        IsAborted
-    }
 
 
     #endregion

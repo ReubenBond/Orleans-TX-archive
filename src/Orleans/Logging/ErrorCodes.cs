@@ -1119,6 +1119,7 @@ namespace Orleans
         Transactions_GetTMProxy = TransactionsBase + 4,
         Transactions_PrepareFailed = TransactionsBase + 5,
         Transactions_IdAllocationFailed = TransactionsBase + 6,
+        Transactions_UnhandledTMException = TransactionsBase + 7,
 
         TransactionManagerBase = Runtime + 4600,
         TransactionManager_TMEndpointConfigError = TransactionManagerBase + 1,

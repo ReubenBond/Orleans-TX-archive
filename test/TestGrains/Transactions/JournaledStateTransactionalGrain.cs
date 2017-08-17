@@ -22,6 +22,11 @@ namespace UnitTests.Grains
         {
             Value = setEvent.NewValue;
         }
+
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
     }
 
 

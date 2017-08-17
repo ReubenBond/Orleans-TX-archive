@@ -30,8 +30,7 @@ namespace Tester.TransactionsTests.Memory
             foreach (var o in options.ClusterConfiguration.Overrides)
             {
                 o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain.data", Severity.Verbose2));
-                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledStateTransactionalGrain2.data", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledState", Severity.Verbose2));
                 o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("TransactionAgent", Severity.Verbose2));
             }
 

@@ -50,79 +50,122 @@ namespace Orleans.Transactions
 
             transactionInfo.TimeStamp = clock.MergeAndRead(transactionInfo.TimeStamp);
 
-            //TODO consider how ordering of participants and selection of tm affects perf
+            if (logger.IsVerbose2) logger.Verbose2($"prepare {transactionInfo}");
+
+            var writeParticipants = transactionInfo.Participants
+                .Where(kvp => kvp.Value.Writes != 0)
+                .Select(kvp => kvp.Key)
+                .ToList();
+
+            if (writeParticipants.Count == 0)
+            {
+                await CommitReadOnlyTransaction(transactionInfo);
+            }
+            else
+            {
+                await CommitReadWriteTransaction(transactionInfo, writeParticipants);
+            }
+        }
+
+        private async Task CommitReadOnlyTransaction(TransactionInfo2 transactionInfo)
+        {
             var participants = transactionInfo.Participants.Keys.ToList();
-            var tm = participants[0];
-            var allReads = transactionInfo.Participants.Values.All(count => count.Writes == 0);
 
-            if (logger.IsVerbose2) logger.Verbose2($"prepare {transactionInfo}"); 
-
-            // ------ prepare phase
-
-            var prepareTasks = new List<Task>();
+            var tasks = new List<Task>();
             foreach (var p in participants)
             {
-                prepareTasks.Add(p.Handle(new PrepareRequest()
+                var prepareRequest = new PrepareRequest()
                 {
                     TimeStamp = transactionInfo.TimeStamp,
                     TransactionId = transactionInfo.TransactionId,
-                    TransactionManager = tm,
+                    TransactionManager = null,
                     AccessCount = transactionInfo.Participants[p]
-                }));
+                };           
+                tasks.Add(p.HandleRpc(prepareRequest));
             }
-
             transactionInfo.PrepareMessagesSent = true;
 
             try
             {
-                await Task.WhenAll(prepareTasks);
+                // wait for all responses
+                await Task.WhenAll(tasks);
             }
-            catch (Exception e)
+            catch (TimeoutException)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} prepare failed: {e}");
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} responses for read-only transaction timed out");
 
-                if (e is OrleansPrepareFailedException)
-                {
-                    throw e;
-                }
-                else
-                {
-                    throw new OrleansPrepareFailedException(info.Id, "exception during prepare", e);
-                }
-            }
-
-            // ------ commit phase
-
-            if (allReads)
-            {
-                if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} commit skipped");
-
-                return; // no prepare records were written, no commit record required
-            }
-
-            if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} committing");
-
-            try
-            {
-                await tm.Handle(new CommitRequest()
-                {
-                    Participants = participants,
-                    TimeStamp = transactionInfo.TimeStamp
-                });
+                throw new OrleansTransactionAbortedException(transactionInfo.TransactionId.ToString(),
+                    "transaction agent timed out waiting for read-only transaction participant responses");
             }
             catch (OrleansTransactionAbortedException e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} commit aborted: {e}");
-
-                // this exception means we did not commit
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} readonly transaction failed: {e}");
                 throw e;
             }
             catch (Exception e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} commit failed: {e}");
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} unspecific exception during readonly transaction: {e}");
+                throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
+            }
 
-                // any other exception leaves us unsure about whether we committed
-                throw new OrleansTransactionInDoubtException(info.Id, e);
+            if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} read-only transaction succeeded");
+        }
+
+        private async Task CommitReadWriteTransaction(TransactionInfo2 transactionInfo, List<ITransactionalResource> writeParticipants)
+        {
+            //TODO consider how ordering of participants and selection of tm affects perf
+            var tm = writeParticipants[0];
+            var participants = transactionInfo.Participants.Keys.ToList();
+
+            Task tmPrepareAndCommitTask = null;
+            foreach (var p in participants)
+            {
+                if (p == tm)
+                {
+                    tmPrepareAndCommitTask = p.HandleRpc(new CommitRequest()
+                    {
+                        TimeStamp = transactionInfo.TimeStamp,
+                        TransactionId = transactionInfo.TransactionId,
+                        TransactionManager = tm,
+                        AccessCount = transactionInfo.Participants[p],
+                        TotalParticipants = participants.Count,
+                        WriteParticipants = writeParticipants
+                    });
+                }
+                else
+                {
+                    await p.HandleOneWay(new PrepareRequest()
+                    {
+                        TimeStamp = transactionInfo.TimeStamp,
+                        TransactionId = transactionInfo.TransactionId,
+                        TransactionManager = tm,
+                        AccessCount = transactionInfo.Participants[p],
+                    }); // returns immediately
+                }
+            }
+            transactionInfo.PrepareMessagesSent = true;
+
+            try
+            {
+                // wait for the TM to commit the transaction
+                await tmPrepareAndCommitTask;
+            }
+            catch (TimeoutException)
+            {
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} TM response timed out");
+
+                throw new OrleansTransactionInDoubtException(transactionInfo.TransactionId.ToString(),
+                    "transaction agent timed out waiting for TM response");
+            }
+            catch (OrleansTransactionAbortedException e)
+            {
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} transaction failed: {e}");
+                throw e;
+            }
+            catch (Exception e)
+            {
+                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} unspecific exception during commit: {e}");
+                throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
             }
 
             if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} commit succeeded");
@@ -141,23 +184,10 @@ namespace Orleans.Transactions
                 // send abort messages to release the locks and roll back any updates
                 foreach (var p in participants)
                 {
-                    p.Handle(new AbortRequest()
+                    p.HandleOneWay(new AbortRequest()
                     {
                         TransactionId = transactionInfo.TransactionId,
-                    })
-                    .Ignore();
-                }
-            }
-            else
-            {
-                // send early cancel messages (ahead of aborting on recovery or cancel messages by TM)          
-                foreach (var p in participants)
-                {
-                    p.Handle(new CancelRequest()
-                    {
-                        TimeStamp = transactionInfo.TimeStamp
-                    })
-                    .Ignore();
+                    });
                 }
             }
         }
