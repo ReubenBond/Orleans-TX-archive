@@ -42,7 +42,6 @@ namespace Orleans.EventSourcing.Transactions
         private TransactionalJournaledStateConfiguration config;
         private ITransactionalResource transactionalResource;
         private ICustomTransactionalStorage<TState, TEvent> customStorage;
-        private Grain grain;
         private Logger logger;
         private string logIdentity;
 
@@ -904,50 +903,9 @@ namespace Orleans.EventSourcing.Transactions
                 return;
             }
 
-            if (request.TransactionManager != transactionalResource)
+            if (request is CommitRequest crequest)
             {
-                // case 2 ---------we are not the TM 
-
-                var remoteEntry = new RemoteCommitEntry<TEvent>()
-                {
-                    TimeStamp = request.TimeStamp,
-                    Events = events,
-                    TransactionManager = request.TransactionManager,
-                    LastSent = null, 
-                    PrepareIsPersisted = false
-                };
-
-                commitQueue.Add(remoteEntry);
-
-                if (events != null)
-                {
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
-                    {
-                        Events = events,
-                        TimeStamp = request.TimeStamp,
-                        TransactionManager = request.TransactionManager
-                    });
-                }
-                else
-                {
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
-                    {
-                        TimeStamp = request.TimeStamp,
-                    });
-                }
-
-                QueuePostStorageEvent(() => 
-                {
-                    remoteEntry.PrepareIsPersisted = true;
-                });
-
-                storageWorker.Notify();
-            }
-            else
-            {
-                // case 3 ---------we are the TM
-
-                var crequest = (CommitRequest)request;
+                // case 2 ---------we are the TM
 
                 var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -957,14 +915,14 @@ namespace Orleans.EventSourcing.Transactions
                     Events = events,
                     Promise = promise,
                     WaitCount = crequest.TotalParticipants - 1,
-                    WaitingSince = DateTime.UtcNow, 
+                    WaitingSince = DateTime.UtcNow,
                     WriteParticipants = crequest.WriteParticipants
                 };
 
                 commitQueue.Add(localEntry);
 
                 // process prepared messages received ahead of time
-                if (unprocessedPreparedMessages != null 
+                if (unprocessedPreparedMessages != null
                     && unprocessedPreparedMessages.TryGetValue(crequest.TimeStamp, out var info))
                 {
                     if (info.Status == Status.Ok)
@@ -990,6 +948,45 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
                 }
+            }
+            else
+            {
+                // case 3 ---------we are not the TM 
+
+                var remoteEntry = new RemoteCommitEntry<TEvent>()
+                {
+                    TimeStamp = request.TimeStamp,
+                    Events = events,
+                    TransactionManager = request.TransactionManager,
+                    LastSent = null,
+                    PrepareIsPersisted = false
+                };
+
+                commitQueue.Add(remoteEntry);
+
+                if (events != null)
+                {
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
+                    {
+                        Events = events,
+                        TimeStamp = request.TimeStamp,
+                        TransactionManager = request.TransactionManager
+                    });
+                }
+                else
+                {
+                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
+                    {
+                        TimeStamp = request.TimeStamp,
+                    });
+                }
+
+                QueuePostStorageEvent(() =>
+                {
+                    remoteEntry.PrepareIsPersisted = true;
+                });
+
+                storageWorker.Notify();
             }
         }
 
@@ -1139,7 +1136,6 @@ namespace Orleans.EventSourcing.Transactions
 
                 // all prepare records have been removed from all participants. 
                 // Now we can remove the commit record.
-
                 QueueStorageEvent(new StorageModel2<TState, TEvent>.CollectEvent()
                 {
                     TimeStamp = cr.TimeStamp
@@ -1151,7 +1147,13 @@ namespace Orleans.EventSourcing.Transactions
             }
             catch (Exception e)
             {
-                logger.Warn(333, "Retry count exceeded for notification/collection task:", e);
+                // we are giving up for now.
+                // if pinged or reloaded from storage, we'll try again.
+                logger.Warn(333, "Could not notify/collect:", e);
+            }
+            finally
+            {
+                collectionTasks.Remove(cr.TimeStamp);
             }
         }
 
@@ -1164,6 +1166,7 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     await participant.HandleRpc(request);
 
+                    // no exception means it worked.
                     return;
                 }
                 catch (Exception)
@@ -1188,10 +1191,8 @@ namespace Orleans.EventSourcing.Transactions
         /// <summary>
         /// Bind facet to grain
         /// </summary>
-        public async Task BindAsync(Grain containerGrain)
+        public async Task BindAsync(Grain grain)
         {
-            this.grain = containerGrain;
-
             // bind extension to grain
             IProviderRuntime runtime = serviceProvider.GetRequiredService<IProviderRuntime>();
             Tuple<TransactionalExtension, ITransactionalExtension> boundExtension = await runtime.BindExtension<TransactionalExtension, ITransactionalExtension>(() => new TransactionalExtension());
@@ -1202,7 +1203,7 @@ namespace Orleans.EventSourcing.Transactions
             this.logger = loggerFactory(grain.GetType().Name).GetSubLogger(config.StateName);
             this.logIdentity = transactionalResource.ToShortString();
 
-            logger.Verbose2("{0} Bind {1} {2}", logIdentity, containerGrain, config.StateName);
+            logger.Verbose2("{0} Bind {1} {2}", logIdentity, grain, config.StateName, ((IGrain) grain).GetGrainIdentity());
 
             // setup custom storage
             if (!string.IsNullOrWhiteSpace(this.config.StorageName))
@@ -1237,11 +1238,6 @@ namespace Orleans.EventSourcing.Transactions
         public bool Equals(ITransactionalResource other)
         {
             return transactionalResource.Equals(other);
-        }
-
-        public override string ToString()
-        {
-            return $"{grain}.{this.config.StateName}";
         }
 
         public Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
@@ -1331,7 +1327,6 @@ namespace Orleans.EventSourcing.Transactions
                     StableVersion = default(DateTime),
                     TimeStamp = default(DateTime),
                     PrepareRecords = new Dictionary<DateTime, PrepareRecord>(),
-                    CommitLowerBound = default(DateTime),
                     CommitRecords = new Dictionary<DateTime, StorageModel2<TState, TEvent>.CommitEvent>()
                 };
             }
@@ -1347,7 +1342,6 @@ namespace Orleans.EventSourcing.Transactions
                 StableState = result.StableState,
                 StableVersion = metaData.StableVersion,
                 TimeStamp = metaData.TimeStamp,
-                CommitLowerBound = metaData.CommitLowerBound,
                 PrepareRecords = new List<StorageModel2<TState, TEvent>.PrepareEvent>()
             };
 
@@ -1386,16 +1380,28 @@ namespace Orleans.EventSourcing.Transactions
             List<string> confirms = new List<string>();
             HashSet<string> cancels = new HashSet<string>();
 
+            // count each type of event
+            int prepare = 0;
+            int read = 0;
+            int commit = 0;
+            int confirm = 0;
+            int collect = 0;
+            int cancel = 0;
+
             foreach (var e in updates)
             {
 
                 if (e is StorageModel2<TState, TEvent>.ReadEvent readPrepareEvent)
                 {
+                    read++;
+
                     if (metaData.TimeStamp < readPrepareEvent.TimeStamp)
                         metaData.TimeStamp = readPrepareEvent.TimeStamp;
                 }
                 else if (e is StorageModel2<TState, TEvent>.PrepareEvent prepareEvent)
                 {
+                    prepare++;
+
                     if (metaData.TimeStamp < prepareEvent.TimeStamp)
                         metaData.TimeStamp = prepareEvent.TimeStamp;
                     metaData.PrepareRecords.Add(prepareEvent.TimeStamp, new PrepareRecord()
@@ -1410,6 +1416,8 @@ namespace Orleans.EventSourcing.Transactions
                 }
                 else if (e is StorageModel2<TState, TEvent>.ConfirmedEvent confirmedEvent)
                 {
+                    confirm++;
+
                     // only applies if prepare record has not been removed already
                     if (metaData.PrepareRecords.TryGetValue(confirmedEvent.TimeStamp, out var r))
                     {
@@ -1423,6 +1431,8 @@ namespace Orleans.EventSourcing.Transactions
                 }
                 else if (e is StorageModel2<TState, TEvent>.CancelledEvent cancelledEvent)
                 {
+                    cancel++;
+
                     // only applies if prepare record has not been removed already
                     if (metaData.PrepareRecords.TryGetValue(cancelledEvent.TimeStamp, out var r))
                     {
@@ -1444,21 +1454,21 @@ namespace Orleans.EventSourcing.Transactions
                 }
                 else if (e is StorageModel2<TState, TEvent>.CommitEvent commitEvent)
                 {
+                    commit++;
+
                     metaData.CommitRecords[commitEvent.TimeStamp] = commitEvent;
-                }
-                else if (e is StorageModel2<TState, TEvent>.RaiseCommitLowerBoundEvent raiseCommitLowerBoundEvent)
-                {
-                    metaData.CommitLowerBound = raiseCommitLowerBoundEvent.CommitLowerBound;
                 }
                 else if (e is StorageModel2<TState, TEvent>.CollectEvent collectEvent)
                 {
+                    collect++;
+
                     metaData.CommitRecords.Remove(collectEvent.TimeStamp);
                 }
             }
             metaData.UpdateCount += updates.Count;
 
             if (logger.IsVerbose)
-                logger.Verbose($"{logIdentity} Store batchsize: {updates.Count}");
+                logger.Verbose($"{logIdentity} Store batchsize={updates.Count} [{read}r {prepare}p {commit}c {confirm}cf {collect}cl {cancel}cc]");
 
             // write to storage
             try

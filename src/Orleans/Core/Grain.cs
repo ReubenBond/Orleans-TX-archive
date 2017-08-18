@@ -63,7 +63,14 @@ namespace Orleans
             Runtime = runtime;
         }
 
-        
+        /// <summary>
+        /// For tracing and debugging
+        /// </summary>
+        public override string ToString()
+        {
+            return GrainReference?.ToString() ?? base.ToString();
+        }
+
         /// <summary>
         /// String representation of grain's SiloIdentity including type and primary key.
         /// </summary>

@@ -153,17 +153,6 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        [Serializable]
-        [Immutable]
-        public class RaiseCommitLowerBoundEvent : IEvent
-        {
-            public DateTime CommitLowerBound { get; set; }
-
-            public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
-            {
-                state.CommitLowerBound = CommitLowerBound;
-            }
-        }
 
         [Serializable]
         [Immutable]
