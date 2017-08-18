@@ -129,11 +129,16 @@ namespace Tester.TransactionsTests.Azure
             this.logger.Verbose("UpdateStorageInternal");
             var batchOperation = new TableBatchOperation();
 
+            var prepareAndConfirm = prepare.Keys.Intersect(confirm).ToHashSet();
+
             foreach (var kvp in prepare)
             {
                 var entity = CustomTransactionalStorageEntity.CreateFromEvent(this.serializationManager, this.partitionKey, kvp.Key, kvp.Value);
                 prepared.Add(kvp.Key, entity);
-                batchOperation.Insert(entity);
+                if (!prepareAndConfirm.Contains(kvp.Key))
+                {
+                    batchOperation.Insert(entity);
+                }
                 this.logger.Verbose($"Prepare {kvp.Key}");
             }
 
@@ -151,7 +156,10 @@ namespace Tester.TransactionsTests.Azure
                 this.applicationFunction(state, prepared[c].Get<E>(this.serializationManager));
                 CustomTransactionalStorageEntity entity = prepared[c];
                 prepared.Remove(c);
-                batchOperation.Delete(entity);
+                if (!prepareAndConfirm.Contains(c))
+                {
+                    batchOperation.Delete(entity);
+                }
                 this.logger.Verbose($"Confirm {c}");
             }
             this.stateEntity.SetState(this.serializationManager, state, jsonMetaData);
