@@ -124,15 +124,19 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Api\QueueOperation.cs" />
+    <Compile Include="Api\DequeueOperation.cs" />
+    <Compile Include="Implementation\IQueueableOperation.cs" />
+    <Compile Include="Api\EnqueueOperation.cs" />
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
     <Compile Include="Api\IContext.cs" />
     <Compile Include="Api\IMixedOperation.cs" />
+    <Compile Include="Api\IQueueOperation.cs" />
     <Compile Include="Api\IReadOperation.cs" />
     <Compile Include="Api\IStorageOperation.cs" />
     <Compile Include="Api\IUpdateOperation.cs" />
     <Compile Include="Api\OperationsClient.cs" />
+    <Compile Include="Implementation\QueueState.cs" />
     <Compile Include="Implementation\Context.cs" />
     <Compile Include="Implementation\GenericCoordinatorGrain.cs" />
     <Compile Include="Implementation\ICoordinatorGrain.cs" />
@@ -150,6 +154,7 @@
     <Compile Include="Implementation\TransactionalJournaledStateGrain.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain2.cs" />
     <Compile Include="Implementation\TransactionalStateGrain.cs" />
+    <Compile Include="Implementation\UpdateOperationWrapper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
