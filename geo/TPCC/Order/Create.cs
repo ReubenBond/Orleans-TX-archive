@@ -32,9 +32,9 @@ namespace TPCC.Operations.Order
 
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

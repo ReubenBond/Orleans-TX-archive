@@ -31,5 +31,10 @@ namespace Transfer.Operations.Account
                 throw new System.ArgumentException("Amount must not be greater than balance.", "Amount");
             }
         }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
+        }
     }
 }

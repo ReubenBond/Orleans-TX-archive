@@ -20,9 +20,9 @@ namespace TPCC.Operations.District
             return new Tuple<bool, double, string>(true, state.Tax, NewOrderId);
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 

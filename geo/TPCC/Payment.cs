@@ -66,9 +66,9 @@ namespace TPCC.Operations
             return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

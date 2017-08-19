@@ -26,9 +26,9 @@ namespace TPCC.Operations.Customer
             state.DeliveryCount = deliveryCount;
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

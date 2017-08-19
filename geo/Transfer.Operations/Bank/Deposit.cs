@@ -39,5 +39,10 @@ namespace Transfer.Operations.Bank
 
             return successful;
         }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
+        }
     }
 }

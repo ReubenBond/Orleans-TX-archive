@@ -66,5 +66,10 @@ namespace Transfer.Operations.Bank
                 return new Tuple<bool, int>(false, successful.Item2);
             }
         }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
+        }
     }
 }

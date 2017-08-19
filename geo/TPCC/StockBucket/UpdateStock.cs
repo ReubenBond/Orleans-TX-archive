@@ -28,9 +28,9 @@ namespace TPCC.Operations.StockBucket
             return new Tuple<bool, string, string>(true, state.Stock[ItemId].StockData, state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber));
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

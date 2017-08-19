@@ -24,5 +24,10 @@ namespace Transfer.Operations.Account
             state.Balance += Amount;
             return new Tuple<bool, int>(true, state.Balance);
         }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
+        }
     }
 }

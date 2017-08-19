@@ -23,9 +23,9 @@ namespace TPCC.Operations.History
             return;
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

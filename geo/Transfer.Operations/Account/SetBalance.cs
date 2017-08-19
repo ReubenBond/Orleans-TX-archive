@@ -23,5 +23,10 @@ namespace Transfer.Operations.Account
         {
             state.Balance = Amount;
         }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
+        }
     }
 }

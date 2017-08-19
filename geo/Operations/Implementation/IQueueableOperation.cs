@@ -12,6 +12,6 @@ namespace GeoBenchmarks.Operations
         /// The ability to directly invoke the queueable ooperation in a particular grain context.
         /// </summary>
         /// <param name="context"></param>
-        void Invoke(IContext context);
+        Task Invoke(IContext context);
     }
 }

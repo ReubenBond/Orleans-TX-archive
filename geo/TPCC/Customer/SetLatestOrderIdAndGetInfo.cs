@@ -19,9 +19,9 @@ namespace TPCC.Operations.Customer
             return new Tuple<double, String, string>(state.CustomerInfo.Discount, state.CustomerInfo.LastName, state.CustomerInfo.Credit);
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

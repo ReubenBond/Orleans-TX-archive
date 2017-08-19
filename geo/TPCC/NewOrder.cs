@@ -186,9 +186,9 @@ namespace TPCC.Operations
             return new Tuple<bool, string>(true, $"NEW ORDER transactions created correctly {NewOrderId}");
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }

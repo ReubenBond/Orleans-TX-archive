@@ -18,9 +18,9 @@ namespace TPCC.Operations.Warehouse
             return new Tuple<bool, string, string, string, string, string, string>(true, state.Name, state.Street1, state.Street2, state.City, state.State, state.Zip);
         }
 
-        public void Invoke(IContext context)
+        public async Task Invoke(IContext context)
         {
-            context.Perform(this);
+            await context.Perform(this);
         }
     }
 }
