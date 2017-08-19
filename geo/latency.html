@@ -40,7 +40,7 @@
                         Robots: 1,
                         Rate: 1,
                         AvoidContention: false,
-                        Duration: 40,
+                        Duration: 10,
                         Warmup: 5,
                         Cooldown: 5,
                         TraceFlags: ""
@@ -48,13 +48,13 @@
                 } else {
                     prototype = {
                         Accounts : 1,
-                        Robots: 10,
+                        Robots: 2,
                         Rate: 5,
                         AvoidContention: false,
                         Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "as"
+                        TraceFlags: "ltas"
                     }
                 }
 
@@ -79,7 +79,7 @@
 
 
 
-                makeseries("single", "SetBalanceViaStateless", "TransactionalJournaledState");
+                makeseries("per-grain-tm", "LoggedDeposit", "TransactionalJournaledState");
                 //makeseries("single", "SetBalance", "TransactionalJournaledState");
  
 
