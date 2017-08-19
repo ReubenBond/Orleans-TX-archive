@@ -66,7 +66,7 @@ namespace GeoBenchmarks.Operations.Implementation
             var queueName = this.GetPrimaryKeyString();
 
             // Get the operations client.
-            var operationsClientContext = OperationsClient.GetContext(GrainImplementations.TransactionalJournaledState);
+            var operationsClientContext = OperationsClient.GetContext(GrainImplementations.TransactionalJournaledState, GrainFactory);
 
             // Dequeue the item in the queue.
             var queueableOperation = await operationsClientContext.Perform(new DequeueOperation {

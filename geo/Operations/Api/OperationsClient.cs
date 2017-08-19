@@ -14,10 +14,23 @@ namespace GeoBenchmarks.Operations
     public static class OperationsClient
     {
        public static IContext GetContext(GrainImplementations grainImplementation)
-        {
+       { 
             return new Context()
             {
                 GrainFactory = GrainClient.GrainFactory,
+                IsClient = true,
+                Settings = new Implementation.Settings()
+                {
+                    Implementation = grainImplementation
+                }
+            };
+        }
+
+        public static IContext GetContext(GrainImplementations grainImplementation, IGrainFactory grainFactory)
+        {
+            return new Context()
+            {
+                GrainFactory = grainFactory,
                 IsClient = true,
                 Settings = new Implementation.Settings()
                 {
