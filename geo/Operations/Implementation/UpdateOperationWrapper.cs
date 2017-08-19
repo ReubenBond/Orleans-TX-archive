@@ -1,0 +1,26 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace GeoBenchmarks.Operations.Implementation
+{
+    [Serializable]
+    internal class UpdateOperationWrapper<TState> : IUpdateOperation<TState>
+    {
+        public IUpdateOperation<TState> Operation;
+
+        public string Key => Operation.Key;
+
+        public void Execute(TState state)
+        {
+            Operation.Execute(state);
+        }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
+    }
+}
