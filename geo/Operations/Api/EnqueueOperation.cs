@@ -8,29 +8,28 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Operations
 {
-    public interface IQueueOperation
+    public interface IEnqueueOperation : IQueueOperation
     {
 
-    }
-
-    [Serializable]
-    public class QueueState
-    {
-        public Queue<IUpdateOperation> Queue = new Queue<IUpdateOperation>();
     }
 
     [Serializable, Immutable]
-    public class QueueOperation : IQueueOperation, IUpdateOperation<QueueState>
+    public class EnqueueOperation : IEnqueueOperation, IUpdateOperation<QueueState>
     {
         public String QueueName { get; set; }
 
         public string Key => QueueName.ToString();
 
-        public IUpdateOperation Operation { get; set; }
+        public IQueueableOperation Operation { get; set; }
 
         public void Execute(QueueState state)
         {
             state.Queue.Enqueue(Operation);
+        }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
         }
     }
 }

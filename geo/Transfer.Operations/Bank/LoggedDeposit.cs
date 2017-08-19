@@ -35,7 +35,7 @@ namespace Transfer.Operations.Bank
             };
 
             // Durably enqueue an operation to the log for later processing.
-            await context.Perform(new QueueOperation()
+            await context.Perform(new EnqueueOperation()
             {
                 QueueName = "log",
                 Operation = logOperation

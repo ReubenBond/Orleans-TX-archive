@@ -27,7 +27,5 @@ namespace GeoBenchmarks.Operations
         /// Perform a <see cref="IComposedOperation{TReturn}"/>.
         /// </summary>
         Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation);
-
- 
     }
 }
