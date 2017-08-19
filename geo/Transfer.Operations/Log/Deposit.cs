@@ -15,7 +15,7 @@ namespace Transfer.Operations.Log
     }
 
     [Serializable, Immutable]
-    public class Deposit : IUpdateOperation<LogState>
+    public class Deposit : IMixedOperation<LogState, bool>
     {
         public String Key => AccountNumber.ToString();
 
@@ -23,9 +23,16 @@ namespace Transfer.Operations.Log
 
         public int Amount { get; set; }
 
-        public void Execute(LogState state)
+        public bool Execute(LogState state)
         {
             state.Log.Add($"Deposited {Amount} into {AccountNumber}.");
+
+            return true;
+        }
+
+        public async Task Invoke(IContext context)
+        {
+            await context.Perform(this);
         }
     }
 }
