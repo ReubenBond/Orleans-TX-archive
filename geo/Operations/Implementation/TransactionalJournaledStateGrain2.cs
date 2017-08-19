@@ -69,12 +69,21 @@ namespace GeoBenchmarks.Operations.Implementation
             var operationsClientContext = OperationsClient.GetContext(GrainImplementations.TransactionalJournaledState, GrainFactory);
 
             // Dequeue the item in the queue.
-            var queueableOperation = await operationsClientContext.Perform(new DequeueOperation {
+            var queuedOperation = await operationsClientContext.Perform(new DequeueOperation {
                 QueueName = queueName
             });
 
-            // Issue the operation, which may enqueue subsequent work as a result.
-            await queueableOperation.Invoke(operationsClientContext);
+            if (queuedOperation != null)
+            {
+                // Issue the operation, which may enqueue more work as a result.
+                await queuedOperation.Item1.Invoke(operationsClientContext);
+
+                if (queuedOperation.Item2 > 0)
+                {
+                    // If there are more items in the queue, then schedule another run.
+                    RegisterTimer(this.Dequeue, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+                }
+            }
         }
         
         // TODO: This should be able to be async; why does it hang?
@@ -88,6 +97,8 @@ namespace GeoBenchmarks.Operations.Implementation
             }
 
             await store.RaiseEvent(new UpdateOperationWrapper<TState> { Operation = op });
+
+            return;
         }
     }
 }

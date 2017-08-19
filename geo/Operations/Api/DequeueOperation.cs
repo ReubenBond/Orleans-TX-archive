@@ -14,7 +14,7 @@ namespace GeoBenchmarks.Operations
     }
 
     [Serializable, Immutable]
-    public class DequeueOperation : IDequeueOperation, IMixedOperation<QueueState, IQueueableOperation>
+    public class DequeueOperation : IDequeueOperation, IMixedOperation<QueueState, Tuple<IQueueableOperation, int>>
     {
         public String QueueName { get; set; }
 
@@ -22,9 +22,11 @@ namespace GeoBenchmarks.Operations
 
         public IQueueableOperation Operation { get; set; }
 
-        public IQueueableOperation Execute(QueueState state)
+        public Tuple<IQueueableOperation, int> Execute(QueueState state)
         {
-            return state.Queue.Dequeue();
+            var dequeuedOperation = state.Queue.Dequeue();
+            var count = state.Queue.Count;
+            return new Tuple<IQueueableOperation, int>(dequeuedOperation, count);
         }
 
         public async Task Invoke(IContext context)
