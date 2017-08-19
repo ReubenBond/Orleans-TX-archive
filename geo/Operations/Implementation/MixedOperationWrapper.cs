@@ -17,5 +17,10 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             Operation.Execute(state);
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

@@ -12,7 +12,7 @@ namespace GeoBenchmarks.Operations
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TReturn">The type of the return value.</typeparam>
-    public interface IMixedOperation<TState, TReturn> : IStorageOperation<TState>
+    public interface IMixedOperation<TState, TReturn> : IQueueableOperation, IStorageOperation<TState>
     {
         /// <summary>
         /// The definition of the update operation.
@@ -21,6 +21,4 @@ namespace GeoBenchmarks.Operations
         /// <returns>The return value for this operation.</returns>    
         TReturn Execute(TState state);
     }
-
-
 }
