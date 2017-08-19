@@ -74,7 +74,7 @@ namespace GeoBenchmarks.Operations.Implementation
             });
 
             // Issue the operation, which may enqueue subsequent work as a result.
-            queueableOperation.Invoke(operationsClientContext);
+            await queueableOperation.Invoke(operationsClientContext);
         }
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
