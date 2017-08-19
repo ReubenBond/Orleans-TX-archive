@@ -60,7 +60,7 @@ namespace Comp.Benchmarks
 
         protected override Task ShutDown()
         {
-            return TaskDone.Done; // already done in UnSubscribe
+            return Task.CompletedTask; // already done in UnSubscribe
         }
 
     }
