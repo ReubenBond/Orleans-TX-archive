@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using Orleans;
+using System;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
@@ -17,5 +18,7 @@ namespace GeoBenchmarks.Operations.Implementation
         [Transaction(TransactionOption.Required)]
         Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings);
 
+        [Transaction(TransactionOption.Required)]
+        Task Dequeue(Object stateInfo);
     }
 }

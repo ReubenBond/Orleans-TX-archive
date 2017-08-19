@@ -41,14 +41,14 @@ namespace GeoBenchmarks.Operations.Implementation
         public async Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
             var state = await store.GetState();
+
             var copiedState = (TState)sm.DeepCopy(state);
+
             return op.Execute(copiedState);
         }
 
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
-            // TODO improve api to avoid this extra copy
-
             var state = await store.GetState();
 
             var copiedState = (TState)sm.DeepCopy(state);
@@ -60,11 +60,33 @@ namespace GeoBenchmarks.Operations.Implementation
             return result;
         }
 
+        public async Task Dequeue(Object stateInfo)
+        {
+            // Get our queue name.
+            var queueName = this.GetPrimaryKeyString();
+
+            // Get the operations client.
+            var operationsClientContext = OperationsClient.GetContext(GrainImplementations.TransactionalJournaledState);
+
+            // Dequeue the item in the queue.
+            var queueableOperation = await operationsClientContext.Perform(new DequeueOperation {
+                QueueName = queueName
+            });
+
+            // Issue the operation, which may enqueue subsequent work as a result.
+            queueableOperation.Invoke(operationsClientContext);
+        }
+
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            
+            // If this is an enqueue operation, register a timer to fire at the grain where the
+            // enqueue operation occurs.
+            if (op is IEnqueueOperation)
+            {
+                RegisterTimer(this.Dequeue, op, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            }
 
-            return store.RaiseEvent(op);
+            return store.RaiseEvent(new UpdateOperationWrapper<TState> { Operation = op });
         }
     }
 }
