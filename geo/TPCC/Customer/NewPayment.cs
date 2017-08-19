@@ -38,5 +38,10 @@ namespace TPCC.Operations.Customer
             return new Tuple<bool, CustomerInfo, string>(true, state.CustomerInfo, dataToReturn);
 
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

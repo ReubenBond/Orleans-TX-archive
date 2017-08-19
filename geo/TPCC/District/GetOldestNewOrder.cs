@@ -22,5 +22,10 @@ namespace TPCC.Operations.District
                 return orderid;
             }
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

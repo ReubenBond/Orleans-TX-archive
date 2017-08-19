@@ -31,5 +31,10 @@ namespace TPCC.Operations.Order
             return new Tuple<bool, string>(true, OrderId);
 
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

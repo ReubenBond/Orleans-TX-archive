@@ -66,5 +66,10 @@ namespace TPCC.Operations
             }
             return new Tuple<bool, string>(true, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

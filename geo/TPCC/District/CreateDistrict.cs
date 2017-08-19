@@ -37,5 +37,10 @@ namespace TPCC.Operations.District
 
             return true;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

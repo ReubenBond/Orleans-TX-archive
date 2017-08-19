@@ -41,5 +41,10 @@ namespace TPCC.Operations
 
             return new Tuple<bool, string>(true, OrderState.Item1);
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

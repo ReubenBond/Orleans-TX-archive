@@ -22,5 +22,10 @@ namespace TPCC.Operations.History
             state.HistoryDataAmountList.Add(new Tuple<string, double>(HistoryData, HistoryAmount));
             return;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

@@ -19,5 +19,10 @@ namespace TPCC.Operations.StockBucket
             state.Stock = ItemStockDict;
             return true;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

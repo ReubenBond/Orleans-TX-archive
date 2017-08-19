@@ -32,5 +32,10 @@ namespace TPCC.Operations.Warehouse
             state.YTD = Balance;
             return true;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

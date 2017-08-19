@@ -27,5 +27,10 @@ namespace TPCC.Operations.StockBucket
             int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
             return new Tuple<bool, string, string>(true, state.Stock[ItemId].StockData, state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber));
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

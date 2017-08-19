@@ -19,5 +19,10 @@ namespace TPCC.Operations.ItemBucket
             state.Items = ItemDict;
             return true;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

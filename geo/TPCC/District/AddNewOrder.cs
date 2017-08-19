@@ -19,6 +19,11 @@ namespace TPCC.Operations.District
             state.NewOrders.Add(NewOrderId);
             return new Tuple<bool, double, string>(true, state.Tax, NewOrderId);
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 
 }

@@ -25,5 +25,10 @@ namespace TPCC.Operations.Customer
             state.PaymentCount = paymentCount;
             state.DeliveryCount = deliveryCount;
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }

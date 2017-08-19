@@ -18,5 +18,10 @@ namespace TPCC.Operations.Customer
             state.LatestOrderId = NewOrderId;
             return new Tuple<double, String, string>(state.CustomerInfo.Discount, state.CustomerInfo.LastName, state.CustomerInfo.Credit);
         }
+
+        public void Invoke(IContext context)
+        {
+            context.Perform(this);
+        }
     }
 }
