@@ -76,8 +76,9 @@ namespace GeoBenchmarks.Operations.Implementation
             // Issue the operation, which may enqueue subsequent work as a result.
             await queueableOperation.Invoke(operationsClientContext);
         }
-
-        public Task Update(IUpdateOperation<TState> op, Settings settings)
+        
+        // TODO: This should be able to be async; why does it hang?
+        public async Task Update(IUpdateOperation<TState> op, Settings settings)
         {
             // If this is an enqueue operation, register a timer to fire at the grain where the
             // enqueue operation occurs.
@@ -86,7 +87,7 @@ namespace GeoBenchmarks.Operations.Implementation
                 RegisterTimer(this.Dequeue, op, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
             }
 
-            return store.RaiseEvent(new UpdateOperationWrapper<TState> { Operation = op });
+            await store.RaiseEvent(new UpdateOperationWrapper<TState> { Operation = op });
         }
     }
 }
