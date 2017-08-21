@@ -8,7 +8,7 @@ using Test.TransactionsTests;
 using Tester.TransactionsTests.Runners;
 using TestExtensions;
 using UnitTests.Grains;
-using Orleans.Runtime.Transactions;
+using Orleans.Transactions;
 
 namespace Tester.TransactionsTests.Azure
 {
@@ -22,6 +22,11 @@ namespace Tester.TransactionsTests.Azure
             options.ClusterConfiguration.AddStateStorageBasedLogConsistencyProvider(TransactionTestConstants.StateStorageLogConsistency);
             options.ClusterConfiguration.AddAzureTableStorageProvider(TransactionTestConstants.TransactionStore, TestDefaultConfiguration.DataConnectionString);
             options.ClusterConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
+
+            if (TransactionTestConstants.UsePerGrainTM)
+                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize);
+
+
             return new TestCluster(options);
         }
 
@@ -29,15 +34,6 @@ namespace Tester.TransactionsTests.Azure
         {
             public override IServiceProvider ConfigureServices(IServiceCollection services)
             {
-                if (TransactionTestConstants.UsePerGrainTM)
-                {
-                    services.UsePerGrainTM();
-                }
-                else
-                {
-                    services.UseSingleTM();
-                }
-
                 services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>, AzureTableCustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>>(TransactionTestConstants.CustomStorage);
                 return base.ConfigureServices(services);
             }

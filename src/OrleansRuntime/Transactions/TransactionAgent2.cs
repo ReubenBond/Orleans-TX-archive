@@ -9,6 +9,7 @@ using Orleans.Runtime;
 using Orleans.Concurrency;
 using System.Threading;
 using System.Linq;
+using Orleans.Runtime.Configuration;
 
 namespace Orleans.Transactions
 {
@@ -21,11 +22,17 @@ namespace Orleans.Transactions
 
         private HybridLogicalClock clock = new HybridLogicalClock();
 
-        public TransactionAgent2(ILocalSiloDetails siloDetails, ITransactionServiceFactory serviceFactory)
+        private bool selectTMByBatchSize;
+
+        public TransactionAgent2(
+            ILocalSiloDetails siloDetails, 
+            ITransactionServiceFactory serviceFactory,
+            GlobalConfiguration configuration)
             : base(Constants.TransactionAgentSystemTargetId, siloDetails.SiloAddress)
         {
             logger = LogManager.GetLogger("TransactionAgent");
             this.serviceFactory = serviceFactory;
+            selectTMByBatchSize = configuration.Transactions.SelectTMByBatchSize;
         }
 
         public Task Start()
@@ -113,14 +120,13 @@ namespace Orleans.Transactions
 
         private async Task CommitReadWriteTransaction(TransactionInfo2 transactionInfo, List<ITransactionalResource> writeParticipants)
         {
-            //TODO consider how ordering of participants and selection of tm affects perf
-            var tm = writeParticipants[0];
+            var tm = selectTMByBatchSize ? transactionInfo.TMCandidate : writeParticipants[0];
             var participants = transactionInfo.Participants.Keys.ToList();
 
             Task tmPrepareAndCommitTask = null;
             foreach (var p in participants)
             {
-                if (p == tm)
+                if (p.Equals(tm))
                 {
                     tmPrepareAndCommitTask = p.HandleRpc(new CommitRequest()
                     {
@@ -160,7 +166,7 @@ namespace Orleans.Transactions
             catch (OrleansTransactionAbortedException e)
             {
                 if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} transaction failed: {e}");
-                throw e;
+                throw;
             }
             catch (Exception e)
             {

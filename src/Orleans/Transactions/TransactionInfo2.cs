@@ -21,6 +21,8 @@ namespace Orleans.Transactions
             PendingCalls = 0;
             Participants = new Dictionary<ITransactionalResource, AccessCounter>();
             TimeStamp = timeStamp;
+            TMCandidate = null;
+            TMBatchSize = 0;
         }
 
 
@@ -39,6 +41,8 @@ namespace Orleans.Transactions
             PendingCalls = 0;
             Participants = new Dictionary<ITransactionalResource, AccessCounter>();
             TimeStamp = other.TimeStamp;
+            TMCandidate = other.TMCandidate;
+            TMBatchSize = other.TMBatchSize;
         }
 
         public ITransactionInfo Fork()
@@ -51,6 +55,10 @@ namespace Orleans.Transactions
         public Guid TransactionId { get; }
 
         public DateTime TimeStamp { get; set; }
+
+        public ITransactionalResource TMCandidate { get; set; }
+
+        public int TMBatchSize { get; set; }
 
         public bool IsReadOnly { get; }
 
@@ -96,6 +104,13 @@ namespace Orleans.Transactions
             // take max of timestamp
             if (TimeStamp < other.TimeStamp)
                 TimeStamp = other.TimeStamp;
+
+            // take the TM candidate with the larger batchsize
+            if (TMCandidate == null || other.TMBatchSize > TMBatchSize)
+            {
+                TMCandidate = other.TMCandidate;
+                TMBatchSize = other.TMBatchSize;
+            }
         }
 
 
@@ -142,7 +157,8 @@ namespace Orleans.Transactions
                 $"{TransactionId} {TimeStamp:o}",
                 (IsReadOnly ? " RO" : ""),
                 (IsAborted ? " Aborted" : ""),
-                $" {{{string.Join(" ", Participants.Select(kvp => $"{kvp.Key.ToShortString()}:{kvp.Value.Reads},{kvp.Value.Writes}"))}}}"
+                $" {{{string.Join(" ", Participants.Select(kvp => $"{kvp.Key.ToShortString()}:{kvp.Value.Reads},{kvp.Value.Writes}"))}}}",
+                TMCandidate != null ? $" TM={TMCandidate.ToShortString()}({TMBatchSize})" : ""
             );
         }
     }

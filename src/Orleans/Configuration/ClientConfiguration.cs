@@ -519,6 +519,8 @@ namespace Orleans.Runtime.Configuration
             sb.AppendFormat(base.ToString());
 
             sb.AppendLine("Transactions");
+            sb.AppendLine($"   PerGrainTM: {Transactions.PerGrainTM}");
+            sb.AppendLine($"   SelectTMByBatchSize: {Transactions.SelectTMByBatchSize}");
             sb.AppendLine($"   LogStorageTypeName: {Transactions.LogStorageType?.AssemblyQualifiedName ?? "N/A"}");
             sb.AppendLine($"   TransactionServiceFactoryTypeName: {Transactions.TransactionServiceFactoryType?.AssemblyQualifiedName ?? "N/A"}");
             sb.AppendLine($"   TransactionIdAllocationBatchSize: {Transactions.TransactionIdAllocationBatchSize}");

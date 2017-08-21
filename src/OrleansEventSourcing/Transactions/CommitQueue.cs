@@ -17,6 +17,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public abstract bool ReadyToBatch { get; }
         public abstract bool IsReadOnly { get; }
+        public abstract bool Batchable { get; }
     }
 
     internal class RemoteCommitEntry<E> : CommitQueueEntry<E>
@@ -30,6 +31,7 @@ namespace Orleans.EventSourcing.Transactions
             (ConfirmationResponsePromise != null)           // TM has sent confirm and is waiting for response
             || (Events == null && LastSent.HasValue);       // this participant did not write and finished prepare
         public override bool IsReadOnly => Events == null;
+        public override bool Batchable => Events == null;
     }
 
     internal class LocalCommitEntry<E> : CommitQueueEntry<E>
@@ -41,6 +43,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public override bool ReadyToBatch => WaitCount == 0;
         public override bool IsReadOnly => false;
+        public override bool Batchable => true;
     }
 
     internal class ReadEntry<E> : CommitQueueEntry<E>
@@ -49,6 +52,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public override bool ReadyToBatch => true;
         public override bool IsReadOnly => true;
+        public override bool Batchable => true;
     }
 
 

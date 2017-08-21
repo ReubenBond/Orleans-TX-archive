@@ -27,5 +27,17 @@ namespace Orleans.Transactions
         {
             config.Transactions.LogStorageTypeName = typeof(MemoryTransactionLogStorage).AssemblyQualifiedName;
         }
+
+        /// <summary>
+        /// Configures the transaction algorithm to use a transaction manager per grain.
+        /// </summary>
+        /// <param name="config">The client configuration.</param>
+        /// <param name="selectTMByBatchSize">whether to select the TM for each transaction based on batch size</param>
+        public static void UsePerGrainTM(
+            this ClusterConfiguration config, bool selectTMByBatchSize)
+        {
+            config.Globals.Transactions.PerGrainTM = true;
+            config.Globals.Transactions.SelectTMByBatchSize = selectTMByBatchSize;
+        }
     }
 }

@@ -10,6 +10,16 @@ namespace Orleans.Transactions
         public const string DefaultTableName = "OTXLog";
 
         /// <summary>
+        /// Whether to use the per-grain TM implementation.
+        /// </summary>
+        public bool PerGrainTM { get; set; }
+
+        /// <summary>
+        /// Whether to pick the TM with the largest batch size
+        /// </summary>
+        public bool SelectTMByBatchSize { get; set; }
+
+        /// <summary>
         /// The LogStorageType as string.
         /// </summary>
         public string LogStorageTypeName { get; set; }
@@ -80,6 +90,18 @@ namespace Orleans.Transactions
         /// <param name="child"></param>
         public void Load(XmlElement child)
         {
+            if (child.HasAttribute("PerGrainTM"))
+            {
+                this.PerGrainTM = ConfigUtilities.ParseBool(child.GetAttribute("PerGrainTM"),
+                    "Invalid boolean value for the PerGrainTM element");
+            }
+
+            if (child.HasAttribute("SelectTMByBatchSize"))
+            {
+                this.SelectTMByBatchSize = ConfigUtilities.ParseBool(child.GetAttribute("SelectTMByBatchSize"),
+                    "Invalid boolean value for the SelectTMByBatchSize element");
+            }
+
             if (child.HasAttribute("LogStorageTypeName"))
             {
                 this.LogStorageTypeName = child.GetAttribute("LogStorageTypeName");

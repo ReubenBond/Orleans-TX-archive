@@ -596,6 +596,17 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         #endregion
+        private int CountBatchableOperationsAtTopOfCommitQueue()
+        {
+            int count = 0;
+            int pos = commitQueue.Count - 1;
+            while (pos > 0 && commitQueue[pos].Batchable)
+            {
+                pos--;
+                count++;
+            }
+            return count;
+        }
 
         #region user operations
 
@@ -632,6 +643,17 @@ namespace Orleans.EventSourcing.Transactions
             var timeStamp = ReadClock();
 
             info.RecordWrite(transactionalResource, timeStamp);
+
+            // record this participant as a TM candidate
+            if (info.TMCandidate != transactionalResource)
+            {
+                int batchsize = CountBatchableOperationsAtTopOfCommitQueue();
+                if (info.TMCandidate == null || batchsize > info.TMBatchSize)
+                {
+                    info.TMCandidate = transactionalResource;
+                    info.TMBatchSize = batchsize;
+                }
+            }
 
             // add to list of events by this transaction
             events.Add(@event);

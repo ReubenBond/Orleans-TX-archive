@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
-using Orleans.Runtime.Transactions;
 using Orleans.TestingHost;
 using Orleans.Transactions;
 using Test.TransactionsTests;
@@ -24,6 +23,9 @@ namespace Tester.TransactionsTests.Memory
             options.ClusterConfiguration.AddMemoryStorageProvider(TransactionTestConstants.TransactionStore);
             options.ClusterConfiguration.UseMemoryTransactionLog();
 
+            if (TransactionTestConstants.UsePerGrainTM)
+                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize);
+
             // below, turn on extra verbose logging as needed
             // when debugging failing tests
             // to see all the details about transactional reads, writes, and contexts
@@ -41,15 +43,6 @@ namespace Tester.TransactionsTests.Memory
         {
             public override IServiceProvider ConfigureServices(IServiceCollection services)
             {
-                if (TransactionTestConstants.UsePerGrainTM)
-                {
-                    services.UsePerGrainTM();
-                }
-                else
-                {
-                    services.UseSingleTM();
-                }
-
                 services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>, MemoryCustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>>(TransactionTestConstants.CustomStorage);
                 return base.ConfigureServices(services);
             }
