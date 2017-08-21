@@ -131,7 +131,7 @@ namespace Transfer.Benchmarks
                         var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length);
 
                         // make sure not to go out of the bounds of the array.
-                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Length - 1);
+                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Length);
 
                         requestLoopContext.RecordStarted();
 
