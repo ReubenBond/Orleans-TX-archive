@@ -460,6 +460,18 @@ namespace GeoBenchmarks.Common.Templates
             }
         }
 
+        private async Task CallWithCatch(IRobotContext context, int requestLoop, Func<Task> body)
+        {
+            try
+            {
+                await body();
+            }
+            catch(Exception e)
+            {
+                context.Trace($"Caught exception in request loop {requestLoop}: {e}");
+            }
+        }
+
 
         public async Task<string> Run(IRobotContext context, int robotnumber)
         {
@@ -502,10 +514,10 @@ namespace GeoBenchmarks.Common.Templates
                     CancellationToken = cts.Token
                 };
                 requestloops.Add(c);
-                c.Task = robot.StartNewRequestLoop(c);
+                c.Task =  CallWithCatch(context, nr, () => robot.StartNewRequestLoop(c));
             };
 
-
+           
             context.Trace($"startclients: {startclients} numclients: {numclients} reqestloops: {requestloops}");
             context.Trace("RobotStart");
 
