@@ -25,9 +25,6 @@
 
             function makescenarioall() {
 
-                // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = true;
-
                 // Determine if we are in the cloud or not.
                 var cloud = false;
 
@@ -37,7 +34,7 @@
                 if (cloud) {
                     prototype = {
                         Accounts: 1,
-                        Robots: 1,
+                        Robots: 15,
                         Rate: 1,
                         AvoidContention: false,
                         Duration: 40,
@@ -47,14 +44,14 @@
                     };
                 } else {
                     prototype = {
-                        Accounts : 1,
-                        Robots: 10,
-                        Rate: 5,
-                        AvoidContention: false,
-                        Duration: 10,
+                        Accounts: 30,
+                        Robots: 15,
+                        Rate: 1,
+                        AvoidContention: true,
+                        Duration: 30,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "as"
+                        TraceFlags: "ltas"
                     }
                 }
 
@@ -79,7 +76,9 @@
 
 
 
-                makeseries("single", "SetBalanceViaStateless", "TransactionalJournaledState");
+                makeseries("per-grain-tm-simulate-15", "Deposit", "Grain");
+                makeseries("per-grain-tm-simulate-15", "Deposit", "TransactionalJournaledState");
+
                 //makeseries("single", "SetBalance", "TransactionalJournaledState");
  
 
