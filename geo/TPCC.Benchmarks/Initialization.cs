@@ -445,10 +445,10 @@ namespace TPCC.Benchmarks
                             $"CustomerId {CustomerId}," +
                             $"TotalAmount {TotalOrderAmount}," +
                             $".");
-                        foreach (OrderLine o in OrderLines)
-                        {
-                            context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                        }
+                        //foreach (OrderLine o in OrderLines)
+                        //{
+                        //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                        //}
                     }
                     await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
                     {
