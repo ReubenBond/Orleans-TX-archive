@@ -37,7 +37,7 @@
                 if (cloud) {
                     prototype = {
                         Accounts: 1,
-                        Robots: 1,
+                        Robots: 500,
                         Rate: 1,
                         AvoidContention: false,
                         Duration: 40,
@@ -48,13 +48,13 @@
                 } else {
                     prototype = {
                         Accounts : 1,
-                        Robots: 10,
-                        Rate: 5,
+                        Robots: 50,
+                        Rate: 1,
                         AvoidContention: false,
                         Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "as"
+                        TraceFlags: "lasp"
                     }
                 }
 
