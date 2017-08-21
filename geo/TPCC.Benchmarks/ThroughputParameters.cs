@@ -11,21 +11,14 @@ namespace TPCC.Benchmarks
         NewOrder,
         Payment,
         OrderStatus,
-        Delivery
+        Delivery,
+        StockLevel,
     }
 
     [Serializable]
     public class ThroughputParameters : BaseParameters
     {
-        /// <summary>
-        /// Which operation should be used for the benchmark.
-        /// </summary>
-        public BenchmarkOperation BenchmarkOperation { get; set; }
 
-        /// <summary>
-        /// Configure whether or not we should avoid contention in the benchmark execution.
-        /// </summary>
-        public bool AvoidContention { get; set; }
 
         /// <summary>
         /// Latency in ms above which a request is no longer counted towards throughput
@@ -74,7 +67,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         public override string ToString()
         {
-            return string.Format($"{BenchmarkOperation}-{base.Robots}robots-{MaxLoad}maxload-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}");
+            return string.Format($"{BenchmarkOperation}-{MaxLoad}maxload-{LatencyLimit}latencylimit-{base.RandomSeed}seed-{base.Implementation}");
         }
     }
 }

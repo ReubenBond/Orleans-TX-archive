@@ -21,11 +21,10 @@ namespace TPCC.Operations
 
 
 
-        public static int NURand(int C, int A, int X, int Y)
+        public static int NURand(Random localRandom, int C, int A, int X, int Y)
         {
-            Random rnd = new Random();
-            int fst = rnd.Next(0, A + 1);
-            int snd = rnd.Next(X, Y + 1);
+            int fst = localRandom.Next(0, A + 1);
+            int snd = localRandom.Next(X, Y + 1);
             return ((fst | snd + C) % (Y - X + 1) + X);
         }
 
@@ -34,7 +33,7 @@ namespace TPCC.Operations
         public static string getBucketForItem(string ItemId, int ItemsPerBucket, char KindOfBucket)
         {
             string warehouseId = ItemId.Substring(0, warehouseIdStringSize + 1);
-            int bucketNumber = Convert.ToInt16(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
+            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
             if (KindOfBucket == 'S') //stock bucket
                 return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
             else
@@ -62,7 +61,7 @@ namespace TPCC.Operations
             }
             else
             {
-                CustomerNumber = Support.NURand(Constant, 1023, 0, CustomersPerDistrict -1);
+                CustomerNumber = Support.NURand(localrandom, Constant, 1023, 0, CustomersPerDistrict -1);
             }
             return createCustomerId(CustomerNumber, DistrictId);
         }

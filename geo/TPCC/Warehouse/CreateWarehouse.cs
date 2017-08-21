@@ -1,4 +1,5 @@
 using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Warehouse
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class CreateWarehouse : WarehouseOperation, IMixedOperation<WarehouseState, bool>
     {
         public string Name { get; set; }

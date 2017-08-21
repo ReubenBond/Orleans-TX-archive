@@ -92,6 +92,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TPCC.Operations", "TPCC\TPC
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TPCC", "TPCC", "{83FC0DB7-ECC2-4E68-94A0-3104E1B906D5}"
 	ProjectSection(SolutionItems) = preProject
+		TPCC.latency.html = TPCC.latency.html
 		TPCC.throughput.html = TPCC.throughput.html
 	EndProjectSection
 EndProject

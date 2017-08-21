@@ -12,7 +12,7 @@ namespace TPCC.Benchmarks
     public class ThroughputBenchmark : IBenchmark, ISupportsPowerQuery
     {
         // name of this benchmark
-        public string Name { get { return "tpcc"; } } 
+        public string Name { get { return "tpcc-throughput"; } } 
 
         public IScenario CreateScenario(string jsonParameters, TestConfiguration configuration, TestCoordinates coordinates)
         {

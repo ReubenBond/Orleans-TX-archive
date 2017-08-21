@@ -1,38 +1,80 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TPCC.Operations.Order;
 
 namespace TPCC.Operations
 {
-    [Serializable]
-    public class StockLevel : IComposedOperation<bool>
+    [Serializable, Immutable]
+    public class StockLevel : IComposedOperation<Tuple<bool, string>>
     {
         public string WarehouseId { get; set; }
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
+
+        public int ItemsPerBucket;
 
         /// <summary>
         /// Specifies that we require this transfer to be atomic.
         /// </summary>
         public bool IsTransactional => true;
 
-        public async Task<bool> Execute(IContext context)
+        public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            //	i.nextOID = District(D_ID).getNextOID()  // get the next order ID
-            //var nextOrderId = await context.Perform(new District.GetAndIncrementNewOrderId()
-            //{
-            //    DistrictId = DistrictId
-            //});
+            List<Task<List<string>>> getItemIdTasks = new List<Task<List<string>>>();
+            List<Task<int>> getStockTasks = new List<Task<int>>();
+            int LowStockCount = 0;
+            // get the next order id for the district
+            Task<int> GetNextOrderIdTask = context.Perform(new District.GetNextOrderId()
+            {
+                DistrictId = DistrictId
+            });
+            int NextOrderId = await GetNextOrderIdTask;
+            if (GetNextOrderIdTask.IsFaulted)
+                throw GetNextOrderIdTask.Exception;
 
-  //          ii.For OID in (nextOID - 20, …, nextOID - 1) //assuming that orders are totally ordered and that this sequence has no gaps.
-		//		1) itemList += Order(O_ID).getItemsWithLowStockLevel(THRESHOLD) // different from spec, itemList initially empty
+            // for each of the latest 20 orders get the item Ids in them.
+            for (int orderNumber = NextOrderId - 20; orderNumber < NextOrderId; orderNumber++)
+            {
+                getItemIdTasks.Add(context.Perform(new Order.GetItemIds()
+                {
+                    OrderId = Support.createOrderId(DistrictId, orderNumber)
+                }));
+            }
+            await Task.WhenAll(getItemIdTasks);
+            List<string> ItemIdList = new List<string>();
 
-  //              2) Return countDifferentItems(itemList)
-  
-            return true;
+            foreach (Task<List<string>> OrderStateTask in getItemIdTasks)
+            {
+                if (OrderStateTask.IsFaulted)
+                    throw OrderStateTask.Exception;
+                ItemIdList.AddRange(OrderStateTask.Result);
+            }
+            List<string> ItemIdListNoDuplicates = ItemIdList.Distinct().ToList();
+
+            // get, for each item id, the current stock.
+            foreach (string itemId in ItemIdListNoDuplicates)
+            {
+                getStockTasks.Add(context.Perform(new StockBucket.GetItemStock()
+                {
+                    StockBucketId = Support.getBucketForItem(itemId, ItemsPerBucket, 'S'),
+                    itemId = itemId
+                }));
+            }
+            await Task.WhenAll(getStockTasks);
+            // count how many of the items have a stock smaller than Threshold.
+            foreach(Task<int> Task in getStockTasks)
+            {
+                if (Task.IsFaulted)
+                    throw Task.Exception;
+                if (Task.Result < Threshold)
+                    LowStockCount++;
+            }
+            return new Tuple<bool, string>(true, $"{LowStockCount}");
         }
     }
 }

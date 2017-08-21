@@ -41,7 +41,14 @@ namespace TPCC.Benchmarks
 
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
-            var robot = new Robot(context, parameters);
+            var robot = new Robot(context, parameters, NumRobots);
+
+
+            if (context.RobotNumber == 0)
+            {
+                context.Trace("setting log levels...");
+                await Initialization.SetLogLevels(parameters, context.Trace);
+            }
 
             if (parameters.InitializeDB)
             {
@@ -56,7 +63,6 @@ namespace TPCC.Benchmarks
                     $"Debug mode: {parameters.commentsOn};" +
                     $"");
 
-
                 int maxConcurrency = 100;
 
                 context.Trace("InitializeRobot: create warehouses");
@@ -65,24 +71,24 @@ namespace TPCC.Benchmarks
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
                 }
                 context.Trace("InitializeRobot: create districts");
-                if (!await Initialization.CreateDistricts(context, parameters))
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
                 }
                 context.Trace("InitializeRobot: create customers");
-                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
                 }
          
                 context.Trace("InitializeRobot: create items and stock");
-                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
                 }
 
                 context.Trace("InitializeRobot: create orders");
-                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency))
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
                 {
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
                 }
@@ -102,10 +108,12 @@ namespace TPCC.Benchmarks
             private readonly IRobotContext context;
             private readonly ThroughputParameters parameters;
             private readonly Random random;
+            private readonly int numRobots;
 
-            public Robot(IRobotContext context, ThroughputParameters parameters)
+            public Robot(IRobotContext context, ThroughputParameters parameters, int numRobots)
             {
                 this.context = context;
+                this.numRobots = numRobots;
                 this.parameters = parameters;
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
             }
@@ -115,10 +123,10 @@ namespace TPCC.Benchmarks
                 return Task.CompletedTask; // no extra cleanup required... perhaps do validation in the future
             }
 
+
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
-                int Constant = 0; //ToDo: read spec 2.6.1 to change this. We use 0 for experiments and 1 for db population.
                 var tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 
                 tracer?.Trace($"robot.StartNewRequestLoop: start!");
@@ -132,109 +140,8 @@ namespace TPCC.Benchmarks
                     try
                     {
                         requestLoopContext.RecordStarted();
-
                         tracer?.Trace($"TPCC");
-
-                        var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-                        IComposedOperation<Tuple<bool, string>> op;
-                        Tuple<bool, string> IsSuccesful;
-                        //ToDo: now all transactions are local and served by one warehouse.
-                        string WarehouseId = "W00";
-
-                        switch (parameters.BenchmarkOperation)
-                        {
-                            // RUNNING NEW ORDER TRANSACTION
-                            case BenchmarkOperation.NewOrder:
-                                // Define the parameters of this new order transaction.
-                                bool IsLocal = true; // as there is a single warehouse.
-                                // District ID.
-                                string DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
-                                // Customer ID (concatenate the district Id to a number between 1 and 3000,
-                                // and add zero padding to make it four digit.
-                                string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
-                                // Order Lines
-                                DateTime NewOrderDateTime = DateTime.Now;
-                                List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(0, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
-
-                                if (parameters.commentsOn)
-                                {
-                                    context.Trace($"Issuing NewOrderTransaction " +
-                                        $"with WarehouseId {WarehouseId}," +
-                                        $"DistrictId {DistrictId}," +
-                                        $"CustomerId {CustomerId}," +
-                                        $"OrderLineCount {OrderLines.Count}," +
-                                        $"NewOrderDateTime {NewOrderDateTime}," +
-                                        $".");
-                                    foreach (OrderLine o in OrderLines)
-                                    {
-                                        context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                                    }
-                                }
-                                // create a new order transaction with the parameters just created
-                                op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
-                                context.Trace("New Order: Created New order op to run...");
-                                break;
-
-                            case BenchmarkOperation.Payment:
-                                // RUNNING PAYMENT TRANSACTION
-                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
-
-                                // ToDo: get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-
-                                CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
-                                double AmountPayed = (double)localrandom.Next(1, 5000);
-                                DateTime PaymentDate = DateTime.Now;
-                                IsLocal = true; // TODO: change this when we suppport multiple warehouses.
-                                op = new Payment{
-                                    WarehouseId = WarehouseId,
-                                    DistrictId= DistrictId,
-                                    CustomerId= CustomerId,
-                                    Amount = AmountPayed,
-                                    PaymentDate=  PaymentDate,
-                                     IsLocal = IsLocal};
-
-                                if (parameters.commentsOn)
-                                {
-                                    context.Trace($"Issuing PAYMENT transaction " +
-                                        $"with WarehouseId {WarehouseId}," +
-                                        $"DistrictId {DistrictId}," +
-                                        $"CustomerId {CustomerId}," +
-                                        $"AmountPayed {AmountPayed}," +
-                                        $"PaymentDate {PaymentDate}," +
-                                        $"{IsLocal} IsLocal," +
-                                        $".");
-
-                                    context.Trace("Created Payment transaction to run...");
-                                }
-                                break;
-                            case BenchmarkOperation.OrderStatus:
-                                // RUNNING ORDER STATUS TRANSACTION
-                                DistrictId = WarehouseId + "-D" + localrandom.Next(0, parameters.NumberOfDistricts).ToString();
-                                CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, localrandom, Constant, DistrictId);
-                                op = new OrderStatus
-                                {
-                                    CustomerId = CustomerId
-                                };
-                                context.Trace($"Created Order Status transactopn op to run for client {CustomerId}...");
-                                break;
-                            case BenchmarkOperation.Delivery:
-                                // RUNNING DELIVERY TRANSACTION
-                                op = new Delivery
-                                {
-                                    WarehouseId = WarehouseId,
-                                    DeliveryDateTime = DateTime.Now,
-                                    CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
-                                    NumberOfDistricts = parameters.NumberOfDistricts
-                        };
-                                context.Trace($"Created Delivery transactopn op to run...");
-                                break;
-                            default:
-                                throw new System.ArgumentException($"Invalid benchmark operation.", $"parameters.BenchmarkOperation: {parameters.BenchmarkOperation}");
-                        }
-                    
-
-                        context.Trace($"ThroughputScenario: wait for operation {parameters.BenchmarkOperation} to succeed");
-                        var successful = await operationsClientContext.Perform(op);
+                        var successful = await Dispatcher.Execute(context, parameters, localrandom);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
@@ -245,26 +152,25 @@ namespace TPCC.Benchmarks
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"{parameters.BenchmarkOperation} Transaction Finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
-                                //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                                context.Trace($"Transaction finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
+                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
                             // throw away requests that took too long
                             else
                             {
-                                context.Trace($"Transaction Type: {parameters.BenchmarkOperation} took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                context.Trace($"Transaction took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordDeadlineFailed();
                                 requestLoopContext.RecordFailed();
                             }
                         }
                         else
                         {
-                            context.Trace($"Transaction Type: {parameters.BenchmarkOperation} Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            requestLoopContext.RecordPreconditionFailed();
                             requestLoopContext.RecordFailed();
-                            //requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                         }
-
-
                     }
                     catch (OperationCanceledException)
                     {

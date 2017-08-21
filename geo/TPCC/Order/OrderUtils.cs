@@ -1,4 +1,5 @@
-﻿using System;
+﻿using GeoBenchmarks.Common;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -10,7 +11,7 @@ namespace TPCC.Operations.Order
 {
     public static class OrderUtils
     {
-        public static List<OrderLine> CreateOrderLines(int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime)
+        public static List<OrderLine> CreateOrderLines(ITracingRobotContext context, int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime)
         {
             int OrderLineCount = localrandom.Next(5, 15);
             List<OrderLine> OrderLines = new List<OrderLine>();
@@ -26,7 +27,7 @@ namespace TPCC.Operations.Order
                 }
                 else
                 {
-                    ItemNumber = Support.NURand(Constant, 8190, 0, NumberOfItems);
+                    ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
                 }
                 OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
                 OrderLine.SupplyingWarehouseId = WarehouseId;

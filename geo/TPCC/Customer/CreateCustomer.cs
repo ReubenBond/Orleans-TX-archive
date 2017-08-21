@@ -1,4 +1,5 @@
 using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,8 +8,8 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Customer
 {
-    [Serializable]
-    public class CreateCustomer : CustomerOperation, IMixedOperation<CustomerState, Tuple<bool, string>>
+    [Serializable, Immutable]
+    public class CreateCustomer : CustomerOperation, IUpdateOperation<CustomerState>
     {
         public CustomerInfo CustomerInfo { get; set; }
         public double YTD { get; set; }
@@ -16,23 +17,13 @@ namespace TPCC.Operations.Customer
         public int deliveryCount { get; set; }
         public string Data { get; set; }
 
-        public Tuple<bool, string> Execute(CustomerState state)
+        public void Execute(CustomerState state)
         {
-
-            try
-            {
-                state.CustomerInfo = CustomerInfo;                
-                state.Data = Data;
-                state.YTDPayments = YTD;
-                state.PaymentCount = paymentCount;
-                state.DeliveryCount = deliveryCount;
-                return new Tuple<bool, string>(true, state.CustomerInfo.Balance.ToString());
-            }
-            catch (Exception e)
-            {
-
-                return new Tuple<bool, string>(false, e.ToString());
-            }
+            state.CustomerInfo = CustomerInfo;
+            state.Data = Data;
+            state.YTDPayments = YTD;
+            state.PaymentCount = paymentCount;
+            state.DeliveryCount = deliveryCount;
         }
     }
 }

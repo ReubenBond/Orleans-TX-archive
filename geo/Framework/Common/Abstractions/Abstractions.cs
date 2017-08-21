@@ -89,23 +89,24 @@ namespace GeoBenchmarks.Common
     /// <summary>
     /// Functionality available to robot scripts.
     /// </summary>
-    public interface IRobotContext : ITestContext
+    public interface IRobotContext : ITestContext, ITracingRobotContext
     {
-        /// <summary>
-        /// the number of this robot
-        /// </summary>
-        int RobotNumber { get; }
-
-        /// <summary>
-        // trace information to the loadgenerator trace file.
-        /// </summary>
-        void Trace(string info);
-
         /// <summary>
         /// Can store state in robots, survives between multiple calls to the robot
         /// </summary>
         object State { get; set; }
     }
 
- 
+    public interface ITracingRobotContext
+    {
+        /// <summary>
+        // trace information to the loadgenerator trace file.
+        /// </summary>
+        void Trace(string info);
+
+        /// <summary>
+        /// the number of this robot
+        /// </summary>
+        int RobotNumber { get; }
+    }
 }

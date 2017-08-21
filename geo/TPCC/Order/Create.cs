@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,9 +8,10 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Order
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class Create : OrderOperation, IMixedOperation<OrderState, Tuple<bool, string>>
     {
+        public string DistrictId { get; set; }
         public string CustomerId { get; set; }
         public bool AllLocal { get; set; }
         public double TotalAmount { get; set; }
@@ -18,19 +20,16 @@ namespace TPCC.Operations.Order
 
         public Tuple<bool, string> Execute(OrderState state)
         {
-            try
-            {
-                state.CarrierId = CarrierId;
-                state.CustomerId = CustomerId;
-                state.AllLocal = AllLocal;
-                state.OrderLines = OrderLines;
-                state.TotalAmount = TotalAmount;
-                return new Tuple<bool, string>(true, OrderId);
-            }
-            catch (Exception e)
-            {
-                return new Tuple<bool, string>(false, e.ToString());
-            }
+
+            state.OrderId = this.OrderId;
+            state.DistrictId = DistrictId;
+            state.CarrierId = CarrierId;
+            state.CustomerId = CustomerId;
+            state.AllLocal = AllLocal;
+            state.OrderLines = OrderLines;
+            state.TotalAmount = TotalAmount;
+            return new Tuple<bool, string>(true, OrderId);
+
         }
     }
 }

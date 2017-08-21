@@ -13,7 +13,7 @@ namespace GeoBenchmarks.Common
         {
             UsePerGrainTM = true,
             SelectTMByBatchSize = true,
-            SimulatedStorageDelay = 150,
+            SimulatedStorageDelay = 0,
             SimulateIncrementalStoragePrecisely = true
         };
 

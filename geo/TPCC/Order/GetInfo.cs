@@ -1,4 +1,5 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,12 +8,12 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.Order
 {
-    [Serializable]
-    public class GetInfo : OrderOperation, IReadOperation<OrderState, OrderState>
+    [Serializable, Immutable]
+    public class GetInfo : OrderOperation, IReadOperation<OrderState, Tuple<string, OrderState>>
     {
-        public OrderState Execute(OrderState state)
+        public Tuple<string, OrderState> Execute(OrderState state)
         {
-            return state;
+            return new Tuple<string, OrderState> (OrderId, state);
         }
     }
 }
