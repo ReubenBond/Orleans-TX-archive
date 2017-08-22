@@ -20,6 +20,11 @@ namespace Orleans.Transactions
         public bool SelectTMByBatchSize { get; set; }
 
         /// <summary>
+        /// Whether to disable early lock release
+        /// </summary>
+        public bool DisableEarlyLockRelease { get; set; }
+
+        /// <summary>
         /// The LogStorageType as string.
         /// </summary>
         public string LogStorageTypeName { get; set; }
@@ -100,6 +105,12 @@ namespace Orleans.Transactions
             {
                 this.SelectTMByBatchSize = ConfigUtilities.ParseBool(child.GetAttribute("SelectTMByBatchSize"),
                     "Invalid boolean value for the SelectTMByBatchSize element");
+            }
+
+            if (child.HasAttribute("DisableEarlyLockRelease"))
+            {
+                this.DisableEarlyLockRelease = ConfigUtilities.ParseBool(child.GetAttribute("DisableEarlyLockRelease"),
+                    "Invalid boolean value for the DisableEarlyLockRelease element");
             }
 
             if (child.HasAttribute("LogStorageTypeName"))

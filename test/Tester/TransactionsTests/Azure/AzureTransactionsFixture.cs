@@ -24,7 +24,7 @@ namespace Tester.TransactionsTests.Azure
             options.ClusterConfiguration.UseAzureTableTransactionLog(TestDefaultConfiguration.DataConnectionString);
 
             if (TransactionTestConstants.UsePerGrainTM)
-                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize);
+                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize, TransactionTestConstants.DisableEarlyLockRelease);
 
 
             return new TestCluster(options);

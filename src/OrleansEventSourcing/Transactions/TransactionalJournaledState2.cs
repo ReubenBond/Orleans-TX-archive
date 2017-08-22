@@ -16,6 +16,7 @@ using System.Threading;
 using System.Diagnostics;
 using System.Text;
 using Orleans.Serialization;
+using Orleans.Runtime.Configuration;
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -64,6 +65,8 @@ namespace Orleans.EventSourcing.Transactions
         // the worker that is servicing the queues
         private BatchWorker storageWorker;
 
+        // configuration flag for the transaction algorithm
+        private static bool DisableEarlyLockRelease;
 
         // collection tasks
         private Dictionary<DateTime, Task> collectionTasks = new Dictionary<DateTime, Task>();
@@ -88,6 +91,7 @@ namespace Orleans.EventSourcing.Transactions
         private MutexWithTimestamps waitList;
         //private SemaphoreSlim waitList = new SemaphoreSlim(1);
         private Task lockBreakerTask;
+        private DateTime? committing;
 
         // operations belonging to current unprepared transaction
         private List<TEvent> events = new List<TEvent>();
@@ -118,16 +122,39 @@ namespace Orleans.EventSourcing.Transactions
 
                 currentTransaction = transactionId;
 
-                if (lockBreakerTask == null)
-                    lockBreakerTask = LockBreaker();
+                LockBreaker().Ignore();
             }
         }
 
-        private bool ExitLock(Guid transactionId)
+        private bool ExitLockOnPrepare(Guid transactionId, DateTime timeStamp)
         {
             if (currentTransaction == transactionId)
             {
+                if (!DisableEarlyLockRelease)
+                {
+                    currentTransaction = null;
+
+                    waitList.Release();
+                }
+                else
+                {
+                    committing = timeStamp;
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private bool ExitLockOnAbort(Guid transactionId)
+        {
+            if (currentTransaction == transactionId && !committing.HasValue)
+            {
                 currentTransaction = null;
+
+                Rollback();
 
                 waitList.Release();
 
@@ -139,25 +166,34 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
+        private void ExitLockAtEnd(DateTime timeStamp)
+        {
+            if (committing == timeStamp)
+            {
+                committing = null;
+
+                currentTransaction = null;
+
+                waitList.Release();
+            }
+        }
+
         private async Task LockBreaker()
         {
-            while (currentTransaction != null)
+            var cur = currentTransaction.Value;
+
+            await Task.Delay(LockTimeout);
+
+            if (cur == currentTransaction && !committing.HasValue)
             {
-                await Task.Delay(LockTimeout);
+                currentTransaction = null;
 
-                var cur = currentTransaction;
+                logger.Warn(555, $"{logIdentity} lock timed out for transaction {currentTransaction}");
 
-                if (cur != null)
-                {
-                    ExitLock(cur.Value);
+                Rollback();
 
-                    logger.Warn(555, $"{logIdentity} lock was lost for transaction {currentTransaction}");
-
-                    Rollback();
-                }
+                waitList.Release();
             }
-
-            lockBreakerTask = null;
         }
 
         private void Rollback()
@@ -177,12 +213,14 @@ namespace Orleans.EventSourcing.Transactions
         /// </summary>
         public TransactionalJournaledState2(
             IServiceProvider serviceProvider,
-            SerializationManager serializationManager
+            SerializationManager serializationManager,
+            GlobalConfiguration config
             )
         {
             this.serviceProvider = serviceProvider;
             this.serializationManager = serializationManager;
             this.storageWorker = new BatchWorkerFromDelegate(ServiceTheQueues);
+            DisableEarlyLockRelease = config.Transactions.DisableEarlyLockRelease;
         }
 
         public void Configure(TransactionalJournaledStateConfiguration configuration)
@@ -869,20 +907,17 @@ namespace Orleans.EventSourcing.Transactions
         private void Abort(AbortRequest request)
         {
             // release the lock
-            if (!ExitLock(request.TransactionId))
+            if (!ExitLockOnAbort(request.TransactionId))
             {
                 // lock has already been released (by timeout, abort, or prepare)
                 return;
             }
-
-            // go back to state prior to when the transaction started
-            Rollback();
         }
 
         public async Task Prepare(PrepareRequest request)
         {
             // release the lock
-            if (!ExitLock(request.TransactionId))
+            if (!ExitLockOnPrepare(request.TransactionId, request.TimeStamp))
             {
                 // the lock was lost (by timeout or by duplicate activations)
                 throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost lock");
@@ -919,6 +954,9 @@ namespace Orleans.EventSourcing.Transactions
                 storageWorker.Notify();
 
                 var result = await promise.Task;
+
+                ExitLockAtEnd(request.TimeStamp);
+
                 if (result != Status.Ok)
                     throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
 
@@ -961,6 +999,8 @@ namespace Orleans.EventSourcing.Transactions
                 storageWorker.Notify();
 
                 var result = await promise.Task;
+
+                ExitLockAtEnd(crequest.TimeStamp);
 
                 if (result == Status.UnknownException)
                 {
@@ -1075,6 +1115,8 @@ namespace Orleans.EventSourcing.Transactions
 
             var result = await remoteEntry.ConfirmationResponsePromise.Task;
 
+            ExitLockAtEnd(request.TimeStamp);
+
             if (result != Status.Ok)
             {
                 throw new OrleansException($"could not confirm: {result}");
@@ -1090,6 +1132,8 @@ namespace Orleans.EventSourcing.Transactions
                 return; // must have already been removed
 
             AbortCommits(request.Status, pos);
+
+            ExitLockAtEnd(request.TimeStamp);
 
             QueueStorageEvent(new StorageModel2<TState, TEvent>.CancelledEvent()
             {

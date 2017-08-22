@@ -34,10 +34,11 @@ namespace Orleans.Transactions
         /// <param name="config">The client configuration.</param>
         /// <param name="selectTMByBatchSize">whether to select the TM for each transaction based on batch size</param>
         public static void UsePerGrainTM(
-            this ClusterConfiguration config, bool selectTMByBatchSize)
+            this ClusterConfiguration config, bool selectTMByBatchSize, bool disableEarlyLockRelease)
         {
             config.Globals.Transactions.PerGrainTM = true;
             config.Globals.Transactions.SelectTMByBatchSize = selectTMByBatchSize;
+            config.Globals.Transactions.DisableEarlyLockRelease = disableEarlyLockRelease;
         }
     }
 }

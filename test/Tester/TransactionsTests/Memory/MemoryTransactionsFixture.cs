@@ -24,7 +24,7 @@ namespace Tester.TransactionsTests.Memory
             options.ClusterConfiguration.UseMemoryTransactionLog();
 
             if (TransactionTestConstants.UsePerGrainTM)
-                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize);
+                options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize, TransactionTestConstants.DisableEarlyLockRelease);
 
             // below, turn on extra verbose logging as needed
             // when debugging failing tests
