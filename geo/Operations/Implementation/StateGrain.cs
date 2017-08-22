@@ -14,7 +14,7 @@ using Orleans.Providers;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
-    [Reentrant, StorageProvider(ProviderName="Default")]
+    [StorageProvider(ProviderName="Default")]
     public class StateGrain<TState> : Grain<TState>, IStateGrain<TState>
         where TState : class, new()
     {

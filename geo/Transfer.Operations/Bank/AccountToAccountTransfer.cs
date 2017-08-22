@@ -32,7 +32,7 @@ namespace Transfer.Operations.Bank
         /// <summary>
         /// Specifies that we require this transfer to be atomic.
         /// </summary>
-        public bool IsTransactional { get; set; }
+        public bool IsTransactional => true;
 
         public async Task<Tuple<bool, int>> Execute(IContext context)
         {

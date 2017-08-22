@@ -120,10 +120,10 @@ namespace Transfer.Benchmarks
             {
                 // chose two different accounts at random from the account list
                 // (the destination account is the next in the list).
-                var posAccToWithdrawFrom = random.Next(0, accountPartition.Length);
+                var posAccToWithdrawFrom = random.Next(0, accountPartition.Length - 1);
 
                 // make sure not to go out of the bounds of the array.
-                var posAccToDepositTo = (posAccToWithdrawFrom + 1) % accountPartition.Length;
+                var posAccToDepositTo = posAccToWithdrawFrom + 1;
 
                 tracer?.Trace("Issue Request");
 
