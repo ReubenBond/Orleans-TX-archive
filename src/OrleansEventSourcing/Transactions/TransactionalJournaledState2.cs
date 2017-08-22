@@ -90,7 +90,6 @@ namespace Orleans.EventSourcing.Transactions
         private Guid? currentTransaction;
         private MutexWithTimestamps waitList;
         //private SemaphoreSlim waitList = new SemaphoreSlim(1);
-        private Task lockBreakerTask;
         private DateTime? committing;
 
         // operations belonging to current unprepared transaction
@@ -638,7 +637,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             int count = 0;
             int pos = commitQueue.Count - 1;
-            while (pos > 0 && commitQueue[pos].Batchable)
+            while (pos >= 0 && commitQueue[pos].Batchable)
             {
                 pos--;
                 count++;
