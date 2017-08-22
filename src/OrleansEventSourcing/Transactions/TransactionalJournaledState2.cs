@@ -1064,6 +1064,8 @@ namespace Orleans.EventSourcing.Transactions
                 if (message.Status == Status.Ok)
                 {
                     localEntry.WaitCount--;
+
+                    storageWorker.Notify();
                 }
                 else
                 {
