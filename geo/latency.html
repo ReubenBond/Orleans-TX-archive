@@ -33,10 +33,10 @@
 
                 if (cloud) {
                     prototype = {
-                        Accounts: 1,
+                        Accounts: 150,
                         Robots: 15,
                         Rate: 1,
-                        AvoidContention: false,
+                        AvoidContention: true,
                         Duration: 40,
                         Warmup: 5,
                         Cooldown: 5,
@@ -44,14 +44,14 @@
                     };
                 } else {
                     prototype = {
-                        Accounts: 30,
+                        Accounts: 150,
                         Robots: 15,
                         Rate: 1,
                         AvoidContention: true,
                         Duration: 30,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "ltas"
+                        TraceFlags: "lasp"
                     }
                 }
 
