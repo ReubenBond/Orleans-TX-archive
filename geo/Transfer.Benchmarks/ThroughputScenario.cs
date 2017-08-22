@@ -128,10 +128,10 @@ namespace Transfer.Benchmarks
                     {
                         // chose two different accounts at random from the account list
                         // (the destination account is the next in the list).
-                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length);
+                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length - 1);
 
                         // make sure not to go out of the bounds of the array.
-                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Length);
+                        var posAccToDepositTo = posAccToWithdrawFrom + 1;
 
                         requestLoopContext.RecordStarted();
 
