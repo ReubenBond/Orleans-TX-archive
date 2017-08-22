@@ -34,28 +34,55 @@ namespace GeoBenchmarks.Common.Runtime
         public async Task<TransactionalStorageLoadResponse<S, E>> Load()
         {
             if (logger.IsVerbose2)
-                logger.Verbose2("{grain} load");
+            {
+                logger.Verbose2($"start load, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                if (stopwatch == null)
+                    stopwatch = new System.Diagnostics.Stopwatch();
+                stopwatch.Restart();
+            }
 
             await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
-            return new TransactionalStorageLoadResponse<S, E>()
+            var result = new TransactionalStorageLoadResponse<S, E>()
             {
                 StableState = new S(),
                 PreparedEvents = new Dictionary<string, E>(),
                 JsonMetaData = null,
                 ETag = "etag"
             };
+
+            if (logger.IsVerbose2)
+            {
+                stopwatch.Stop();
+                logger.Verbose2($"end load, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+            }
+
+            return result;
         }
+
+        private System.Diagnostics.Stopwatch stopwatch;
 
         public async Task<string> UpdateStorage(string expectedETag, string jsonMetaData, Dictionary<string, E> prepare, List<string> confirm, HashSet<string> cancel)
         {
+
             if (logger.IsVerbose2)
-                logger.Verbose2($"{grain} store prepares={prepare.Count} confirms={confirm.Count} cancels={cancel.Count}");
+            {
+                logger.Verbose2($"start store, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                if (stopwatch == null)
+                    stopwatch = new System.Diagnostics.Stopwatch();
+                stopwatch.Restart();
+            }
 
             if (expectedETag != "etag")
                 throw new InconsistentStateException();
 
             await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
+
+            if (logger.IsVerbose2)
+            {
+                stopwatch.Stop();
+                logger.Verbose2($"end store, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+            }
 
             return "etag";
         }
