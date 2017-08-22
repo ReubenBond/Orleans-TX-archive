@@ -485,7 +485,7 @@ namespace Orleans.EventSourcing.Transactions
             this.logger = loggerFactory(grain.GetType().Name).GetSubLogger(config.StateName);
             this.logIdentity = transactionalResource.ToShortString();
 
-            logger.Verbose2("{0} Bind {1} {2}", logIdentity, containerGrain, config.StateName);
+            logger.Verbose2($"{logIdentity} Bind {containerGrain} {config.StateName}");
 
             // setup custom storage
             if (!string.IsNullOrWhiteSpace(this.config.StorageName))
@@ -502,8 +502,13 @@ namespace Orleans.EventSourcing.Transactions
 
                     if (customStorageFactory != null)
                     {
+                        logger.Verbose2($"{logIdentity} using custom storage factory {this.config.StorageName}");
                         this.customStorage = customStorageFactory.Create<TState, TEvent>();
                     }
+                }
+                else
+                {
+                    logger.Verbose2($"{logIdentity} using custom storage {this.config.StorageName}");
                 }
             }
             if (this.customStorage != null)

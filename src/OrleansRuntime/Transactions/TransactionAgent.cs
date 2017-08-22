@@ -29,10 +29,12 @@ namespace Orleans.Transactions
         private readonly HashSet<long> outstandingCommits;
 
         private readonly Logger logger;
-
+        private Stopwatch stopwatch = new Stopwatch();
+         
         private IGrainTimer requestProcessor;
         private Task startTransactionsTask = TaskDone.Done;
         private Task commitTransactionsTask = TaskDone.Done;
+
 
         public long ReadOnlyTransactionId { get; private set; }
 
@@ -53,6 +55,8 @@ namespace Orleans.Transactions
             transactionCommitQueue = new ConcurrentQueue<TransactionInfo>();
             commitCompletions = new ConcurrentDictionary<long, TaskCompletionSource<bool>>();
             outstandingCommits = new HashSet<long>();
+
+            stopwatch.Start();
         }
 
         #region ITransactionAgent
@@ -64,17 +68,36 @@ namespace Orleans.Transactions
                 return new TransactionInfo(ReadOnlyTransactionId, true);
             }
 
+            string starttime = null;
+            if (logger.IsVerbose)
+            {
+                starttime = stopwatch.Elapsed.TotalMilliseconds.ToString("f2");
+            }
+
+
             TransactionsStatisticsGroup.OnTransactionStartRequest();
             var completion = new TaskCompletionSource<long>();
             transactionStartQueue.Enqueue(new Tuple<TimeSpan, TaskCompletionSource<long>>(timeout, completion));
 
             long id = await completion.Task;
+
+            if (logger.IsVerbose2)
+            {
+                logger.Verbose2($"A1 {id} Starting    {starttime}");
+                logger.Verbose2($"A2 {id} Executing   {stopwatch.Elapsed.TotalMilliseconds:f2}");
+            }
+
             return new TransactionInfo(id);
         }
 
         public async Task Commit(ITransactionInfo info)
         {
             var transactionInfo = (TransactionInfo)info;
+
+            if (logger.IsVerbose2)
+            {
+                logger.Verbose2($"A3 {info.Id} Preparing   {stopwatch.Elapsed.TotalMilliseconds:f2}");
+            }
 
             TransactionsStatisticsGroup.OnTransactionCommitRequest();
 
@@ -120,9 +143,20 @@ namespace Orleans.Transactions
                 abortedTransactions.TryAdd(transactionInfo.TransactionId, 0);
                 throw new OrleansPrepareFailedException(transactionInfo.TransactionId.ToString());
             }
+
+            if (logger.IsVerbose)
+            {
+                logger.Verbose2($"A4 {info.Id} Committing  {stopwatch.Elapsed.TotalMilliseconds:f2}");
+            }
+
             commitCompletions.TryAdd(transactionInfo.TransactionId, completion);
             transactionCommitQueue.Enqueue(transactionInfo);
             await completion.Task;
+
+            if (logger.IsVerbose)
+            {
+                logger.Verbose2($"A5 {info.Id} Finished    {stopwatch.Elapsed.TotalMilliseconds:f2}");
+            }
         }
 
         public void Abort(ITransactionInfo info, OrleansTransactionAbortedException reason)
@@ -159,6 +193,7 @@ namespace Orleans.Transactions
 
         #endregion
 
+
         private async Task ProcessRequests(object args)
         {
             // NOTE: This code is a bit complicated because we want to issue both start and commit requests,
@@ -168,7 +203,8 @@ namespace Orleans.Transactions
             List<TransactionInfo> committingTransactions = new List<TransactionInfo>();
             List<TimeSpan> startingTransactions = new List<TimeSpan>();
             List<TaskCompletionSource<long>> startCompletions = new List<TaskCompletionSource<long>>();
-            
+
+
             while (transactionCommitQueue.Count > 0 || transactionStartQueue.Count > 0 || outstandingCommits.Count > 0)
             {
                 var initialAbortLowerBound = this.abortLowerBound;
@@ -201,7 +237,10 @@ namespace Orleans.Transactions
 
                 if (startingTransactions.Count > 0 && startTransactionsTask.IsCompleted)
                 {
-                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to start {0} transactions", startingTransactions.Count);
+                    if (logger.IsVerbose)
+                    {
+                        logger.Verbose(ErrorCode.Transactions_SendingTMRequest, $"Calling TM to start {startingTransactions.Count} transactions");
+                    }
 
                     var startProxy = tmStartProxy ?? (tmStartProxy = await this.serviceFactory.GetTransactionStartService());
                     startTransactionsTask = startProxy.StartTransactions(startingTransactions).ContinueWith(
@@ -222,7 +261,11 @@ namespace Orleans.Transactions
                                 // Refresh cached values using new values from TM.
                                 this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, startResponse.ReadOnlyTransactionId);
                                 this.abortLowerBound = Math.Max(this.abortLowerBound, startResponse.AbortLowerBound);
-                                logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions started. readOnlyTransactionId {1}, abortLowerBound {2}", startingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
+
+                                if (logger.IsVerbose)
+                                {
+                                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, $"{startingTransactions.Count} transactions started. readOnlyTransactionId {ReadOnlyTransactionId}, abortLowerBound {abortLowerBound}");
+                                }
                             }
                             catch (Exception e)
                             {
@@ -244,7 +287,10 @@ namespace Orleans.Transactions
 
                 if ((committingTransactions.Count > 0 || outstandingCommits.Count > 0) && commitTransactionsTask.IsCompleted)
                 {
-                    logger.Verbose(ErrorCode.Transactions_SendingTMRequest, "Calling TM to commit {0} transactions", committingTransactions.Count);
+                    if (logger.IsVerbose)
+                    {
+                       logger.Verbose(ErrorCode.Transactions_SendingTMRequest, $"Calling TM to commit {committingTransactions.Count} transactions");
+                    }
 
                     var commitProxy = tmCommitProxy ?? (tmCommitProxy = await this.serviceFactory.GetTransactionCommitService());
                     commitTransactionsTask = commitProxy.CommitTransactions(committingTransactions, outstandingCommits).ContinueWith(
@@ -287,17 +333,21 @@ namespace Orleans.Transactions
                                 // Refresh cached values using new values from TM.
                                 this.ReadOnlyTransactionId = Math.Max(this.ReadOnlyTransactionId, commitResponse.ReadOnlyTransactionId);
                                 this.abortLowerBound = Math.Max(this.abortLowerBound, commitResponse.AbortLowerBound);
-                                logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, "{0} transactions committed. readOnlyTransactionId {1}, abortLowerBound {2}", committingTransactions.Count, ReadOnlyTransactionId, abortLowerBound);
+
+                                if (logger.IsVerbose)
+                                {
+                                    logger.Verbose(ErrorCode.Transactions_ReceivedTMResponse, $"{committingTransactions.Count} transactions committed. readOnlyTransactionId {ReadOnlyTransactionId}, abortLowerBound {abortLowerBound}");
+                                }
                             }
                             catch (Exception e)
                             {
                                 logger.Error(ErrorCode.Transactions_TMError, "", e);
-                                
+
                                 // Propagate the exception to every transaction in the request.
                                 foreach (var tx in committingTransactions)
                                 {
                                     TransactionsStatisticsGroup.OnTransactionInDoubt();
-                                    
+
                                     TaskCompletionSource<bool> completion;
                                     if (commitCompletions.TryRemove(tx.TransactionId, out completion))
                                     {
