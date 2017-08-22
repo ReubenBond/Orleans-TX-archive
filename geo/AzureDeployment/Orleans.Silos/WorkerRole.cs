@@ -125,6 +125,7 @@ namespace Orleans.Azure.Silos
             // configure TM algorithm
             config.Globals.Transactions.PerGrainTM = RuntimeConfiguration.Instance.UsePerGrainTM;
             config.Globals.Transactions.SelectTMByBatchSize = RuntimeConfiguration.Instance.SelectTMByBatchSize;
+            config.Globals.Transactions.DisableEarlyLockRelease = RuntimeConfiguration.Instance.DisableEarlyLockRelease;
 
             // configure transaction manager storage
             config.UseMemoryTransactionLog();
