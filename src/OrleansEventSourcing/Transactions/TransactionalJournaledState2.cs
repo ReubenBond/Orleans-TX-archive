@@ -119,6 +119,9 @@ namespace Orleans.EventSourcing.Transactions
             {
                 await waitList.WaitAsync(transactionId, timeStamp);
 
+                if (logger.IsVerbose)
+                    logger.Verbose($"{logIdentity} lock-acquire {transactionId}");
+
                 currentTransaction = transactionId;
 
                 LockBreaker().Ignore();
@@ -131,6 +134,9 @@ namespace Orleans.EventSourcing.Transactions
             {
                 if (!DisableEarlyLockRelease)
                 {
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} early lock-release {transactionId} {timeStamp:o}");
+
                     currentTransaction = null;
 
                     waitList.Release();
@@ -151,6 +157,9 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (currentTransaction == transactionId && !committing.HasValue)
             {
+                if (logger.IsVerbose)
+                    logger.Verbose($"{logIdentity} lock-release on abort {transactionId}");
+
                 currentTransaction = null;
 
                 Rollback();
@@ -169,6 +178,9 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (committing == timeStamp)
             {
+                if (logger.IsVerbose)
+                    logger.Verbose($"{logIdentity} lock-release at end {currentTransaction} {committing.Value:o}");
+
                 committing = null;
 
                 currentTransaction = null;
@@ -521,6 +533,10 @@ namespace Orleans.EventSourcing.Transactions
                     // queue the response that goes back to TA
                     QueuePostStorageEvent(() =>
                     {
+                        if (logger.IsVerbose)
+                        {
+                            logger.Verbose($"{logIdentity} committed {localEntry.TimeStamp:o}");
+                        }
                         localEntry.Promise.TrySetResult(Status.Ok);
                     });
 
@@ -675,8 +691,6 @@ namespace Orleans.EventSourcing.Transactions
 
             var writeNumber = events.Count + 1;
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoWrite #{writeNumber} {info}");
-
             var timeStamp = ReadClock();
 
             info.RecordWrite(transactionalResource, timeStamp);
@@ -721,15 +735,13 @@ namespace Orleans.EventSourcing.Transactions
 
             readCount++;
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} DoRead {info}");
-
             info.RecordRead(transactionalResource, timeStamp);
 
             var cur =  GetCachedCurrentState();
 
             if (logger.IsVerbose2)
             {
-                logger.Verbose2($"{logIdentity} EndRead {cur}");
+                logger.Verbose2($"{logIdentity} EndRead {info} {cur}");
             }
 
             return cur;
@@ -1044,6 +1056,11 @@ namespace Orleans.EventSourcing.Transactions
 
                 QueuePostStorageEvent(() =>
                 {
+                    if (logger.IsVerbose)
+                    {
+                        logger.Verbose($"{logIdentity} prepared {remoteEntry.TimeStamp:o}");
+                    }
+
                     remoteEntry.PrepareIsPersisted = true;
                 });
 
