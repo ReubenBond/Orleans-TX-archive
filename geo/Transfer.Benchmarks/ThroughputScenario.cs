@@ -114,12 +114,15 @@ namespace Transfer.Benchmarks
                         throw new System.InvalidOperationException("too many request loops");
 
                     RequestLoopAccounts = Initialization.GetAccountPartition(accounts, parameters.MaxLoad, mypartition).ToArray();
+
+                    if (RequestLoopAccounts.Length != parameters.Accounts / parameters.MaxLoad)
+                        throw new System.ArgumentException("Not enough accounts!", "parameters.Accounts");
                 }
                 else
                 {
                     RequestLoopAccounts = accounts;
                 }
-
+                
                 while (!requestLoopContext.CancellationToken.IsCancellationRequested)
                 {
                     stopwatch.Restart();
