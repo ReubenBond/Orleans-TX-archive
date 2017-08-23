@@ -108,7 +108,7 @@ namespace Transfer.Benchmarks
                         throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
                     }
 
-                    var mypartition = requestLoopContext.RequestLoopNumber + (context.RobotNumber * numRobots);
+                    var mypartition = requestLoopContext.RequestLoopNumber + (context.RobotNumber * (parameters.MaxLoad / numRobots));
 
                     if (mypartition >= parameters.MaxLoad)
                         throw new System.InvalidOperationException("too many request loops");
