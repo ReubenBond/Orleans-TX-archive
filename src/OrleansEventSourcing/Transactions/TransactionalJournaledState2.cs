@@ -97,10 +97,6 @@ namespace Orleans.EventSourcing.Transactions
         private int readCount;
 
         // clock read and merge
-        private DateTime ReadClock()
-        {
-            return clock = new DateTime(Math.Max(clock.Ticks + 1, DateTime.UtcNow.Ticks));
-        }
         private DateTime MergeAndReadClock(DateTime other)
         {
             return clock = new DateTime(Math.Max(Math.Max(clock.Ticks + 1, other.Ticks + 1), DateTime.UtcNow.Ticks));
@@ -540,6 +536,7 @@ namespace Orleans.EventSourcing.Transactions
                         localEntry.Promise.TrySetResult(Status.Ok);
                     });
 
+                    
                     if (localEntry.WriteParticipants.Count > 1)
                     {
                         // after committing, we need to run a task to confirm and collect
@@ -691,7 +688,7 @@ namespace Orleans.EventSourcing.Transactions
 
             var writeNumber = events.Count + 1;
 
-            var timeStamp = ReadClock();
+            var timeStamp = MergeAndReadClock(info.TimeStamp);
 
             info.RecordWrite(transactionalResource, timeStamp);
 
@@ -731,7 +728,7 @@ namespace Orleans.EventSourcing.Transactions
 
             await EnterLock(info.TransactionId, info.TimeStamp);
 
-            var timeStamp = ReadClock();
+            var timeStamp = MergeAndReadClock(info.TimeStamp);
 
             readCount++;
 
@@ -933,6 +930,8 @@ namespace Orleans.EventSourcing.Transactions
                 // the lock was lost (by timeout or by duplicate activations)
                 throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost lock");
             }
+
+            MergeClock(request.TimeStamp);
 
             // validate access counts
             if (this.events.Count != request.AccessCount.Writes
