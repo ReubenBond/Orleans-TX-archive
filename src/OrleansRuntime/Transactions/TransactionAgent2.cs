@@ -19,6 +19,7 @@ namespace Orleans.Transactions
         private readonly ITransactionServiceFactory serviceFactory;
 
         private readonly Logger logger;
+        private Stopwatch stopwatch = new Stopwatch();
 
         private HybridLogicalClock clock = new HybridLogicalClock();
 
@@ -37,7 +38,8 @@ namespace Orleans.Transactions
 
         public Task Start()
         {
-            // this TA is stateless and requires no initialization work.
+            stopwatch.Start();
+
             return Task.CompletedTask;
         }
 
@@ -46,7 +48,10 @@ namespace Orleans.Transactions
             var guid = Guid.NewGuid();
             var ts = clock.Read();
 
-            if (logger.IsVerbose2) logger.Verbose2($"start transaction {guid} at {ts:o}");
+            if (logger.IsVerbose2)
+            {
+                logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} start transaction {guid} at {ts:o}");
+            }
 
             return Task.FromResult<ITransactionInfo>(new TransactionInfo2(guid, ts));
         }
@@ -57,7 +62,7 @@ namespace Orleans.Transactions
 
             transactionInfo.TimeStamp = clock.MergeAndRead(transactionInfo.TimeStamp);
 
-            if (logger.IsVerbose2) logger.Verbose2($"prepare {transactionInfo}");
+            if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} prepare {transactionInfo}");
 
             var writeParticipants = transactionInfo.Participants
                 .Where(kvp => kvp.Value.Writes != 0)
@@ -115,7 +120,7 @@ namespace Orleans.Transactions
                 throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
             }
 
-            if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} read-only transaction succeeded");
+            if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} finish (reads only) {transactionInfo.TransactionId}");
         }
 
         private async Task CommitReadWriteTransaction(TransactionInfo2 transactionInfo, List<ITransactionalResource> writeParticipants)
@@ -174,7 +179,7 @@ namespace Orleans.Transactions
                 throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
             }
 
-            if (logger.IsVerbose2) logger.Verbose2($"{transactionInfo.TransactionId} commit succeeded");
+            if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} finish {transactionInfo.TransactionId}");
         }
 
         public void Abort(ITransactionInfo info, OrleansTransactionAbortedException reason)

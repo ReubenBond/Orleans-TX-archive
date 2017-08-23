@@ -337,6 +337,12 @@ namespace Orleans.EventSourcing.Transactions
                     // collect events for the batch
                     CollectEventsForBatch(commitbatchsize);
 
+                    if (commitbatchsize > 0 && logger.IsVerbose)
+                    {
+                        var r = commitQueue.Count > commitbatchsize ? commitQueue[commitbatchsize].ToString() : "";
+                        logger.Verbose($"{logIdentity} batchcommit={commitbatchsize} leave={commitQueue.Count - commitbatchsize} {r}");
+                    }
+
                     // remove the entries we are servicing in this batch from the queues
                     // so new queues can be started while we process the batch
                     var storageEventsForThisBatch = storageQueue;
@@ -392,7 +398,9 @@ namespace Orleans.EventSourcing.Transactions
                         else
                         {
                             nextcheck = localEntry.WaitingSince + TransactionTimeout;
-                            logger.Verbose2($"{logIdentity} stuck: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
+
+                            if (logger.IsVerbose2)
+                                logger.Verbose2($"{logIdentity} stuck: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
                         }
                     }
 
@@ -438,7 +446,8 @@ namespace Orleans.EventSourcing.Transactions
                             }
                         }
 
-                        logger.Verbose2($"{logIdentity} stuck: RemoteCommitEntry {remoteEntry.TimeStamp:o} IsReadOnly={remoteEntry.IsReadOnly} PrepareIsPersisted={remoteEntry.PrepareIsPersisted} LastSent={remoteEntry.LastSent}");
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} stuck: RemoteCommitEntry {remoteEntry.TimeStamp:o} IsReadOnly={remoteEntry.IsReadOnly} PrepareIsPersisted={remoteEntry.PrepareIsPersisted} LastSent={remoteEntry.LastSent}");
                     }
 
                     else
@@ -529,9 +538,9 @@ namespace Orleans.EventSourcing.Transactions
                     // queue the response that goes back to TA
                     QueuePostStorageEvent(() =>
                     {
-                        if (logger.IsVerbose)
+                        if (logger.IsVerbose2)
                         {
-                            logger.Verbose($"{logIdentity} committed {localEntry.TimeStamp:o}");
+                            logger.Verbose2($"{logIdentity} committed {localEntry.TimeStamp:o}");
                         }
                         localEntry.Promise.TrySetResult(Status.Ok);
                     });
@@ -677,7 +686,8 @@ namespace Orleans.EventSourcing.Transactions
 
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} StartWrite {info}");
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} StartWrite {info}");
 
             if (info.IsReadOnly)
             {
@@ -709,7 +719,8 @@ namespace Orleans.EventSourcing.Transactions
             // update the cached state
             UpdateCachedCurrentState(@event);
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
         }
 
         /// <summary>
@@ -724,7 +735,8 @@ namespace Orleans.EventSourcing.Transactions
                 return ReadSnapshot(info);
             }
 
-            if (logger.IsVerbose2) logger.Verbose2($"{logIdentity} StartRead {info}");
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} StartRead {info}");
 
             await EnterLock(info.TransactionId, info.TimeStamp);
 
@@ -737,9 +749,7 @@ namespace Orleans.EventSourcing.Transactions
             var cur =  GetCachedCurrentState();
 
             if (logger.IsVerbose2)
-            {
                 logger.Verbose2($"{logIdentity} EndRead {info} {cur}");
-            }
 
             return cur;
         }
@@ -1036,6 +1046,11 @@ namespace Orleans.EventSourcing.Transactions
 
                 commitQueue.Add(remoteEntry);
 
+                bool behindRemoteEntryBySameTM =
+                    commitQueue.Count >= 2
+                    && commitQueue[commitQueue.Count - 2] is RemoteCommitEntry<TEvent> rce
+                    && rce.TransactionManager.Equals(request.TransactionManager);
+
                 if (events != null)
                 {
                     QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
@@ -1055,12 +1070,24 @@ namespace Orleans.EventSourcing.Transactions
 
                 QueuePostStorageEvent(() =>
                 {
-                    if (logger.IsVerbose)
+                    if (logger.IsVerbose2)
                     {
-                        logger.Verbose($"{logIdentity} prepared {remoteEntry.TimeStamp:o}");
+                        logger.Verbose2($"{logIdentity} prepared {remoteEntry.TimeStamp:o}");
                     }
 
                     remoteEntry.PrepareIsPersisted = true;
+
+                    if (behindRemoteEntryBySameTM)
+                    {
+                        // can send prepared message immediately after persisting prepare record
+                        remoteEntry.TransactionManager.HandleOneWay(new PreparedMessage()
+                        {
+                            TimeStamp = remoteEntry.TimeStamp,
+                            Participant = transactionalResource,
+                            Status = Status.Ok
+                        });
+                        remoteEntry.LastSent = DateTime.UtcNow;
+                    }
                 });
 
                 storageWorker.Notify();
@@ -1286,7 +1313,8 @@ namespace Orleans.EventSourcing.Transactions
             this.logger = loggerFactory(grain.GetType().Name).GetSubLogger(config.StateName);
             this.logIdentity = transactionalResource.ToShortString();
 
-            logger.Verbose2("{0} Bind {1} {2}", logIdentity, grain, config.StateName);
+            if (logger.IsVerbose)
+                logger.Verbose("{0} Bind {1} {2}", logIdentity, grain, config.StateName);
 
             // setup custom storage
             if (!string.IsNullOrWhiteSpace(this.config.StorageName))
@@ -1301,13 +1329,16 @@ namespace Orleans.EventSourcing.Transactions
 
                     if (customStorageFactory != null)
                     {
-                        logger.Verbose2($"{logIdentity} using custom storage factory {this.config.StorageName}");
+                        if (logger.IsVerbose)
+                            logger.Verbose($"{logIdentity} using custom storage factory {this.config.StorageName}");
+
                         this.customStorage = customStorageFactory.Create<TState, TEvent>();
                     }
                 }
                 else
                 {
-                    logger.Verbose2($"{logIdentity} using custom storage {this.config.StorageName}");
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} using custom storage {this.config.StorageName}");
                 }
             }
             if (this.customStorage == null)
@@ -1555,8 +1586,8 @@ namespace Orleans.EventSourcing.Transactions
             }
             metaData.UpdateCount += updates.Count;
 
-            if (logger.IsVerbose)
-                logger.Verbose($"{logIdentity} Store batchsize={updates.Count} [{read}r {prepare}p {commit}c {confirm}cf {collect}cl {cancel}cc]");
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} Store batchsize={updates.Count} [{read}r {prepare}p {commit}c {confirm}cf {collect}cl {cancel}cc]");
 
             // write to storage
             try

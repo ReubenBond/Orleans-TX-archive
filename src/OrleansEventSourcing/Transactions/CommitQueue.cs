@@ -27,11 +27,17 @@ namespace Orleans.EventSourcing.Transactions
         public bool PrepareIsPersisted;
         public TaskCompletionSource<Status> ConfirmationResponsePromise;
 
+
         public override bool ReadyToBatch => 
             (ConfirmationResponsePromise != null)           // TM has sent confirm and is waiting for response
             || (Events == null && LastSent.HasValue);       // this participant did not write and finished prepare
         public override bool IsReadOnly => Events == null;
         public override bool Batchable => Events == null;
+
+        public override string ToString()
+        {
+            return $"RCE pip={PrepareIsPersisted} ls={LastSent.HasValue} ro={IsReadOnly} rtb={ReadyToBatch}";
+        }
     }
 
     internal class LocalCommitEntry<E> : CommitQueueEntry<E>
@@ -44,6 +50,12 @@ namespace Orleans.EventSourcing.Transactions
         public override bool ReadyToBatch => WaitCount == 0;
         public override bool IsReadOnly => false;
         public override bool Batchable => true;
+
+        public override string ToString()
+        {
+            return $"LCE wc={WaitCount} rtb={ReadyToBatch}";
+        }
+
     }
 
     internal class ReadEntry<E> : CommitQueueEntry<E>
@@ -53,6 +65,12 @@ namespace Orleans.EventSourcing.Transactions
         public override bool ReadyToBatch => true;
         public override bool IsReadOnly => true;
         public override bool Batchable => true;
+
+        public override string ToString()
+        {
+            return $"RCE";
+        }
+
     }
 
 
