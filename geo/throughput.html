@@ -26,20 +26,22 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
                 
                 if (cloud) {
+                    var maxload = 3000;
+
                     prototype = {
-                        Accounts: 15000,
+                        Accounts: maxload * 4,
                         StartLoad: 0,
-                        MaxLoad: 3000,
-                        RampDuration: 30,
-                        HoldDuration: 60,
+                        MaxLoad: maxload,
+                        RampDuration: 120,
+                        HoldDuration: 30,
                         Resolution: 1,
-                        LatencyLimit: 15000,
+                        LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
@@ -78,7 +80,9 @@
 
                 // Generate varying scenarios for each.
                 function makeall(prefix, accountrate) {
-                    makeseries("", "LoggedDeposit", "TransactionalJournaledState", false);
+                    makeseries("simulate-0", "Deposit", "TransactionalJournaledState", true);
+                    makeseries("simulate-0", "Deposit", "TransactionalState", true);
+                    makeseries("simulate-0", "Deposit", "Grain", true);
                 }
 
                 // Define various test series

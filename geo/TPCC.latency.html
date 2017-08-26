@@ -32,8 +32,6 @@
                 var prototype = {};
 
                 if (cloud) {
-                    prototype = {};
-                } else {
                     prototype = {
                         Robots: 100,
                         Rate: 10,
@@ -49,7 +47,25 @@
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
                         ItemGrainBuckets: 100,
-                        TraceFlags: "lta"
+                        TraceFlags: ""
+                    }
+                } else {
+                    prototype = {
+                        Robots: 4,
+                        Rate: 10,
+                        Duration: 30,
+                        Warmup: 2,
+                        Cooldown: 2,
+                        IsTpccWorkload: true,
+                        InitializeDB: true,
+                        IsDebugTest: true,
+                        commentsOn: true,
+                        NumberOfWarehouses: 1,
+                        NumberOfDistricts: 10,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,
+                        ItemGrainBuckets: 100,
+                        TraceFlags: "ltas"
                     }
                 }
 

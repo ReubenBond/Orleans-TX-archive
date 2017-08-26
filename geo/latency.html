@@ -25,9 +25,6 @@
 
             function makescenarioall() {
 
-                // Do we want to generate transaction-less specifications/scenarios?
-                var transactionless = true;
-
                 // Determine if we are in the cloud or not.
                 var cloud = false;
 
@@ -36,8 +33,8 @@
 
                 if (cloud) {
                     prototype = {
-                        Accounts: 1,
-                        Robots: 1,
+                        Accounts: 150,
+                        Robots: 15,
                         Rate: 1,
                         AvoidContention: false,
                         Duration: 10,

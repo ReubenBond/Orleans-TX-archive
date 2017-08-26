@@ -29,7 +29,6 @@ using GeoBenchmarks.Common.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
-using Orleans.Runtime.Transactions;
 using GeoBenchmarks.Operations;
 
 namespace Orleans.Azure.Silos
@@ -123,6 +122,11 @@ namespace Orleans.Azure.Silos
                 config.AddCustomStorageInterfaceBasedLogConsistencyProvider("Default");
             }
 
+            // configure TM algorithm
+            config.Globals.Transactions.PerGrainTM = RuntimeConfiguration.Instance.UsePerGrainTM;
+            config.Globals.Transactions.SelectTMByBatchSize = RuntimeConfiguration.Instance.SelectTMByBatchSize;
+            config.Globals.Transactions.DisableEarlyLockRelease = RuntimeConfiguration.Instance.DisableEarlyLockRelease;
+
             // configure transaction manager storage
             config.UseMemoryTransactionLog();
 
@@ -147,16 +151,6 @@ namespace Orleans.Azure.Silos
 
             public IServiceProvider ConfigureServices(IServiceCollection services)
             {
-                // uncomment one of the following to choose the TM algorithm
-                if (RuntimeConfiguration.Instance.UsePerGrainTM)
-                {
-                    services.UsePerGrainTM();
-                }
-                else
-                {
-                    services.UseSingleTM();
-                }
-
                 // we need the transactional state facets
                 services.AddTransient(typeof(ITransactionalState<>), typeof(TransactionalState<>));
 

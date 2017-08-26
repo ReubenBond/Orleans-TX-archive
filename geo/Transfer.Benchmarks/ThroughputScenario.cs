@@ -108,18 +108,21 @@ namespace Transfer.Benchmarks
                         throw new System.ArgumentException("Need 2 * Accounts for the bank account scenario.", "parameters.MaxLoad");
                     }
 
-                    var mypartition = requestLoopContext.RequestLoopNumber + (context.RobotNumber * numRobots);
+                    var mypartition = requestLoopContext.RequestLoopNumber + (context.RobotNumber * (parameters.MaxLoad / numRobots));
 
                     if (mypartition >= parameters.MaxLoad)
                         throw new System.InvalidOperationException("too many request loops");
 
                     RequestLoopAccounts = Initialization.GetAccountPartition(accounts, parameters.MaxLoad, mypartition).ToArray();
+
+                    if (RequestLoopAccounts.Length != parameters.Accounts / parameters.MaxLoad)
+                        throw new System.ArgumentException("Not enough accounts!", "parameters.Accounts");
                 }
                 else
                 {
                     RequestLoopAccounts = accounts;
                 }
-
+                
                 while (!requestLoopContext.CancellationToken.IsCancellationRequested)
                 {
                     stopwatch.Restart();
@@ -128,10 +131,10 @@ namespace Transfer.Benchmarks
                     {
                         // chose two different accounts at random from the account list
                         // (the destination account is the next in the list).
-                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length);
+                        var posAccToWithdrawFrom = localrandom.Next(0, RequestLoopAccounts.Length - 1);
 
                         // make sure not to go out of the bounds of the array.
-                        var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (RequestLoopAccounts.Length - 1);
+                        var posAccToDepositTo = posAccToWithdrawFrom + 1;
 
                         requestLoopContext.RecordStarted();
 
@@ -161,7 +164,7 @@ namespace Transfer.Benchmarks
                                 requestLoopContext.RecordPreconditionFailed();
                             }
 
-                            requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
+                            // requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                             requestLoopContext.RecordFinished();
                         }
 

@@ -11,12 +11,18 @@ namespace GeoBenchmarks.Common
     {
         public static RuntimeConfiguration Instance = new RuntimeConfiguration()
         {
-            UsePerGrainTM = true,
+            UsePerGrainTM = false,
+            SelectTMByBatchSize = true,
             SimulatedStorageDelay = 0,
-            SimulateIncrementalStoragePrecisely = true
+            SimulateIncrementalStoragePrecisely = true,
+            DisableEarlyLockRelease = false
         };
 
         public bool UsePerGrainTM { get; set; }
+
+        public bool SelectTMByBatchSize { get; set; }
+
+        public bool DisableEarlyLockRelease { get; set; }
 
         public int SimulatedStorageDelay { get; set; }
 

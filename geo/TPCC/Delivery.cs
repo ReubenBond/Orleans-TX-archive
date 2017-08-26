@@ -9,6 +9,11 @@ using System.Threading.Tasks;
 namespace TPCC.Operations
 {
     [Serializable, Immutable]
+
+    // this transaction processes as delivered one (the oldest unprocessed) order per district.
+    // at each district, there is a list of new unprocessed orders. 
+    // the transaction gets and removes that order from that list, accesses the order and marks it as delivered.
+
     public class Delivery : IComposedOperation<Tuple<bool, string>>
     {
         public string WarehouseId { get; set; }
@@ -25,13 +30,14 @@ namespace TPCC.Operations
         {
             List<Task<string>> GetOrderIdTasks = new List<Task<string>>();
             List<Task<Tuple<bool,string>>> ProcessOrderTasks = new List<Task<Tuple<bool, string>>>();
-            string deliveredOrders = "";
-            string noPendingOrder = "";
+            string deliveredOrders = ""; // this will be returned, the orderids of orders correctly processed.
+            string noPendingOrder = ""; // if there are no orders at a given district, its id will be returned.
 
             for (int districtNumber = 0; districtNumber < NumberOfDistricts; districtNumber++)
             {
 
                 var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
+                // get and remove the oldest order from the list of new orders at the district.
                 GetOrderIdTasks.Add(context.Perform(new District.GetOldestNewOrder()
                 {
                     DistrictId = DistrictId
@@ -49,6 +55,7 @@ namespace TPCC.Operations
                 }
                 deliveredOrders += (", " + Task.Result);
 
+                // access each order and mark their order lines as delivered.
                 ProcessOrderTasks.Add(context.Perform(new Order.ProcessOrder()
                 {
                     OrderId = Task.Result,
