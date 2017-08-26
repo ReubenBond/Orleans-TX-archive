@@ -116,6 +116,7 @@ namespace Orleans.Azure.Silos
             if (!RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
             {
                 config.AddSimulationLogConsistencyProvider("Default", RuntimeConfiguration.Instance.SimulatedStorageDelay);
+
             }
             else
             {
