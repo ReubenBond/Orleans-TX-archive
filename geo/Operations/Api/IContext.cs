@@ -27,5 +27,13 @@ namespace GeoBenchmarks.Operations
         /// Perform a <see cref="IComposedOperation{TReturn}"/>.
         /// </summary>
         Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation);
+
+        /// <summary>
+        /// Transactionally queue an operation for later execution.
+        /// </summary>
+        /// <param name="name">the name of the queue</param>
+        /// <param name="operation">the operation that should be queued</param>
+        /// <returns></returns>
+        Task Enqueue(string name, IQueueableOperation operation);
     }
 }

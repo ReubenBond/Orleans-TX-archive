@@ -34,12 +34,7 @@ namespace Transfer.Operations.Bank
                 Amount = Amount
             };
 
-            // Durably enqueue an operation to the log for later processing.
-            await context.Perform(new EnqueueOperation()
-            {
-                QueueName = "log",
-                Operation = logOperation
-            });
+            await context.Enqueue("log", logOperation);
 
             return new Tuple<bool, int>(true, Amount);
         }

@@ -59,5 +59,15 @@ namespace GeoBenchmarks.Operations.Implementation
                 }
             }
         }
+
+        public async Task Enqueue(string name, IQueueableOperation operation)
+        {
+            // Durably enqueue an operation to the log for later processing.
+            await Perform(new EnqueueOperation()
+            {
+                QueueName = name,
+                Operation = operation
+            });
+        }
     }
 }
