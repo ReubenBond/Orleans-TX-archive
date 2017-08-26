@@ -20,5 +20,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         [Transaction(TransactionOption.Required)]
         Task Dequeue(Object stateInfo);
+
+        [Transaction(TransactionOption.NotSupported)]
+        Task ScheduleDequeue();
     }
 }

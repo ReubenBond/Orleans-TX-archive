@@ -81,11 +81,16 @@ namespace GeoBenchmarks.Operations.Implementation
                 if (queuedOperation.Item2 > 0)
                 {
                     // If there are more items in the queue, then schedule another run.
-                    RegisterTimer(this.Dequeue, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+                    await ScheduleDequeue();
                 }
             }
         }
-        
+
+        public async Task ScheduleDequeue()
+        {
+            RegisterTimer(this.Dequeue, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        }
+
         // TODO: This should be able to be async; why does it hang?
         public async Task Update(IUpdateOperation<TState> op, Settings settings)
         {
@@ -93,7 +98,7 @@ namespace GeoBenchmarks.Operations.Implementation
             // enqueue operation occurs.
             if (op is IEnqueueOperation)
             {
-                RegisterTimer(this.Dequeue, op, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+                await ScheduleDequeue();
             }
 
             await store.RaiseEvent(new UpdateOperationWrapper<TState> { Operation = op });
