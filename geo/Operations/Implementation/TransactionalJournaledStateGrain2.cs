@@ -91,7 +91,6 @@ namespace GeoBenchmarks.Operations.Implementation
             RegisterTimer(this.Dequeue, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         }
 
-        // TODO: This should be able to be async; why does it hang?
         public async Task Update(IUpdateOperation<TState> op, Settings settings)
         {
             // If this is an enqueue operation, register a timer to fire at the grain where the
