@@ -12,6 +12,9 @@ namespace TPCC.Operations
     [Serializable, Immutable]
     public class StockLevel : IComposedOperation<Tuple<bool, string>>
     {
+        // get, for the latest 20 orders of a given district, 
+        // the stock level of the items involved in those orders,
+        // return a list of the items with stock level slower than Threshold.
         public string WarehouseId { get; set; }
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
@@ -29,13 +32,10 @@ namespace TPCC.Operations
             List<Task<int>> getStockTasks = new List<Task<int>>();
             int LowStockCount = 0;
             // get the next order id for the district
-            Task<int> GetNextOrderIdTask = context.Perform(new District.GetNextOrderId()
+            int NextOrderId = await context.Perform(new District.GetNextOrderId()
             {
                 DistrictId = DistrictId
             });
-            int NextOrderId = await GetNextOrderIdTask;
-            if (GetNextOrderIdTask.IsFaulted)
-                throw GetNextOrderIdTask.Exception;
 
             // for each of the latest 20 orders get the item Ids in them.
             for (int orderNumber = NextOrderId - 20; orderNumber < NextOrderId; orderNumber++)
@@ -47,13 +47,10 @@ namespace TPCC.Operations
             }
             await Task.WhenAll(getItemIdTasks);
             List<string> ItemIdList = new List<string>();
-
+     
             foreach (Task<List<string>> OrderStateTask in getItemIdTasks)
-            {
-                if (OrderStateTask.IsFaulted)
-                    throw OrderStateTask.Exception;
                 ItemIdList.AddRange(OrderStateTask.Result);
-            }
+
             List<string> ItemIdListNoDuplicates = ItemIdList.Distinct().ToList();
 
             // get, for each item id, the current stock.
@@ -68,13 +65,9 @@ namespace TPCC.Operations
             await Task.WhenAll(getStockTasks);
             // count how many of the items have a stock smaller than Threshold.
             foreach(Task<int> Task in getStockTasks)
-            {
-                if (Task.IsFaulted)
-                    throw Task.Exception;
                 if (Task.Result < Threshold)
                     LowStockCount++;
-            }
-            return new Tuple<bool, string>(true, $"{LowStockCount}");
+            return new Tuple<bool, string>(true, $"StockLevel succesful: items with low stock: {LowStockCount}");
         }
     }
 }

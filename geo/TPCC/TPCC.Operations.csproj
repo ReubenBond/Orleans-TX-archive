@@ -67,7 +67,6 @@
     <Compile Include="ItemBucket\GetAndUpdateItemInfo.cs" />
     <Compile Include="ItemBucket\ItemBucketOperation.cs" />
     <Compile Include="Order\Create.cs" />
-    <Compile Include="ItemBucket\Item.cs" />
     <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
     <Compile Include="StockBucket\UpdateStock.cs" />

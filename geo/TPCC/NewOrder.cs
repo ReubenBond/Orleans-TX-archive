@@ -62,9 +62,8 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            //   viii.For each I_ID row in listOfItemGrainIds
             // request info to stock grains and update stock(each in parallel)
-            List<Task<Tuple<bool,string, string>>> GetStockInfoTasks = new List<Task<Tuple<bool, string, string>>>();
+            List<Task<Tuple<string, string>>> GetStockInfoTasks = new List<Task<Tuple<string, string>>>();
             foreach (OrderLine OL in OrderLines)
             {
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
@@ -80,7 +79,7 @@ namespace TPCC.Operations
             
             // request info of items (each in parallel) involved in the order.
             // must be done after getting the information from the stock to correctly update the item's data field.
-            List<Task<Tuple<double, string, string, bool>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string, bool>>>();
+            List<Task<Tuple<double, string, string>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string>>>();
             int i = 0;
 
             foreach (OrderLine OrderLine in OrderLines)
@@ -89,7 +88,7 @@ namespace TPCC.Operations
                 {
                     ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, ItemsPerBucket, 'I'),
 
-                    StockData = GetStockInfoTasks[i].Result.Item2,
+                    StockData = GetStockInfoTasks[i].Result.Item1,
                     itemId = OrderLine.ItemId
                 }));
                 i++;
@@ -103,14 +102,13 @@ namespace TPCC.Operations
             for (i = 0; i < OrderLines.Count; i++)
             {
                 OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity; 
-                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item3; 
+                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item2; 
                 TotalOrderAmount += OrderLines[i].Amount;
             }
             // Now we need the warehouse tax info, the district warehouse info and the customer's info to be added to the order.
             // so far, this is done at this stage to hold locks for the minimum possible time at the districts and warehouses.
-
             // First, send request to get the next order Id from the district and update it (async).
-            Task<Tuple<bool, double, string>> DistrictTaxAndOrderTask = context.Perform(new District.AddNewOrder()
+            Task<Tuple<double, string>> DistrictTaxAndOrderTask = context.Perform(new District.AddNewOrder()
             {
                 DistrictId = DistrictId,
             });
@@ -125,8 +123,8 @@ namespace TPCC.Operations
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
  
-            double DistrictTax = DistrictTaxAndOrder.Item2;
-            string NewOrderId = DistrictTaxAndOrder.Item3;
+            double DistrictTax = DistrictTaxAndOrder.Item1;
+            string NewOrderId = DistrictTaxAndOrder.Item2;
 
             // get the customer info, and update its latest order id to be the order id we are creating.
             Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()

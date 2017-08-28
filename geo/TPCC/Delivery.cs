@@ -29,7 +29,7 @@ namespace TPCC.Operations
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
             List<Task<string>> GetOrderIdTasks = new List<Task<string>>();
-            List<Task<Tuple<bool,string>>> ProcessOrderTasks = new List<Task<Tuple<bool, string>>>();
+            List<Task> ProcessOrderTasks = new List<Task>();
             string deliveredOrders = ""; // this will be returned, the orderids of orders correctly processed.
             string noPendingOrder = ""; // if there are no orders at a given district, its id will be returned.
 
@@ -45,10 +45,7 @@ namespace TPCC.Operations
             }
             await Task.WhenAll(GetOrderIdTasks);
             foreach (Task<string> Task in GetOrderIdTasks) {
-                if (Task.IsFaulted)
-                    throw Task.Exception; // abort the transaction.
-
-                if (Task.Result == null)
+                if (Task.Result == null) // there was no order to process in the district.
                 {
                     noPendingOrder += ($"NoOrders, " + Task.Result);
                     continue;
@@ -64,13 +61,6 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(ProcessOrderTasks);
-            foreach (Task<Tuple<bool, string>> Task in ProcessOrderTasks)
-            {
-                if (Task.IsFaulted)
-                {
-                    throw Task.Exception;
-                }
-            }
             return new Tuple<bool, string>(true, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
         }
     }
