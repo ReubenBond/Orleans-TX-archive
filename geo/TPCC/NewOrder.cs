@@ -77,14 +77,6 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(GetStockInfoTasks);
-            //check if any of them failed.
-            foreach (Task<Tuple<bool, string, string>> Task in GetStockInfoTasks)
-            {
-                if (Task.IsFaulted)
-                {
-                    throw Task.Exception;
-                }
-            }
             
             // request info of items (each in parallel) involved in the order.
             // must be done after getting the information from the stock to correctly update the item's data field.
@@ -93,7 +85,7 @@ namespace TPCC.Operations
 
             foreach (OrderLine OrderLine in OrderLines)
             {
-                GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetItemInfo()
+                GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetAndUpdateItemInfo()
                 {
                     ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, ItemsPerBucket, 'I'),
 
@@ -103,13 +95,7 @@ namespace TPCC.Operations
                 i++;
             }
             await Task.WhenAll(GetItemInfoTasks);
-            foreach (Task<Tuple<double, string, string, bool>> Task in GetItemInfoTasks)
-            {
-                if (Task.IsFaulted)
-                {
-                    throw Task.Exception;
-                }
-            }
+            
 
             // start creating the order.
             double TotalOrderAmount = 0; // this will be the sum of the items price * quantity in an order line.
@@ -138,11 +124,7 @@ namespace TPCC.Operations
 
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
-            if (DistrictTaxAndOrderTask.IsFaulted)
-            {
-                throw DistrictTaxAndOrderTask.Exception;
-            }
-
+ 
             double DistrictTax = DistrictTaxAndOrder.Item2;
             string NewOrderId = DistrictTaxAndOrder.Item3;
 
@@ -155,14 +137,12 @@ namespace TPCC.Operations
 
             // await the warehouse tax task.
             double WarehouseTax = await GetWarehouseTaxValue;
-            if (GetWarehouseTaxValue.IsFaulted)
-                throw GetWarehouseTaxValue.Exception;
 
             //compute the total amount of the order by using the tax info we got from warehouses and district.
             TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTax);
 
             // store the new order with all the information.
-            var CurrentTask = context.Perform(new Order.Create()
+            await context.Perform(new Order.Create()
             {
                 OrderId = NewOrderId,
                 DistrictId = DistrictId,
@@ -171,11 +151,7 @@ namespace TPCC.Operations
                 OrderLines = OrderLines,
                 TotalAmount = TotalOrderAmount
             });
-            await CurrentTask;
-            if (CurrentTask.IsFaulted)
-            {
-                throw CurrentTask.Exception;
-            }
+           
             // finish returning the new order id.
             return new Tuple<bool, string>(true, $"NEW ORDER transaction created correctly order no. {NewOrderId}");
         }

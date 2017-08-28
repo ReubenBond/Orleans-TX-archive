@@ -64,7 +64,7 @@
     <Compile Include="District\DistrictOperation.cs" />
     <Compile Include="District\GetOldestNewOrder.cs" />
     <Compile Include="District\NewPayment.cs" />
-    <Compile Include="ItemBucket\GetItemInfo.cs" />
+    <Compile Include="ItemBucket\GetAndUpdateItemInfo.cs" />
     <Compile Include="ItemBucket\ItemBucketOperation.cs" />
     <Compile Include="Order\Create.cs" />
     <Compile Include="ItemBucket\Item.cs" />

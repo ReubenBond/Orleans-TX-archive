@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Order
 {
     [Serializable, Immutable]
-    public class Create : OrderOperation, IMixedOperation<OrderState, Tuple<bool, string>>
+    public class Create : OrderOperation, IUpdateOperation<OrderState>
     {
         public string DistrictId { get; set; }
         public string CustomerId { get; set; }
@@ -18,9 +18,8 @@ namespace TPCC.Operations.Order
         public List<OrderLine> OrderLines { get; set; }
         public string CarrierId { get; set; }
 
-        public Tuple<bool, string> Execute(OrderState state)
+        public void Execute(OrderState state)
         {
-
             state.OrderId = this.OrderId;
             state.DistrictId = DistrictId;
             state.CarrierId = CarrierId;
@@ -28,8 +27,6 @@ namespace TPCC.Operations.Order
             state.AllLocal = AllLocal;
             state.OrderLines = OrderLines;
             state.TotalAmount = TotalAmount;
-            return new Tuple<bool, string>(true, OrderId);
-
         }
     }
 }

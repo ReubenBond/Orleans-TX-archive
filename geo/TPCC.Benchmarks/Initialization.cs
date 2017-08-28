@@ -450,7 +450,7 @@ namespace TPCC.Benchmarks
                         //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                         //}
                     }
-                    await OrderCreationTasks.AddAsync(operationsContext.Perform(new Operations.Order.Create()
+                    await operationsContext.Perform(new Operations.Order.Create()
                     {
                         OrderId = NewOrderId,
                         DistrictId = DistrictId,
@@ -459,7 +459,7 @@ namespace TPCC.Benchmarks
                         OrderLines = OrderLines,
                         TotalAmount = TotalOrderAmount,
                         CarrierId = CarrierId
-                    }));
+                    });
 
                     // update the customer's latest order id, needed by the order-status transaction.
                     await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
