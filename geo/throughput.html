@@ -32,10 +32,12 @@
                 var prototype = {};
                 
                 if (cloud) {
+                    var maxload = 3000;
+
                     prototype = {
-                        Accounts: 10,
+                        Accounts: maxload * 4,
                         StartLoad: 0,
-                        MaxLoad: 1000,
+                        MaxLoad: maxload,
                         RampDuration: 120,
                         HoldDuration: 30,
                         Resolution: 1,
@@ -78,8 +80,9 @@
 
                 // Generate varying scenarios for each.
                 function makeall(prefix, accountrate) {
-                    makeseries("single-tm", "Deposit", "TransactionalJournaledState", false);
-                    makeseries("single-tm", "Deposit", "Grain", false);
+                    makeseries("simulate-0", "Deposit", "TransactionalJournaledState", true);
+                    makeseries("simulate-0", "Deposit", "TransactionalState", true);
+                    makeseries("simulate-0", "Deposit", "Grain", true);
                 }
 
                 // Define various test series
