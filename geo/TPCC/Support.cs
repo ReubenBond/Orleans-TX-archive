@@ -81,6 +81,11 @@ namespace TPCC.Operations
             return warehouseId + "-D" + districtNumber.ToString().PadLeft(districtIdStringSize, '0');
         }
 
+        public static string createWarehouseId(int warehouseNumber)
+        {
+            return "W" + warehouseNumber.ToString().PadLeft(warehouseIdStringSize, '0');
+        }
+
         public static string DistrictQueue(string DistrictId)
         {
             return DistrictId + "-NOQ";

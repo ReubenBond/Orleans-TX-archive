@@ -32,29 +32,28 @@ namespace TPCC.Benchmarks
             {
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Initialization.CreateWarehouses: Robot {myIndex} Creating W00, the only warehouse that will be involved in this experiment...");
-                var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
+                List<Task> warehouseCreationTasks = new List<Task>();
+                for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
                 {
-                    WarehouseId = "W00",
-                    Name = "Christopher Warehouse",
-                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                    City = "Sammamish City 0000",
-                    State = "WA",
-                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                    Tax = 0.11,
-                    Balance = 300000.00
-                };
-                if (await operationsContext.Perform(WarehouseCreationOp))
-                {
-                    context.Trace($"Initialization.CreateWarehouses: Done with Warehouse creation task succesfully.");
-                    return true;
+
+                    context.Trace($"Initialization.CreateWarehouses: Robot {myIndex} Creating warehouse {warehouseNumber}...");
+                    var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
+                    {
+                        WarehouseId = Support.createWarehouseId(warehouseNumber),
+                        Name = "Christopher Warehouse " + warehouseNumber.ToString(),
+                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        City = "Sammamish City " + warehouseNumber.ToString().PadLeft(4, '0'),
+                        State = "WA",
+                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                        Tax = 0.11,
+                        Balance = 300000.00
+                    };
+                    warehouseCreationTasks.Add(operationsContext.Perform(WarehouseCreationOp));
                 }
-                else
-                {
-                    context.Trace("Initialization.CreateWarehouses: Warehouse creation task FAILED.");
-                    return false;
-                }
+                await Task.WhenAll(warehouseCreationTasks);
+                context.Trace("done creating warehouses.");
+                return true;
             }
             else
             {
