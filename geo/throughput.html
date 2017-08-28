@@ -35,11 +35,19 @@
                     var maxload = 3000;
 
                     prototype = {
+ 
                         Accounts: maxload * 4,
                         StartLoad: 0,
                         MaxLoad: maxload,
                         RampDuration: 120,
                         HoldDuration: 30,
+ 
+                        //Accounts: 200,
+                        //StartLoad: 0,
+                        //MaxLoad: 50,
+                        //RampDuration: 15,
+                        //HoldDuration: 15,
+ 
                         Resolution: 1,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
@@ -52,6 +60,13 @@
                         MaxLoad: 20,
                         RampDuration: 5,
                         HoldDuration: 30,
+
+                        //Accounts: 2,
+                        //StartLoad: 0,
+                        //MaxLoad: 50,
+                        //RampDuration: 10,
+                        //HoldDuration: 10,
+
                         Resolution: 1,
                         LatencyLimit: 15000,
                         ThroughputWindow: 5,
@@ -94,6 +109,8 @@
                 }
 
                 // choose what test series to run
+
+                //makeseries("x", "Deposit", "TransactionalJournaledState", true);
 
                 makeall();
 
