@@ -42,6 +42,14 @@
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Customer\SetLatestOrderIdAndGetInfo.cs" />
+    <Compile Include="DistrictNewOrderQueue\Create.cs" />
+    <Compile Include="DistrictNewOrderQueue\DequeueNewOrder.cs" />
+    <Compile Include="DistrictNewOrderQueue\EnqueueNewOrder.cs" />
+    <Compile Include="DistrictNewOrderQueue\DistrictNewOrderQueueOperation.cs" />
+    <Compile Include="DistrictOrderList\Create.cs" />
+    <Compile Include="DistrictOrderList\AddOrder.cs" />
+    <Compile Include="DistrictOrderList\GetOrderList.cs" />
+    <Compile Include="DistrictOrderList\DistrictOrderListOperation.cs" />
     <Compile Include="District\GetNextOrderId.cs" />
     <Compile Include="History\CreateHistoryEntry.cs" />
     <Compile Include="History\HistoryOperation.cs" />
@@ -62,7 +70,6 @@
     <Compile Include="Delivery.cs" />
     <Compile Include="District\AddNewOrder.cs" />
     <Compile Include="District\DistrictOperation.cs" />
-    <Compile Include="District\GetOldestNewOrder.cs" />
     <Compile Include="District\NewPayment.cs" />
     <Compile Include="ItemBucket\GetAndUpdateItemInfo.cs" />
     <Compile Include="ItemBucket\ItemBucketOperation.cs" />
@@ -99,5 +106,6 @@
       <Version>1.5.0</Version>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

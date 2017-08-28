@@ -18,6 +18,7 @@ namespace TPCC.Operations
         public static int customerdStringSize = 4;
         public static int maxCustomerDataLength = 500;
         public static int carrierStringSize = 1;
+        public static int numberOfOrdersForStockLevel = 20;
 
 
 
@@ -78,6 +79,16 @@ namespace TPCC.Operations
         public static string createDistrictId(int districtNumber, string warehouseId)
         {
             return warehouseId + "-D" + districtNumber.ToString().PadLeft(districtIdStringSize, '0');
+        }
+
+        public static string DistrictQueue(string DistrictId)
+        {
+            return DistrictId + "-NOQ";
+        }
+
+        public static string DistrictOrderList(string DistrictId)
+        {
+            return DistrictId + "-OL";
         }
     }
 }

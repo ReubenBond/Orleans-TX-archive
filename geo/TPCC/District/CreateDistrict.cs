@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable, Immutable]
-    public class CreateDistrict : DistrictOperation, IMixedOperation<DistrictState, bool>
+    public class CreateDistrict : DistrictOperation, IUpdateOperation<DistrictState>
     {
         public string Name { get; set; }
         public string Street1 { get; set; }
@@ -20,9 +20,8 @@ namespace TPCC.Operations.District
         public double Tax { get; set; }
         public double Balance { get; set; }
         public int NextOrderId { get; set; }
-        public List<string> NewOrders { get; set; }
 
-        public bool Execute(DistrictState state)
+        public void Execute(DistrictState state)
         {
             state.Name = Name;
             state.Street1 = Street1;
@@ -33,9 +32,6 @@ namespace TPCC.Operations.District
             state.Tax = Tax;
             state.YTD = Balance;
             state.NextOrderId = NextOrderId;
-            state.NewOrders = NewOrders;
-
-            return true;
         }
     }
 }

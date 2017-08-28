@@ -76,7 +76,7 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(GetStockInfoTasks);
-            
+
             // request info of items (each in parallel) involved in the order.
             // must be done after getting the information from the stock to correctly update the item's data field.
             List<Task<Tuple<double, string, string>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string>>>();
@@ -94,21 +94,21 @@ namespace TPCC.Operations
                 i++;
             }
             await Task.WhenAll(GetItemInfoTasks);
-            
+
 
             // start creating the order.
             double TotalOrderAmount = 0; // this will be the sum of the items price * quantity in an order line.
             //create orderlines in the new order.
             for (i = 0; i < OrderLines.Count; i++)
             {
-                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity; 
-                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item2; 
+                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity;
+                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item2;
                 TotalOrderAmount += OrderLines[i].Amount;
             }
             // Now we need the warehouse tax info, the district warehouse info and the customer's info to be added to the order.
             // so far, this is done at this stage to hold locks for the minimum possible time at the districts and warehouses.
             // First, send request to get the next order Id from the district and update it (async).
-            Task<Tuple<double, string>> DistrictTaxAndOrderTask = context.Perform(new District.AddNewOrder()
+            Task<Tuple<double, string>> DistrictTaxAndOrderTask = context.Perform(new District.GetTaxAndGetSetNextOrderId()
             {
                 DistrictId = DistrictId,
             });
@@ -122,7 +122,7 @@ namespace TPCC.Operations
 
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
- 
+
             double DistrictTax = DistrictTaxAndOrder.Item1;
             string NewOrderId = DistrictTaxAndOrder.Item2;
 
@@ -137,7 +137,7 @@ namespace TPCC.Operations
             double WarehouseTax = await GetWarehouseTaxValue;
 
             //compute the total amount of the order by using the tax info we got from warehouses and district.
-            TotalOrderAmount = TotalOrderAmount * (1-CustomerOrderInfo.Item1) * (1 +WarehouseTax + DistrictTax);
+            TotalOrderAmount = TotalOrderAmount * (1 - CustomerOrderInfo.Item1) * (1 + WarehouseTax + DistrictTax);
 
             // store the new order with all the information.
             await context.Perform(new Order.Create()
@@ -149,7 +149,20 @@ namespace TPCC.Operations
                 OrderLines = OrderLines,
                 TotalAmount = TotalOrderAmount
             });
-           
+
+            //once we know the order is stored, update the order list and the new order queue per district
+            Task EnqueueOrder = context.Perform(new DistrictNewOrderQueue.EnqueueNewOrder()
+            {
+                NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId),
+                NewOrderId = NewOrderId
+            });
+            Task AddOrderToOrderList = context.Perform(new DistrictOrderList.AddOrder
+            {
+                DistrictOrderListId = Support.DistrictOrderList(DistrictId),
+                OrderId = NewOrderId
+            });
+            await EnqueueOrder;
+            await AddOrderToOrderList;
             // finish returning the new order id.
             return new Tuple<bool, string>(true, $"NEW ORDER transaction created correctly order no. {NewOrderId}");
         }

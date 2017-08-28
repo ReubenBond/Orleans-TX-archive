@@ -50,7 +50,8 @@ namespace TPCC.Benchmarks
                     context.Trace($"Initialization.CreateWarehouses: Done with Warehouse creation task succesfully.");
                     return true;
                 }
-                else                {
+                else
+                {
                     context.Trace("Initialization.CreateWarehouses: Warehouse creation task FAILED.");
                     return false;
                 }
@@ -75,42 +76,49 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             context.Trace($"Robot {context.RobotNumber} Creating Districts in W00...");
-            List<Task<bool>> DistrictCreationTasks = new List<Task<bool>>();
-            for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber+= numRobots)
+            List<Task> DistrictCreationTasks = new List<Task>();
+            for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
             {
                 // create new order list including the last 30% of the new orders created by the new order population.
-                List < string > NewOrdersPerDistrictList = new List<string>();
+                List<string> NewOrdersPerDistrictList = new List<string>();
                 for (int orderNumber = parameters.CustomersPerDistrict * 7 / 10; orderNumber < parameters.CustomersPerDistrict; orderNumber++)
                 {
                     NewOrdersPerDistrictList.Add(Support.createOrderId(Support.createDistrictId(districtNumber, warehouseId), orderNumber));
                 }
-                    var DistrictCreationOp = new Operations.District.CreateDistrict
-                    {
-                        DistrictId = "W00-D" + districtNumber.ToString(),
-                        Name = "District0" + (districtNumber).ToString(),
-                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                        City = "Sammamish City 000" + (districtNumber).ToString(),
-                        State = "WA",
-                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                        Tax = (double)rnd.Next(0, 2000) / 10000,
-                        Balance = 30000.00,
-                        NextOrderId = parameters.CustomersPerDistrict,
-                        NewOrders = NewOrdersPerDistrictList
-                        
-                    };
-                    DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
-                }
-                await Task.WhenAll(DistrictCreationTasks);
-                foreach (Task<bool> Task in DistrictCreationTasks)
+                var districtId = Support.createDistrictId(districtNumber, warehouseId);
+                var DistrictCreationOp = new Operations.District.CreateDistrict
                 {
-                    if (!Task.Result)
-                    {
-                        return false;
-                    }
-                }
-                context.Trace($"Done with District creation.");
-                return true;
+                    DistrictId = "W00-D" + districtNumber.ToString(),
+                    Name = "District0" + (districtNumber).ToString(),
+                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                    City = "Sammamish City 000" + (districtNumber).ToString(),
+                    State = "WA",
+                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                    Tax = (double)rnd.Next(0, 2000) / 10000,
+                    Balance = 30000.00,
+                    NextOrderId = parameters.CustomersPerDistrict,
+                };
+                DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
+
+                var DistrictOrderQueueCreationTask = new Operations.DistrictNewOrderQueue.Create
+                {
+                    NewDistrictOrderQueueId = Support.DistrictQueue(districtId),
+                    NewOrderQueue = new Queue<string>(NewOrdersPerDistrictList),
+                };
+                DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderQueueCreationTask));
+
+                var DistrictOrderListCreationTask = new Operations.DistrictOrderList.Create
+                {
+                    DistrictOrderListId = Support.DistrictOrderList(districtId),
+                    OrderIdList = NewOrdersPerDistrictList
+                };
+                DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderListCreationTask));
+
+            }
+            await Task.WhenAll(DistrictCreationTasks);
+            context.Trace($"Done with District creation.");
+            return true;
         }
 
         /// <summary>
@@ -433,9 +441,9 @@ namespace TPCC.Benchmarks
                         TotalOrderAmount += orderLine.Amount;
 
                     string CarrierId = null;
-                    if (orderNumber >= parameters.CustomersPerDistrict  * 7 / 10)
+                    if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10)
                         CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
-                    
+
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Populating new order " +
@@ -467,7 +475,7 @@ namespace TPCC.Benchmarks
                         NewOrderId = NewOrderId,
                         CustomerId = CustomerId
                     }));
-                    
+
                 }
 
             }
@@ -499,5 +507,5 @@ namespace TPCC.Benchmarks
             return true;
         }
     }
-    }
+}
 

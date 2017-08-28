@@ -31,18 +31,18 @@ namespace TPCC.Operations
             List<Task<List<string>>> getItemIdTasks = new List<Task<List<string>>>();
             List<Task<int>> getStockTasks = new List<Task<int>>();
             int LowStockCount = 0;
-            // get the next order id for the district
-            int NextOrderId = await context.Perform(new District.GetNextOrderId()
+            // get the latest 20 orders for the district
+            List<string> LatestOrdersId = await context.Perform(new DistrictOrderList.GetOrderList
             {
-                DistrictId = DistrictId
+                DistrictOrderListId = Support.DistrictOrderList(DistrictId)
             });
 
             // for each of the latest 20 orders get the item Ids in them.
-            for (int orderNumber = NextOrderId - 20; orderNumber < NextOrderId; orderNumber++)
+            foreach (string orderId in LatestOrdersId)
             {
                 getItemIdTasks.Add(context.Perform(new Order.GetItemIds()
                 {
-                    OrderId = Support.createOrderId(DistrictId, orderNumber)
+                    OrderId = orderId
                 }));
             }
             await Task.WhenAll(getItemIdTasks);

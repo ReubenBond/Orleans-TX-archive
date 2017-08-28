@@ -38,9 +38,9 @@ namespace TPCC.Operations
 
                 var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
                 // get and remove the oldest order from the list of new orders at the district.
-                GetOrderIdTasks.Add(context.Perform(new District.GetOldestNewOrder()
+                GetOrderIdTasks.Add(context.Perform(new DistrictNewOrderQueue.DequeueNewOrder()
                 {
-                    DistrictId = DistrictId
+                    NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId)
                 }));
             }
             await Task.WhenAll(GetOrderIdTasks);
