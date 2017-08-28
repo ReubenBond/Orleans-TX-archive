@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace TPCC.Operations.DistrictNewOrderQueue
 {
     //used by init.
-    [Serializable]
+    [Serializable, Immutable]
     public class Create : DistrictNewOrderQueueOperation, IUpdateOperation<NewOrderQueueState>
     {
         public Queue<string> NewOrderQueue { get; set; }

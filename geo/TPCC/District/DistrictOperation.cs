@@ -3,11 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Orleans.Concurrency;
 using System.Threading.Tasks;
 
 namespace TPCC.Operations.District
 {
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class DistrictOperation : IStorageOperation<DistrictState>
     {
         /// <summary>

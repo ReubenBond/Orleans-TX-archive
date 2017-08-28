@@ -5,10 +5,11 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Collections.Specialized;
+using Orleans.Concurrency;
 
 namespace TPCC.Operations.Warehouse
 {
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
     {
         // This is the GrainId

@@ -1,13 +1,14 @@
 ﻿using GeoBenchmarks.Operations;
 using System;
 using System.Collections.Generic;
+using Orleans.Concurrency;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace TPCC.Operations.DistrictOrderList
 {
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class DistrictOrderListOperation : IStorageOperation<OrderListState>
     {
         // keeps the latest 20 orders of a district, used by the stock level transaction.

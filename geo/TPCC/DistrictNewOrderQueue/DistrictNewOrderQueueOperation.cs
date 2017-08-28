@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Orleans.Concurrency;
+
 
 namespace TPCC.Operations.DistrictNewOrderQueue
 {
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class DistrictNewOrderQueueOperation : IStorageOperation<NewOrderQueueState>
     {
         // keeps new, unprocessed orders of a district, used by the delivery transaction.

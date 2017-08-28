@@ -1,5 +1,6 @@
 ﻿using GeoBenchmarks.Operations;
 using System;
+using Orleans.Concurrency;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -7,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.ItemBucket
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class GetAndUpdateItemInfo : ItemBucketOperation, IMixedOperation<ItemBucketState, Tuple<double, string, string>>
     {
         public string itemId { get; set; }

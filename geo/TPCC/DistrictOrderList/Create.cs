@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace TPCC.Operations.DistrictOrderList
 {
     //used by init.
-    [Serializable]
+    [Serializable, Immutable]
     public class Create : DistrictOrderListOperation, IUpdateOperation<OrderListState>
     {
         // adds an order to the list and keeps the list size at a maximum constant.

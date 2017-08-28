@@ -1,13 +1,14 @@
 ﻿using GeoBenchmarks.Operations;
 using System;
 using System.Collections.Generic;
+using Orleans.Concurrency;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace TPCC.Operations.ItemBucket
 {
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class ItemBucketOperation : IStorageOperation<ItemBucketState>
     {
         /// <summary>

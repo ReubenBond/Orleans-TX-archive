@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Orleans.Concurrency;
+
 
 namespace TPCC.Operations.Order
 {
-    [Serializable]
+    [Serializable, Immutable]
     public class OrderLine
     {
         /// <summary>

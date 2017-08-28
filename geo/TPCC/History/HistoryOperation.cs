@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Orleans.Concurrency;
 
 // TODO: implement the following operations.
 //  get_order_info
@@ -15,7 +16,7 @@ namespace TPCC.Operations.History
     /// <summary>
     /// Base class for all operations targeting Historys.
     /// </summary>
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class HistoryOperation : IStorageOperation<HistoryState>
     {
         /// <summary>
