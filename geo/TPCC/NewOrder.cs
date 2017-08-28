@@ -11,6 +11,16 @@ using TPCC.Operations.Order;
 namespace TPCC.Operations
 {
     [Serializable, Immutable]
+    public class NewOrderException : ApplicationException
+    {
+        public NewOrderException() : base() { }
+        protected NewOrderException(System.Runtime.Serialization.SerializationInfo info,
+        System.Runtime.Serialization.StreamingContext context)
+        { }
+        public override string Message => "NewOrder transaction failed due to 1% simulated abort rate. Make sure to roll back your state!";
+    }
+
+    [Serializable, Immutable]
     public class NewOrder : IComposedOperation<Tuple<bool, string>>
     {
         /// <summary>
@@ -43,13 +53,18 @@ namespace TPCC.Operations
         /// </summary>
         public int ItemsPerBucket { get; set; }
 
+        /// <summary>
+        /// The transaction must abort 1% of the times according to the TPC=C spec.
+        /// </summary>
+        public bool MustAbort { get; set; }
+
         public bool IsTransactional => true;
 
 
         /// <summary>
         /// The TPCC new order transaction
         /// </summary>
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant)
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant, bool mustAbort)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
@@ -57,6 +72,7 @@ namespace TPCC.Operations
             this.OrderLines = OrderLines;
             this.AllLocal = AllLocal;
             this.ItemsPerBucket = ItemsPerBucket;
+            this.MustAbort = mustAbort;
         }
 
 
@@ -163,6 +179,11 @@ namespace TPCC.Operations
             });
             await EnqueueOrder;
             await AddOrderToOrderList;
+
+            // 1% of the transactions abort due to input errors by the user
+            if (this.MustAbort)
+                throw new NewOrderException();
+
             // finish returning the new order id.
             return new Tuple<bool, string>(true, $"NEW ORDER transaction created correctly order no. {NewOrderId}");
         }

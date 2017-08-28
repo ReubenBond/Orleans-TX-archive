@@ -48,6 +48,7 @@ namespace TPCC.Benchmarks
                     // Define the parameters of this new order transaction.
                     bool IsLocal = true; // as there is a single warehouse.
                                          // District ID.
+                    bool mustAbort = random.Next(1, 100) == 1;
                     string DistrictId = WarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
                     // Customer ID (concatenate the district Id to a number between 1 and 3000,
                     // and add zero padding to make it four digit.
@@ -64,6 +65,7 @@ namespace TPCC.Benchmarks
                             $"CustomerId {CustomerId}," +
                             $"OrderLineCount {OrderLines.Count}," +
                             $"NewOrderDateTime {NewOrderDateTime}," +
+                            $"MustAbort {mustAbort}," +
                             $".");
                         //foreach (OrderLine o in OrderLines)
                         //{
@@ -71,7 +73,7 @@ namespace TPCC.Benchmarks
                         //}
                     }
                     // create a new order transaction with the parameters just created
-                    op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0);
+                    op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort);
                     break;
 
                 case BenchmarkOperation.Payment:
