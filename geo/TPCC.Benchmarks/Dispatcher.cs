@@ -36,7 +36,7 @@ namespace TPCC.Benchmarks
             var RandomTxSelector = new Random(random.Next());
             var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
             IComposedOperation<Tuple<bool, string>> op;
-            string WarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
+            string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
             BenchmarkOperation TransactionType = getTPCCTransaction(parameters, RandomTxSelector);
 
@@ -50,7 +50,7 @@ namespace TPCC.Benchmarks
                     bool mustAbort = random.Next(1, 100) == 1;
                     
                     // districtId
-                    string DistrictId = WarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                    string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
                     
                     // Customer ID (concatenate the district Id to a number between 1 and 3000,
                     // and add zero padding to make it four digit.
@@ -58,14 +58,14 @@ namespace TPCC.Benchmarks
                     
                     // Order Lines and isLocal
                     DateTime NewOrderDateTime = DateTime.Now;
-                    Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
+                    Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
                     List<OrderLine> OrderLines = Result.Item1;
                     bool IsLocal = Result.Item2;
 
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Issuing NewOrderTransaction " +
-                            $"with WarehouseId {WarehouseId}," +
+                            $"with WarehouseId {RobotWarehouseId}," +
                             $"DistrictId {DistrictId}," +
                             $"CustomerId {CustomerId}," +
                             $"OrderLineCount {OrderLines.Count}," +
@@ -78,22 +78,31 @@ namespace TPCC.Benchmarks
                         //}
                     }
                     // create a new order transaction with the parameters just created
-                    op = new NewOrder(WarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort);
+                    op = new NewOrder(RobotWarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort);
                     break;
 
                 case BenchmarkOperation.Payment:
                     // RUNNING PAYMENT TRANSACTION
-                    DistrictId = WarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-
+                    DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
                     // ToDo: get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-
+                    // the customer ID must be selected from the warehouse local to the Robot.
                     CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
+                    // Update the warehouse: use remote warehouse and district 15% of times.
+                    string WarehouseId = Support.getRandomWarehouseId(RobotWarehouseId, parameters.NumberOfWarehouses, 15);
+                    // update the district id to be related to the new selected warehouse.
+                    if (RobotWarehouseId != WarehouseId)
+                    { 
+                        DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), RobotWarehouseId);
+                        IsLocal = false;
+                    }
+
+
                     double AmountPayed = (double)random.Next(1, 5000);
                     DateTime PaymentDate = DateTime.Now;
                     IsLocal = true; // TODO: change this when we suppport multiple warehouses.
                     op = new Payment
                     {
-                        WarehouseId = WarehouseId,
+                        WarehouseId = RobotWarehouseId,
                         DistrictId = DistrictId,
                         CustomerId = CustomerId,
                         Amount = AmountPayed,
@@ -104,7 +113,7 @@ namespace TPCC.Benchmarks
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Issuing PAYMENT transaction " +
-                            $"with WarehouseId {WarehouseId}," +
+                            $"with WarehouseId {RobotWarehouseId}," +
                             $"DistrictId {DistrictId}," +
                             $"CustomerId {CustomerId}," +
                             $"AmountPayed {AmountPayed}," +
@@ -115,7 +124,7 @@ namespace TPCC.Benchmarks
                     break;
                 case BenchmarkOperation.OrderStatus:
                     // RUNNING ORDER STATUS TRANSACTION
-                    DistrictId = WarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                    DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
                     CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
                     op = new OrderStatus
                     {
@@ -126,7 +135,7 @@ namespace TPCC.Benchmarks
                     // RUNNING DELIVERY TRANSACTION
                     op = new Delivery
                     {
-                        WarehouseId = WarehouseId,
+                        WarehouseId = RobotWarehouseId,
                         DeliveryDateTime = DateTime.Now,
                         CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
                         NumberOfDistricts = parameters.NumberOfDistricts
@@ -134,11 +143,11 @@ namespace TPCC.Benchmarks
                     break;
                 case BenchmarkOperation.StockLevel:
                     // RUNNING STOCK LEVEL TRANSACTION
-                    var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, WarehouseId);
+                    var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, RobotWarehouseId);
                     var threshold = random.Next(10, 20);
                     op = new StockLevel
                     {
-                        WarehouseId = WarehouseId,
+                        WarehouseId = RobotWarehouseId,
                         DistrictId = districtId,
                         Threshold = threshold,
                         ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets

@@ -19,7 +19,6 @@ namespace TPCC.Operations.Order
             for (int i = 0; i < OrderLineCount; i++)
             {
                 OrderLine OrderLine = new OrderLine();
-                // ToDo: simulate the case where a remote warehouse ID is selected (spec 2.4.1.5)
                 int ItemNumber;
                 if (IsDebugTest)
                 {
@@ -52,21 +51,10 @@ namespace TPCC.Operations.Order
                         OrderLine.Quantity = localrandom.Next(1, 10);
                 }
                 else
-                {
                     // 1% of the times, the orderline has to be supplied by a remote warehouse.
-                    if (localrandom.Next(1, 101) == 1)
-                    {
-                        int servingWarehouseNumber;
-                        var warehouseNumber = Support.getWarehouseNumberFromId(WarehouseId);
-                        do
-                            servingWarehouseNumber = localrandom.Next(0, NumberOfWarehouses);
-                        while (servingWarehouseNumber == warehouseNumber);
-                        OrderLine.SupplyingWarehouseId = Support.createWarehouseId(servingWarehouseNumber);
-
-                    }
-                    else
-                        OrderLine.SupplyingWarehouseId = WarehouseId;
-                }
+                    OrderLine.SupplyingWarehouseId = Support.getRandomWarehouseId(WarehouseId, NumberOfWarehouses, 1);
+                    
+              
 
                 OrderLines.Add(OrderLine);
             }
