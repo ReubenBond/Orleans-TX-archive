@@ -72,12 +72,35 @@ namespace TPCC.Operations
             return CustomerId.Substring(CustomerId.Length - customerdStringSize);
         }
 
+        // return, with "probability", a different warehouse Id than "localWarehouseId,
+        // for a given NumberOfWarehouses
+        public static string getRandomWarehouseId(string localWarehouseId, int NumberOfWarehouses, int probability)
+        {
+            Random random = new Random();
+            if (random.Next(1, 101) <= probability)
+            {
+                int servingWarehouseNumber;
+                var warehouseNumber = Support.getWarehouseNumberFromId(localWarehouseId);
+                do
+                    servingWarehouseNumber = random.Next(0, NumberOfWarehouses);
+                while (servingWarehouseNumber == warehouseNumber);
+                return Support.createWarehouseId(servingWarehouseNumber);
+
+            }
+            else
+                return localWarehouseId;
+        }
+
         public static int getWarehouseNumberFromId(string WarehouseId)
         {
             return Convert.ToInt16(WarehouseId.Substring(WarehouseId.Length - warehouseIdStringSize));
         }
 
-        
+        public static int getDistrictNumberFromId(string districtId)
+        {
+            return Convert.ToInt16(districtId.Substring(districtId.Length - districtIdStringSize));
+        }
+
 
         public static string createOrderId(string DistrictId, int Ordernumber)
         {
