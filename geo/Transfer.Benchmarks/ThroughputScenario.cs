@@ -12,10 +12,11 @@ using Transfer.Operations.Bank;
 using GeoBenchmarks.Operations;
 using Accounts.Interfaces;
 using Accounts.Grains;
+using GeoBenchmarks.Common.Runtime;
 
 namespace Transfer.Benchmarks
 {
-    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName
+    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName, IOrleansLogLevels
     {
         public ThroughputParameters parameters;
 
@@ -39,7 +40,9 @@ namespace Transfer.Benchmarks
         public string Name => parameters.ToString();
 
         public override TestConfiguration Configuration => configuration;
-        
+
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels => parameters.OrleansLogLevels;
+
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters, NumRobots);
@@ -47,13 +50,6 @@ namespace Transfer.Benchmarks
             context.Trace("depositing initial money...");
 
             await robot.DepositInitialMoney(context);
-
-            if (context.RobotNumber == 0)
-            {
-                context.Trace("setting log levels...");
-                await Initialization.SetLogLevels(parameters, context.Trace);
-            }
-
 
             context.Trace("done.");
 

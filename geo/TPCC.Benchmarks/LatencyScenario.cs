@@ -14,10 +14,11 @@ using Newtonsoft.Json.Converters;
 using Orleans.Runtime;
 using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Templates;
+using GeoBenchmarks.Common.Runtime;
 
 namespace TPCC.Benchmarks
 {
-    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName
+    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName, IOrleansLogLevels
     {
         public LatencyParameters parameters;
 
@@ -41,6 +42,8 @@ namespace TPCC.Benchmarks
         }
 
         public string Name => parameters.ToString();
+
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels => parameters.OrleansLogLevels;
 
         public enum LatencyCategories
         {
@@ -117,7 +120,7 @@ namespace TPCC.Benchmarks
             private LatencyParameters parameters;
             private IRobotContext tracer = null;
 
-            public async Task Setup(IRobotContext context, LatencyParameters parameters)
+            public Task Setup(IRobotContext context, LatencyParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
@@ -125,15 +128,11 @@ namespace TPCC.Benchmarks
                 if (parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops))
                     tracer = context;
 
-                if (context.RobotNumber == 0)
-                {
-                    context.Trace("setting log levels...");
-                    await Initialization.SetLogLevels(parameters, context.Trace);
-                }
-
                 context.Trace("done.");
 
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
+
+                return Task.CompletedTask;
 
             }
 

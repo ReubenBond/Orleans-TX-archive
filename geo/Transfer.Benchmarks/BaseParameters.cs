@@ -77,27 +77,33 @@ namespace Transfer.Benchmarks
         public const char TraceTransactionParticipantsVerbose = 'P';
         public const char TraceTransactionAgent = 'a';
         public const char TraceStorage = 's';
+        public const char TraceOperations = 'o';
 
-        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels()
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels
         {
+            get
+            {
 
-            var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
+                var oSeverity = TraceFlags.Contains(BaseParameters.TraceOperations) ? Severity.Verbose : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("Operations", oSeverity);
 
-            var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
+                var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
 
-            var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) 
-                || TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose)
-                ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
-            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
+                var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
 
-            var nSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose) ? Severity.Verbose2 :
-               TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", nSeverity);
+                var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants)
+                    || TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose)
+                    ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
 
+                var nSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose) ? Severity.Verbose2 :
+                   TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", nSeverity);
+
+            }
         }
-
     }
 }

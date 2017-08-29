@@ -121,6 +121,24 @@ namespace GeoBenchmarks.Common.Templates
                         }
                     context.Trace("Setup Completed.");
                 }
+                if (this is IOrleansLogLevels)
+                {
+                    context.Trace($"Setting Log Levels...");
+                    var answer = await context.RunRobot(0, "setloglevels");
+                    if (answer != "ok")
+                    {
+                        context.Trace("error: " + answer);
+                        throw new Exception("Setting log levels failed");
+                    }
+                    context.Trace($"Done.");
+                }
+                RuntimeCounters counters1;
+                {
+                    context.Trace($"Reading Runtime Counters...");
+                    var json = await context.RunRobot(0, "readcounters");
+                    counters1 = JsonConvert.DeserializeObject<RuntimeCounters>(json);
+                    context.Trace($"ActivationCount={counters1.ActivationCount}");
+                }
                 {
                     context.Trace($"Run {NumRobots} Robots at {DateTime.UtcNow}...");
                     var tasks = new Task<string>[NumRobots];
@@ -129,6 +147,15 @@ namespace GeoBenchmarks.Common.Templates
                     await Task.WhenAll(tasks).WithTimeout(RunTimeout + TimeSpan.FromSeconds(10), "run robots").WithCancellation(token);
                     context.Trace("Experiment Completed.");
                     result = CollectResults(context, tasks);
+                }
+                RuntimeCounters counters2;
+                {
+                    context.Trace($"Reading Runtime Counters...");
+                    var json = await context.RunRobot(0, "readcounters");
+                    counters2 = JsonConvert.DeserializeObject<RuntimeCounters>(json);
+                    long messages = counters2.SentMessages - counters1.SentMessages;
+                    long activationCountDelta = counters2.ActivationCount - counters1.ActivationCount;
+                    context.Trace($"Messages={messages} ActivationCountDelta={activationCountDelta}");
                 }
                 {
                     context.Trace($"Cleanup {NumRobots} Robots at {DateTime.UtcNow}...");
@@ -144,6 +171,17 @@ namespace GeoBenchmarks.Common.Templates
                         }
                     context.Trace("Cleanup Completed.");
                 }
+                //{
+                //    await Task.Delay(TimeSpan.FromSeconds(2));
+                //    context.Trace($"Deactivating Grains...");
+                //    var answer = await context.RunRobot(0, "deactivate");
+                //    if (answer != "ok")
+                //    {
+                //        context.Trace("error: " + answer);
+                //        throw new Exception("Deactivating Grains failed");
+                //    }
+                //    context.Trace($"Done.");
+                //}
                 return result;
             }
             finally
@@ -267,6 +305,26 @@ namespace GeoBenchmarks.Common.Templates
                 return "ok";
             }
 
+            else if (args == "setloglevels")
+            {
+                await LogLevels.SetLogLevels((IOrleansLogLevels)this, context.Trace);
+                return "ok";
+            }
+
+            else if (args == "readcounters")
+            {
+                var counters = await RuntimeCounters.ReadRuntimeCounters(context.Trace);
+                return JsonConvert.SerializeObject(counters, serializerSettings);
+            }
+
+            else if (args == "deactivate")
+            {
+                var mgtgrain = GrainClient.GrainFactory.GetGrain<Orleans.Runtime.IManagementGrain>(0);
+                var hosts = (await mgtgrain.GetHosts(true)).Keys.ToArray();
+                await mgtgrain.ForceActivationCollection(TimeSpan.FromSeconds(2));
+                return "ok";
+            }
+
             else
             {
                 return "invalid arg";
@@ -333,13 +391,14 @@ namespace GeoBenchmarks.Common.Templates
                 }
             }
 
-            var serializerSettings = new JsonSerializerSettings()
-            {
-                TypeNameHandling = TypeNameHandling.None
-            };
+           
             return JsonConvert.SerializeObject(result, serializerSettings);
         }
-    
+
+        static JsonSerializerSettings serializerSettings = new JsonSerializerSettings()
+        {
+            TypeNameHandling = TypeNameHandling.None
+        };
 
         #endregion
     }
