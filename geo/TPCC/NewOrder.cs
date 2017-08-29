@@ -86,7 +86,7 @@ namespace TPCC.Operations
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
                 GetStockInfoTasks.Add(context.Perform(new StockBucket.UpdateStock()
                 {
-                    StockBucketId = Support.getBucketForItem(OL.ItemId, ItemsPerBucket, 'S'),
+                    StockBucketId = Support.getStockBucket(OL.ItemId, ItemsPerBucket, WarehouseId),
                     ItemId = OL.ItemId,
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
@@ -103,8 +103,7 @@ namespace TPCC.Operations
             {
                 GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetAndUpdateItemInfo()
                 {
-                    ItemBucketId = Support.getBucketForItem(OrderLine.ItemId, ItemsPerBucket, 'I'),
-
+                    ItemBucketId = Support.getItemBucket(OrderLine.ItemId, ItemsPerBucket),
                     StockData = GetStockInfoTasks[i].Result.Item1,
                     itemId = OrderLine.ItemId
                 }));

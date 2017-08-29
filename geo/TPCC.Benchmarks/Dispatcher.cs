@@ -95,8 +95,7 @@ namespace TPCC.Benchmarks
                         DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), RobotWarehouseId);
                         IsLocal = false;
                     }
-
-
+                    
                     double AmountPayed = (double)random.Next(1, 5000);
                     DateTime PaymentDate = DateTime.Now;
                     IsLocal = true; // TODO: change this when we suppport multiple warehouses.

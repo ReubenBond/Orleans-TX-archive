@@ -28,7 +28,7 @@ namespace TPCC.Operations.Order
                 {
                     ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
                 }
-                OrderLine.ItemId = WarehouseId + "-I" + ItemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
+                OrderLine.ItemId = Support.createItemIdFromNumber(ItemNumber);
                 OrderLine.Quantity = localrandom.Next(1, 10);
                 OrderLine.EntryDate = NewOrderDateTime;
 

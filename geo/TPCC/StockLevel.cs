@@ -58,7 +58,7 @@ namespace TPCC.Operations
             {
                 getStockTasks.Add(context.Perform(new StockBucket.GetItemStock()
                 {
-                    StockBucketId = Support.getBucketForItem(itemId, ItemsPerBucket, 'S'),
+                    StockBucketId = Support.getStockBucket(itemId, ItemsPerBucket, WarehouseId),
                     itemId = itemId
                 }));
             }

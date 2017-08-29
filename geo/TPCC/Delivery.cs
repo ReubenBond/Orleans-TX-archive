@@ -55,6 +55,7 @@ namespace TPCC.Operations
                 // access each order and mark their order lines as delivered.
                 ProcessOrderTasks.Add(context.Perform(new Order.ProcessOrder()
                 {
+                    warehouseId = WarehouseId,
                     OrderId = Task.Result,
                     DeliveryDateTime = DeliveryDateTime,
                     CarrierId = CarrierId,

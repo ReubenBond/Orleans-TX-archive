@@ -30,23 +30,36 @@ namespace TPCC.Operations
         }
 
         // returns, for a given input ItemBucketId,
-        // the stockbucketId that contains its stock info.
-        public static string getBucketForItem(string ItemId, int ItemsPerBucket, char KindOfBucket)
+        // the item that contains its info.
+        public static string getItemBucket(string ItemId, int ItemsPerBucket)
         {
-            string warehouseId = ItemId.Substring(0, warehouseIdStringSize + 1);
             int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
-            if (KindOfBucket == 'S') //stock bucket
-                return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
-            else
-                if (KindOfBucket == 'I') // item bucket
-                    return warehouseId + "-IB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
-            else
-                throw new Exception($"Support.GetBucketForItem called with wrong KindOfBucket parameter = {KindOfBucket}; only accepts I (item) or S(stock)");
+            return "IB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
         }
-        public static string createItemIdFromNumber(int itemNumber, string warehouseId)
+
+        // returns, for a given input item and warehouse,
+        // the stockbucketId that contains its stock info.
+        public static string getStockBucket(string ItemId, int ItemsPerBucket, string warehouseId)
         {
-            return warehouseId + "-I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
+            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
+            return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
         }
+
+        public static string createItemIdFromNumber(int itemNumber)
+        {
+            return "I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
+        }
+
+        public static string createItemBucketIdFromNumber(int bucketNumber)
+        {
+            return "IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+        }
+
+        public static string createStockBucketIdFromNumber(int bucketNumber, string warehouseId)
+        {
+            return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+        }
+       
 
         public static string createCustomerId(int CustomerNumber, string districtId)
         {

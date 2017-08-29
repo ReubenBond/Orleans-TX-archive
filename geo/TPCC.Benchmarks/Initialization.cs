@@ -78,7 +78,7 @@ namespace TPCC.Benchmarks
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 context.Trace($"Robot {context.RobotNumber} Creating Districts in " + warehouseId + "...");
-                
+
                 for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
                 {
                     // create new order list including the last 30% of the new orders created by the new order population.
@@ -131,6 +131,7 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> PopulateItemsAndStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
+            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
             int initialized = 0;
@@ -139,29 +140,78 @@ namespace TPCC.Benchmarks
             string Data;
             string[] StockDistrictInfo = new string[10];
 
+            //Populate items.
+            context.Trace($"Robot {context.RobotNumber} Populating Items...");
+            // PARALALLELIZE BUCKET CREATION PER ROBOT
+            for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
+            {
+                var ItemBucketId = Support.createItemBucketIdFromNumber(bucketNumber);
+                var ItemBucket = new SortedDictionary<string, ItemLine>();
+
+                for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
+                {
+                    var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
+                    var itemId = Support.createItemIdFromNumber(itemNumber);
+
+                    // CREATE ITEM LINE
+                    if (rnd.Next(1, 100) <= 10)
+                    { // the item is "original" 10% of the times
+                        Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
+                    }
+                    else
+                    { // the item is not original
+                        Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
+                    }
+                    var ItemLine = new ItemLine
+                    {
+                        ImageId = rnd.Next(1, 10000).ToString(),
+                        ItemName = itemId + "fill toreach 24",
+                        ItemPrice = (double)rnd.Next(1, 100),
+                        ItemData = Data,
+                    };
+                    ItemBucket.Add(itemId, ItemLine);
+                }
+                var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
+                {
+                    ItemBucketId = ItemBucketId,
+                    ItemDict = ItemBucket
+                };
+                await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
+
+                if (parameters.commentsOn)
+                {
+                    context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
+                    foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
+                    {
+                        context.Trace($"Key = {kvp.ToString()}, " +
+                            $"ImageId = {kvp.Value.ImageId}, " +
+                            $"ItemData = {kvp.Value.ItemData}, " +
+                            $"ItemName = {kvp.Value.ItemName}, " +
+                            $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
+                            $"");
+                    }
+                }
+            }
+
+            // now create stock buckets per warehouse.
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
                 context.Trace($"Robot {context.RobotNumber} Populating Stock for warehouse " + warehouseId + "...");
                 for (int i = 0; i < parameters.NumberOfDistricts; i++)
                 {
-                    StockDistrictInfo[i] = i.ToString().PadLeft(24, warehouseId[warehouseId.Length-1]);
+                    StockDistrictInfo[i] = i.ToString().PadLeft(24, warehouseId[warehouseId.Length - 1]);
                 }
-                int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
-
                 // PARALALLELIZE BUCKET CREATION PER ROBOT
                 for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
                 {
-                    var StockBucketId = warehouseId + "-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+                    var StockBucketId = Support.createStockBucketIdFromNumber(bucketNumber, warehouseId);
                     SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
-
-                    var ItemBucketId = warehouseId + "-IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
-                    SortedDictionary<string, ItemLine> ItemBucket = new SortedDictionary<string, ItemLine>();
 
                     for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                     {
                         var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
-                        var itemId = Support.createItemIdFromNumber(itemNumber, warehouseId);
+                        var itemId = Support.createItemIdFromNumber(itemNumber);
 
                         // CREATE STOCK LINE
                         if (rnd.Next(1, 100) <= 10)
@@ -188,74 +238,34 @@ namespace TPCC.Benchmarks
                         StockBucket.Add(itemId, StockLine);
 
 
-                        // CREATE ITEM LINE
-                        if (rnd.Next(1, 100) <= 10)
-                        { // the item is "original" 10% of the times
-                            Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
-                        }
-                        else
-                        { // the item is not original
-                            Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
-                        }
-                        var ItemLine = new ItemLine
+
+
+                        var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
                         {
-                            ImageId = rnd.Next(1, 10000).ToString(),
-                            ItemName = itemId + "fill toreach 24",
-                            ItemPrice = (double)rnd.Next(1, 100),
-                            ItemData = Data,
+                            StockBucketId = StockBucketId,
+                            ItemStockDict = StockBucket
                         };
-                        ItemBucket.Add(itemId, ItemLine);
-                    }
+                        await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                    var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
-                    {
-                        StockBucketId = StockBucketId,
-                        ItemStockDict = StockBucket
-                    };
-                    await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
-
-                    if (parameters.commentsOn)
-                    {
-                        context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                        foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                        if (parameters.commentsOn)
                         {
-                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                            context.Trace($"Key = {kvp.ToString()}, " +
-                                $"OrderCount = {kvp.Value.OrderCount}, " +
-                                $"Quantity = {kvp.Value.Quantity}, " +
-                                $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                                $"StockData = {kvp.Value.StockData}, " +
-                                $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
-                                $"");
+                            context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                            foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                            {
+                                //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                                context.Trace($"Key = {kvp.ToString()}, " +
+                                    $"OrderCount = {kvp.Value.OrderCount}, " +
+                                    $"Quantity = {kvp.Value.Quantity}, " +
+                                    $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                                    $"StockData = {kvp.Value.StockData}, " +
+                                    $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                                    $"");
+                            }
                         }
+                        initialized++;
                     }
-
-                    var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
-                    {
-                        ItemBucketId = ItemBucketId,
-                        ItemDict = ItemBucket
-                    };
-                    await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
-
-                    if (parameters.commentsOn)
-                    {
-                        context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
-                        foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
-                        {
-                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                            context.Trace($"Key = {kvp.ToString()}, " +
-                                $"ImageId = {kvp.Value.ImageId}, " +
-                                $"ItemData = {kvp.Value.ItemData}, " +
-                                $"ItemName = {kvp.Value.ItemName}, " +
-                                $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
-                                $"");
-                        }
-                    }
-
-                    initialized++;
                 }
             }
-
             await Task.WhenAll(CreationTasks);
             foreach (Task<bool> Task in CreationTasks)
             {
