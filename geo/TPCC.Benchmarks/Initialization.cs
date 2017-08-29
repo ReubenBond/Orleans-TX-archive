@@ -71,49 +71,53 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> CreateDistricts(ITracingRobotContext context, BaseParameters parameters, int numRobots)
         {
-            string warehouseId = "W00";
-            Random rnd = new Random();
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-            context.Trace($"Robot {context.RobotNumber} Creating Districts in W00...");
             List<Task> DistrictCreationTasks = new List<Task>();
-            for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
+            for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
-                // create new order list including the last 30% of the new orders created by the new order population.
-                List<string> NewOrdersPerDistrictList = new List<string>();
-                for (int orderNumber = parameters.CustomersPerDistrict * 7 / 10; orderNumber < parameters.CustomersPerDistrict; orderNumber++)
+                string warehouseId = Support.createWarehouseId(warehouseNumber);
+                Random rnd = new Random();
+                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+                context.Trace($"Robot {context.RobotNumber} Creating Districts in " + warehouseId + "...");
+                
+                for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
                 {
-                    NewOrdersPerDistrictList.Add(Support.createOrderId(Support.createDistrictId(districtNumber, warehouseId), orderNumber));
+                    // create new order list including the last 30% of the new orders created by the new order population.
+                    List<string> NewOrdersPerDistrictList = new List<string>();
+                    for (int orderNumber = parameters.CustomersPerDistrict * 7 / 10; orderNumber < parameters.CustomersPerDistrict; orderNumber++)
+                    {
+                        NewOrdersPerDistrictList.Add(Support.createOrderId(Support.createDistrictId(districtNumber, warehouseId), orderNumber));
+                    }
+                    var districtId = Support.createDistrictId(districtNumber, warehouseId);
+                    var DistrictCreationOp = new Operations.District.CreateDistrict
+                    {
+                        DistrictId = warehouseId + "-D" + districtNumber.ToString(),
+                        Name = "District0" + (districtNumber).ToString(),
+                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
+                        City = "Sammamish City 000" + (districtNumber).ToString(),
+                        State = "WA",
+                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                        Tax = (double)rnd.Next(0, 2000) / 10000,
+                        Balance = 30000.00,
+                        NextOrderId = parameters.CustomersPerDistrict,
+                    };
+                    DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
+
+                    var DistrictOrderQueueCreationTask = new Operations.DistrictNewOrderQueue.Create
+                    {
+                        NewDistrictOrderQueueId = Support.DistrictQueue(districtId),
+                        NewOrderQueue = new Queue<string>(NewOrdersPerDistrictList),
+                    };
+                    DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderQueueCreationTask));
+
+                    var DistrictOrderListCreationTask = new Operations.DistrictOrderList.Create
+                    {
+                        DistrictOrderListId = Support.DistrictOrderList(districtId),
+                        OrderIdList = NewOrdersPerDistrictList
+                    };
+                    DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderListCreationTask));
+
                 }
-                var districtId = Support.createDistrictId(districtNumber, warehouseId);
-                var DistrictCreationOp = new Operations.District.CreateDistrict
-                {
-                    DistrictId = "W00-D" + districtNumber.ToString(),
-                    Name = "District0" + (districtNumber).ToString(),
-                    Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                    Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), '0'),
-                    City = "Sammamish City 000" + (districtNumber).ToString(),
-                    State = "WA",
-                    Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                    Tax = (double)rnd.Next(0, 2000) / 10000,
-                    Balance = 30000.00,
-                    NextOrderId = parameters.CustomersPerDistrict,
-                };
-                DistrictCreationTasks.Add(operationsContext.Perform(DistrictCreationOp));
-
-                var DistrictOrderQueueCreationTask = new Operations.DistrictNewOrderQueue.Create
-                {
-                    NewDistrictOrderQueueId = Support.DistrictQueue(districtId),
-                    NewOrderQueue = new Queue<string>(NewOrdersPerDistrictList),
-                };
-                DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderQueueCreationTask));
-
-                var DistrictOrderListCreationTask = new Operations.DistrictOrderList.Create
-                {
-                    DistrictOrderListId = Support.DistrictOrderList(districtId),
-                    OrderIdList = NewOrdersPerDistrictList
-                };
-                DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderListCreationTask));
-
             }
             await Task.WhenAll(DistrictCreationTasks);
             context.Trace($"Done with District creation.");
@@ -127,129 +131,129 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> PopulateItemsAndStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            context.Trace($"Robot {context.RobotNumber} Populating Stock...");
-
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-
             var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
-
             int initialized = 0;
-
             var stopwatch = new Stopwatch();
-
             Random rnd = new Random();
             string Data;
             string[] StockDistrictInfo = new string[10];
-            for (int i = 0; i < parameters.NumberOfDistricts; i++)
+
+            for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
-                StockDistrictInfo[i] = i.ToString().PadLeft(24, '0');
-            }
-            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
-
-            // PARALALLELIZE BUCKET CREATION PER ROBOT
-            for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
-            {
-                var StockBucketId = "W00-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
-                SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
-
-                var ItemBucketId = "W00-IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
-                SortedDictionary<string, ItemLine> ItemBucket = new SortedDictionary<string, ItemLine>();
-
-                for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
+                var warehouseId = Support.createWarehouseId(warehouseNumber);
+                context.Trace($"Robot {context.RobotNumber} Populating Stock for warehouse " + warehouseId + "...");
+                for (int i = 0; i < parameters.NumberOfDistricts; i++)
                 {
-                    var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
-                    var itemId = Support.createItemIdFromNumber(itemNumber, "W00");
+                    StockDistrictInfo[i] = i.ToString().PadLeft(24, warehouseId[warehouseId.Length-1]);
+                }
+                int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
 
-                    // CREATE STOCK LINE
-                    if (rnd.Next(1, 100) <= 10)
+                // PARALALLELIZE BUCKET CREATION PER ROBOT
+                for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
+                {
+                    var StockBucketId = warehouseId + "-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+                    SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
+
+                    var ItemBucketId = warehouseId + "-IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
+                    SortedDictionary<string, ItemLine> ItemBucket = new SortedDictionary<string, ItemLine>();
+
+                    for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                     {
-                        // the Stock is "original" 10% of the times
-                        // meaning that it contains the "original" substring in its desctription.
-                        Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
-                    }
-                    else
-                    { // the Stock is not original
-                        Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
+                        var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
+                        var itemId = Support.createItemIdFromNumber(itemNumber, warehouseId);
+
+                        // CREATE STOCK LINE
+                        if (rnd.Next(1, 100) <= 10)
+                        {
+                            // the Stock is "original" 10% of the times
+                            // meaning that it contains the "original" substring in its desctription.
+                            Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
+                        }
+                        else
+                        { // the Stock is not original
+                            Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
+                        }
+
+                        var StockLine = new StockLine
+                        {
+                            Quantity = rnd.Next(10, 100),
+                            StockInfoPerDistrict = StockDistrictInfo.ToList<string>(),
+                            YTD = 0,
+                            OrderCount = 0,
+                            RemoteCount = 0,
+                            StockData = Data,
+                        };
+
+                        StockBucket.Add(itemId, StockLine);
+
+
+                        // CREATE ITEM LINE
+                        if (rnd.Next(1, 100) <= 10)
+                        { // the item is "original" 10% of the times
+                            Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
+                        }
+                        else
+                        { // the item is not original
+                            Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
+                        }
+                        var ItemLine = new ItemLine
+                        {
+                            ImageId = rnd.Next(1, 10000).ToString(),
+                            ItemName = itemId + "fill toreach 24",
+                            ItemPrice = (double)rnd.Next(1, 100),
+                            ItemData = Data,
+                        };
+                        ItemBucket.Add(itemId, ItemLine);
                     }
 
-                    var StockLine = new StockLine
+                    var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
                     {
-                        Quantity = rnd.Next(10, 100),
-                        StockInfoPerDistrict = StockDistrictInfo.ToList<string>(),
-                        YTD = 0,
-                        OrderCount = 0,
-                        RemoteCount = 0,
-                        StockData = Data,
+                        StockBucketId = StockBucketId,
+                        ItemStockDict = StockBucket
                     };
+                    await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                    StockBucket.Add(itemId, StockLine);
-
-
-                    // CREATE ITEM LINE
-                    if (rnd.Next(1, 100) <= 10)
-                    { // the item is "original" 10% of the times
-                        Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
-                    }
-                    else
-                    { // the item is not original
-                        Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
-                    }
-                    var ItemLine = new ItemLine
+                    if (parameters.commentsOn)
                     {
-                        ImageId = rnd.Next(1, 10000).ToString(),
-                        ItemName = itemId + "fill toreach 24",
-                        ItemPrice = (double)rnd.Next(1, 100),
-                        ItemData = Data,
+                        context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                        foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                        {
+                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                            context.Trace($"Key = {kvp.ToString()}, " +
+                                $"OrderCount = {kvp.Value.OrderCount}, " +
+                                $"Quantity = {kvp.Value.Quantity}, " +
+                                $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                                $"StockData = {kvp.Value.StockData}, " +
+                                $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                                $"");
+                        }
+                    }
+
+                    var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
+                    {
+                        ItemBucketId = ItemBucketId,
+                        ItemDict = ItemBucket
                     };
-                    ItemBucket.Add(itemId, ItemLine);
-                }
+                    await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
 
-                var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
-                {
-                    StockBucketId = StockBucketId,
-                    ItemStockDict = StockBucket
-                };
-                await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
-
-                if (parameters.commentsOn)
-                {
-                    context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                    foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                    if (parameters.commentsOn)
                     {
-                        //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                        context.Trace($"Key = {kvp.ToString()}, " +
-                            $"OrderCount = {kvp.Value.OrderCount}, " +
-                            $"Quantity = {kvp.Value.Quantity}, " +
-                            $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                            $"StockData = {kvp.Value.StockData}, " +
-                            $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
-                            $"");
+                        context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
+                        foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
+                        {
+                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                            context.Trace($"Key = {kvp.ToString()}, " +
+                                $"ImageId = {kvp.Value.ImageId}, " +
+                                $"ItemData = {kvp.Value.ItemData}, " +
+                                $"ItemName = {kvp.Value.ItemName}, " +
+                                $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
+                                $"");
+                        }
                     }
+
+                    initialized++;
                 }
-
-                var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
-                {
-                    ItemBucketId = ItemBucketId,
-                    ItemDict = ItemBucket
-                };
-                await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
-
-                if (parameters.commentsOn)
-                {
-                    context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
-                    foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
-                    {
-                        //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                        context.Trace($"Key = {kvp.ToString()}, " +
-                            $"ImageId = {kvp.Value.ImageId}, " +
-                            $"ItemData = {kvp.Value.ItemData}, " +
-                            $"ItemName = {kvp.Value.ItemName}, " +
-                            $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
-                            $"");
-                    }
-                }
-
-                initialized++;
             }
 
             await Task.WhenAll(CreationTasks);
@@ -294,82 +298,85 @@ namespace TPCC.Benchmarks
             string LastName;
             string LastNameCode;
 
-            for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+            for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
-                for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
+                var warehouseId = Support.createWarehouseId(warehouseNumber);
+                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
                 {
-                    if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
+                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
                     {
-                        LastNameCode = customerNumberInDistrict.ToString().PadLeft(3, '0');
+                        if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
+                        {
+                            LastNameCode = customerNumberInDistrict.ToString().PadLeft(3, '0');
+                        }
+                        else
+                        {
+                            var RandomNumber = Support.NURand(rnd, 1, 255, 0, 999);
+                            LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
+                        }
+                        //LastName = LastNameCode;
+                        LastName = names[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
+                                names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
+                                names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
+
+
+
+                        if (rnd.Next(1, 100) <= 10)
+                        {
+                            CreditLimitProbability = "GC";
+                        }
+                        else
+                        {
+                            CreditLimitProbability = "BC";
+                        }
+
+                        var CustomerInfo = new Operations.Customer.CustomerInfo
+                        {
+
+                            LastName = LastName,
+                            MiddleName = "OE",
+                            FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+                            Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                            Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
+                            City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
+                            Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
+                            Phone = customerNumberInDistrict.ToString().PadLeft(16, 'P'),
+                            Since = DateTime.Now,
+                            Credit = CreditLimitProbability,
+                            CreditLimit = 50000.00,
+                            Discount = rnd.Next(0, 5) / 10.00,
+                            Balance = -10.00,
+                            State = "WA"
+
+                        };
+
+                        var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                        {
+                            CustomerId = warehouseId + "-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
+                            CustomerInfo = CustomerInfo,
+                            YTD = 10.00,
+                            paymentCount = 1,
+                            deliveryCount = 0,
+                            Data = customerNumberInDistrict.ToString().PadLeft(rnd.Next(300, 500), 'D'),
+                        };
+                        await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
+
+                        var HistoryCreationOp = new Operations.History.CreateHistoryLine
+                        {
+                            HistoryId = warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
+                            HistoryAmount = 10,
+                            HistoryData = customerNumberInDistrict.ToString().PadLeft(rnd.Next(12, 24), 'H'),
+                            isInit = true
+                        };
+                        await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(HistoryCreationOp));
+
+                        context.Trace($"Creating customer: {warehouseId + "-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
+                        context.Trace($"Creating history: {warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
+                        initialized++;
+
                     }
-                    else
-                    {
-                        var RandomNumber = Support.NURand(rnd, 1, 255, 0, 999);
-                        LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
-                    }
-                    //LastName = LastNameCode;
-                    LastName = names[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
-                            names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
-                            names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
-
-
-
-                    if (rnd.Next(1, 100) <= 10)
-                    {
-                        CreditLimitProbability = "GC";
-                    }
-                    else
-                    {
-                        CreditLimitProbability = "BC";
-                    }
-
-                    var CustomerInfo = new Operations.Customer.CustomerInfo
-                    {
-
-                        LastName = LastName,
-                        MiddleName = "OE",
-                        FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F'),
-                        Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
-                        Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
-                        City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
-                        Zip = rnd.Next(0, 9999).ToString().PadLeft(4, '0') + "11111",
-                        Phone = customerNumberInDistrict.ToString().PadLeft(16, 'P'),
-                        Since = DateTime.Now,
-                        Credit = CreditLimitProbability,
-                        CreditLimit = 50000.00,
-                        Discount = rnd.Next(0, 5) / 10.00,
-                        Balance = -10.00,
-                        State = "WA"
-
-                    };
-
-                    var CustomerCreationOp = new Operations.Customer.CreateCustomer
-                    {
-                        CustomerId = "W00-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
-                        CustomerInfo = CustomerInfo,
-                        YTD = 10.00,
-                        paymentCount = 1,
-                        deliveryCount = 0,
-                        Data = customerNumberInDistrict.ToString().PadLeft(rnd.Next(300, 500), 'D'),
-                    };
-                    await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
-
-                    var HistoryCreationOp = new Operations.History.CreateHistoryLine
-                    {
-                        HistoryId = "W00-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
-                        HistoryAmount = 10,
-                        HistoryData = customerNumberInDistrict.ToString().PadLeft(rnd.Next(12, 24), 'H'),
-                        isInit = true
-                    };
-                    await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(HistoryCreationOp));
-
-                    context.Trace($"Creating customer: {"W00-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
-                    context.Trace($"Creating history: {"W00-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
-                    initialized++;
-
                 }
             }
-
             await Task.WhenAll(customerAndHistoryCreationTasks);
             foreach (Task Task in customerAndHistoryCreationTasks)
             {
@@ -423,70 +430,64 @@ namespace TPCC.Benchmarks
             var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
             var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Tuple<double, string, string>>>(maxConcurrency);
             bool IsLocal = true;
-            double TotalOrderAmount = 0;
             Random localrandom = new Random();
-            string WarehouseId = "W00";
-            for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+            for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
-                var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
+                var WarehouseId = Support.createWarehouseId(warehouseNumber);
+                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
                 {
-                    var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
-                    var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
-                    DateTime NewOrderDateTime = DateTime.Now;
-                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
-
-                    foreach (OrderLine orderLine in OrderLines)
-                        TotalOrderAmount += orderLine.Amount;
-
-                    string CarrierId = null;
-                    if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10)
-                        CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
-
-                    if (parameters.commentsOn)
+                    var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
+                    for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
                     {
-                        context.Trace($"Populating new order " +
-                            $"with OrderId {NewOrderId}," +
-                            $"DistrictId {DistrictId}," +
-                            $"CarrierId {CarrierId}," +
-                            $"CustomerId {CustomerId}," +
-                            $"TotalAmount {TotalOrderAmount}," +
-                            $".");
-                        //foreach (OrderLine o in OrderLines)
-                        //{
-                        //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                        //}
+                        var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
+                        var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
+                        DateTime NewOrderDateTime = DateTime.Now;
+                        List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                        var TotalOrderAmount = 0.00;
+                        foreach (OrderLine orderLine in OrderLines)
+                            TotalOrderAmount += orderLine.Amount;
+
+                        string CarrierId = null;
+                        if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10)
+                            CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
+
+                        if (parameters.commentsOn)
+                        {
+                            context.Trace($"Populating new order " +
+                                $"with OrderId {NewOrderId}," +
+                                $"DistrictId {DistrictId}," +
+                                $"CarrierId {CarrierId}," +
+                                $"CustomerId {CustomerId}," +
+                                $"TotalAmount {TotalOrderAmount}," +
+                                $".");
+                            //foreach (OrderLine o in OrderLines)
+                            //{
+                            //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                            //}
+                        }
+                        await operationsContext.Perform(new Operations.Order.Create()
+                        {
+                            OrderId = NewOrderId,
+                            DistrictId = DistrictId,
+                            CustomerId = CustomerId,
+                            AllLocal = IsLocal,
+                            OrderLines = OrderLines,
+                            TotalAmount = TotalOrderAmount,
+                            CarrierId = CarrierId
+                        });
+
+                        // update the customer's latest order id, needed by the order-status transaction.
+                        await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
+                        {
+                            NewOrderId = NewOrderId,
+                            CustomerId = CustomerId
+                        }));
+
                     }
-                    await operationsContext.Perform(new Operations.Order.Create()
-                    {
-                        OrderId = NewOrderId,
-                        DistrictId = DistrictId,
-                        CustomerId = CustomerId,
-                        AllLocal = IsLocal,
-                        OrderLines = OrderLines,
-                        TotalAmount = TotalOrderAmount,
-                        CarrierId = CarrierId
-                    });
-
-                    // update the customer's latest order id, needed by the order-status transaction.
-                    await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
-                    {
-                        NewOrderId = NewOrderId,
-                        CustomerId = CustomerId
-                    }));
 
                 }
-
             }
             await Task.WhenAll(OrderCreationTasks);
-            foreach (Task<Tuple<bool, string>> Task in OrderCreationTasks)
-            {
-                if (!Task.Result.Item1)
-                {
-                    context.Trace($"Error while creating orders: {Task.Result.Item2}");
-                    return false;
-                }
-            }
             await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
             foreach (Task<Tuple<double, string, string>> Task in CustomerUpdateLatestOrderIdTasks)
             {
