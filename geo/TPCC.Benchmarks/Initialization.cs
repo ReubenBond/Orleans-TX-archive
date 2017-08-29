@@ -429,7 +429,7 @@ namespace TPCC.Benchmarks
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
             var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Tuple<double, string, string>>>(maxConcurrency);
-            bool IsLocal = true;
+            bool IsLocal = true; // all init orders are local according to spec.
             Random localrandom = new Random();
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
@@ -442,9 +442,9 @@ namespace TPCC.Benchmarks
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                         DateTime NewOrderDateTime = DateTime.Now;
-                        List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                        Tuple<List<OrderLine>, bool> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
                         var TotalOrderAmount = 0.00;
-                        foreach (OrderLine orderLine in OrderLines)
+                        foreach (OrderLine orderLine in OrderLines.Item1)
                             TotalOrderAmount += orderLine.Amount;
 
                         string CarrierId = null;
@@ -471,7 +471,7 @@ namespace TPCC.Benchmarks
                             DistrictId = DistrictId,
                             CustomerId = CustomerId,
                             AllLocal = IsLocal,
-                            OrderLines = OrderLines,
+                            OrderLines = OrderLines.Item1,
                             TotalAmount = TotalOrderAmount,
                             CarrierId = CarrierId
                         });

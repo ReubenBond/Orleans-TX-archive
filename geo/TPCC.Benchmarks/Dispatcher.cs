@@ -36,8 +36,7 @@ namespace TPCC.Benchmarks
             var RandomTxSelector = new Random(random.Next());
             var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
             IComposedOperation<Tuple<bool, string>> op;
-            //ToDo: now all transactions are local and served by one warehouse.
-            string WarehouseId = "W00";
+            string WarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
             BenchmarkOperation TransactionType = getTPCCTransaction(parameters, RandomTxSelector);
 
@@ -46,16 +45,22 @@ namespace TPCC.Benchmarks
                 // RUNNING NEW ORDER TRANSACTION
                 case BenchmarkOperation.NewOrder:
                     // Define the parameters of this new order transaction.
-                    bool IsLocal = true; // as there is a single warehouse.
-                                         // District ID.
+
+                    // define if the transaction will abort.
                     bool mustAbort = random.Next(1, 100) == 1;
+                    
+                    // districtId
                     string DistrictId = WarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                    
                     // Customer ID (concatenate the district Id to a number between 1 and 3000,
                     // and add zero padding to make it four digit.
                     string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
-                    // Order Lines
+                    
+                    // Order Lines and isLocal
                     DateTime NewOrderDateTime = DateTime.Now;
-                    List<OrderLine> OrderLines = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime);
+                    Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
+                    List<OrderLine> OrderLines = Result.Item1;
+                    bool IsLocal = Result.Item2;
 
                     if (parameters.commentsOn)
                     {

@@ -73,6 +73,7 @@ namespace TPCC.Operations
             this.AllLocal = AllLocal;
             this.ItemsPerBucket = ItemsPerBucket;
             this.MustAbort = mustAbort;
+            this.AllLocal = AllLocal;
         }
 
 

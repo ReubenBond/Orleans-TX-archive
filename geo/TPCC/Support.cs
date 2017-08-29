@@ -71,6 +71,14 @@ namespace TPCC.Operations
         {
             return CustomerId.Substring(CustomerId.Length - customerdStringSize);
         }
+
+        public static int getWarehouseNumberFromId(string WarehouseId)
+        {
+            return Convert.ToInt16(WarehouseId.Substring(WarehouseId.Length - warehouseIdStringSize));
+        }
+
+        
+
         public static string createOrderId(string DistrictId, int Ordernumber)
         {
             return DistrictId + "-O" + Ordernumber.ToString().PadLeft(Support.orderStringSize, '0');
