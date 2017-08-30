@@ -9,11 +9,11 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class NewPayment : CustomerOperation, IMixedOperation<CustomerState, Tuple<bool, CustomerInfo, string>>
+    public class NewPayment : CustomerOperation, IMixedOperation<CustomerState, Tuple<CustomerInfo, string>>
     {
         public double Amount { get; set; }
 
-        public Tuple<bool, CustomerInfo, string> Execute(CustomerState state)
+        public Tuple<CustomerInfo, string> Execute(CustomerState state)
         {
             state.YTDPayments += Amount;
             state.CustomerInfo.Balance -= Amount;
@@ -35,7 +35,7 @@ namespace TPCC.Operations.Customer
             }
             else
                 dataToReturn = "";
-            return new Tuple<bool, CustomerInfo, string>(true, state.CustomerInfo, dataToReturn);
+            return new Tuple<CustomerInfo, string>(state.CustomerInfo, dataToReturn);
 
         }
     }

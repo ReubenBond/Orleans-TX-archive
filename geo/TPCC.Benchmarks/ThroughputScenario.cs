@@ -173,6 +173,13 @@ namespace TPCC.Benchmarks
                         break;
                     }
 
+                    catch (NewOrderException)
+                    {
+                        context.Trace($"NewOrder Simulated abort");
+                        requestLoopContext.RecordPreconditionFailed();
+                        requestLoopContext.RecordFailed();
+                    }
+
                     catch (Exception e)
                     {
                         tracer?.Trace($"Failed for exception {e}");

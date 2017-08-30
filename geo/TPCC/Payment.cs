@@ -23,43 +23,34 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            Task<Tuple<bool, CustomerInfo, string>> GetCustomerInfoTask = context.Perform(new Customer.NewPayment()
+            //update the customer's information with the payment info.
+            // get the customer's information
+            Task<Tuple<CustomerInfo, string>> GetCustomerInfoTask = context.Perform(new Customer.NewPayment()
             {
                 CustomerId = CustomerId,
                 Amount = Amount
             });
-            Task<Tuple<bool, string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
+            // get information from the district
+            Task<Tuple<string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
             {
                 DistrictId = DistrictId,
                 Amount = Amount
             });
-            Task<Tuple<bool, string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
+            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
             {
                 WarehouseId = WarehouseId,
                 Amount = Amount
             });
-            Tuple<bool, CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;
-            if (GetCustomerInfoTask.IsFaulted)
-                throw GetCustomerInfoTask.Exception;
-            Tuple<bool, string, string, string, string, string, string> DistrictInfo = await GetDistrictInfoTask;
-            if (GetDistrictInfoTask.IsFaulted)
-                throw GetDistrictInfoTask.Exception;
-            Tuple<bool, string, string, string, string, string, string> WarehouseInfo = await GetWarehouseInfoTask;
-            if (GetWarehouseInfoTask.IsFaulted)
-                throw GetWarehouseInfoTask.Exception;
-
-            var HistoryCreationTask = context.Perform(new Operations.History.CreateHistoryLine()
+            Tuple<CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;
+            Tuple<string, string, string, string, string, string> DistrictInfo = await GetDistrictInfoTask;
+            Tuple<string, string, string, string, string, string> WarehouseInfo = await GetWarehouseInfoTask;
+            await context.Perform(new Operations.History.CreateHistoryLine()
             {
                 HistoryId = DistrictId + "-H" + Support.getCustomerNumberFromId(CustomerId),
                 HistoryAmount = Amount,
                 HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2,
                 isInit = false
             });
-            await HistoryCreationTask;
-            if (HistoryCreationTask.IsFaulted)
-                throw HistoryCreationTask.Exception;
-
-
             return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
         }
     }

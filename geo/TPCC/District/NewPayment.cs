@@ -9,13 +9,13 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable, Immutable]
-    public class NewPayment : DistrictOperation, IMixedOperation<DistrictState, Tuple<bool, string, string, string, string, string, string>>
+    public class NewPayment : DistrictOperation, IMixedOperation<DistrictState, Tuple<string, string, string, string, string, string>>
     {
         public double Amount { get; set; }
-        public Tuple<bool, string, string, string, string, string, string> Execute(DistrictState state)
+        public Tuple<string, string, string, string, string, string> Execute(DistrictState state)
         {
             state.YTD += Amount;
-            return new Tuple<bool, string, string, string, string, string, string>(true, state.Name, state.Street1, state.Street2, state.City, state.State, state.Zip);
+            return new Tuple<string, string, string, string, string, string>(state.Name, state.Street1, state.Street2, state.City, state.State, state.Zip);
         }
     }
 }

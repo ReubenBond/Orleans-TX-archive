@@ -9,18 +9,17 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Order
 {
     [Serializable, Immutable]
-    public class ProcessOrder : OrderOperation, IReadOperation<OrderState, Tuple<bool, string>>
+    public class ProcessOrder : OrderOperation, IUpdateOperation<OrderState>
     {
+        public string warehouseId;
         public string CarrierId;
         public DateTime DeliveryDateTime;
-        public Tuple<bool, string> Execute(OrderState state)
+        public void Execute(OrderState state)
         {
             state.CarrierId = CarrierId;
             foreach (OrderLine orderLine in state.OrderLines)
-            {
-                orderLine.DeliveryDate = DeliveryDateTime;
-            }
-            return new Tuple<bool, string>(true, $"Order {OrderId} delivery processed!");
+                if (orderLine.SupplyingWarehouseId == warehouseId)
+                    orderLine.DeliveryDate = DeliveryDateTime;
         }
     }
 }

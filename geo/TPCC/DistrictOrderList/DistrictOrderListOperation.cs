@@ -1,0 +1,30 @@
+﻿using GeoBenchmarks.Operations;
+using System;
+using System.Collections.Generic;
+using Orleans.Concurrency;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace TPCC.Operations.DistrictOrderList
+{
+    [Serializable, Immutable]
+    public abstract class DistrictOrderListOperation : IStorageOperation<OrderListState>
+    {
+        // keeps the latest 20 orders of a district, used by the stock level transaction.
+
+        /// <summary>
+        /// GrainId and Tpc-c addressable ID
+        /// Should be of the form: WNN-DN-OL, example: W00-D0-OL is district 1's orders list in warehouse1
+        /// </summary>
+        public string DistrictOrderListId { get; set; }
+
+        public string Key => DistrictOrderListId;
+    }
+
+    [Serializable]
+    public class OrderListState
+    {
+        public List<string> OrderList { get; set; }
+    }
+}

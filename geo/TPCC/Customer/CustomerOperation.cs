@@ -4,18 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-
-// TODO: implement the following operations.
-//  get_order_info
-//  get_by_lastname
-//  update_data(amount)
+using Orleans.Concurrency;
 
 namespace TPCC.Operations.Customer
 {
     /// <summary>
     /// Base class for all operations targeting customers.
     /// </summary>
-    [Serializable]
+    [Serializable, Immutable]
     public abstract class CustomerOperation : IStorageOperation<CustomerState>
     {
         /// <summary>

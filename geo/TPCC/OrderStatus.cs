@@ -12,6 +12,7 @@ namespace TPCC.Operations
     [Serializable, Immutable]
     public class OrderStatus : IComposedOperation<Tuple<bool, string>>
     {
+        // get, for a given customer, the status of her latest order.
         public string CustomerId { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
@@ -19,24 +20,16 @@ namespace TPCC.Operations
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
             string orderId = "";
-            Task<Tuple<double, string, string, string, string>> CustomerInfoTask = context.Perform(new Customer.GetInfo()
+            Tuple<double, string, string, string, string> CustomerInfo = await context.Perform(new Customer.GetInfo()
             {
                 CustomerId = CustomerId,
             });
-            Tuple<double, string, string, string, string> CustomerInfo = await CustomerInfoTask;
-            if (CustomerInfoTask.IsFaulted)
-                throw CustomerInfoTask.Exception;
-
             orderId = CustomerInfo.Item5;
-            Task<Tuple<string, OrderState>> OrderStateTask = context.Perform(new Order.GetInfo()
+            Tuple<string, OrderState> OrderState = await context.Perform(new Order.GetInfo()
             {
                 OrderId = orderId
             });
-            Tuple<string, OrderState> OrderState = await OrderStateTask;
-            if (OrderStateTask.IsFaulted)
-                throw OrderStateTask.Exception;
-
-            return new Tuple<bool, string>(true, OrderState.Item1);
+            return new Tuple<bool, string>(true, $"OrderStatus correctly finished for order: {OrderState.Item1}");
         }
     }
 }
