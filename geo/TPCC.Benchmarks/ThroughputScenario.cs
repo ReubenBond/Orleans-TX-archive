@@ -11,10 +11,11 @@ using System.Diagnostics;
 using GeoBenchmarks.Operations;
 using TPCC.Operations;
 using TPCC.Operations.Order;
+using GeoBenchmarks.Common.Runtime;
 
 namespace TPCC.Benchmarks
 {
-    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName
+    class ThroughputScenario : LoadRampTemplate, IScenarioWithDescriptiveName, IOrleansLogLevels
     {
         public ThroughputParameters parameters;
 
@@ -39,20 +40,14 @@ namespace TPCC.Benchmarks
 
         public override TestConfiguration Configuration => configuration;
 
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels => parameters.OrleansLogLevels;
+
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters, NumRobots);
 
-
-            if (context.RobotNumber == 0)
-            {
-                context.Trace("setting log levels...");
-                await Initialization.SetLogLevels(parameters, context.Trace);
-            }
-
             if (parameters.InitializeDB)
             {
-
 
                 context.Trace($"InitializeRobot :{context.RobotNumber};" +
                     $"Warehouses: {parameters.NumberOfWarehouses};" +

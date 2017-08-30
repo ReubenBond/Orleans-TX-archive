@@ -21,10 +21,7 @@ namespace TPCC.Operations
 
         public int ItemsPerBucket;
 
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {

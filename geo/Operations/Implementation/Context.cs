@@ -1,4 +1,5 @@
 ﻿using Orleans;
+using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,21 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public bool IsClient;
 
+        public ExecutionMode CurrentMode;
+
         public Settings Settings;
+
+        public bool TraceRequests
+        {
+            get
+            {
+                return Settings.TraceRequest;
+            }
+            set
+            {
+                Settings.TraceRequest = value;
+            }
+        }
 
         public Task<TReturn> Perform<TState, TReturn>(IReadOperation<TState, TReturn> operation)
         {
@@ -37,27 +52,33 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation)
         {
-            var requiresTransaction = operation.IsTransactional && !Settings.AllTransactionsDisabled;
-
-            if (!requiresTransaction && !IsClient)
+            if (!IsClient
+                && operation.RequiredMode <= CurrentMode)
             {
-                // we can execute directly 
+                // we are already executing in the required mode on a silo, so we can directly execute
                 return operation.Execute(this);
             }
-            else
-            {
-                // we need to go through a stateless grain
-                var coordinator = GrainFactory.GetGrain<ICoordinatorGrain>(0);
 
-                if (requiresTransaction)
-                {
-                    return coordinator.Transactionally(operation, Settings);
-                }
-                else
-                {
-                    return coordinator.NonTransactionally(operation, Settings);
-                }
-            }
+            // we need to go through a stateless grain
+            var coordinator = GrainFactory.GetGrain<ICoordinatorGrain>(0);
+
+            var modeToUse = operation.RequiredMode;
+
+            // fall back to the highest mode supported by the selected grain implementation
+            if (modeToUse > Settings.MaxSupportedMode)
+                modeToUse = Settings.MaxSupportedMode;
+
+            switch(modeToUse)
+            {
+                case ExecutionMode.Causal:
+                    return coordinator.CausalComposition(operation, Settings);
+                case ExecutionMode.Atomic:
+                    return coordinator.AtomicComposition(operation, Settings);
+                case ExecutionMode.Serializable:
+                    return coordinator.SerializableComposition(operation, Settings);
+                default:
+                    throw new NotImplementedException("no such mode: " + operation.RequiredMode);
+            }        
         }
     }
 }

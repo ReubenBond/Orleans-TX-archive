@@ -58,7 +58,7 @@ namespace TPCC.Operations
         /// </summary>
         public bool MustAbort { get; set; }
 
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
 
         /// <summary>

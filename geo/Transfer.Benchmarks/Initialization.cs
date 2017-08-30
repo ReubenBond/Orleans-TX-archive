@@ -33,42 +33,14 @@ namespace Transfer.Benchmarks
             return accounts;
         }
 
-
         public static List<Guid> GetAccountPartition(Guid[] accounts, int numPartitions, int partition)
         {
             var list = new List<Guid>();
-            int pos = partition;
-            while (pos < accounts.Length)
+            for (int i = partition; i < accounts.Length; i += numPartitions)
             {
-                list.Add(accounts[pos]);
-                pos += numPartitions;
+                list.Add(accounts[i]);
             }
             return list;
-        }
-
-        public static async Task SetLogLevels(BaseParameters parameters, Action<string> trace)
-        {
-            try
-            {
-                var loglevels = parameters.OrleansLogLevels().ToList();
-                var mgtgrain = GrainClient.GrainFactory.GetGrain<Orleans.Runtime.IManagementGrain>(0);
-                var hosts = (await mgtgrain.GetHosts(true)).Keys.ToArray();
-                foreach (var kvp in loglevels)
-                    foreach (var host in hosts)
-                        try
-                        {
-                            await mgtgrain.SetLogLevel(new Orleans.Runtime.SiloAddress[1] { host }, kvp.Key, (int)kvp.Value);
-                            trace($"{host} logger {kvp.Key}={kvp.Value}");
-                        }
-                        catch (ArgumentException)
-                        {
-                            trace($"{host} logger {kvp.Key} not found");
-                        }         
-            }
-            catch (Exception e)
-            {
-                trace($"Error setting log level: {e}");
-            }
         }
 
         /// <summary>
@@ -98,7 +70,7 @@ namespace Transfer.Benchmarks
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
-                if (i % 100 == 0)
+                if (initialized % 100 == 0)
                     trace($"Accounts initialized: {i}");
 
                 initialized++;

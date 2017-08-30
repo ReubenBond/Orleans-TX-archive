@@ -112,21 +112,23 @@ namespace TPCC.Benchmarks
         public const char TraceTransactionAgent = 'a';
         public const char TraceStorage = 's';
 
-        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels()
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels
         {
+            get
+            {
 
-            var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
+                var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
 
-            var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
+                var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
 
-            var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose2 : Severity.Info;
-            yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
-            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
-            yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", (Severity)Math.Max((int)pSeverity, (int)sSeverity));
+                var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", (Severity)Math.Max((int)pSeverity, (int)sSeverity));
 
+            }
         }
-
     }
 }

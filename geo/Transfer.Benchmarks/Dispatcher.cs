@@ -1,6 +1,7 @@
 ﻿using Accounts.Interfaces;
 using GeoBenchmarks.Operations;
 using Orleans;
+using Orleans.Transactions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,136 +14,202 @@ namespace Transfer.Benchmarks
 {
     public enum BenchmarkOperation
     {
+        // direct, non-composed operations on grains
         SetBalance,
+        GetBalance,
         Deposit,
-        BalanceInquiry,
-        LoggedDeposit,
-        SetBalanceViaStateless,
-        DepositViaStateless,
-        BalanceInquiryViaStateless,
-        LoggedDepositViaStateless,
-        AccountToAccountTransfer,
-        ParallelAccountToAccountTransfer,
+        Withdrawal,
+
+        // composed operations with no components
         NoOperation,
-        OperationlessSetBalance,
-        DepositWithdrawTransfer,
+
+        // composed operations with one component
+        DepositViaBank,
+
+        // composed operations with two components
+        Transfer,
+        ParallelTransfer,
+
+        // workflows
+        LoggedDeposit,
+
+        // pick a random mix
+        RandomMix
     }
 
 
-    public static class Dispatcher
+    public class Dispatcher
     {
-        public static async Task<Tuple<bool, int>> Execute(BenchmarkOperation select, Guid from, Guid to, BaseParameters parameters)
+
+        private readonly BaseParameters parameters;
+        private readonly Random random;
+        private readonly IContext operationsClientContext;
+
+        public Dispatcher(BaseParameters parameters, Random random)
         {
-            var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+            this.parameters = parameters;
+            this.random = random;
+
+            this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+        }
+
+        public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to)
+        {
+            
+            if (select == BenchmarkOperation.RandomMix)
+            {
+                int rand = random.Next(1, 100);
+                if (rand > 90)
+                {
+                    select = BenchmarkOperation.ParallelTransfer;
+                }
+                else if (rand % 2 == 0)
+                {
+                    select = BenchmarkOperation.Withdrawal;
+                }
+                else
+                {
+                    select = BenchmarkOperation.Deposit;
+                }
+            }
+
+            // sampled tracing
+            operationsClientContext.TraceRequests = (random.Next(parameters.OperationTraceSampling) == 0);
+
+            try
+            {
+                await ExecuteOperation(select, from, to);
+
+                return true;
+            }
+            catch (OrleansTransactionAbortedException e)
+            {
+                if (e.InnerException is InsufficientFundsException)
+                {
+                    return false;
+                }
+                else
+                {
+                    throw;
+                }
+            }
+        }
+
+
+        private async Task ExecuteOperation(BenchmarkOperation select, Guid from, Guid to)
+        {
+
 
             switch (select)
             {
-                case BenchmarkOperation.AccountToAccountTransfer:
-                    {
-                        var op = new AccountToAccountTransfer
-                        {
-                            From = from,
-                            To = to,
-                            Amount = parameters.TransferAmount
-                        };
-                        return await operationsClientContext.Perform(op);
-                    }
                 case BenchmarkOperation.SetBalance:
-                case BenchmarkOperation.SetBalanceViaStateless:
                     {
-                        var op = new Transfer.Operations.Bank.SetBalance
+                        var op = new SetBalance
                         {
-                            To = to,
+                            AccountNumber = to,
                             Amount = parameters.TransferAmount,
-                            IsTransactional = (select == BenchmarkOperation.SetBalanceViaStateless)
                         };
-                        return await operationsClientContext.Perform(op);
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
-                case BenchmarkOperation.Deposit:
-                case BenchmarkOperation.DepositViaStateless:
+                case BenchmarkOperation.GetBalance:
                     {
-                        var op = new Transfer.Operations.Bank.Deposit
-                        {
-                            To = to,
-                            Amount = parameters.TransferAmount,
-                            IsTransactional = (select == BenchmarkOperation.DepositViaStateless)
-                        };
-                        return await operationsClientContext.Perform(op);
-                    }
-                case BenchmarkOperation.LoggedDeposit:
-                case BenchmarkOperation.LoggedDepositViaStateless:
-                    {
-                        var op = new Transfer.Operations.Bank.LoggedDeposit
-                        {
-                            To = to,
-                            Amount = parameters.TransferAmount,
-                            IsTransactional = (select == BenchmarkOperation.LoggedDepositViaStateless)
-                        };
-                        return await operationsClientContext.Perform(op);
-                    }
-                case BenchmarkOperation.BalanceInquiry:
-                case BenchmarkOperation.BalanceInquiryViaStateless:
-                    {
-                        var op = new Transfer.Operations.Bank.BalanceInquiry
+                        var op = new GetBalance
                         {
                             AccountNumber = from,
-                            IsTransactional = (select == BenchmarkOperation.BalanceInquiryViaStateless)
                         };
-                        return await operationsClientContext.Perform(op);
+                        var balance = await operationsClientContext.Perform(op);
+                        return;
                     }
-                case BenchmarkOperation.ParallelAccountToAccountTransfer:
+                case BenchmarkOperation.Deposit:
                     {
-                        var op = new ParallelAccountToAccountTransfer
+                        var op = new Deposit
                         {
-                            From = from,
-                            To = to,
-                            Amount = parameters.TransferAmount
+                            AccountNumber = to,
+                            Amount = parameters.TransferAmount,
                         };
-                        return await operationsClientContext.Perform(op);
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
+                case BenchmarkOperation.Withdrawal:
+                    {
+                        var op = new Withdrawal
+                        {
+                            AccountNumber = from,
+                            Amount = parameters.TransferAmount,
+                        };
+                        await operationsClientContext.Perform(op);
+                        return;
+                    }
+
                 case BenchmarkOperation.NoOperation:
                     {
-                        var op = new NoOperation
+                        var op = new Operations.Bank.NoOperation
                         {
                             From = from,
                             To = to,
-                            Amount = parameters.TransferAmount
+                            Amount = parameters.TransferAmount,
+                            RequiredMode = parameters.Mode
                         };
-                        return await operationsClientContext.Perform(op);
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
-                case BenchmarkOperation.DepositWithdrawTransfer:
-                    {
-                        var op = new DepositWithdrawTransfer
-                        {
-                            From = from,
-                            To = to,
-                            Amount = parameters.TransferAmount
-                        };
-                        return await operationsClientContext.Perform(op);
-                    }
-                case BenchmarkOperation.OperationlessSetBalance:
 
-                    if (parameters.Implementation == GrainImplementations.TransactionalJournaledState)
+                case BenchmarkOperation.DepositViaBank:
                     {
-                        var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                        await Bank.TransactionalSetBalance(to, parameters.TransferAmount);
-                        return new Tuple<bool, int>(true, parameters.TransferAmount);
+                        var op = new DepositViaBank
+                        {
+                            AccountNumber = to,
+                            Amount = parameters.TransferAmount,
+                            RequiredMode = parameters.Mode
+                        };
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
-                    else if (parameters.Implementation == GrainImplementations.Grain)
+
+                case BenchmarkOperation.Transfer:
                     {
-                        var Bank = GrainClient.GrainFactory.GetGrain<IBankGrain>(0);
-                        await Bank.SetBalance(to, parameters.TransferAmount);
-                        return new Tuple<bool, int>(true, parameters.TransferAmount);
+                        var op = new Operations.Bank.Transfer
+                        {
+                            From = from,
+                            To = to,
+                            Amount = parameters.TransferAmount,
+                            RequiredMode = parameters.Mode
+                        };
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
-                    else
+                case BenchmarkOperation.ParallelTransfer:
                     {
-                        throw new System.ArgumentException("Invalid grain implementation.", "parameters.Implementation");
+                        var op = new Operations.Bank.ParallelTransfer
+                        {
+                            From = from,
+                            To = to,
+                            Amount = parameters.TransferAmount,
+                            RequiredMode = parameters.Mode
+                        };
+                        await operationsClientContext.Perform(op);
+                        return;
+                    }
+          
+
+                case BenchmarkOperation.LoggedDeposit:
+                    {
+                        var op = new LoggedDeposit
+                        {
+                            To = to,
+                            Amount = parameters.TransferAmount,
+                            RequiredMode = parameters.Mode
+                        };
+                        await operationsClientContext.Perform(op);
+                        return;
                     }
 
                 default:
                     throw new System.ArgumentException("Invalid benchmark operation.", "parameters.BenchmarkOperation");
 
             }
+
         }
     }
 }

@@ -15,10 +15,11 @@ using Orleans.Runtime;
 using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Templates;
 using Transfer.Operations.Bank;
+using GeoBenchmarks.Common.Runtime;
 
 namespace Transfer.Benchmarks
 {
-    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName
+    class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName, IOrleansLogLevels
     {
         public LatencyParameters parameters;
 
@@ -34,6 +35,7 @@ namespace Transfer.Benchmarks
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
 
+        public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels => parameters.OrleansLogLevels;
 
         public LatencyScenario(LatencyParameters parameters, TestCoordinates coordinates)
         {
@@ -51,8 +53,6 @@ namespace Transfer.Benchmarks
             exception
         };
 
-
-
         public override async Task<IRobot> CreateRobot(IRobotContext context)
         {
             var robot = new Robot();
@@ -63,6 +63,7 @@ namespace Transfer.Benchmarks
         }
 
 
+
         public class Robot : IRobot
         {
             private IRobotContext context;
@@ -70,6 +71,7 @@ namespace Transfer.Benchmarks
             private LatencyParameters parameters;
             private Guid[] accountPartition;
             private IRobotContext tracer = null;
+            private Dispatcher dispatcher;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
             {
@@ -103,17 +105,12 @@ namespace Transfer.Benchmarks
 
                 await Initialization.DepositInitialMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
 
-
-                if (context.RobotNumber == 0)
-                {
-                    context.Trace("setting log levels...");
-                    await Initialization.SetLogLevels(parameters, context.Trace);
-                }
-
                 context.Trace("done.");
 
                 // create random generator for local use during the test
                 random = new Random(parameters.RandomSeed + context.RobotNumber);
+
+                dispatcher = new Dispatcher(parameters, random);
             }
 
             public async Task IssueRequest()
@@ -133,16 +130,15 @@ namespace Transfer.Benchmarks
 
                 try
                 {
-                    var successful = await Dispatcher.Execute(
+                    var successful = await dispatcher.Execute(
                             parameters.BenchmarkOperation,
                             accountPartition[posAccToWithdrawFrom],
-                            accountPartition[posAccToDepositTo],
-                            parameters
+                            accountPartition[posAccToDepositTo]
                         );
 
                     sw.Stop();
 
-                    if (successful.Item1)
+                    if (successful)
                     {
                         tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
@@ -169,9 +165,9 @@ namespace Transfer.Benchmarks
 
             public Task Cleanup()
             {
-                // could do time-intensive work here.. e.g. validate results
-                // but we don't in this scenario
+
                 return Task.CompletedTask;
+
             }
 
         }

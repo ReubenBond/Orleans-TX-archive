@@ -12,7 +12,7 @@ namespace Transfer.Operations.Bank
     /// Atomically transfers money between two accounts.
     /// </summary>
     [Serializable, Immutable]
-    public class NoOperation : IComposedOperation<Tuple<bool, int>>
+    public class NoOperation : IComposedOperation<int>
     {
         /// <summary>
         /// The account to debit.
@@ -30,13 +30,14 @@ namespace Transfer.Operations.Bank
         public int Amount { get; set; }
 
         /// <summary>
-        /// Specifies that we require this transfer to be atomic.
+        /// The desired transactional guarantees.
         /// </summary>
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode { get; set; }
 
-        public async Task<Tuple<bool, int>> Execute(IContext context)
+
+        public Task<int> Execute(IContext context)
         {
-            return new Tuple<bool, int>(true, 0);
+            return Task.FromResult(0);
         }
     }
 }

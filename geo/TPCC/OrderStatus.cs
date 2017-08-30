@@ -14,10 +14,9 @@ namespace TPCC.Operations
     {
         // get, for a given customer, the status of her latest order.
         public string CustomerId { get; set; }
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional => true;
+
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
+
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
             string orderId = "";
