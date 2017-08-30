@@ -50,7 +50,7 @@ namespace TPCC.Benchmarks
         /// <summary>
         /// The resolution at which to report the load (is rounded to multiples of this)
         /// </summary>
-        public int Resolution { get; set; }
+        public int Resolution => 1;
 
         /// <summary>
         /// The window (in seconds) to use for measuring throughput
