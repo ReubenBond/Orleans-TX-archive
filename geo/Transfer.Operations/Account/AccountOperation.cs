@@ -30,7 +30,5 @@ namespace Transfer.Operations.Account
         /// The current balance in the account
         /// </summary>
         public int Balance { get; set; }
-
-        public int PreconditionFailed { get; set; } = 0;
     }
 }

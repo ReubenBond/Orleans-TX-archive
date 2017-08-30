@@ -34,10 +34,16 @@ namespace Transfer.Benchmarks
         public BenchmarkOperation BenchmarkOperation { get; set; }
 
         /// <summary>
-        /// The mode in which to execute the transfers
+        /// The grain implementation to use for the accounts
         /// </summary>
         [JsonConverter(typeof(StringEnumConverter))]
         public GrainImplementations Implementation { get; set; }
+
+        /// <summary>
+        /// The mode in which to execute the operation
+        /// </summary>
+        [JsonConverter(typeof(StringEnumConverter))]
+        public ExecutionMode Mode { get; set; }
 
         /// <summary>
         /// initial balance of each account
@@ -53,6 +59,9 @@ namespace Transfer.Benchmarks
         /// set character flags to control tracing options
         /// </summary>
         public string TraceFlags { get; set; } = "";
+
+
+        public int OperationTraceSampling { get; set; } = 1000;
 
         /// <summary>
         /// the random seed for this scenario
@@ -77,14 +86,14 @@ namespace Transfer.Benchmarks
         public const char TraceTransactionParticipantsVerbose = 'P';
         public const char TraceTransactionAgent = 'a';
         public const char TraceStorage = 's';
-        public const char TraceOperations = 'o';
+        public const char TraceSampledOperations = 'o';
+        public const char TraceAllOperations = 'O';
 
         public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels
         {
             get
             {
-
-                var oSeverity = TraceFlags.Contains(BaseParameters.TraceOperations) ? Severity.Verbose : Severity.Info;
+                var oSeverity = TraceFlags.Contains(BaseParameters.TraceAllOperations) ? Severity.Verbose2 : Severity.Verbose;
                 yield return new KeyValuePair<string, Severity>("Operations", oSeverity);
 
                 var tSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionAgent) ? Severity.Verbose2 : Severity.Info;

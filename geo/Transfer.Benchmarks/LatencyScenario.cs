@@ -53,8 +53,6 @@ namespace Transfer.Benchmarks
             exception
         };
 
-
-
         public override async Task<IRobot> CreateRobot(IRobotContext context)
         {
             var robot = new Robot();
@@ -73,8 +71,7 @@ namespace Transfer.Benchmarks
             private LatencyParameters parameters;
             private Guid[] accountPartition;
             private IRobotContext tracer = null;
-
-            private RuntimeCounters counters;
+            private Dispatcher dispatcher;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
             {
@@ -112,6 +109,8 @@ namespace Transfer.Benchmarks
 
                 // create random generator for local use during the test
                 random = new Random(parameters.RandomSeed + context.RobotNumber);
+
+                dispatcher = new Dispatcher(parameters, random);
             }
 
             public async Task IssueRequest()
@@ -131,16 +130,15 @@ namespace Transfer.Benchmarks
 
                 try
                 {
-                    var successful = await Dispatcher.Execute(
+                    var successful = await dispatcher.Execute(
                             parameters.BenchmarkOperation,
                             accountPartition[posAccToWithdrawFrom],
-                            accountPartition[posAccToDepositTo],
-                            parameters
+                            accountPartition[posAccToDepositTo]
                         );
 
                     sw.Stop();
 
-                    if (successful.Item1)
+                    if (successful)
                     {
                         tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);

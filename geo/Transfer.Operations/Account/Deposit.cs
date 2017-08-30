@@ -12,17 +12,16 @@ namespace Transfer.Operations.Account
     /// Deposits money into an account.
     /// </summary>
     [Serializable, Immutable]
-    public class Deposit : AccountOperation, IMixedOperation<AccountState, Tuple<bool, int>>
+    public class Deposit : AccountOperation, IUpdateOperation<AccountState>
     {
         /// <summary>
         /// The amount which we want to deposit
         /// </summary>
         public int Amount { get; set; }
 
-        public Tuple<bool, int> Execute(AccountState state)
+        public void Execute(AccountState state)
         {
-            state.Balance += Amount;
-            return new Tuple<bool, int>(true, state.Balance);
+            state.Balance += Amount;        
         }
     }
 }

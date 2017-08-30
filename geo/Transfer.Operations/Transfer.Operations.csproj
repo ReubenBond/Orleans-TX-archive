@@ -42,20 +42,16 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Account\AccountOperation.cs" />
-    <Compile Include="Account\BalanceInquiry.cs" />
     <Compile Include="Account\Deposit.cs" />
     <Compile Include="Account\GetBalance.cs" />
+    <Compile Include="Account\InsufficientFundsException.cs" />
     <Compile Include="Account\SetBalance.cs" />
-    <Compile Include="Account\AbortingWithdrawal.cs" />
     <Compile Include="Account\Withdrawal.cs" />
-    <Compile Include="Bank\AccountToAccountTransfer.cs" />
-    <Compile Include="Bank\BalanceInquiry.cs" />
-    <Compile Include="Bank\Deposit.cs" />
-    <Compile Include="Bank\DepositWithdrawTransfer.cs" />
+    <Compile Include="Bank\DepositViaBank.cs" />
+    <Compile Include="Bank\Transfer.cs" />
     <Compile Include="Bank\LoggedDeposit.cs" />
     <Compile Include="Bank\NoOperation.cs" />
-    <Compile Include="Bank\ParallelAccountToAccountTransfer.cs" />
-    <Compile Include="Bank\SetBalance.cs" />
+    <Compile Include="Bank\ParallelTransfer.cs" />
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Log\Deposit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

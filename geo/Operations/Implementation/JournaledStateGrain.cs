@@ -18,12 +18,15 @@ namespace GeoBenchmarks.Operations.Implementation
     public class JournaledStateGrain<TState> : JournaledGrain<TState, IUpdateOperation<TState>>, IJournaledStateGrain<TState>
         where TState : class, new()
     {
+        private Logger logger;
+
 
         //constructor method
         public JournaledStateGrain(
             SerializationManager sm
             )
         {
+            logger = this.GetLogger("Operations");
             this.sm = sm;
         }
 
@@ -34,6 +37,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"Read {op.Key} {op.GetType().Name}");
             return Task.FromResult(op.Execute(TentativeState));
         }
 
@@ -41,6 +46,9 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task Update(IUpdateOperation<TState> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"Update {op.Key} {op.GetType().Name}");
+
             var success = await RaiseConditionalEvent(op);
 
             if (!success)
@@ -51,6 +59,9 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"Mixed {op.Key} {op.GetType().Name}");
+
             // TODO improve api to avoid this extra copy
 
             var state = (TState)sm.DeepCopy(TentativeState);

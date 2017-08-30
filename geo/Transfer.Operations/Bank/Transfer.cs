@@ -12,7 +12,7 @@ namespace Transfer.Operations.Bank
     /// Atomically transfers money between two accounts.
     /// </summary>
     [Serializable, Immutable]
-    public class ParallelAccountToAccountTransfer : IComposedOperation<Tuple<bool, int>>
+    public class Transfer : IComposedOperation<int>
     {
         /// <summary>
         /// The account to debit.
@@ -29,29 +29,28 @@ namespace Transfer.Operations.Bank
         /// </summary>
         public int Amount { get; set; }
 
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional => true;
 
-        public async Task<Tuple<bool, int>> Execute(IContext context)
+        /// <summary>
+        /// The desired transactional guarantees.
+        /// </summary>
+        public ExecutionMode RequiredMode { get; set; }
+
+        public async Task<int> Execute(IContext context)
         {
-            var withdrawTask = context.Perform(new Account.AbortingWithdrawal()
+            // the withdrawal throws if there is not enough money in the account
+            var remainingbalance = await context.Perform(new Account.Withdrawal()
             {
                 AccountNumber = From,
                 Amount = Amount
             });
 
-            var depositTask = context.Perform(new Account.Deposit()
+            await context.Perform(new Account.Deposit()
             {
                 AccountNumber = To,
                 Amount = Amount
             });
 
-            var withdrawalResult = await withdrawTask;
-            await depositTask;
-
-            return new Tuple<bool, int>(true, withdrawalResult.Item2);
+            return remainingbalance;
         }
     }
 }

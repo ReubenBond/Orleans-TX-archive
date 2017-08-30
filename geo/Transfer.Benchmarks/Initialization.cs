@@ -33,22 +33,15 @@ namespace Transfer.Benchmarks
             return accounts;
         }
 
-
         public static List<Guid> GetAccountPartition(Guid[] accounts, int numPartitions, int partition)
         {
             var list = new List<Guid>();
-            int pos = partition;
-            while (pos < accounts.Length)
+            for (int i = partition; i < accounts.Length; i += numPartitions)
             {
-                list.Add(accounts[pos]);
-                pos += numPartitions;
+                list.Add(accounts[i]);
             }
             return list;
         }
-
-      
-     
-
 
         /// <summary>
         /// Deposit money to a partition of the accounts
@@ -77,7 +70,7 @@ namespace Transfer.Benchmarks
                 var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
-                if (i % 100 == 0)
+                if (initialized % 100 == 0)
                     trace($"Accounts initialized: {i}");
 
                 initialized++;

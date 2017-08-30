@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -89,6 +89,7 @@
                         Prefix: prefix,
                         Implementation: implementation,
                         BenchmarkOperation: operation,
+                        Mode: "Serializable",
                         AvoidContention: avoidContention
                     });
                 };
@@ -98,14 +99,6 @@
                     makeseries("simulate-0", "Deposit", "TransactionalJournaledState", true);
                     makeseries("simulate-0", "Deposit", "TransactionalState", true);
                     makeseries("simulate-0", "Deposit", "Grain", true);
-                }
-
-                // Define various test series
-                function operationsVersusOperationless(accountrate) {
-                    makeseries("SetBalance", "TransactionalJournaledState", true);
-                    makeseries("SetBalance", "Grain", true);
-                    makeseries("OperationlessSetBalance", "TransactionalJournaledState", true);
-                    makeseries("OperationlessSetBalance", "Grain", true);
                 }
 
                 // choose what test series to run

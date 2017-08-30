@@ -28,6 +28,10 @@ namespace GeoBenchmarks.Operations
         /// </summary>
         Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation);
 
- 
+
+        /// <summary>
+        /// If true, requests issued by this context are traced
+        /// </summary>
+        bool TraceRequests { get; set; }
     }
 }

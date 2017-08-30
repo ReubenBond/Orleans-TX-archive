@@ -87,6 +87,7 @@ namespace Transfer.Benchmarks
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
+                var dispatcher = new Dispatcher(parameters, localrandom);
 
                 var tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 
@@ -136,12 +137,10 @@ namespace Transfer.Benchmarks
 
                         tracer?.Trace($"Transfer");
 
-                        var successful = await Dispatcher.Execute(
+                        var successful = await dispatcher.Execute(
                             parameters.BenchmarkOperation,
                             RequestLoopAccounts[posAccToWithdrawFrom],
-                            RequestLoopAccounts[posAccToDepositTo],
-                            parameters
-                        );
+                            RequestLoopAccounts[posAccToDepositTo]);
 
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
@@ -150,7 +149,7 @@ namespace Transfer.Benchmarks
                         if (time.TotalMilliseconds < parameters.LatencyLimit)
                         {
 
-                            if (successful.Item1)
+                            if (successful)
                             {
                                 // context.Trace($"Finished in {time.TotalMilliseconds}.");
                             }

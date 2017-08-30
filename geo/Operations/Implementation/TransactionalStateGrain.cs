@@ -8,6 +8,7 @@ using Orleans.EventSourcing.Transactions;
 using Orleans.Serialization;
 using Orleans.Transactions;
 using Orleans.Concurrency;
+using Orleans.Runtime;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
@@ -17,6 +18,7 @@ namespace GeoBenchmarks.Operations.Implementation
     {
         // this is the facet representing the persisted state of this account
         private readonly ITransactionalState<TState> store;
+        private readonly Logger logger;
 
         //constructor method
         public TransactionalStateGrain(
@@ -25,15 +27,22 @@ namespace GeoBenchmarks.Operations.Implementation
             )
         {
             this.store = store;
+            logger = this.GetLogger("Operations");
         }
 
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxRead {op.Key} {op.GetType().Name}");
+
             return Task.FromResult(op.Execute(store.State));
         }
 
         public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxMixed {op.Key} {op.GetType().Name}");
+
             var result = op.Execute(store.State);
 
             store.Save();
@@ -43,7 +52,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            op.Execute(store.State);
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxUpdate {op.Key} {op.GetType().Name}");
 
             store.Save();
 

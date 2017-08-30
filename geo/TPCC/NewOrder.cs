@@ -43,7 +43,7 @@ namespace TPCC.Operations
         /// </summary>
         public int ItemsPerBucket { get; set; }
 
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
 
         /// <summary>

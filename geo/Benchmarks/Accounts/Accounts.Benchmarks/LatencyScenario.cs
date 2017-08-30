@@ -98,9 +98,9 @@ namespace Accounts.Benchmarks
 
                 // chose two different accounts at random from the account list
                 // (the destination account is the next in the list).
-                var posAccToWithdrawFrom = random.Next(0, parameters.Accounts);
+                var posAccToWithdrawFrom = random.Next(0, parameters.Accounts - 1);
                 // make sure not to go out of the bounds of the array.
-                var posAccToDepositTo = (posAccToWithdrawFrom + 1) % (parameters.Accounts - 1);
+                var posAccToDepositTo = (posAccToWithdrawFrom + 1) % parameters.Accounts;
 
                 // run the transfer
                 var sw = new Stopwatch();

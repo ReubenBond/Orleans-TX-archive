@@ -6,31 +6,43 @@ using System.Threading.Tasks;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
+    /// <summary>
+    /// Settings that are propagated across operation executions.
+    /// </summary>
     [Serializable]
     public class Settings
     {
         /// <summary>
-        /// If true, all composed operations run non-transactionally, and all storage is non-transactional
+        /// The implementation to use
         /// </summary>
-        public bool AllTransactionsDisabled {
+        public GrainImplementations Implementation { get; set; }
+
+        /// <summary>
+        /// If true, this request is being traced through all calls
+        /// </summary>
+        public bool TraceRequest { get; set; }
+
+        /// <summary>
+        /// the maximum supported mode for the chosen grain implementation
+        /// </summary>
+        public ExecutionMode MaxSupportedMode
+        {
             get
             {
                 switch (Implementation)
                 {
                     case GrainImplementations.Grain:
                     case GrainImplementations.JournaledGrain:
-                    default:
-                        return true;
+                        return ExecutionMode.Causal;
+
                     case GrainImplementations.TransactionalJournaledState:
                     case GrainImplementations.TransactionalState:
-                        return false;
+                        return ExecutionMode.Serializable;
+
+                    default:
+                        throw new NotImplementedException("missing case");
                 }
             }
         }
-
-
-        public GrainImplementations Implementation { get; set; }
-
-      
     }
 }

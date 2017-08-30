@@ -33,25 +33,26 @@
 
                 if (cloud) {
                     prototype = {
-                        Accounts: 150,
-                        Robots: 15,
+                        Accounts: 100,
+                        Robots: 10,
                         Rate: 1,
                         AvoidContention: true,
-                        Duration: 40,
+                        Duration: 30,
                         Warmup: 5,
                         Cooldown: 5,
                         TraceFlags: ""
                     };
                 } else {
                     prototype = {
-                        Accounts: 150,
-                        Robots: 15,
+                        Accounts: 10,
+                        Robots: 1,
                         Rate: 1,
                         AvoidContention: true,
-                        Duration: 30,
-                        Warmup: 2,
-                        Cooldown: 2,
-                        TraceFlags: "lasp"
+                        Duration: 10,
+                        Warmup: 1,
+                        Cooldown: 1,
+                        TraceFlags: "o",
+                        OperationTraceSampling: 2
                     }
                 }
 
@@ -65,23 +66,28 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (prefix, operation, implementation) {
+                var makeseries = function (prefix, operation, implementation, mode) {
                     spec.scenarios.push({
                         Prefix: prefix,
                         Implementation: implementation,
+                        Mode: mode,
                         BenchmarkOperation: operation,
                     });
                 };
 
+                //makeseries("b", "NoOperation", "Grain", "Causal"); 
+                //makeseries("b", "Deposit", "Grain", "Causal");
+                //makeseries("b", "DepositViaBank", "Grain", "Causal");
 
+       
+                //makeseries("d", "Deposit", "TransactionalState", "Causal");
+                //makeseries("d", "Deposit", "TransactionalState", "Serializable");
+                //makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
+                //makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
 
-
-                //makeseries("simulate-0", "AccountToAccountTransfer", "Grain");
-                //makeseries("simulate-0", "AccountToAccountTransfer", "TransactionalState");
-                makeseries("simulate-0", "AccountToAccountTransfer", "TransactionalJournaledState");
-
-                //makeseries("single", "SetBalance", "TransactionalJournaledState");
- 
+                //makeseries("transfer", "Transfer", "Grain", "Causal");
+                //makeseries("transfer", "Transfer", "TransactionalState", "Serializable");
+                makeseries("transfer", "Transfer", "TransactionalJournaledState", "Serializable");
 
                 // Low to high for the number of clients.
                 spec.scenarios = spec.scenarios.reverse();

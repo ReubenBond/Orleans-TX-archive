@@ -9,18 +9,19 @@ using System.Threading.Tasks;
 namespace Transfer.Operations.Bank
 {
     [Serializable, Immutable]
-    public class LoggedDeposit : IComposedOperation<Tuple<bool, int>>
+    public class LoggedDeposit : IComposedOperation<int>
     {
         public Guid To { get; set; }
 
         public int Amount { get; set; }
 
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional { get; set; }
 
-        public async Task<Tuple<bool, int>> Execute(IContext context)
+        /// <summary>
+        /// The desired transactional guarantees.
+        /// </summary>
+        public ExecutionMode RequiredMode { get; set; }
+
+        public async Task<int> Execute(IContext context)
         {
             await context.Perform(new Account.Deposit()
             {
@@ -41,7 +42,7 @@ namespace Transfer.Operations.Bank
                 Operation = logOperation
             });
 
-            return new Tuple<bool, int>(true, Amount);
+            return Amount;
         }
     }
 }

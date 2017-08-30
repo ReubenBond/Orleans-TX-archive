@@ -17,6 +17,7 @@ namespace GeoBenchmarks.Operations.Implementation
     {
         // this is the facet representing the persisted state of this account
         private readonly ITransactionalJournaledState2<TState, IUpdateOperation<TState>> store;
+        private readonly Logger logger;
 
         //constructor method
         public TransactionalJournaledStateGrain2(
@@ -25,7 +26,8 @@ namespace GeoBenchmarks.Operations.Implementation
                 StorageName = "Default"
             )]
             ITransactionalJournaledState2<TState, IUpdateOperation<TState>> store,
-            SerializationManager sm
+            SerializationManager sm,
+            Factory<string, Logger> loggerFactory
             )
         {
             this.store = store;
@@ -34,12 +36,16 @@ namespace GeoBenchmarks.Operations.Implementation
                 update.Execute(state);
             };
             this.sm = sm;
+            logger = loggerFactory("Operations");
         }
 
         private SerializationManager sm;
 
         public async Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxRead {op.Key} {op.GetType().Name}");
+
             var state = await store.GetState();
             var copiedState = (TState)sm.DeepCopy(state);
             return op.Execute(copiedState);
@@ -47,6 +53,9 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxMixed {op.Key} {op.GetType().Name}");
+
             // TODO improve api to avoid this extra copy
 
             var state = await store.GetState();
@@ -62,7 +71,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            
+            if (logger.IsVerbose2 || settings.TraceRequest)
+                logger.Verbose($"TxUpdate {op.Key} {op.GetType().Name}");
 
             return store.RaiseEvent(op);
         }
