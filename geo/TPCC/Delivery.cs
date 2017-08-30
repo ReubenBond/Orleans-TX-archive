@@ -45,6 +45,7 @@ namespace TPCC.Operations
                 }));
             }
             await Task.WhenAll(GetOrderIdTasks);
+
             foreach (Task<Tuple<bool, string>> Task in GetOrderIdTasks) {
                 if (Task.Result.Item1 == false) // there was no order to process in the district.
                 {

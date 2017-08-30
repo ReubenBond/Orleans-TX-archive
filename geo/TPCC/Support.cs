@@ -66,6 +66,11 @@ namespace TPCC.Operations
             return districtId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
         }
 
+        public static string createCustomerListId(string districtId, string LastNameInit)
+        {// e.g. W00-D0-CL-XXX 
+            return districtId + "-CL-" + LastNameInit;
+        }
+
         public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
         {
             int CustomerNumber;
