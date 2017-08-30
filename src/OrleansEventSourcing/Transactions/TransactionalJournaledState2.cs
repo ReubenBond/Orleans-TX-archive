@@ -350,12 +350,15 @@ namespace Orleans.EventSourcing.Transactions
                     storageQueue = null;
                     postStorageQueue = null;
 
-                    // apply storage events to actual storage
-                    var success = await ApplyUpdatesToStorage(storageEventsForThisBatch, storageVersion);
-                    if (!success)
+                    if (storageEventsForThisBatch != null)
                     {
-                        problemFlag = Status.StorageConflict;
-                        throw new InconsistentStateException("version changed in storage");
+                        // apply storage events to actual storage
+                        var success = await ApplyUpdatesToStorage(storageEventsForThisBatch, storageVersion);
+                        if (!success)
+                        {
+                            problemFlag = Status.StorageConflict;
+                            throw new InconsistentStateException("version changed in storage");
+                        }
                     }
 
                     // it's all committed now
@@ -363,18 +366,22 @@ namespace Orleans.EventSourcing.Transactions
 
                     // apply storage events to storage model
                     if (storageEventsForThisBatch != null)
+                    {
                         foreach (var e in storageEventsForThisBatch)
                         {
                             e.Apply(storageModel, ApplyUserTransitionFunction);
                         }
-                    storageVersion += storageEventsForThisBatch.Count;
+                        storageVersion += storageEventsForThisBatch.Count;
+                    }
 
                     // run post-storage actions
                     if (postStorageActionsForThisBatch != null)
+                    {
                         foreach (var action in postStorageActionsForThisBatch)
                         {
                             action();
                         }
+                    }
 
                     goto top; // start over - see if there are more batches we can do
                 }
