@@ -2,8 +2,8 @@
 using Orleans;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using GeoBenchmarks.Operations;
 using System.Diagnostics;
@@ -12,6 +12,7 @@ using TPCC.Operations.StockBucket;
 using TPCC.Operations.ItemBucket;
 using TPCC.Operations.Order;
 using TPCC.Operations.District;
+using TPCC.Operations.Customer;
 
 namespace TPCC.Benchmarks
 {
@@ -282,6 +283,7 @@ namespace TPCC.Benchmarks
 
         /// <summary>
         /// Create Customers following spec 4.3.3.1
+        /// Create Lists of Customers to be retrieved by last name.
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
@@ -295,6 +297,9 @@ namespace TPCC.Benchmarks
 
             var customerAndHistoryCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
+            var CustomerListCreationTasks = new ThrottledTaskList<Task>();
+
+
             int initialized = 0;
 
             var stopwatch = new Stopwatch();
@@ -304,33 +309,37 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
 
             // Generate String LastNames according to spec clause: 4.3.2.3 
-            string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
+            CustomerList[] DistrictOrderedLists = new CustomerList[10];
             string LastName;
             string LastNameCode;
+            int LastNameNumber;
 
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
                 for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
                 {
+                    // create 10 customer lists per district
+                    for (int i = 0; i < 10; i++)
+                    {
+                        DistrictOrderedLists[i] = new CustomerList();
+                    }
+                    var DistrictId = Support.createDistrictId(districtNumber, warehouseId);
                     for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
                     {
+
+                        // create the customer's last name.
                         if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
-                        {
-                            LastNameCode = customerNumberInDistrict.ToString().PadLeft(3, '0');
-                        }
+                            LastNameNumber = customerNumberInDistrict;
                         else
-                        {
-                            var RandomNumber = Support.NURand(rnd, 1, 255, 0, 999);
-                            LastNameCode = RandomNumber.ToString().PadLeft(3, '0');
-                        }
-                        //LastName = LastNameCode;
-                        LastName = names[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
-                                names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
-                                names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
+                            LastNameNumber = Support.NURand(rnd, parameters.Constant, 255, 0, 999);
+
+                        LastName = Support.createCustomerLastName(LastNameNumber);
+                        var FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F');
+                        var CustomerId = Support.createCustomerId(customerNumberInDistrict, DistrictId);
 
 
-
+                        // define the credit limit probability
                         if (rnd.Next(1, 100) <= 10)
                         {
                             CreditLimitProbability = "GC";
@@ -340,12 +349,12 @@ namespace TPCC.Benchmarks
                             CreditLimitProbability = "BC";
                         }
 
+                        // Create the customer Info to be created.
                         var CustomerInfo = new Operations.Customer.CustomerInfo
                         {
-
                             LastName = LastName,
                             MiddleName = "OE",
-                            FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F'),
+                            FirstName = FirstName,
                             Street1 = 1.ToString().PadLeft(rnd.Next(10, 20), 'S'),
                             Street2 = 2.ToString().PadLeft(rnd.Next(10, 20), 'S'),
                             City = 3.ToString().PadLeft(rnd.Next(10, 20), 'C'),
@@ -357,12 +366,22 @@ namespace TPCC.Benchmarks
                             Discount = rnd.Next(0, 5) / 10.00,
                             Balance = -10.00,
                             State = "WA"
-
                         };
 
+                        // add the customer to the list per lastname:
+                        var ListForThisCustomer = LastNameNumber / 100;
+                        // check if there are customers with this last name in the list, otherwise create a new 
+                        // ordereddict for customers with that last name.
+                        if (!DistrictOrderedLists[ListForThisCustomer].ContainsKey(LastName))
+                            DistrictOrderedLists[ListForThisCustomer].Add(LastName, new SortedDictionary<string, string>());
+                        DistrictOrderedLists[ListForThisCustomer][LastName].Add(FirstName, CustomerId);
+                        
+
+
+                        // create the transactional operation
                         var CustomerCreationOp = new Operations.Customer.CreateCustomer
                         {
-                            CustomerId = warehouseId + "-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
+                            CustomerId = CustomerId,
                             CustomerInfo = CustomerInfo,
                             YTD = 10.00,
                             paymentCount = 1,
@@ -371,6 +390,7 @@ namespace TPCC.Benchmarks
                         };
                         await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
 
+                        // create the transactional operation for the history
                         var HistoryCreationOp = new Operations.History.CreateHistoryLine
                         {
                             HistoryId = warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
@@ -385,17 +405,38 @@ namespace TPCC.Benchmarks
                         initialized++;
 
                     }
+
+                    // create operations to create the customer's lists.
+                    for (int i = 0; i < 10; i++)
+                    {
+                        var ListCreationOp = new Operations.Customer.CustomerListCreation
+                        {
+                            CustomerList = DistrictOrderedLists[i],
+                            CustomerListId = Support.createCustomerListId(DistrictId, Support.LastNames[i])
+                        };
+                        await CustomerListCreationTasks.AddAsync(operationsContext.Perform(ListCreationOp));
+                        context.Trace($"Creating CustomerList {i} with customerListID: {Support.createCustomerListId(DistrictId, Support.LastNames[i])} containing:");
+                        if (DistrictOrderedLists[i].Count > 0)
+                        {
+                            foreach (KeyValuePair<string, SortedDictionary<string, string>> LastNames in DistrictOrderedLists[i])
+                            {
+                                context.Trace($"Lastname {LastNames.Key} contains names: ");
+                                foreach (KeyValuePair<string, string> FirstNames in LastNames.Value)
+                                {
+                                    context.Trace($"FirstName: {FirstNames.Key}; CustomerId: {FirstNames.Value}");
+                                }
+                            }
+                        }
+                    }
+
                 }
             }
+            
+
+
+
             await Task.WhenAll(customerAndHistoryCreationTasks);
-            foreach (Task Task in customerAndHistoryCreationTasks)
-            {
-                if (Task.IsFaulted)
-                {
-                    context.Trace($"Error while creating customers and histories: {Task.Exception}");
-                    return false;
-                }
-            }
+            await Task.WhenAll(CustomerListCreationTasks);
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
             context.Trace($"Finished initializing Customers and History; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");

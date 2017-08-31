@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class OrderWasDelivered : CustomerOperation, IStorageOperation<CustomerState>
+    public class OrderWasDelivered : CustomerOperation, IUpdateOperation<CustomerState>
     {
         public double Amount { get; set; }
         public void Execute(CustomerState state)

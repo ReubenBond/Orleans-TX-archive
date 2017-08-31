@@ -20,7 +20,57 @@ namespace TPCC.Operations
         public static int carrierStringSize = 1;
         public static int numberOfOrdersForStockLevel = 20;
 
+        public static string[] LastNames = { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
 
+        public static string createCustomerLastName(int CustomerNumber)
+        {
+            string LastNameCode = CustomerNumber.ToString().PadLeft(3, '0');
+            return LastNames[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
+                                LastNames[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
+                                LastNames[Convert.ToInt16(LastNameCode.Substring(2, 1))];
+        }
+
+        public static Tuple<string,string> getCustomerListAndLastName(string DistrictAndLastName)
+        {
+            string DistrictId = getDistrictIdFromString(DistrictAndLastName);
+            string LastName = DistrictAndLastName.Substring(DistrictId.Length + 1); // +1 because of the "-"
+            string LastNameInit = null;
+            foreach (string init in LastNames)
+            {
+                if (LastName.StartsWith(init))
+                {
+                    LastNameInit = init;
+                    break;
+                }
+            }
+            return new Tuple<string,string>(createCustomerListId(DistrictId, LastNameInit), LastName);
+        }
+
+        public static Tuple<string, bool> CustomerByNameOrId(Random random, string DistrictId, int Constant, bool IsDebugTest, int CustomersPerDistrict )
+        {
+            bool ByLastName;
+            string CustomerId;
+
+            if ((!IsDebugTest) && (random.Next(0, 100) < 60))
+            {
+                ByLastName = true;
+                int RandomNumber = Support.NURand(random, Constant, 255, 0, 999);
+                string RandomLastname = Support.createCustomerLastName(RandomNumber);
+                CustomerId = DistrictId + "-" + RandomLastname;
+            }
+            else
+            {
+                ByLastName = false;
+                CustomerId = Support.generateRandomCustomerId(IsDebugTest, CustomersPerDistrict, random, Constant, DistrictId);
+
+            }
+            return new Tuple<string, bool>(CustomerId, ByLastName);
+        }
+
+        public static string getDistrictIdFromString(string Input)
+        {
+            return Input.Substring(0, districtIdStringSize + warehouseIdStringSize + 3);
+        }
 
         public static int NURand(Random localRandom, int C, int A, int X, int Y)
         {
@@ -64,6 +114,11 @@ namespace TPCC.Operations
         public static string createCustomerId(int CustomerNumber, string districtId)
         {
             return districtId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
+        }
+
+        public static string createCustomerListId(string districtId, string LastNameInit)
+        {// e.g. W00-D0-CL-XXX 
+            return districtId + "-CL-" + LastNameInit;
         }
 
         public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)

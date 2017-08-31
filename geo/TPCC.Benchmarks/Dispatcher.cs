@@ -83,10 +83,16 @@ namespace TPCC.Benchmarks
 
                 case BenchmarkOperation.Payment:
                     // RUNNING PAYMENT TRANSACTION
+                    IsLocal = true;
+                    bool ByLastName;
+                   
                     DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-                    // ToDo: get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
+
+                    // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
+                    var LastNameInfo = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                    CustomerId = LastNameInfo.Item1;
+                    ByLastName = LastNameInfo.Item2;
                     // the customer ID must be selected from the warehouse local to the Robot.
-                    CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
                     // Update the warehouse: use remote warehouse and district 15% of times.
                     string WarehouseId = Support.getRandomWarehouseId(RobotWarehouseId, parameters.NumberOfWarehouses, 15);
                     // update the district id to be related to the new selected warehouse.
@@ -98,25 +104,26 @@ namespace TPCC.Benchmarks
                     
                     double AmountPayed = (double)random.Next(1, 5000);
                     DateTime PaymentDate = DateTime.Now;
-                    IsLocal = true; // TODO: change this when we suppport multiple warehouses.
                     op = new Payment
                     {
-                        WarehouseId = RobotWarehouseId,
+                        WarehouseId = WarehouseId,
                         DistrictId = DistrictId,
                         CustomerId = CustomerId,
                         Amount = AmountPayed,
                         PaymentDate = PaymentDate,
-                        IsLocal = IsLocal
+                        IsLocal = IsLocal,
+                        ByLastName = ByLastName
                     };
 
                     if (parameters.commentsOn)
                     {
                         context.Trace($"Issuing PAYMENT transaction " +
-                            $"with WarehouseId {RobotWarehouseId}," +
+                            $"with WarehouseId {WarehouseId}," +
                             $"DistrictId {DistrictId}," +
                             $"CustomerId {CustomerId}," +
                             $"AmountPayed {AmountPayed}," +
                             $"PaymentDate {PaymentDate}," +
+                            $"ByLastName {ByLastName}," +
                             $"{IsLocal} IsLocal," +
                             $".");
                     }
@@ -124,10 +131,13 @@ namespace TPCC.Benchmarks
                 case BenchmarkOperation.OrderStatus:
                     // RUNNING ORDER STATUS TRANSACTION
                     DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-                    CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
-                    op = new OrderStatus
+                    // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
+                    var LastNameInfoOrder = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                    CustomerId = LastNameInfoOrder.Item1;
+                    ByLastName = LastNameInfoOrder.Item2; op = new OrderStatus
                     {
-                        CustomerId = CustomerId
+                        CustomerId = CustomerId,
+                        ByLastName= ByLastName
                     };
                     break;
                 case BenchmarkOperation.Delivery:
