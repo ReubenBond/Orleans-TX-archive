@@ -148,8 +148,6 @@ namespace TPCC.Benchmarks
                         stopwatch.Stop();
 
                         // finished if returned within time bounds bounds
-
-
                         if (result.Successful)
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
@@ -181,7 +179,7 @@ namespace TPCC.Benchmarks
                     }
 
                     catch (NewOrderException)
-                    {
+                    { // a Grain implementation will catch this kind of exception here.
                         context.Trace($"NewOrder Simulated abort");
                         requestLoopContext.RecordPreconditionFailed();
                         requestLoopContext.RecordFailed();
@@ -190,7 +188,14 @@ namespace TPCC.Benchmarks
                     catch (Exception e)
                     {
                         tracer?.Trace($"Failed for exception {e}");
-                        requestLoopContext.RecordExceptionFailed();
+                        if (e.InnerException is NewOrderException)
+                        { // a transactional implementation will catch this kind of exception here.
+                            context.Trace($"NewOrder Simulated abort");
+                            requestLoopContext.RecordPreconditionFailed();
+                        }
+                        else
+                            requestLoopContext.RecordExceptionFailed();
+
                         requestLoopContext.RecordFailed();
                     }
                 }
