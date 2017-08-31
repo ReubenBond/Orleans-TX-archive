@@ -18,13 +18,67 @@ namespace TPCC.Benchmarks
 {
     public static class Initialization
     {
+        // Calls the individual init function of each TPCC entity. E.g., customers, districts, etc.
+        public static async Task InitTPCC(ITracingRobotContext context, BaseParameters parameters, int NumRobots)
+        {
+            if (parameters.InitializeDB)
+            {
+
+                context.Trace($"InitializeRobot :{context.RobotNumber};" +
+                    $"Warehouses: {parameters.NumberOfWarehouses};" +
+                    $"Districts: {parameters.NumberOfDistricts};" +
+                    $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
+                    $"Items: {parameters.NumberOfItems};" +
+                    $"Debug mode: {parameters.IsDebugTest};" +
+                    $"Debug mode: {parameters.commentsOn};" +
+                    $"");
+
+                int maxConcurrency = 100;
+
+                context.Trace("InitializeRobot: create warehouses");
+                if (!await Initialization.CreateWarehouses(context, parameters))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+                }
+                context.Trace("InitializeRobot: create districts");
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
+                }
+                context.Trace("InitializeRobot: create customers");
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
+                }
+
+                context.Trace("InitializeRobot: create items...");
+                if (!await Initialization.PopulateItems(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
+                }
+
+                context.Trace("InitializeRobot: create stock per district");
+                if (!await Initialization.PopulateStock(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock!");
+                }
+
+                context.Trace("InitializeRobot: create orders");
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
+                }
+
+
+                context.Trace("Done populating the database acording to TPCC spec.");
+            }
+            else
+                context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
+        }
+
         /// <summary>
         /// Create Warehouses following spec 4.3.3.1
         /// </summary>
-        /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
         public static async Task<bool> CreateWarehouses(ITracingRobotContext context, BaseParameters parameters)
         {
