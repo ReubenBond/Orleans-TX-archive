@@ -317,7 +317,9 @@ namespace TPCC.Benchmarks
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
-                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+                // Each worker creates ALL the customers in a district. Needed for concurrency control.
+                // Otherwise, creating and populating the index lists is cumbersome.
+                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber += numPartitions)
                 {
                     // create 10 customer lists per district
                     for (int i = 0; i < 10; i++)
@@ -325,7 +327,7 @@ namespace TPCC.Benchmarks
                         DistrictOrderedLists[i] = new CustomerList();
                     }
                     var DistrictId = Support.createDistrictId(districtNumber, warehouseId);
-                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
+                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict++)
                     {
 
                         // create the customer's last name.
