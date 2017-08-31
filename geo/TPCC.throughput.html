@@ -108,15 +108,7 @@
                     makeseries("TransactionalJournaledState");
                 }
 
-                if (cloud) {
-                    makeall();
-                }
-                else {
-                    makeall();
-                }
-
-                // Low to high for the number of clients.
-                spec.scenarios = spec.scenarios.reverse();
+                makeall();
 
                 return spec;
             }
