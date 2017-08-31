@@ -126,11 +126,11 @@ namespace TPCC.Benchmarks
         }
 
         /// <summary>
-        /// Create Stock following spec 4.3.3.1
+        /// Create Items following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateItemsAndStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        public static async Task<bool> PopulateItems(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
@@ -178,6 +178,7 @@ namespace TPCC.Benchmarks
                     ItemDict = ItemBucket
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
+                initialized++;
 
                 if (parameters.commentsOn)
                 {
@@ -194,7 +195,39 @@ namespace TPCC.Benchmarks
                 }
             }
 
-            // now create stock buckets per warehouse.
+            // wait for all item creation tasks to finish.
+            await Task.WhenAll(CreationTasks);
+            foreach (Task<bool> Task in CreationTasks)
+            {
+                if (!Task.Result)
+                {
+                    return false;
+                }
+            }
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+            context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            return true;
+        }
+
+
+            /// <summary>
+            /// Create Stock following spec 4.3.3.1
+            /// </summary>
+            /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+            /// <returns></returns>
+            public static async Task<bool> PopulateStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        {
+            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            int initialized = 0;
+            var stopwatch = new Stopwatch();
+            Random rnd = new Random();
+            string Data;
+            string[] StockDistrictInfo = new string[10];
+
+            // create stock buckets per warehouse.
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
@@ -237,34 +270,32 @@ namespace TPCC.Benchmarks
                         };
 
                         StockBucket.Add(itemId, StockLine);
-
-
-
-
-                        var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
-                        {
-                            StockBucketId = StockBucketId,
-                            ItemStockDict = StockBucket
-                        };
-                        await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
-
-                        if (parameters.commentsOn)
-                        {
-                            context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                            foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
-                            {
-                                //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                                context.Trace($"Key = {kvp.ToString()}, " +
-                                    $"OrderCount = {kvp.Value.OrderCount}, " +
-                                    $"Quantity = {kvp.Value.Quantity}, " +
-                                    $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                                    $"StockData = {kvp.Value.StockData}, " +
-                                    $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
-                                    $"");
-                            }
-                        }
-                        initialized++;
                     }
+
+                    // Create a task that will insert the created bucket in the database.
+                    var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
+                    {
+                        StockBucketId = StockBucketId,
+                        ItemStockDict = StockBucket
+                    };
+                    await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
+
+                    if (parameters.commentsOn)
+                    {
+                        context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                        foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                        {
+                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                            context.Trace($"Key = {kvp.ToString()}, " +
+                                $"OrderCount = {kvp.Value.OrderCount}, " +
+                                $"Quantity = {kvp.Value.Quantity}, " +
+                                $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                                $"StockData = {kvp.Value.StockData}, " +
+                                $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                                $"");
+                        }
+                    }
+                    initialized++;
                 }
             }
             await Task.WhenAll(CreationTasks);

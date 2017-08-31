@@ -90,10 +90,16 @@ namespace TPCC.Benchmarks
                     throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
                 }
 
-                context.Trace("InitializeRobot: create items and stock");
-                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency, NumRobots))
+                context.Trace("InitializeRobot: create items...");
+                if (!await Initialization.PopulateItems(context, parameters, maxConcurrency, NumRobots))
                 {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
+                }
+
+                context.Trace("InitializeRobot: create stock per district");
+                if (!await Initialization.PopulateStock(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock!");
                 }
 
                 context.Trace("InitializeRobot: create orders");
