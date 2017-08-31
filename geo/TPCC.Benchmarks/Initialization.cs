@@ -18,13 +18,67 @@ namespace TPCC.Benchmarks
 {
     public static class Initialization
     {
+        // Calls the individual init function of each TPCC entity. E.g., customers, districts, etc.
+        public static async Task InitTPCC(ITracingRobotContext context, BaseParameters parameters, int NumRobots)
+        {
+            if (parameters.InitializeDB)
+            {
+
+                context.Trace($"InitializeRobot :{context.RobotNumber};" +
+                    $"Warehouses: {parameters.NumberOfWarehouses};" +
+                    $"Districts: {parameters.NumberOfDistricts};" +
+                    $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
+                    $"Items: {parameters.NumberOfItems};" +
+                    $"Debug mode: {parameters.IsDebugTest};" +
+                    $"Debug mode: {parameters.commentsOn};" +
+                    $"");
+
+                int maxConcurrency = 100;
+
+                context.Trace("InitializeRobot: create warehouses");
+                if (!await Initialization.CreateWarehouses(context, parameters))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
+                }
+                context.Trace("InitializeRobot: create districts");
+                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
+                }
+                context.Trace("InitializeRobot: create customers");
+                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
+                }
+
+                context.Trace("InitializeRobot: create items...");
+                if (!await Initialization.PopulateItems(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Items!");
+                }
+
+                context.Trace("InitializeRobot: create stock per district");
+                if (!await Initialization.PopulateStock(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock!");
+                }
+
+                context.Trace("InitializeRobot: create orders");
+                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
+                {
+                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
+                }
+
+
+                context.Trace("Done populating the database acording to TPCC spec.");
+            }
+            else
+                context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
+        }
+
         /// <summary>
         /// Create Warehouses following spec 4.3.3.1
         /// </summary>
-        /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
         public static async Task<bool> CreateWarehouses(ITracingRobotContext context, BaseParameters parameters)
         {
@@ -126,11 +180,11 @@ namespace TPCC.Benchmarks
         }
 
         /// <summary>
-        /// Create Stock following spec 4.3.3.1
+        /// Create Items following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
         /// <returns></returns>
-        public static async Task<bool> PopulateItemsAndStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        public static async Task<bool> PopulateItems(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
@@ -178,6 +232,7 @@ namespace TPCC.Benchmarks
                     ItemDict = ItemBucket
                 };
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
+                initialized++;
 
                 if (parameters.commentsOn)
                 {
@@ -194,7 +249,39 @@ namespace TPCC.Benchmarks
                 }
             }
 
-            // now create stock buckets per warehouse.
+            // wait for all item creation tasks to finish.
+            await Task.WhenAll(CreationTasks);
+            foreach (Task<bool> Task in CreationTasks)
+            {
+                if (!Task.Result)
+                {
+                    return false;
+                }
+            }
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+            context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            return true;
+        }
+
+
+            /// <summary>
+            /// Create Stock following spec 4.3.3.1
+            /// </summary>
+            /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+            /// <returns></returns>
+            public static async Task<bool> PopulateStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        {
+            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            int initialized = 0;
+            var stopwatch = new Stopwatch();
+            Random rnd = new Random();
+            string Data;
+            string[] StockDistrictInfo = new string[10];
+
+            // create stock buckets per warehouse.
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
@@ -237,34 +324,32 @@ namespace TPCC.Benchmarks
                         };
 
                         StockBucket.Add(itemId, StockLine);
-
-
-
-
-                        var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
-                        {
-                            StockBucketId = StockBucketId,
-                            ItemStockDict = StockBucket
-                        };
-                        await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
-
-                        if (parameters.commentsOn)
-                        {
-                            context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                            foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
-                            {
-                                //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                                context.Trace($"Key = {kvp.ToString()}, " +
-                                    $"OrderCount = {kvp.Value.OrderCount}, " +
-                                    $"Quantity = {kvp.Value.Quantity}, " +
-                                    $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                                    $"StockData = {kvp.Value.StockData}, " +
-                                    $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
-                                    $"");
-                            }
-                        }
-                        initialized++;
                     }
+
+                    // Create a task that will insert the created bucket in the database.
+                    var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
+                    {
+                        StockBucketId = StockBucketId,
+                        ItemStockDict = StockBucket
+                    };
+                    await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
+
+                    if (parameters.commentsOn)
+                    {
+                        context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                        foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
+                        {
+                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
+                            context.Trace($"Key = {kvp.ToString()}, " +
+                                $"OrderCount = {kvp.Value.OrderCount}, " +
+                                $"Quantity = {kvp.Value.Quantity}, " +
+                                $"RemoteCount = {kvp.Value.RemoteCount}, " +
+                                $"StockData = {kvp.Value.StockData}, " +
+                                $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                                $"");
+                        }
+                    }
+                    initialized++;
                 }
             }
             await Task.WhenAll(CreationTasks);
@@ -317,7 +402,9 @@ namespace TPCC.Benchmarks
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
-                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+                // Each worker creates ALL the customers in a district. Needed for concurrency control.
+                // Otherwise, creating and populating the index lists is cumbersome.
+                for (int districtNumber = context.RobotNumber; districtNumber < parameters.NumberOfDistricts; districtNumber += numPartitions)
                 {
                     // create 10 customer lists per district
                     for (int i = 0; i < 10; i++)
@@ -325,7 +412,7 @@ namespace TPCC.Benchmarks
                         DistrictOrderedLists[i] = new CustomerList();
                     }
                     var DistrictId = Support.createDistrictId(districtNumber, warehouseId);
-                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict += numPartitions)
+                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict++)
                     {
 
                         // create the customer's last name.
@@ -461,10 +548,10 @@ namespace TPCC.Benchmarks
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var WarehouseId = Support.createWarehouseId(warehouseNumber);
-                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+                for (int districtNumber = context.RobotNumber; districtNumber < parameters.NumberOfDistricts; districtNumber += numRobots)
                 {
                     var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                    for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
+                    for (int orderNumber = 0; orderNumber < parameters.CustomersPerDistrict; orderNumber ++)
                     {
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);

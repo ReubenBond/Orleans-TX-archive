@@ -45,55 +45,7 @@ namespace TPCC.Benchmarks
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters, NumRobots);
-
-            if (parameters.InitializeDB)
-            {
-
-                context.Trace($"InitializeRobot :{context.RobotNumber};" +
-                    $"Warehouses: {parameters.NumberOfWarehouses};" +
-                    $"Districts: {parameters.NumberOfDistricts};" +
-                    $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
-                    $"Items: {parameters.NumberOfItems};" +
-                    $"Debug mode: {parameters.IsDebugTest};" +
-                    $"Debug mode: {parameters.commentsOn};" +
-                    $"");
-
-                int maxConcurrency = 100;
-
-                context.Trace("InitializeRobot: create warehouses");
-                if (!await Initialization.CreateWarehouses(context, parameters))
-                {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed creating warehouses!");
-                }
-                context.Trace("InitializeRobot: create districts");
-                if (!await Initialization.CreateDistricts(context, parameters, NumRobots))
-                {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Districts!");
-                }
-                context.Trace("InitializeRobot: create customers");
-                if (!await Initialization.PopulateCustomersAndHistory(context, parameters, maxConcurrency, NumRobots))
-                {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Customers!");
-                }
-         
-                context.Trace("InitializeRobot: create items and stock");
-                if (!await Initialization.PopulateItemsAndStock(context, parameters, maxConcurrency, NumRobots))
-                {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Stock and items!");
-                }
-
-                context.Trace("InitializeRobot: create orders");
-                if (!await Initialization.PopulateOrders(context, parameters, maxConcurrency, NumRobots))
-                {
-                    throw new Exception("ThroughputScenario.InitializeRobot: Failed populating Orders!");
-                }
-
-
-                context.Trace("Done populating the database acording to TPCC spec.");
-            }
-            else
-                context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
-
+            await Initialization.InitTPCC(context, parameters, NumRobots);
             return robot;
         }
 
@@ -142,8 +94,6 @@ namespace TPCC.Benchmarks
                         stopwatch.Stop();
 
                         // finished if returned within time bounds bounds
-
-
                         if (result.Successful)
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
@@ -175,7 +125,7 @@ namespace TPCC.Benchmarks
                     }
 
                     catch (NewOrderException)
-                    {
+                    { // a Grain implementation will catch this kind of exception here.
                         context.Trace($"NewOrder Simulated abort");
                         requestLoopContext.RecordPreconditionFailed();
                         requestLoopContext.RecordFailed();
@@ -184,7 +134,14 @@ namespace TPCC.Benchmarks
                     catch (Exception e)
                     {
                         tracer?.Trace($"Failed for exception {e}");
-                        requestLoopContext.RecordExceptionFailed();
+                        if (e.InnerException is NewOrderException)
+                        { // a transactional implementation will catch this kind of exception here.
+                            context.Trace($"NewOrder Simulated abort");
+                            requestLoopContext.RecordPreconditionFailed();
+                        }
+                        else
+                            requestLoopContext.RecordExceptionFailed();
+
                         requestLoopContext.RecordFailed();
                     }
                 }

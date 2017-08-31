@@ -26,15 +26,15 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
 
                 if (cloud) {
-                    var scale = 1000;
+                    var scale = 1;
                     var numItems = 100000 / scale;
-                    var numBuckets = numItems;
+                    var numBuckets = 1;
 
                     prototype = {
                         IsTpccWorkload: true,
@@ -43,14 +43,15 @@
                         commentsOn: true,
                         NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000 / scale,
-                        NumberOfItems: numItems,
-                        ItemGrainBuckets: numBuckets,
-                        StartLoad: 2,
-                        MaxLoad: 2000,
-                        RampDuration: 30,
-                        HoldDuration: 60,
-                        LatencyLimit: 5000,
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 100000,
+                        ItemGrainBuckets: 1000,
+                        RunClientsInSilo: true,
+                        StartLoad: 0,
+                        MaxLoad: 10,
+                        RampDuration: 2,
+                        HoldDuration: 300,
+                        LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
@@ -59,16 +60,16 @@
                     prototype = {
                         IsTpccWorkload: true,
                         InitializeDB: true,
-                        IsDebugTest: true,
+                        IsDebugTest: false,
                         commentsOn: true,
-                        NumberOfWarehouses: 2,
+                        NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 30,
+                        CustomersPerDistrict: 3000,
                         NumberOfItems: 100,
                         ItemGrainBuckets: 100,
                         StartLoad: 1,
-                        MaxLoad: 100,
-                        RampDuration: 30,
+                        MaxLoad: 1,
+                        RampDuration: 1,
                         HoldDuration: 60,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
@@ -105,7 +106,7 @@
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-                    makeseries("TransactionalJournaledState");
+                    makeseries("Grain");
                 }
 
                 makeall();
