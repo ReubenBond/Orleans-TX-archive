@@ -82,8 +82,7 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> CreateWarehouses(ITracingRobotContext context, BaseParameters parameters)
         {
-            int myIndex = context.RobotNumber;
-            if (myIndex == 0)
+            if (context.RobotNumber == 0)
             {
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
@@ -91,7 +90,7 @@ namespace TPCC.Benchmarks
                 for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
                 {
 
-                    context.Trace($"Initialization.CreateWarehouses: Robot {myIndex} Creating warehouse {warehouseNumber}...");
+                    context.Trace($"Initialization.CreateWarehouses: Robot {context.RobotNumber} Creating warehouse {warehouseNumber}...");
                     var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
                     {
                         WarehouseId = Support.createWarehouseId(warehouseNumber),
@@ -112,7 +111,7 @@ namespace TPCC.Benchmarks
             }
             else
             {
-                context.Trace($"I'm worker {myIndex}, not suppossed to create warehouses.");
+                context.Trace($"I'm worker {context.RobotNumber}, not suppossed to create warehouses.");
                 return true;
             }
         }
@@ -121,8 +120,7 @@ namespace TPCC.Benchmarks
         /// Create Districts following spec 4.3.3.1
         /// </summary>
         /// <param name="numPartitions">the total number of partitions</param>
-        /// <param name="myIndex">the partition to initialize</param>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+
         /// <returns></returns>
         public static async Task<bool> CreateDistricts(ITracingRobotContext context, BaseParameters parameters, int numRobots)
         {
@@ -375,9 +373,8 @@ namespace TPCC.Benchmarks
         public static async Task<bool> PopulateCustomersAndHistory(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int numPartitions = numRobots;
-            int myIndex = context.RobotNumber;
 
-            context.Trace($"Robot {myIndex} populating Customers...");
+            context.Trace($"Robot {context.RobotNumber} populating Customers...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
             var customerAndHistoryCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
@@ -412,7 +409,7 @@ namespace TPCC.Benchmarks
                         DistrictOrderedLists[i] = new CustomerList();
                     }
                     var DistrictId = Support.createDistrictId(districtNumber, warehouseId);
-                    for (int customerNumberInDistrict = myIndex; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict++)
+                    for (int customerNumberInDistrict = 0; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict++)
                     {
 
                         // create the customer's last name.
