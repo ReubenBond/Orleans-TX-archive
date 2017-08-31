@@ -51,7 +51,6 @@
                         MaxLoad: 10,
                         RampDuration: 2,
                         HoldDuration: 300,
-                        Resolution: 2,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
@@ -68,12 +67,10 @@
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100,
                         ItemGrainBuckets: 100,
-                        RunClientsInSilo: true,
                         StartLoad: 1,
                         MaxLoad: 1,
                         RampDuration: 1,
                         HoldDuration: 60,
-                        Resolution: 2,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: "ltas"
@@ -112,15 +109,7 @@
                     makeseries("Grain");
                 }
 
-                if (cloud) {
-                    makeall();
-                }
-                else {
-                    makeall();
-                }
-
-                // Low to high for the number of clients.
-                spec.scenarios = spec.scenarios.reverse();
+                makeall();
 
                 return spec;
             }

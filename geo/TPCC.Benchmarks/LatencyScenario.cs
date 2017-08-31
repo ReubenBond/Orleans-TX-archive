@@ -54,7 +54,6 @@ namespace TPCC.Benchmarks
         };
 
 
-
         public override async Task<IRobot> CreateRobot(IRobotContext context)
         {
             var robot = new Robot();
@@ -119,6 +118,7 @@ namespace TPCC.Benchmarks
             private Random random;
             private LatencyParameters parameters;
             private IRobotContext tracer = null;
+            private Dispatcher dispatcher;
 
             public Task Setup(IRobotContext context, LatencyParameters parameters)
             {
@@ -131,6 +131,8 @@ namespace TPCC.Benchmarks
                 context.Trace("done.");
 
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
+
+                dispatcher = new Dispatcher(parameters, random);
 
                 return Task.CompletedTask;
 
@@ -146,11 +148,11 @@ namespace TPCC.Benchmarks
 
                 try
                 {
-                    var successful = await Dispatcher.Execute(context, parameters, random);
+                    var result = await dispatcher.Execute(context);
 
                     sw.Stop();
 
-                    if (successful.Item1)
+                    if (result.Successful)
                     {
                         tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);

@@ -207,7 +207,7 @@ namespace TPCC.Benchmarks
                 for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
                 {
                     var StockBucketId = Support.createStockBucketIdFromNumber(bucketNumber, warehouseId);
-                    SortedDictionary<string, StockLine> StockBucket = new SortedDictionary<string, StockLine>();
+                    Dictionary<string, StockLine> StockBucket = new Dictionary<string, StockLine>();
 
                     for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
                     {
@@ -457,7 +457,7 @@ namespace TPCC.Benchmarks
             Stopwatch stopwatch = new Stopwatch();
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
-            var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Tuple<double, string, string>>>(maxConcurrency);
+            var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Operations.Customer.SetLatestOrderIdAndGetInfo.Response>>(maxConcurrency);
             bool IsLocal = true; // all init orders are local according to spec.
             Random localrandom = new Random();
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
@@ -518,7 +518,7 @@ namespace TPCC.Benchmarks
             }
             await Task.WhenAll(OrderCreationTasks);
             await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
-            foreach (Task<Tuple<double, string, string>> Task in CustomerUpdateLatestOrderIdTasks)
+            foreach (var Task in CustomerUpdateLatestOrderIdTasks)
             {
                 if (Task.IsFaulted)
                 {
@@ -526,7 +526,7 @@ namespace TPCC.Benchmarks
                     return false;
                 }
                 else
-                    context.Trace($"Updated Customer's new order status for customer:  {Task.Result.Item2 + Task.Result.Item3}");
+                    context.Trace($"Updated Customer's new order status for customer:  {Task.Result.CustomerLastName}");
 
                 Initialized++;
             }

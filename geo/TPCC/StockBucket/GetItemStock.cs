@@ -12,10 +12,11 @@ namespace TPCC.Operations.StockBucket
     [Serializable, Immutable]
     public class GetItemStock : StockBucketOperation, IReadOperation<StockBucketState, int>
     {
-        public string itemId { get; set; }
+        public string ItemId { get; set; }
+
         public int Execute(StockBucketState state)
         {
-            return state.Stock[itemId].Quantity;
+            return state.Stock[ItemId].Quantity;
         }
     }
 }

@@ -122,6 +122,7 @@ namespace TPCC.Benchmarks
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
+                var dispatcher = new Dispatcher(parameters, localrandom);
                 var tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 
                 tracer?.Trace($"robot.StartNewRequestLoop: start!");
@@ -136,18 +137,18 @@ namespace TPCC.Benchmarks
                     {
                         requestLoopContext.RecordStarted();
                         tracer?.Trace($"TPCC");
-                        var successful = await Dispatcher.Execute(context, parameters, localrandom);
+                        var result = await dispatcher.Execute(context);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
                         // finished if returned within time bounds bounds
 
 
-                        if (successful.Item1)
+                        if (result.Successful)
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"Transaction finished in {time.TotalMilliseconds}, returning: \n {successful.Item2}");
+                                context.Trace($"Transaction finished in {time.TotalMilliseconds}, returning: \n {result.Message}");
                                 requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
@@ -162,7 +163,7 @@ namespace TPCC.Benchmarks
                         }
                         else
                         {
-                            context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {successful.Item2}");
+                            context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {result.Message}");
                             requestLoopContext.RecordPreconditionFailed();
                             requestLoopContext.RecordFailed();
                         }

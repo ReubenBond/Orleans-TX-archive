@@ -12,7 +12,19 @@ namespace TPCC.Benchmarks
 {
     public class Dispatcher
     {
-        public static BenchmarkOperation getTPCCTransaction(BaseParameters parameters, Random random)
+
+        private readonly BaseParameters parameters;
+        private readonly Random random;
+        private readonly IContext operationsClientContext;
+
+        public Dispatcher(BaseParameters parameters, Random random)
+        {
+            this.parameters = parameters;
+            this.random = random;
+            this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+        }
+
+        public BenchmarkOperation getTPCCTransaction()
         {
             if (!parameters.IsTpccWorkload)
                 return parameters.BenchmarkOperation;
@@ -31,144 +43,209 @@ namespace TPCC.Benchmarks
             return BenchmarkOperation.StockLevel;
         }
 
-        public static Task<Tuple<bool, string>> Execute(ITracingRobotContext context, BaseParameters parameters, Random random)
+        public struct Response
         {
-            var RandomTxSelector = new Random(random.Next());
+            public bool Successful;
+            public string Message;
+        }
+
+        public async Task<Response> Execute(ITracingRobotContext context)
+        {
             var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
-            IComposedOperation<Tuple<bool, string>> op;
             string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
-            BenchmarkOperation TransactionType = getTPCCTransaction(parameters, RandomTxSelector);
+            BenchmarkOperation TransactionType = getTPCCTransaction();
 
             switch (TransactionType)
             {
                 // RUNNING NEW ORDER TRANSACTION
                 case BenchmarkOperation.NewOrder:
-                    // Define the parameters of this new order transaction.
-
-                    // define if the transaction will abort.
-                    bool mustAbort = random.Next(1, 100) == 1;
-                    
-                    // districtId
-                    string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-                    
-                    // Customer ID (concatenate the district Id to a number between 1 and 3000,
-                    // and add zero padding to make it four digit.
-                    string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
-                    
-                    // Order Lines and isLocal
-                    DateTime NewOrderDateTime = DateTime.Now;
-                    Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
-                    List<OrderLine> OrderLines = Result.Item1;
-                    bool IsLocal = Result.Item2;
-
-                    if (parameters.commentsOn)
                     {
-                        context.Trace($"Issuing NewOrderTransaction " +
-                            $"with WarehouseId {RobotWarehouseId}," +
-                            $"DistrictId {DistrictId}," +
-                            $"CustomerId {CustomerId}," +
-                            $"OrderLineCount {OrderLines.Count}," +
-                            $"NewOrderDateTime {NewOrderDateTime}," +
-                            $"MustAbort {mustAbort}," +
-                            $".");
-                        //foreach (OrderLine o in OrderLines)
-                        //{
-                        //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                        //}
+                        // Define the parameters of this new order transaction.
+
+                        // define if the transaction will abort.
+                        bool mustAbort = random.Next(1, 100) == 1;
+
+                        // districtId
+                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+
+                        // Customer ID (concatenate the district Id to a number between 1 and 3000,
+                        // and add zero padding to make it four digit.
+                        string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
+
+                        // Order Lines and isLocal
+                        DateTime NewOrderDateTime = DateTime.Now;
+                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
+                        List<OrderLine> OrderLines = Result.Item1;
+                        bool IsLocal = Result.Item2;
+
+                        if (parameters.commentsOn)
+                        {
+                            context.Trace($"Issuing NewOrderTransaction " +
+                                $"with WarehouseId {RobotWarehouseId}," +
+                                $"DistrictId {DistrictId}," +
+                                $"CustomerId {CustomerId}," +
+                                $"OrderLineCount {OrderLines.Count}," +
+                                $"NewOrderDateTime {NewOrderDateTime}," +
+                                $"MustAbort {mustAbort}," +
+                                $".");
+                            //foreach (OrderLine o in OrderLines)
+                            //{
+                            //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                            //}
+                        }
+                        // create a new order transaction with the parameters just created
+                        var resulttask = operationsClientContext.Perform(new NewOrder(
+                            RobotWarehouseId, DistrictId, CustomerId, OrderLines,
+                            IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort));
+
+                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+
+                        var result = await resulttask;
+
+                        return new Response()
+                        {
+                            Successful = true,
+                            Message = $"NewOrder {result.OrderId} successful"
+                        };
                     }
-                    // create a new order transaction with the parameters just created
-                    op = new NewOrder(RobotWarehouseId, DistrictId, CustomerId, OrderLines, IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort);
-                    break;
 
                 case BenchmarkOperation.Payment:
-                    // RUNNING PAYMENT TRANSACTION
-                    IsLocal = true;
-                    bool ByLastName;
-                   
-                    DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-
-                    // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-                    var LastNameInfo = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
-                    CustomerId = LastNameInfo.Item1;
-                    ByLastName = LastNameInfo.Item2;
-                    // the customer ID must be selected from the warehouse local to the Robot.
-                    // Update the warehouse: use remote warehouse and district 15% of times.
-                    string WarehouseId = Support.getRandomWarehouseId(RobotWarehouseId, parameters.NumberOfWarehouses, 15);
-                    // update the district id to be related to the new selected warehouse.
-                    if (RobotWarehouseId != WarehouseId)
-                    { 
-                        DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), RobotWarehouseId);
-                        IsLocal = false;
-                    }
-                    
-                    double AmountPayed = (double)random.Next(1, 5000);
-                    DateTime PaymentDate = DateTime.Now;
-                    op = new Payment
                     {
-                        WarehouseId = WarehouseId,
-                        DistrictId = DistrictId,
-                        CustomerId = CustomerId,
-                        Amount = AmountPayed,
-                        PaymentDate = PaymentDate,
-                        IsLocal = IsLocal,
-                        ByLastName = ByLastName
-                    };
+                        // RUNNING PAYMENT TRANSACTION
+                        bool IsLocal = true;
+                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
 
-                    if (parameters.commentsOn)
-                    {
-                        context.Trace($"Issuing PAYMENT transaction " +
-                            $"with WarehouseId {WarehouseId}," +
-                            $"DistrictId {DistrictId}," +
-                            $"CustomerId {CustomerId}," +
-                            $"AmountPayed {AmountPayed}," +
-                            $"PaymentDate {PaymentDate}," +
-                            $"ByLastName {ByLastName}," +
-                            $"{IsLocal} IsLocal," +
-                            $".");
+                        // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
+                        var LastNameInfo = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                        string CustomerId = LastNameInfo.Item1;
+                        bool ByLastName = LastNameInfo.Item2;
+                        // the customer ID must be selected from the warehouse local to the Robot.
+                        // Update the warehouse: use remote warehouse and district 15% of times.
+                        string WarehouseId = Support.getRandomWarehouseId(RobotWarehouseId, parameters.NumberOfWarehouses, 15);
+                        // update the district id to be related to the new selected warehouse.
+                        if (RobotWarehouseId != WarehouseId)
+                        {
+                            DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), RobotWarehouseId);
+                            IsLocal = false;
+                        }
+
+                        double AmountPayed = (double)random.Next(1, 5000);
+                        DateTime PaymentDate = DateTime.Now;
+                        var op = new Payment
+                        {
+                            WarehouseId = WarehouseId,
+                            DistrictId = DistrictId,
+                            CustomerId = CustomerId,
+                            Amount = AmountPayed,
+                            PaymentDate = PaymentDate,
+                            IsLocal = IsLocal,
+                            ByLastName = ByLastName
+                        };
+
+                        if (parameters.commentsOn)
+                        {
+                            context.Trace($"Issuing PAYMENT transaction " +
+                                $"with WarehouseId {WarehouseId}," +
+                                $"DistrictId {DistrictId}," +
+                                $"CustomerId {CustomerId}," +
+                                $"AmountPayed {AmountPayed}," +
+                                $"PaymentDate {PaymentDate}," +
+                                $"ByLastName {ByLastName}," +
+                                $"{IsLocal} IsLocal," +
+                                $".");
+                        }
+
+                        var resulttask = operationsClientContext.Perform(op);
+
+                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+
+                        var result = await resulttask;
+
+                        return new Response()
+                        {
+                            Successful = result.Item1,
+                            Message = result.Item2,
+                        };
                     }
-                    break;
+
                 case BenchmarkOperation.OrderStatus:
-                    // RUNNING ORDER STATUS TRANSACTION
-                    DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
-                    // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-                    var LastNameInfoOrder = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
-                    CustomerId = LastNameInfoOrder.Item1;
-                    ByLastName = LastNameInfoOrder.Item2; op = new OrderStatus
                     {
-                        CustomerId = CustomerId,
-                        ByLastName= ByLastName
-                    };
-                    break;
+                        // RUNNING ORDER STATUS TRANSACTION
+                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                        // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
+                        var LastNameInfoOrder = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                        string CustomerId = LastNameInfoOrder.Item1;
+                        bool ByLastName = LastNameInfoOrder.Item2;
+
+                        var resulttask = operationsClientContext.Perform(new OrderStatus
+                        {
+                            CustomerId = CustomerId,
+                            ByLastName = ByLastName
+                        });
+
+
+                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+
+                        var result = await resulttask;
+
+                        return new Response()
+                        {
+                            Successful = result.Item1,
+                            Message = result.Item2,
+                        };
+                    }
+
                 case BenchmarkOperation.Delivery:
-                    // RUNNING DELIVERY TRANSACTION
-                    op = new Delivery
                     {
-                        WarehouseId = RobotWarehouseId,
-                        DeliveryDateTime = DateTime.Now,
-                        CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
-                        NumberOfDistricts = parameters.NumberOfDistricts
-                    };
-                    break;
+                        // RUNNING DELIVERY TRANSACTION
+                        var resulttask = operationsClientContext.Perform(new Delivery
+                        {
+                            WarehouseId = RobotWarehouseId,
+                            DeliveryDateTime = DateTime.Now,
+                            CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
+                            NumberOfDistricts = parameters.NumberOfDistricts
+                        });
+
+                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+
+                        var result = await resulttask;
+
+                        return new Response()
+                        {
+                            Successful = result.Item1,
+                            Message = result.Item2,
+                        };
+                    }
+
                 case BenchmarkOperation.StockLevel:
-                    // RUNNING STOCK LEVEL TRANSACTION
-                    var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, RobotWarehouseId);
-                    var threshold = random.Next(10, 20);
-                    op = new StockLevel
                     {
-                        WarehouseId = RobotWarehouseId,
-                        DistrictId = districtId,
-                        Threshold = threshold,
-                        ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets
-                    };
-                    break;
+                        // RUNNING STOCK LEVEL TRANSACTION
+                        var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, RobotWarehouseId);
+                        var threshold = random.Next(10, 20);
+
+                        var resulttask = operationsClientContext.Perform(new StockLevel
+                        {
+                            WarehouseId = RobotWarehouseId,
+                            DistrictId = districtId,
+                            Threshold = threshold,
+                            ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets
+                        });
+
+                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+
+                        var result = await resulttask;
+
+                        return new Response()
+                        {
+                            Successful = result.Item1,
+                            Message = result.Item2,
+                        };
+                    }
+
                 default:
                     throw new System.ArgumentException($"Invalid benchmark operation.", $"TransactionType: {TransactionType}");
             }
-
-
-            context.Trace($"Waiting for operation {TransactionType} to complete.");
-            return operationsClientContext.Perform(op);
         }
     }
 }

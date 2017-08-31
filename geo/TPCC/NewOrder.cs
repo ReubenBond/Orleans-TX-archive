@@ -3,6 +3,7 @@ using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.Serialization;
 using System.Text;
 using System.Threading.Tasks;
 using TPCC.Operations;
@@ -11,17 +12,22 @@ using TPCC.Operations.Order;
 namespace TPCC.Operations
 {
     [Serializable, Immutable]
-    public class NewOrderException : ApplicationException
+    public class NewOrderException : Exception
     {
         public NewOrderException() : base() { }
-        protected NewOrderException(System.Runtime.Serialization.SerializationInfo info,
-        System.Runtime.Serialization.StreamingContext context)
-        { }
+       
         public override string Message => "NewOrder transaction failed due to 1% simulated abort rate. Make sure to roll back your state!";
+
+#if !NETSTANDARD
+        public NewOrderException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+#endif
     }
 
     [Serializable, Immutable]
-    public class NewOrder : IComposedOperation<Tuple<bool, string>>
+    public class NewOrder : IComposedOperation<NewOrder.Response>
     {
         /// <summary>
         /// Warehouse identifier; constant per client.
@@ -76,62 +82,69 @@ namespace TPCC.Operations
             this.AllLocal = AllLocal;
         }
 
+        [Serializable]
+        public struct Response
+        {
+            public double WarehouseTax;
+            public double DistrictTax;
+            public string OrderId;
+            public double CustomerDiscount;
+            public string CustomerLastName;
+            public string CustomerCredit;
+        }
 
-        public async Task<Tuple<bool, string>> Execute(IContext context)
+        public async Task<Response> Execute(IContext context)
         {
             // request info to stock grains and update stock(each in parallel)
-            List<Task<Tuple<string, string>>> GetStockInfoTasks = new List<Task<Tuple<string, string>>>();
-            foreach (OrderLine OL in OrderLines)
+            var GetStockInfoTasks = new Task<StockBucket.UpdateStock.Response>[OrderLines.Count];
+            for (int i = 0; i < OrderLines.Count; i++)
             {
+                var OL = OrderLines[i];
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
-                GetStockInfoTasks.Add(context.Perform(new StockBucket.UpdateStock()
+                GetStockInfoTasks[i] = context.Perform(new StockBucket.UpdateStock()
                 {
                     StockBucketId = Support.getStockBucket(OL.ItemId, ItemsPerBucket, WarehouseId),
                     ItemId = OL.ItemId,
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
-                }));
+                });
             }
             await Task.WhenAll(GetStockInfoTasks);
 
             // request info of items (each in parallel) involved in the order.
             // must be done after getting the information from the stock to correctly update the item's data field.
-            List<Task<Tuple<double, string, string>>> GetItemInfoTasks = new List<Task<Tuple<double, string, string>>>();
-            int i = 0;
-
-            foreach (OrderLine OrderLine in OrderLines)
+            var GetItemInfoTasks = new Task<ItemBucket.GetAndUpdateItemInfo.Response>[OrderLines.Count];
+            for (int i = 0; i < OrderLines.Count; i++)
             {
-                GetItemInfoTasks.Add(context.Perform(new ItemBucket.GetAndUpdateItemInfo()
+                GetItemInfoTasks[i] = context.Perform(new ItemBucket.GetAndUpdateItemInfo()
                 {
-                    ItemBucketId = Support.getItemBucket(OrderLine.ItemId, ItemsPerBucket),
-                    StockData = GetStockInfoTasks[i].Result.Item1,
-                    itemId = OrderLine.ItemId
-                }));
-                i++;
+                    ItemId = OrderLines[i].ItemId,
+                    ItemBucketId = Support.getItemBucket(OrderLines[i].ItemId, ItemsPerBucket),
+                    StockData = GetStockInfoTasks[i].Result.StockData,
+                });
             }
             await Task.WhenAll(GetItemInfoTasks);
-
 
             // start creating the order.
             double TotalOrderAmount = 0; // this will be the sum of the items price * quantity in an order line.
             //create orderlines in the new order.
-            for (i = 0; i < OrderLines.Count; i++)
+            for (int i = 0; i < OrderLines.Count; i++)
             {
-                OrderLines[i].Amount = GetItemInfoTasks[i].Result.Item1 * OrderLines[i].Quantity;
-                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.Item2;
+                OrderLines[i].Amount = GetItemInfoTasks[i].Result.ItemPrice * OrderLines[i].Quantity;
+                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.DistrictInfo;
                 TotalOrderAmount += OrderLines[i].Amount;
             }
             // Now we need the warehouse tax info, the district warehouse info and the customer's info to be added to the order.
             // so far, this is done at this stage to hold locks for the minimum possible time at the districts and warehouses.
             // First, send request to get the next order Id from the district and update it (async).
-            Task<Tuple<double, string>> DistrictTaxAndOrderTask = context.Perform(new District.GetTaxAndGetSetNextOrderId()
+            var DistrictTaxAndOrderTask = context.Perform(new District.GetTaxAndGetSetNextOrderId()
             {
                 DistrictId = DistrictId,
             });
 
             // Second, send the request to get the tax information fom the warehouse (in parallel and after sending to the district
             // as we expect the warehouse to be more contended.
-            Task<double> GetWarehouseTaxValue = context.Perform(new Warehouse.GetTaxValue()
+            Task<double> WarehouseTaxTask = context.Perform(new Warehouse.GetTaxValue()
             {
                 WarehouseId = WarehouseId
             });
@@ -139,26 +152,25 @@ namespace TPCC.Operations
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
 
-            double DistrictTax = DistrictTaxAndOrder.Item1;
-            string NewOrderId = DistrictTaxAndOrder.Item2;
-
             // get the customer info, and update its latest order id to be the order id we are creating.
-            Tuple<double, String, string> CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
+            var CustomerOrderInfo = await context.Perform(new Customer.SetLatestOrderIdAndGetInfo()
             {
                 CustomerId = CustomerId,
-                NewOrderId = NewOrderId
+                NewOrderId = DistrictTaxAndOrder.NewOrderId
             });
 
             // await the warehouse tax task.
-            double WarehouseTax = await GetWarehouseTaxValue;
+            double WarehouseTax = await WarehouseTaxTask;
 
             //compute the total amount of the order by using the tax info we got from warehouses and district.
-            TotalOrderAmount = TotalOrderAmount * (1 - CustomerOrderInfo.Item1) * (1 + WarehouseTax + DistrictTax);
+            TotalOrderAmount = TotalOrderAmount 
+                * (1 - CustomerOrderInfo.CustomerDiscount) 
+                * (1 + WarehouseTax + DistrictTaxAndOrder.DistrictTax);
 
             // store the new order with all the information.
             await context.Perform(new Order.Create()
             {
-                OrderId = NewOrderId,
+                OrderId = DistrictTaxAndOrder.NewOrderId,
                 DistrictId = DistrictId,
                 CustomerId = CustomerId,
                 AllLocal = AllLocal,
@@ -167,25 +179,34 @@ namespace TPCC.Operations
             });
 
             //once we know the order is stored, update the order list and the new order queue per district
-            Task EnqueueOrder = context.Perform(new DistrictNewOrderQueue.EnqueueNewOrder()
-            {
-                NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId),
-                NewOrderId = NewOrderId
-            });
-            Task AddOrderToOrderList = context.Perform(new DistrictOrderList.AddOrder
-            {
-                DistrictOrderListId = Support.DistrictOrderList(DistrictId),
-                OrderId = NewOrderId
-            });
-            await EnqueueOrder;
-            await AddOrderToOrderList;
+            await Task.WhenAll(
+                context.Perform(new DistrictNewOrderQueue.EnqueueNewOrder()
+                {
+                    NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId),
+                    NewOrderId = DistrictTaxAndOrder.NewOrderId
+                }),
+                context.Perform(new DistrictOrderList.AddOrder
+                {
+                    DistrictOrderListId = Support.DistrictOrderList(DistrictId),
+                    OrderId = DistrictTaxAndOrder.NewOrderId
+                })
+            );       
 
             // 1% of the transactions abort due to input errors by the user
             if (this.MustAbort)
                 throw new NewOrderException();
 
             // finish returning the new order id.
-            return new Tuple<bool, string>(true, $"NEW ORDER transaction created correctly order no. {NewOrderId}");
+            return new Response()
+            {
+                OrderId = DistrictTaxAndOrder.NewOrderId,
+                CustomerLastName = CustomerOrderInfo.CustomerLastName,
+                CustomerCredit = CustomerOrderInfo.CustomerCredit,
+                CustomerDiscount = CustomerOrderInfo.CustomerDiscount,
+                WarehouseTax = WarehouseTax,
+                DistrictTax = DistrictTaxAndOrder.DistrictTax,
+           };
+
         }
     }
 }

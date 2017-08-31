@@ -56,7 +56,7 @@ namespace TPCC.Operations
                 getStockTasks.Add(context.Perform(new StockBucket.GetItemStock()
                 {
                     StockBucketId = Support.getStockBucket(itemId, ItemsPerBucket, WarehouseId),
-                    itemId = itemId
+                    ItemId = itemId
                 }));
             }
             await Task.WhenAll(getStockTasks);
