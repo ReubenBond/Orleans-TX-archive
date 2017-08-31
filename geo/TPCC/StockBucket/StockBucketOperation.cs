@@ -36,7 +36,7 @@ namespace TPCC.Operations.StockBucket
     [Serializable]
     public class StockBucketState
     {
-        public SortedDictionary<string, StockLine> Stock { get; set; }
+        public Dictionary<string, StockLine> Stock { get; set; }
         
     }
 }

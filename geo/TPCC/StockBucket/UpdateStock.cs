@@ -10,19 +10,37 @@ namespace TPCC.Operations.StockBucket
 {
     // Updates the stock value and returns stock info.
     [Serializable, Immutable]
-    public class UpdateStock : StockBucketOperation, IMixedOperation<StockBucketState, Tuple<string, string>>
+    public class UpdateStock : StockBucketOperation, IMixedOperation<StockBucketState, UpdateStock.Response>
     {
-        public string ItemId;
+        public string ItemId { get; set; }
         public string DistrictId { get; set; }
         public int Quantity { get; set; }
-        public Tuple<string, string> Execute(StockBucketState state)
+
+        [Serializable]
+        public struct Response
+        {
+            public string StockData;
+            public string DistrictInfo;
+        }
+
+        public UpdateStock.Response Execute(StockBucketState state)
         {
             if ((state.Stock[ItemId].Quantity - Quantity) < 10)
+            {
                 state.Stock[ItemId].Quantity += 91 - Quantity;
+            }
             else
+            {
                 state.Stock[ItemId].Quantity -= Quantity;
+            }
+
             int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
-            return new Tuple<string, string>(state.Stock[ItemId].StockData, state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber));
+
+            return new UpdateStock.Response()
+            {
+                StockData = state.Stock[ItemId].StockData,
+                DistrictInfo = state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber)
+            };
         }
     }
 }

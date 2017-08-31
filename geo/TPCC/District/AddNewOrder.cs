@@ -9,14 +9,27 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable, Immutable]
-    public class GetTaxAndGetSetNextOrderId : DistrictOperation, IMixedOperation<DistrictState, Tuple<double, string>>
+    public class GetTaxAndGetSetNextOrderId : DistrictOperation, IMixedOperation<DistrictState, GetTaxAndGetSetNextOrderId.Response>
     {
-        public Tuple<double, string> Execute(DistrictState state)
+        [Serializable]
+        public struct Response
+        {
+            public double DistrictTax;
+            public string NewOrderId;
+        }
+
+        public Response Execute(DistrictState state)
         {
             // CREATE THE NEW ORDER'S ID
             string NewOrderId = Support.createOrderId(DistrictId, state.NextOrderId);
+
             state.NextOrderId++;
-            return new Tuple<double, string>(state.Tax, NewOrderId);
+
+            return new Response()
+            {
+                DistrictTax = state.Tax,
+                NewOrderId = NewOrderId
+            };
         }
     }
 

@@ -12,7 +12,7 @@ namespace TPCC.Operations.StockBucket
     [Serializable, Immutable]
     public class CreateStockBucket : StockBucketOperation, IMixedOperation<StockBucketState, bool>
     {
-        public SortedDictionary<string, StockLine> ItemStockDict { get; set; }
+        public Dictionary<string, StockLine> ItemStockDict { get; set; }
 
         public bool Execute(StockBucketState state)
         {
