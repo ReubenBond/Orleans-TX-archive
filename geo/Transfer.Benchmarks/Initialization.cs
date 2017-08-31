@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Transfer.Operations.Account;
 using GeoBenchmarks.Operations;
 using System.Diagnostics;
+using Transfer.Operations;
 
 namespace Transfer.Benchmarks
 {
@@ -59,6 +60,14 @@ namespace Transfer.Benchmarks
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
+            if (parameters.NumBuckets >= 2)
+            {
+                operationsContext.Bucketer = new Bucketer()
+                {
+                    NumBuckets = parameters.NumBuckets
+                };
+            }
+
             var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
             int initialized = 0;
@@ -67,7 +76,10 @@ namespace Transfer.Benchmarks
 
             for (int i = myIndex; i < accounts.Length; i += numPartitions)
             {
-                var initialDepositOp = new SetBalance() { AccountNumber = accounts[i], Amount = initialBalance };
+                var initialDepositOp = new SetBalance() {
+                    AccountNumber = accounts[i],
+                    Amount = initialBalance
+                };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
                 if (initialized % 100 == 0)

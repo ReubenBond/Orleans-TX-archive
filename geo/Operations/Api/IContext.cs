@@ -33,5 +33,10 @@ namespace GeoBenchmarks.Operations
         /// If true, requests issued by this context are traced
         /// </summary>
         bool TraceRequests { get; set; }
+
+        /// <summary>
+        /// A bucketer defines how to assign keys to buckets
+        /// </summary>
+        IBucketer Bucketer { get; set; }
     }
 }

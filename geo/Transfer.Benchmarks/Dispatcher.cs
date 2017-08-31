@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Transfer.Operations;
 using Transfer.Operations.Account;
 using Transfer.Operations.Bank;
 
@@ -51,6 +52,14 @@ namespace Transfer.Benchmarks
             this.random = random;
 
             this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+
+            if (parameters.NumBuckets >= 2)
+            {
+                operationsClientContext.Bucketer = new Bucketer()
+                {
+                    NumBuckets = parameters.NumBuckets
+                };
+            }
         }
 
         public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to)
@@ -98,8 +107,6 @@ namespace Transfer.Benchmarks
 
         private async Task ExecuteOperation(BenchmarkOperation select, Guid from, Guid to)
         {
-
-
             switch (select)
             {
                 case BenchmarkOperation.SetBalance:

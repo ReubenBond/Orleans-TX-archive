@@ -34,6 +34,7 @@
                 if (cloud) {
                     prototype = {
                         Accounts: 100,
+                        NumBuckets: 1,
                         Robots: 10,
                         Rate: 1,
                         AvoidContention: true,
@@ -45,6 +46,7 @@
                 } else {
                     prototype = {
                         Accounts: 10,
+                        NumBuckets: 3,
                         Robots: 1,
                         Rate: 1,
                         AvoidContention: true,
@@ -52,7 +54,7 @@
                         Warmup: 1,
                         Cooldown: 1,
                         TraceFlags: "o",
-                        OperationTraceSampling: 2
+                        OperationTraceSampling: 2,
                     }
                 }
 

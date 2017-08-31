@@ -52,6 +52,7 @@
     <Compile Include="Bank\LoggedDeposit.cs" />
     <Compile Include="Bank\NoOperation.cs" />
     <Compile Include="Bank\ParallelTransfer.cs" />
+    <Compile Include="Bucketer.cs" />
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Log\Deposit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

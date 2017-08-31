@@ -13,7 +13,7 @@ namespace GeoBenchmarks.Operations
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TReturn">The type of the return value.</typeparam>
-    public interface IReadOperation<TState, TReturn> : IStorageOperation<TReturn>
+    public interface IReadOperation<TState, TReturn> : IStorageOperation<TState>
     {
         /// <summary>
         /// The definition of the read operation.

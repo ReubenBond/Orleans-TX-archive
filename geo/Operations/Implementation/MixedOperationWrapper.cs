@@ -13,6 +13,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public string Key => Operation.Key;
 
+        public string Bucket => null;
+
         public void Execute(TState state)
         {
             Operation.Execute(state);

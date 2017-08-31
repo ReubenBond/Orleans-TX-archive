@@ -21,7 +21,7 @@ namespace GeoBenchmarks.Operations
                 IsClient = true,
                 Settings = new Implementation.Settings()
                 {
-                    Implementation = grainImplementation
+                    Implementation = grainImplementation,
                 }
             };
         }
