@@ -309,7 +309,6 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
 
             // Generate String LastNames according to spec clause: 4.3.2.3 
-            string[] names = new string[10] { "BAR", "OUGHT", "ABLE", "PRI", "PRES", "ESE", "ANTI", "CALLY", "ATION", "EING" };
             CustomerList[] DistrictOrderedLists = new CustomerList[10];
             string LastName;
             string LastNameCode;
@@ -333,11 +332,9 @@ namespace TPCC.Benchmarks
                         if ((customerNumberInDistrict + 1) <= (parameters.CustomersPerDistrict / 3))
                             LastNameNumber = customerNumberInDistrict;
                         else
-                            LastNameNumber = Support.NURand(rnd, 1, 255, 0, 999);
-                        LastNameCode = LastNameNumber.ToString().PadLeft(3, '0');
-                        LastName = names[Convert.ToInt16(LastNameCode.Substring(0, 1))] +
-                                names[Convert.ToInt16(LastNameCode.Substring(1, 1))] +
-                                names[Convert.ToInt16(LastNameCode.Substring(2, 1))];
+                            LastNameNumber = Support.NURand(rnd, parameters.Constant, 255, 0, 999);
+
+                        LastName = Support.createCustomerLastName(LastNameNumber);
                         var FirstName = customerNumberInDistrict.ToString().PadLeft(rnd.Next(8, 16), 'F');
                         var CustomerId = Support.createCustomerId(customerNumberInDistrict, DistrictId);
 
@@ -415,10 +412,10 @@ namespace TPCC.Benchmarks
                         var ListCreationOp = new Operations.Customer.CustomerListCreation
                         {
                             CustomerList = DistrictOrderedLists[i],
-                            CustomerListId = Support.createCustomerListId(DistrictId, names[i])
+                            CustomerListId = Support.createCustomerListId(DistrictId, Support.LastNames[i])
                         };
                         await CustomerListCreationTasks.AddAsync(operationsContext.Perform(ListCreationOp));
-                        context.Trace($"Creating CustomerList {i} with customerListID: {Support.createCustomerListId(DistrictId, names[i])} containing:");
+                        context.Trace($"Creating CustomerList {i} with customerListID: {Support.createCustomerListId(DistrictId, Support.LastNames[i])} containing:");
                         if (DistrictOrderedLists[i].Count > 0)
                         {
                             foreach (KeyValuePair<string, SortedDictionary<string, string>> LastNames in DistrictOrderedLists[i])
