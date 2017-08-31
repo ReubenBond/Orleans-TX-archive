@@ -548,10 +548,10 @@ namespace TPCC.Benchmarks
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var WarehouseId = Support.createWarehouseId(warehouseNumber);
-                for (int districtNumber = 0; districtNumber < parameters.NumberOfDistricts; districtNumber++)
+                for (int districtNumber = context.RobotNumber; districtNumber < parameters.NumberOfDistricts; districtNumber += numRobots)
                 {
                     var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                    for (int orderNumber = context.RobotNumber; orderNumber < parameters.CustomersPerDistrict; orderNumber += numRobots)
+                    for (int orderNumber = 0; orderNumber < parameters.CustomersPerDistrict; orderNumber ++)
                     {
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
