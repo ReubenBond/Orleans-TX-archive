@@ -15,6 +15,7 @@ using Orleans.Runtime;
 using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Templates;
 using GeoBenchmarks.Common.Runtime;
+using TPCC.Operations;
 
 namespace TPCC.Benchmarks
 {
@@ -113,15 +114,21 @@ namespace TPCC.Benchmarks
                     }
                     else
                     {
-                        tracer?.Trace("Precondition Failed");
-                        context.RecordLatency(nameof(LatencyCategories.preconditionfailed), (float)sw.Elapsed.TotalMilliseconds);
+                        tracer?.Trace("Delivery did not find order to process at one or more districts.");
+                        context.RecordLatency(nameof(LatencyCategories.DeliveryNoOrderToProcess), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
                 catch (TimeoutException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Timeout exception");
+                    tracer?.Trace("Transaction timed out.");
                     context.RecordLatency(nameof(LatencyCategories.timeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (NewOrderException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("NewOrder user abort exception");
+                    context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {
