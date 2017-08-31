@@ -23,6 +23,11 @@ namespace GeoBenchmarks.Operations.Implementation
         public bool TraceRequest { get; set; }
 
         /// <summary>
+        /// optionally, a bucketer
+        /// </summary>
+        public IBucketer Bucketer { get; set; }
+
+        /// <summary>
         /// the maximum supported mode for the chosen grain implementation
         /// </summary>
         public ExecutionMode MaxSupportedMode
@@ -44,5 +49,7 @@ namespace GeoBenchmarks.Operations.Implementation
                 }
             }
         }
+
+        
     }
 }

@@ -125,6 +125,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Api\ExecutionMode.cs" />
+    <Compile Include="Api\IBucketer.cs" />
     <Compile Include="Api\QueueOperation.cs" />
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
@@ -146,10 +147,14 @@
     <Compile Include="Implementation\ITransactionalStateGrain.cs" />
     <Compile Include="Implementation\JournaledStateGrain.cs" />
     <Compile Include="Implementation\MixedOperationWrapper.cs" />
-    <Compile Include="Implementation\Settings.cs" />
+    <Compile Include="Api\Settings.cs" />
     <Compile Include="Implementation\StateGrain.cs" />
+    <Compile Include="Implementation\StateGrainBucket.cs" />
+    <Compile Include="Implementation\TracingExtensions.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain2.cs" />
+    <Compile Include="Implementation\TransactionalJournaledStateGrain2Bucket.cs" />
+    <Compile Include="Implementation\TransactionalJournaledStateGrainBucket.cs" />
     <Compile Include="Implementation\TransactionalStateGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

@@ -30,7 +30,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"Read {op.Key} {op.GetType().Name}");
+                logger.Verbose($"Read {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = op.Execute(State);
 
@@ -40,7 +40,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"Update {op.Key} {op.GetType().Name}");
+                logger.Verbose($"Update {op.TargetName(settings)} {op.GetType().Name}");
 
             op.Execute(State);
 
@@ -50,7 +50,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"Mixed {op.Key} {op.GetType().Name}");
+                logger.Verbose($"Mixed {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = op.Execute(State);
 

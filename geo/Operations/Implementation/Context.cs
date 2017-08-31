@@ -30,23 +30,35 @@ namespace GeoBenchmarks.Operations.Implementation
             }
         }
 
+        public IBucketer Bucketer
+        {
+            get
+            {
+                return Settings.Bucketer;
+            }
+            set
+            {
+                Settings.Bucketer = value;
+            }
+        }
+
         public Task<TReturn> Perform<TState, TReturn>(IReadOperation<TState, TReturn> operation)
         {
-            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
             return grain.Read(operation, Settings);
         }
 
         /// <inheritdoc/>
         public Task Perform<TState>(IUpdateOperation<TState> operation)
         {
-            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
             return grain.Update(operation, Settings);
         }
 
         /// <inheritdoc/>
         public Task<TReturn> Perform<TState, TReturn>(IMixedOperation<TState, TReturn> operation)
         {
-            var grain = ImplementationSelector.GetGrain<TState>(Settings.Implementation, GrainFactory, operation.Key);
+            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
             return grain.Mixed(operation, Settings);
         }
 

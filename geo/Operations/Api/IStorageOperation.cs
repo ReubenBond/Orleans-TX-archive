@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,4 +18,5 @@ namespace GeoBenchmarks.Operations
         /// </summary>
         string Key { get; }
     }
+
 }

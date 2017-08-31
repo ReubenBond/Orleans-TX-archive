@@ -24,6 +24,8 @@ namespace GeoBenchmarks.Operations
     {
         public String QueueName { get; set; }
 
+        public string Bucket => null;
+
         public string Key => QueueName.ToString();
 
         public IUpdateOperation Operation { get; set; }
