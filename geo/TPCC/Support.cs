@@ -144,6 +144,9 @@ namespace TPCC.Operations
         // for a given NumberOfWarehouses
         public static string getRandomWarehouseId(string localWarehouseId, int NumberOfWarehouses, int probability)
         {
+            if (NumberOfWarehouses == 1)
+                return localWarehouseId;
+
             Random random = new Random();
             if (random.Next(1, 101) <= probability)
             {
