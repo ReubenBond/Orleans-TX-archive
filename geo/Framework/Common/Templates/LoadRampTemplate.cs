@@ -474,7 +474,7 @@ namespace GeoBenchmarks.Common.Templates
             if (args == "init")
             {
                 context.Trace($"Initializing robot!");
-                context.State = await InitializeRobot(context);
+                context.State = await InitializeRobot(context).WithTimeout(SetupTimeout, $"init robot R{robotnumber:D6}");
                 context.Trace($"Robot initialized with state {context.State}");
 
                 return "ok";
