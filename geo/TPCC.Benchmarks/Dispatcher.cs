@@ -51,10 +51,12 @@ namespace TPCC.Benchmarks
 
         public async Task<Response> Execute(ITracingRobotContext context)
         {
-            var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
             string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
             BenchmarkOperation TransactionType = getTPCCTransaction();
+
+            // sampled tracing
+            operationsClientContext.TraceRequests = (random.Next(parameters.OperationTraceSampling) == 0);
 
             switch (TransactionType)
             {
@@ -213,8 +215,8 @@ namespace TPCC.Benchmarks
 
                         return new Response()
                         {
-                            Successful = result.Item1,
-                            Message = result.Item2,
+                            Successful = (result.Count == parameters.NumberOfDistricts),
+                            Message = $"Delivered orders from {result.Count} out of {parameters.NumberOfDistricts} districts.",
                         };
                     }
 

@@ -159,14 +159,14 @@ namespace TPCC.Benchmarks
                     var DistrictOrderQueueCreationTask = new Operations.DistrictNewOrderQueue.Create
                     {
                         NewDistrictOrderQueueId = Support.DistrictQueue(districtId),
-                        NewOrderQueue = new Queue<string>(NewOrdersPerDistrictList),
+                        InitialQueueContent = NewOrdersPerDistrictList.ToArray(),
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderQueueCreationTask));
 
                     var DistrictOrderListCreationTask = new Operations.DistrictOrderList.Create
                     {
                         DistrictOrderListId = Support.DistrictOrderList(districtId),
-                        OrderIdList = NewOrdersPerDistrictList
+                        InitialContents = NewOrdersPerDistrictList.ToArray(),
                     };
                     DistrictCreationTasks.Add(operationsContext.Perform(DistrictOrderListCreationTask));
 

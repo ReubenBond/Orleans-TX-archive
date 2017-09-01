@@ -29,7 +29,7 @@ namespace TPCC.Operations
             List<Task<int>> getStockTasks = new List<Task<int>>();
             int LowStockCount = 0;
             // get the latest 20 orders for the district
-            List<string> LatestOrdersId = await context.Perform(new DistrictOrderList.GetOrderList
+            string[] LatestOrdersId = await context.Perform(new DistrictOrderList.GetOrderList
             {
                 DistrictOrderListId = Support.DistrictOrderList(DistrictId)
             });

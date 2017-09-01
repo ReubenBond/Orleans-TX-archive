@@ -8,11 +8,12 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.DistrictOrderList
 {
+    /// <summary>
+    /// this per-district list keeps the latest 20 orders of a district, used by the stock level transaction.
+    /// </summary>
     [Serializable, Immutable]
     public abstract class DistrictOrderListOperation : IStorageOperation<OrderListState>
     {
-        // keeps the latest 20 orders of a district, used by the stock level transaction.
-
         /// <summary>
         /// GrainId and Tpc-c addressable ID
         /// Should be of the form: WNN-DN-OL, example: W00-D0-OL is district 1's orders list in warehouse1
@@ -25,6 +26,9 @@ namespace TPCC.Operations.DistrictOrderList
     [Serializable]
     public class OrderListState
     {
-        public List<string> OrderList { get; set; }
+        /// <summary>
+        /// The list is implemented as a queue since we only keep the most recent entries.
+        /// </summary>
+        public Queue<string> OrderList { get; set; }
     }
 }
