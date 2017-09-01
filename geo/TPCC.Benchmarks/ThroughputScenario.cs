@@ -41,6 +41,8 @@ namespace TPCC.Benchmarks
         // timeout for cleanup
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(15);  
 
+        
+
 
 
 
@@ -86,6 +88,8 @@ namespace TPCC.Benchmarks
             }
 
 
+
+
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
@@ -113,14 +117,14 @@ namespace TPCC.Benchmarks
                         {
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
-                                context.Trace($"Transaction finished in {time.TotalMilliseconds}, returning: \n {result.Message}");
+                                context.Trace($"Transaction {result.TransactionType} finished in {time.TotalMilliseconds}, returning: \n {result.Message}");
                                 requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordFinished();
                             }
                             // throw away requests that took too long
                             else
                             {
-                                context.Trace($"Transaction took too long to finish: {time.TotalMilliseconds} miliseconds");
+                                context.Trace($"Transaction {result.TransactionType} took too long to finish: {time.TotalMilliseconds} miliseconds");
                                 requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
                                 requestLoopContext.RecordDeadlineFailed();
                                 requestLoopContext.RecordFailed();
@@ -128,14 +132,14 @@ namespace TPCC.Benchmarks
                         }
                         else
                         {
-                            context.Trace($"Transaction Failed in {time.TotalMilliseconds}, caused by exception: {result.Message}");
+                            context.Trace($"Transaction {result.TransactionType} Failed in {time.TotalMilliseconds}, caused by exception: {result.Message}");
                             requestLoopContext.RecordPreconditionFailed();
                             requestLoopContext.RecordFailed();
                         }
                     }
                     catch (OperationCanceledException)
                     {
-                        tracer?.Trace($"Canceled");
+                        tracer?.Trace($" Transaction Canceled");
                         break;
                     }
 
@@ -148,7 +152,7 @@ namespace TPCC.Benchmarks
 
                     catch (Exception e)
                     {
-                        tracer?.Trace($"Failed for exception {e}");
+                        tracer?.Trace($"Transaction Failed for exception {e}");
                         if (e.InnerException is NewOrderException)
                         { // a transactional implementation will catch this kind of exception here.
                             context.Trace($"NewOrder Simulated abort");
