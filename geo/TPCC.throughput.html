@@ -37,7 +37,6 @@
                     var numBuckets = 1;
 
                     prototype = {
-                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
@@ -58,7 +57,6 @@
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
-                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
@@ -99,7 +97,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "NewOrder",
+                        BenchmarkOperation: "OfficialMix",
                     });
 
                 };

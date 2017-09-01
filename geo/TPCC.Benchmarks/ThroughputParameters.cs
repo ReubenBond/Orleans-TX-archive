@@ -8,6 +8,8 @@ namespace TPCC.Benchmarks
 {
     public enum BenchmarkOperation
     {
+        OfficialMix,
+
         NewOrder,
         Payment,
         OrderStatus,

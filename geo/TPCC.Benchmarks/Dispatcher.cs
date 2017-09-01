@@ -26,21 +26,23 @@ namespace TPCC.Benchmarks
 
         public BenchmarkOperation getTPCCTransaction()
         {
-            if (!parameters.IsTpccWorkload)
-                return parameters.BenchmarkOperation;
+            if (parameters.BenchmarkOperation == BenchmarkOperation.OfficialMix)
+            {
+                // use the mix defined in the TPCC spec, section 5.2.5.7
+                int randomNumber = random.Next(0, 100);
+                if (randomNumber <= 42) // 42% of payment transactions
+                    return BenchmarkOperation.Payment;
+                if (randomNumber <= 88) // 46% of new order transactions
+                    return BenchmarkOperation.NewOrder;
+                if (randomNumber <= 92) // 4% of orderstatus
+                    return BenchmarkOperation.OrderStatus;
+                if (randomNumber <= 96) // 4 % of delivery transactions
+                    return BenchmarkOperation.Delivery;
+                // 4% of stock level transactions.
+                return BenchmarkOperation.StockLevel;
+            }
 
-            // use the mix defined in the TPCC spec, section 5.2.5.7
-            int randomNumber = random.Next(0, 100);
-            if (randomNumber <= 42) // 42% of payment transactions
-                return BenchmarkOperation.Payment;
-            if (randomNumber <= 88) // 46% of new order transactions
-                return BenchmarkOperation.NewOrder;
-            if (randomNumber <= 92) // 4% of orderstatus
-                return BenchmarkOperation.OrderStatus;
-            if (randomNumber <= 96) // 4 % of delivery transactions
-                return BenchmarkOperation.Delivery;
-            // 4% of stock level transactions.
-            return BenchmarkOperation.StockLevel;
+            return parameters.BenchmarkOperation;
         }
 
         public struct Response
