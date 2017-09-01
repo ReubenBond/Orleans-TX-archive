@@ -29,6 +29,21 @@ namespace TPCC.Benchmarks
         public override int Resolution => parameters.Resolution;
         public override TimeSpan ThroughputWindow => TimeSpan.FromSeconds(parameters.ThroughputWindow);
 
+        // timeout for robot setup
+        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(15);  
+
+        // timeout for experiment
+        public override TimeSpan RunTimeout => RampDuration + HoldDuration + Cooldown + TimeSpan.FromMinutes(15); 
+
+        // timeout for shutting down request loops
+        public override TimeSpan RequestLoopShutdownTimeout => TimeSpan.FromMinutes(1);  
+
+        // timeout for cleanup
+        public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(15);  
+
+
+
+
         public ThroughputScenario(ThroughputParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
             this.parameters = parameters;
