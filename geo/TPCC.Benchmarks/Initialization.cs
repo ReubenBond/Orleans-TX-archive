@@ -13,6 +13,7 @@ using TPCC.Operations.ItemBucket;
 using TPCC.Operations.Order;
 using TPCC.Operations.District;
 using TPCC.Operations.Customer;
+using TPCC.Operations.CustomerList;
 
 namespace TPCC.Benchmarks
 {
@@ -391,9 +392,8 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
 
             // Generate String LastNames according to spec clause: 4.3.2.3 
-            CustomerList[] DistrictOrderedLists = new CustomerList[10];
+            var DistrictOrderedLists = new Dictionary<string, SortedList<string,string>>[10];
             string LastName;
-            string LastNameCode;
             int LastNameNumber;
 
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
@@ -406,7 +406,7 @@ namespace TPCC.Benchmarks
                     // create 10 customer lists per district
                     for (int i = 0; i < 10; i++)
                     {
-                        DistrictOrderedLists[i] = new CustomerList();
+                        DistrictOrderedLists[i] = new Dictionary<string, SortedList<string, string>>();
                     }
                     var DistrictId = Support.createDistrictId(districtNumber, warehouseId);
                     for (int customerNumberInDistrict = 0; customerNumberInDistrict < parameters.CustomersPerDistrict; customerNumberInDistrict++)
@@ -457,7 +457,7 @@ namespace TPCC.Benchmarks
                         // check if there are customers with this last name in the list, otherwise create a new 
                         // ordereddict for customers with that last name.
                         if (!DistrictOrderedLists[ListForThisCustomer].ContainsKey(LastName))
-                            DistrictOrderedLists[ListForThisCustomer].Add(LastName, new SortedDictionary<string, string>());
+                            DistrictOrderedLists[ListForThisCustomer].Add(LastName, new SortedList<string, string>());
                         DistrictOrderedLists[ListForThisCustomer][LastName].Add(FirstName, CustomerId);
                         
 
@@ -493,23 +493,17 @@ namespace TPCC.Benchmarks
                     // create operations to create the customer's lists.
                     for (int i = 0; i < 10; i++)
                     {
-                        var ListCreationOp = new Operations.Customer.CustomerListCreation
+                        var customerlists = DistrictOrderedLists[i];
+                        foreach (var kvp in customerlists)
                         {
-                            CustomerList = DistrictOrderedLists[i],
-                            CustomerListId = Support.createCustomerListId(DistrictId, Support.LastNames[i])
-                        };
-                        await CustomerListCreationTasks.AddAsync(operationsContext.Perform(ListCreationOp));
-                        context.Trace($"Creating CustomerList {i} with customerListID: {Support.createCustomerListId(DistrictId, Support.LastNames[i])} containing:");
-                        if (DistrictOrderedLists[i].Count > 0)
-                        {
-                            foreach (KeyValuePair<string, SortedDictionary<string, string>> LastNames in DistrictOrderedLists[i])
+                            var ListCreationOp = new Operations.CustomerList.CustomerListCreation
                             {
-                                context.Trace($"Lastname {LastNames.Key} contains names: ");
-                                foreach (KeyValuePair<string, string> FirstNames in LastNames.Value)
-                                {
-                                    context.Trace($"FirstName: {FirstNames.Key}; CustomerId: {FirstNames.Value}");
-                                }
-                            }
+                                InitialEntries = kvp.Value.ToList(),
+                                CustomerListId = Support.createCustomerListId(DistrictId, kvp.Key)
+                            };
+                            await CustomerListCreationTasks.AddAsync(operationsContext.Perform(ListCreationOp));
+                            context.Trace($"Creating CustomerList {ListCreationOp.Key} containing: {string.Join(" ", ListCreationOp.InitialEntries.Select(p => p.Key + "=" + p.Value))}");
+
                         }
                     }
 

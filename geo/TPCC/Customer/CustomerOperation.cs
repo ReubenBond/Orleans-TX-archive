@@ -23,6 +23,7 @@ namespace TPCC.Operations.Customer
 
         public string Key => CustomerId;
     }
+
     [Serializable]
     public class CustomerInfo
     {
@@ -42,6 +43,7 @@ namespace TPCC.Operations.Customer
         public double Balance { get; set; }
 
     }
+
     [Serializable]
     public class CustomerState
     {

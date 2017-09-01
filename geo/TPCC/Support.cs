@@ -34,16 +34,7 @@ namespace TPCC.Operations
         {
             string DistrictId = getDistrictIdFromString(DistrictAndLastName);
             string LastName = DistrictAndLastName.Substring(DistrictId.Length + 1); // +1 because of the "-"
-            string LastNameInit = null;
-            foreach (string init in LastNames)
-            {
-                if (LastName.StartsWith(init))
-                {
-                    LastNameInit = init;
-                    break;
-                }
-            }
-            return new Tuple<string,string>(createCustomerListId(DistrictId, LastNameInit), LastName);
+            return new Tuple<string,string>(createCustomerListId(DistrictId, LastName), LastName);
         }
 
         public static Tuple<string, bool> CustomerByNameOrId(Random random, string DistrictId, int Constant, bool IsDebugTest, int CustomersPerDistrict )
@@ -116,9 +107,9 @@ namespace TPCC.Operations
             return districtId + "-C" + CustomerNumber.ToString().PadLeft(Support.customerdStringSize, '0');
         }
 
-        public static string createCustomerListId(string districtId, string LastNameInit)
+        public static string createCustomerListId(string districtId, string LastName)
         {// e.g. W00-D0-CL-XXX 
-            return districtId + "-CL-" + LastNameInit;
+            return districtId + "-CL-" + LastName;
         }
 
         public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)

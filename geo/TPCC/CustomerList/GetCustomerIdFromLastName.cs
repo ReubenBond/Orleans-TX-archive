@@ -4,7 +4,7 @@ using System;
 using System.Collections.Specialized;
 using System.Collections.Generic;
 
-namespace TPCC.Operations.Customer
+namespace TPCC.Operations.CustomerList
 {
     /// <summary>
     /// The lists of customers only support creation, done on init.
@@ -17,11 +17,14 @@ namespace TPCC.Operations.Customer
 
         public string Execute(CustomerListState state)
         {
-            foreach (KeyValuePair<string, string> kv in state.CustomerList[LastName])
+            if (state.Count == 0)
             {
-                return kv.Value;
+                return null;
             }
-            throw new KeyNotFoundException();
+            else
+            {
+                return state[((state.Count + 1) / 2) - 1].Value;
+            }
         }
     }
 }
