@@ -567,9 +567,7 @@ namespace TPCC.Benchmarks
                             context.Trace($"Populating new order " +
                                 $"with OrderId {NewOrderId}," +
                                 $"DistrictId {DistrictId}," +
-                                $"CarrierId {CarrierId}," +
                                 $"CustomerId {CustomerId}," +
-                                $"TotalAmount {TotalOrderAmount}," +
                                 $".");
                             //foreach (OrderLine o in OrderLines)
                             //{
