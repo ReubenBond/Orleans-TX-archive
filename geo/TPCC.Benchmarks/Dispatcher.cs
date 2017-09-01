@@ -195,8 +195,8 @@ namespace TPCC.Benchmarks
 
                         return new Response()
                         {
-                            Successful = result.Item1,
-                            Message = result.Item2,
+                            Successful = true,
+                            Message = $"OrderStatus correctly finished for order: {result.LatestOrder.OrderId}",
                         };
                     }
 

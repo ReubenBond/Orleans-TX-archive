@@ -9,11 +9,11 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Order
 {
     [Serializable, Immutable]
-    public class GetInfo : OrderOperation, IReadOperation<OrderState, Tuple<string, OrderState>>
+    public class GetInfo : OrderOperation, IReadOperation<OrderState, OrderState>
     {
-        public Tuple<string, OrderState> Execute(OrderState state)
+        public OrderState Execute(OrderState state)
         {
-            return new Tuple<string, OrderState> (OrderId, state);
+            return state;
         }
     }
 }

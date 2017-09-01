@@ -9,11 +9,32 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class GetInfo : CustomerOperation, IReadOperation<CustomerState, Tuple<double, string, string, string, string>>
+    public class GetInfo : CustomerOperation, IReadOperation<CustomerState, GetInfo.Response>
     {
-        public Tuple<double, string, string, string, string> Execute(CustomerState state)
+        [Serializable]
+        public struct Response
         {
-            return new Tuple<double, string, string, string, string>(state.CustomerInfo.Balance, state.CustomerInfo.LastName, state.CustomerInfo.MiddleName, state.CustomerInfo.FirstName, state.LatestOrderId);
+            public string CustomerLastName;
+
+            public string CustomerFirstName;
+
+            public string CustomerMiddleName;
+
+            public string LatestOrderId;
+
+            public double CustomerBalance;
+        }
+
+        public Response Execute(CustomerState state)
+        {
+            return new Response()
+            {
+                CustomerLastName = state.CustomerInfo.LastName,
+                CustomerMiddleName = state.CustomerInfo.MiddleName,
+                CustomerFirstName = state.CustomerInfo.FirstName,
+                LatestOrderId = state.LatestOrderId,
+                CustomerBalance = state.CustomerInfo.Balance,
+            };
         }
     }
 }
