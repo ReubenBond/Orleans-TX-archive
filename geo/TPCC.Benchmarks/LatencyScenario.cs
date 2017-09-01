@@ -29,7 +29,7 @@ namespace TPCC.Benchmarks
         public override TimeSpan Duration => TimeSpan.FromSeconds(parameters.Duration);
         public override TimeSpan Warmup => TimeSpan.FromSeconds(parameters.Warmup);
         public override TimeSpan Cooldown => TimeSpan.FromSeconds(parameters.Cooldown);
-        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(1);
+        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(parameters.NumberOfWarehouses);
         public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(1);
         public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(1);
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
