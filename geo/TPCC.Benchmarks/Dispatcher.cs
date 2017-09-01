@@ -47,6 +47,7 @@ namespace TPCC.Benchmarks
         {
             public bool Successful;
             public string Message;
+            public BenchmarkOperation TransactionType;
         }
 
         public async Task<Response> Execute(ITracingRobotContext context)
@@ -240,6 +241,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = result.Item1,
                             Message = result.Item2,
+                            TransactionType = TransactionType
                         };
                     }
 
