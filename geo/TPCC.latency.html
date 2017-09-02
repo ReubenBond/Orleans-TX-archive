@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
@@ -26,46 +26,50 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
 
                 if (cloud) {
                     prototype = {
-                        Robots: 100,
-                        Rate: 10,
-                        Duration: 30,
-                        Warmup: 2,
-                        Cooldown: 2,
+                        //latency scenario specific
+                        Robots: 50,
+                        Rate: 2,
+                        Duration: 300,
+                        Warmup: 5,
+                        Cooldown: 5,
+                        TraceFlags: "",
+                        // Tpcc specific
                         IsTpccWorkload: true,
                         InitializeDB: true,
-                        IsDebugTest: true,
+                        IsDebugTest: false,
                         commentsOn: true,
-                        NumberOfWarehouses: 1,
+                        NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 30,
-                        NumberOfItems: 100,
-                        ItemGrainBuckets: 100,
-                        TraceFlags: ""
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 100000,
+                        ItemGrainBuckets: 1000,
+                        
                     }
                 } else {
                     prototype = {
-                        Robots: 4,
-                        Rate: 10,
-                        Duration: 30,
+                        Robots: 10,
+                        Rate: 2,
+                        Duration: 60,
                         Warmup: 2,
                         Cooldown: 2,
+                        TraceFlags: "ltas",
                         IsTpccWorkload: true,
                         InitializeDB: true,
-                        IsDebugTest: true,
+                        IsDebugTest: false,
                         commentsOn: true,
-                        NumberOfWarehouses: 1,
+                        NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 30,
-                        NumberOfItems: 100,
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 1000,
                         ItemGrainBuckets: 100,
-                        TraceFlags: "ltas"
+                        
                     }
                 }
 
@@ -90,10 +94,11 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "NewOrder",
+                        BenchmarkOperation: "NewOrder", //only considered when IsTPCCTest = false.
                     });
                 };
 
+                //makeseries("Grain");
                 makeseries("TransactionalJournaledState");
 
                 // Low to high for the number of clients.

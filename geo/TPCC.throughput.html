@@ -37,6 +37,7 @@
                     var numBuckets = 1;
 
                     prototype = {
+                        //TPCC-specific
                         IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
@@ -47,8 +48,9 @@
                         NumberOfItems: 100000,
                         ItemGrainBuckets: 1000,
                         RunClientsInSilo: true,
-                        StartLoad: 0,
-                        MaxLoad: 10,
+                        //Throughput Specific
+                        StartLoad: 10,
+                        MaxLoad: 20,
                         RampDuration: 2,
                         HoldDuration: 300,
                         LatencyLimit: 30000,
@@ -58,15 +60,17 @@
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
+                        //TPCC-specific
                         IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
+                        CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        ItemGrainBuckets: 100,
+                        ItemGrainBuckets: 10,
+                        //Throughput Specific
                         StartLoad: 1,
                         MaxLoad: 1,
                         RampDuration: 1,
@@ -99,14 +103,14 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "NewOrder",
+                        BenchmarkOperation: "NewOrder",//only considered when IsTPCCTest = false.
                     });
 
                 };
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-                    makeseries("Grain");
+                    makeseries("TransactionalJournaledState");
                 }
 
                 makeall();
