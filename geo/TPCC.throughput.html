@@ -32,10 +32,6 @@
                 var prototype = {};
 
                 if (cloud) {
-                    var scale = 1;
-                    var numItems = 100000 / scale;
-                    var numBuckets = 1;
-
                     prototype = {
                         //TPCC-specific
                         InitializeDB: true,
@@ -97,7 +93,6 @@
                         NumberOfDistricts: prototype.NumberOfDistricts,
                         CustomersPerDistrict: prototype.CustomersPerDistrict,
                         NumberOfItems: prototype.NumberOfItems,
-                        ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
                         BenchmarkOperation: "OfficialMix",
                     });
