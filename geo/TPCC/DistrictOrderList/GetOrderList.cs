@@ -5,13 +5,15 @@ using System.Collections.Generic;
 
 namespace TPCC.Operations.DistrictOrderList
 {
+    /// <summary>
+    /// return the orderlist for the district.
+    /// </summary>
     [Serializable, Immutable]
-    public class GetOrderList : DistrictOrderListOperation, IReadOperation<OrderListState, List<string>>
+    public class GetOrderList : DistrictOrderListOperation, IReadOperation<OrderListState, string[]>
     {
-        // return the orderlist for the district.
-        public List<string> Execute(OrderListState state)
+        public string[] Execute(OrderListState state)
         {
-            return state.OrderList;
+            return state.OrderList.ToArray();
         }
     }
 }

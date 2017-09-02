@@ -10,7 +10,7 @@ using TPCC.Operations.Order;
 namespace TPCC.Operations
 {
     [Serializable, Immutable]
-    public class OrderStatus : IComposedOperation<Tuple<bool, string>>
+    public class OrderStatus : IComposedOperation<OrderStatus.Response>
     {
         // get, for a given customer, the status of her latest order.
         public string CustomerId { get; set; }
@@ -18,38 +18,66 @@ namespace TPCC.Operations
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
-        public async Task<Tuple<bool, string>> Execute(IContext context)
+        [Serializable]
+        public struct Response
         {
+            public string CustomerId;
+
+            public string CustomerFirstName;
+
+            public string CustomerMiddleName;
+
+            public string CustomerLastName;
+
+            public double CustomerBalance;
+
+            public OrderState LatestOrder;
+        }
+
+        public async Task<Response> Execute(IContext context)
+        {
+            var customerId = CustomerId;
 
             if (ByLastName) // the passed customer id is of the form W00-D0-lastname
             {
                 Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
-                try
-                {
-                    CustomerId = await context.Perform(new Customer.GetCustomerIdFromLastName
+                 var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
                     {
                         CustomerListId = ListIdAndLastName.Item1,
                         LastName = ListIdAndLastName.Item2
                     });
+
+                if (lookupResult == null)
+                {
+                    // the lastname does not exist: frequent when few customers,
+                    // just use the input customer ID.
                 }
-                catch (KeyNotFoundException)
-                { // the lastname does not exist: frequent when few customers.
-                  // just use the input customer ID.
-                    CustomerId = CustomerId;
+                else
+                {
+                    customerId = lookupResult;
                 }
             }
+           
+            var customerInfo = await context.Perform(new Customer.GetInfo()
+            {
+                CustomerId = customerId,
+            });
+            
+            var OrderState = await context.Perform(new Order.GetInfo()
+            {
+                OrderId = customerInfo.LatestOrderId
+            });
 
-            string orderId = "";
-            Tuple<double, string, string, string, string> CustomerInfo = await context.Perform(new Customer.GetInfo()
+
+            return new Response()
             {
-                CustomerId = CustomerId,
-            });
-            orderId = CustomerInfo.Item5;
-            Tuple<string, OrderState> OrderState = await context.Perform(new Order.GetInfo()
-            {
-                OrderId = orderId
-            });
-            return new Tuple<bool, string>(true, $"OrderStatus correctly finished for order: {OrderState.Item1}");
+                CustomerId = customerId,
+                CustomerFirstName = customerInfo.CustomerFirstName,
+                CustomerMiddleName = customerInfo.CustomerMiddleName,
+                CustomerLastName = customerInfo.CustomerLastName,
+                CustomerBalance = customerInfo.CustomerBalance,
+                LatestOrder = OrderState
+            };
         }
     }
 }

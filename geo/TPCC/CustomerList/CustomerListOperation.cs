@@ -2,8 +2,9 @@
 using System;
 using Orleans.Concurrency;
 using System.Collections.Generic;
+using TPCC.Operations.Customer;
 
-namespace TPCC.Operations.Customer
+namespace TPCC.Operations.CustomerList
 {
     /// <summary>
     /// A list of customers ordered by lastname and then by firstname.
@@ -11,25 +12,22 @@ namespace TPCC.Operations.Customer
     /// using a customer's lastname.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class CustomerListOperation : IStorageOperation<CustomerState>
+    public abstract class CustomerListOperation : IStorageOperation<SortedList<string, string>>
     {
         /// <summary>
         /// GrainId and Tpc-c addressable ID
-        /// Should be of the form: WNN-DN-CL-XXX (10 customer lists per district), 
-        /// example: W00-D0-CL-VAR is customer list "VAR" from district 1 and warehouse1
-        /// where all lastnames starting with "VAR" will be stored
+        /// Should be of the form: WNN-DN-CL-XXX , 
+        /// example: W00-D0-CL-BARBARABAR is customer list "BARBARABAR" from district 1 and warehouse1
         /// </summary>
         public string CustomerListId { get; set; }
 
         public string Key => CustomerListId;
     }
 
-    [Serializable]
-    public class CustomerList : SortedDictionary<string, SortedDictionary<string, string>> { }
 
+    /// <summary>
+    /// A sorted list of (first name, customer id) pairs
+    /// </summary>
     [Serializable]
-    public class CustomerListState
-    {
-        public CustomerList CustomerList { get; set; } 
-    }
+    public class CustomerListState : List<KeyValuePair<string, string>> { }
 }

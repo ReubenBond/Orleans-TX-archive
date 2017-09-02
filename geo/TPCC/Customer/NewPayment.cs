@@ -35,6 +35,7 @@ namespace TPCC.Operations.Customer
             }
             else
                 dataToReturn = "";
+
             return new Tuple<CustomerInfo, string>(state.CustomerInfo, dataToReturn);
 
         }

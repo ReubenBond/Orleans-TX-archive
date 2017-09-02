@@ -1,9 +1,10 @@
 ﻿using GeoBenchmarks.Operations;
 using Orleans.Concurrency;
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 
-namespace TPCC.Operations.Customer
+namespace TPCC.Operations.CustomerList
 {
     /// <summary>
     /// The lists of customers only support creation, done on init.
@@ -12,11 +13,12 @@ namespace TPCC.Operations.Customer
     [Serializable, Immutable]
     public class CustomerListCreation : CustomerListOperation, IUpdateOperation<CustomerListState>
     {
-        public CustomerList CustomerList { get; set; }
+        public List<KeyValuePair<string, string>> InitialEntries { get; set; }
 
         public void Execute(CustomerListState state)
         {
-            state.CustomerList = CustomerList;
+            foreach (var kvp in InitialEntries)
+                state.Add(kvp);
         }
     }
 }

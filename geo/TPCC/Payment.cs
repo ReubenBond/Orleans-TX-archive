@@ -32,7 +32,7 @@ namespace TPCC.Operations
                 Tuple<string,string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
                 try
                 {
-                    CustomerId = await context.Perform(new Customer.GetCustomerIdFromLastName
+                    CustomerId = await context.Perform(new CustomerList.GetCustomerIdFromLastName
                     {
                         CustomerListId = ListIdAndLastName.Item1,
                         LastName = ListIdAndLastName.Item2

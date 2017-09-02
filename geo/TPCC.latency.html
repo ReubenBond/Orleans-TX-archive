@@ -41,16 +41,13 @@
                         Cooldown: 5,
                         TraceFlags: "",
                         // Tpcc specific
-                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
                         NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000,
-                        
+                        NumberOfItems: 100000,                        
                     }
                 } else {
                     prototype = {
@@ -94,7 +91,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "NewOrder", //only considered when IsTPCCTest = false.
+                        BenchmarkOperation: "OfficialMix",
                     });
                 };
 

@@ -14,7 +14,7 @@ namespace TPCC.Operations
     // at each district, there is a list of new unprocessed orders. 
     // the transaction gets and removes that order from that list, accesses the order and marks it as delivered.
 
-    public class Delivery : IComposedOperation<Tuple<bool, string>>
+    public class Delivery : IComposedOperation<List<Delivery.DeliveredOrder>>
     {
         public string WarehouseId { get; set; }
         public string CarrierId { get; set; }
@@ -22,46 +22,65 @@ namespace TPCC.Operations
         public int NumberOfDistricts { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
+ 
 
-        public async Task<Tuple<bool, string>> Execute(IContext context)
+        [Serializable]
+        public struct DeliveredOrder
         {
-            List<Task<Tuple<bool, string>>> GetOrderIdTasks = new List<Task<Tuple<bool, string>>>();
-            List<Task> ProcessOrderTasks = new List<Task>();
-            string deliveredOrders = ""; // this will be returned, the orderids of orders correctly processed.
-            string noPendingOrder = "No orders to process in districts: "; // if there are no orders at a given district, its id will be returned.
-            bool AllDistrictsDelivered = true;
+            public int DistrictNumber;
 
+            public string OrderId;
+        }
+
+        public async Task<List<Delivery.DeliveredOrder>> Execute(IContext context)
+        {
+            var response = new List<DeliveredOrder>();
+
+            var GetOrderIdTasks = new Task<string>[NumberOfDistricts];
             for (int districtNumber = 0; districtNumber < NumberOfDistricts; districtNumber++)
             {
-
                 var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
+
                 // get and remove the oldest order from the list of new orders at the district.
-                GetOrderIdTasks.Add(context.Perform(new DistrictNewOrderQueue.DequeueNewOrder()
+                GetOrderIdTasks[districtNumber] = context.Perform(new DistrictNewOrderQueue.DequeueNewOrder()
                 {
                     NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId)
-                }));
+                });
             }
             await Task.WhenAll(GetOrderIdTasks);
 
-            foreach (Task<Tuple<bool, string>> Task in GetOrderIdTasks) {
-                if (Task.Result.Item1 == false) // there was no order to process in the district.
+            var ProcessOrderTasks = new Task[NumberOfDistricts];
+            for (int districtNumber = 0; districtNumber < NumberOfDistricts; districtNumber++)
+            {
+                var orderId = GetOrderIdTasks[districtNumber].Result;
+
+                if (orderId != null)
                 {
-                    noPendingOrder += (Task.Result.Item2 + " ");
-                    AllDistrictsDelivered = false;
-                    continue;
+                    var DistrictId = Support.createDistrictId(districtNumber, WarehouseId);
+
+                    ProcessOrderTasks[districtNumber] = context.Perform(new Order.ProcessOrder()
+                    {
+                        warehouseId = WarehouseId,
+                        OrderId = orderId,
+                        DeliveryDateTime = DeliveryDateTime,
+                        CarrierId = CarrierId,
+                    });
+
+                    response.Add(new DeliveredOrder()
+                    {
+                        DistrictNumber = districtNumber,
+                        OrderId = orderId
+                    });
                 }
-                deliveredOrders += (", " + Task.Result);
-                // access each order and mark their order lines as delivered.
-                ProcessOrderTasks.Add(context.Perform(new Order.ProcessOrder()
+                else
                 {
-                    warehouseId = WarehouseId,
-                    OrderId = Task.Result.Item2,
-                    DeliveryDateTime = DeliveryDateTime,
-                    CarrierId = CarrierId,
-                }));
+                    ProcessOrderTasks[districtNumber] = Task.CompletedTask;
+                }
             }
+                
             await Task.WhenAll(ProcessOrderTasks);
-            return new Tuple<bool, string>(AllDistrictsDelivered, $"Delivery of orders succesfull : {deliveredOrders}! \n No orders to deliver for districts: {noPendingOrder}");
+
+            return response;
         }
     }
 }

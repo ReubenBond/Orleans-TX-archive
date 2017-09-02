@@ -4,15 +4,21 @@ using System;
 using System.Collections.Generic;
 namespace TPCC.Operations.DistrictOrderList
 {
-    //used by init.
+    /// <summary>
+    /// creates and initializes the district order list.
+    /// used by init.
+    /// </summary>
     [Serializable, Immutable]
     public class Create : DistrictOrderListOperation, IUpdateOperation<OrderListState>
     {
-        // adds an order to the list and keeps the list size at a maximum constant.
-        public List<string> OrderIdList { get; set; }
+        /// <summary>
+        /// The list is filled with initial contents
+        /// </summary>
+        public string[] InitialContents { get; set; }
+
         public void Execute(OrderListState state)
         {
-            state.OrderList = OrderIdList;
+            state.OrderList = new Queue<string>(InitialContents);
         }
     }
 }

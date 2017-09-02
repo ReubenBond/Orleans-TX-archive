@@ -38,7 +38,6 @@
 
                     prototype = {
                         //TPCC-specific
-                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
@@ -46,7 +45,6 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000,
                         RunClientsInSilo: true,
                         //Throughput Specific
                         StartLoad: 10,
@@ -61,7 +59,6 @@
                     // Robots must be 1 here for local runs,
                     prototype = {
                         //TPCC-specific
-                        IsTpccWorkload: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
@@ -69,7 +66,6 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        ItemGrainBuckets: 10,
                         //Throughput Specific
                         StartLoad: 1,
                         MaxLoad: 1,
@@ -103,7 +99,7 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "NewOrder",//only considered when IsTPCCTest = false.
+                        BenchmarkOperation: "OfficialMix",
                     });
 
                 };

@@ -8,6 +8,7 @@ namespace TPCC.Operations.DistrictNewOrderQueue
     public class EnqueueNewOrder : DistrictNewOrderQueueOperation, IUpdateOperation<NewOrderQueueState>
     {
         public string NewOrderId { get; set; }
+
         public void Execute(NewOrderQueueState state)
         {
             state.NewOrderQueue.Enqueue(NewOrderId);

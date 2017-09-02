@@ -41,9 +41,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CodeGeneration.cs" />
-    <Compile Include="Customer\GetCustomerIdFromLastName.cs" />
-    <Compile Include="Customer\CustomerListOperation.cs" />
-    <Compile Include="Customer\CustomerListCreation.cs" />
+    <Compile Include="CustomerList\GetCustomerIdFromLastName.cs" />
+    <Compile Include="CustomerList\CustomerListOperation.cs" />
+    <Compile Include="CustomerList\CustomerListCreation.cs" />
     <Compile Include="Customer\SetLatestOrderIdAndGetInfo.cs" />
     <Compile Include="DistrictNewOrderQueue\Create.cs" />
     <Compile Include="DistrictNewOrderQueue\DequeueNewOrder.cs" />

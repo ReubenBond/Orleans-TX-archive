@@ -26,21 +26,23 @@ namespace TPCC.Benchmarks
 
         public BenchmarkOperation getTPCCTransaction()
         {
-            if (!parameters.IsTpccWorkload)
-                return parameters.BenchmarkOperation;
+            if (parameters.BenchmarkOperation == BenchmarkOperation.OfficialMix)
+            {
+                // use the mix defined in the TPCC spec, section 5.2.5.7
+                int randomNumber = random.Next(0, 100);
+                if (randomNumber <= 42) // 42% of payment transactions
+                    return BenchmarkOperation.Payment;
+                if (randomNumber <= 88) // 46% of new order transactions
+                    return BenchmarkOperation.NewOrder;
+                if (randomNumber <= 92) // 4% of orderstatus
+                    return BenchmarkOperation.OrderStatus;
+                if (randomNumber <= 96) // 4 % of delivery transactions
+                    return BenchmarkOperation.Delivery;
+                // 4% of stock level transactions.
+                return BenchmarkOperation.StockLevel;
+            }
 
-            // use the mix defined in the TPCC spec, section 5.2.5.7
-            int randomNumber = random.Next(0, 100);
-            if (randomNumber <= 42) // 42% of payment transactions
-                return BenchmarkOperation.Payment;
-            if (randomNumber <= 88) // 46% of new order transactions
-                return BenchmarkOperation.NewOrder;
-            if (randomNumber <= 92) // 4% of orderstatus
-                return BenchmarkOperation.OrderStatus;
-            if (randomNumber <= 96) // 4 % of delivery transactions
-                return BenchmarkOperation.Delivery;
-            // 4% of stock level transactions.
-            return BenchmarkOperation.StockLevel;
+            return parameters.BenchmarkOperation;
         }
 
         public struct Response
@@ -52,10 +54,12 @@ namespace TPCC.Benchmarks
 
         public async Task<Response> Execute(ITracingRobotContext context)
         {
-            var operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
             string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
             BenchmarkOperation TransactionType = getTPCCTransaction();
+
+            // sampled tracing
+            operationsClientContext.TraceRequests = (random.Next(parameters.OperationTraceSampling) == 0);
 
             switch (TransactionType)
             {
@@ -192,8 +196,8 @@ namespace TPCC.Benchmarks
 
                         return new Response()
                         {
-                            Successful = result.Item1,
-                            Message = result.Item2,
+                            Successful = true,
+                            Message = $"OrderStatus correctly finished for order: {result.LatestOrder.OrderId}",
                         };
                     }
 
@@ -214,8 +218,8 @@ namespace TPCC.Benchmarks
 
                         return new Response()
                         {
-                            Successful = result.Item1,
-                            Message = result.Item2,
+                            Successful = (result.Count == parameters.NumberOfDistricts),
+                            Message = $"Delivered orders from {result.Count} out of {parameters.NumberOfDistricts} districts.",
                         };
                     }
 
