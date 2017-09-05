@@ -19,17 +19,36 @@ namespace TPCC.Operations
         public DateTime PaymentDate { get; set; }
         public bool IsLocal { get; set; }
         public bool ByLastName { get; set; }
+        public bool AvoidDeadlocks { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
+
+            // get information from the district
+            Task<Tuple<string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
+            {
+                DistrictId = DistrictId,
+                Amount = Amount
+            });
+            if (AvoidDeadlocks)
+                await GetDistrictInfoTask;
+
+
+            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
+            {
+                WarehouseId = WarehouseId,
+                Amount = Amount
+            });
+            if (AvoidDeadlocks)
+                await GetWarehouseInfoTask;
+
             //update the customer's information with the payment info.
             // get the customer's information
-
             if (ByLastName) // the passed customer id is of the form W00-D0-lastname
             {
-                Tuple<string,string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
+                Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
                 try
                 {
                     CustomerId = await context.Perform(new CustomerList.GetCustomerIdFromLastName
@@ -48,17 +67,6 @@ namespace TPCC.Operations
             Task<Tuple<CustomerInfo, string>> GetCustomerInfoTask = context.Perform(new Customer.NewPayment()
             {
                 CustomerId = CustomerId,
-                Amount = Amount
-            });
-            // get information from the district
-            Task<Tuple<string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
-            {
-                DistrictId = DistrictId,
-                Amount = Amount
-            });
-            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
-            {
-                WarehouseId = WarehouseId,
                 Amount = Amount
             });
             Tuple<CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;

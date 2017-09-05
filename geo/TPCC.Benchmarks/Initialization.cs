@@ -547,7 +547,7 @@ namespace TPCC.Benchmarks
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                         DateTime NewOrderDateTime = DateTime.Now;
-                        Tuple<List<OrderLine>, bool> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
+                        Tuple<List<OrderLine>, bool> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, false);
                         var TotalOrderAmount = 0.00;
                         foreach (OrderLine orderLine in OrderLines.Item1)
                             TotalOrderAmount += orderLine.Amount;

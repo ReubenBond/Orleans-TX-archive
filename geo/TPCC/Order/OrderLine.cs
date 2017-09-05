@@ -11,13 +11,6 @@ namespace TPCC.Operations.Order
     [Serializable, Immutable]
     public class OrderLine
     {
-        /// <summary>
-        /// GrainId and Tpc-c addressable ID
-        /// Should be of the form: WNN-ONNNNN-LNN (15 order lines max per order), 
-        /// example: W00-O25000-L00 is order line 1 from order 25001 at warehouse 1
-        /// </summary>
-        public string OrderLineId { get; set; }
-
         public string SupplyingWarehouseId { get; set; }
 
         public string ItemId { get; set; }

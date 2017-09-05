@@ -41,11 +41,11 @@ namespace TPCC.Operations
             if (ByLastName) // the passed customer id is of the form W00-D0-lastname
             {
                 Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
-                 var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
-                    {
-                        CustomerListId = ListIdAndLastName.Item1,
-                        LastName = ListIdAndLastName.Item2
-                    });
+                var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
+                {
+                    CustomerListId = ListIdAndLastName.Item1,
+                    LastName = ListIdAndLastName.Item2
+                });
 
                 if (lookupResult == null)
                 {
@@ -57,12 +57,12 @@ namespace TPCC.Operations
                     customerId = lookupResult;
                 }
             }
-           
+
             var customerInfo = await context.Perform(new Customer.GetInfo()
             {
                 CustomerId = customerId,
             });
-            
+
             var OrderState = await context.Perform(new Order.GetInfo()
             {
                 OrderId = customerInfo.LatestOrderId

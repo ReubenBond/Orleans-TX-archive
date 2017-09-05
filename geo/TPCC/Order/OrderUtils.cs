@@ -11,8 +11,9 @@ namespace TPCC.Operations.Order
 {
     public static class OrderUtils
     {
-        public static Tuple<List<OrderLine>, bool> CreateOrderLines(ITracingRobotContext context, int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime, int NumberOfWarehouses)
+        public static Tuple<List<OrderLine>, bool> CreateOrderLines(ITracingRobotContext context, int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime, int NumberOfWarehouses, bool AvoidDeadlocks)
         {
+            List<int> ItemNumberList = new List<int>();
             bool isLocal = true;
             int OrderLineCount = localrandom.Next(5, 15);
             List<OrderLine> OrderLines = new List<OrderLine>();
@@ -20,14 +21,19 @@ namespace TPCC.Operations.Order
             {
                 OrderLine OrderLine = new OrderLine();
                 int ItemNumber;
-                if (IsDebugTest)
+                do
                 {
-                    ItemNumber = localrandom.Next(0, NumberOfItems - 1);
+                    if (IsDebugTest)
+                    {
+                        ItemNumber = localrandom.Next(0, NumberOfItems - 1);
+                    }
+                    else
+                    {
+                        ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
+                    }
                 }
-                else
-                {
-                    ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
-                }
+                while (ItemNumberList.Contains(ItemNumber)); // this loop check there are no duplicates.
+                ItemNumberList.Add(ItemNumber);
                 OrderLine.ItemId = Support.createItemIdFromNumber(ItemNumber);
                 OrderLine.Quantity = localrandom.Next(1, 10);
                 OrderLine.EntryDate = NewOrderDateTime;
@@ -53,11 +59,13 @@ namespace TPCC.Operations.Order
                 else
                     // 1% of the times, the orderline has to be supplied by a remote warehouse.
                     OrderLine.SupplyingWarehouseId = Support.getRandomWarehouseId(WarehouseId, NumberOfWarehouses, 1);
-                    
-              
+
+
 
                 OrderLines.Add(OrderLine);
             }
+            if (AvoidDeadlocks)
+                OrderLines.Sort((a, b) => a.ItemId.CompareTo(b.ItemId));
             return new Tuple<List<OrderLine>, bool>(OrderLines, isLocal);
         }
     }

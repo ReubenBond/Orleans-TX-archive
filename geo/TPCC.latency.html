@@ -2,7 +2,7 @@
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Transfer Latency Experiments</title>
+    <title>TPC-C Latency Experiments</title>
 </head>
 <body>
     <h3>These tests measure latency of TPCC.</h3>
@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -41,13 +41,15 @@
                         Cooldown: 5,
                         TraceFlags: "",
                         // Tpcc specific
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
                         NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,                        
+                        NumberOfItems: 100000,
+                        ItemGrainBuckets: 100000
                     }
                 } else {
                     prototype = {
@@ -60,10 +62,12 @@
                         InitializeDB: true,
                         IsDebugTest: true,
                         commentsOn: true,
+                        AvoidDeadlocks: true,
                         NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 30,
-                        NumberOfItems: 100,                        
+                        NumberOfItems: 100,  
+                        ItemGrainBuckets: 100
                     }
                 }
 
@@ -80,14 +84,8 @@
                 var makeseries = function (implementation) {
                     spec.scenarios.push({
                         InitializeDB: prototype.InitializeDB,
-                        IsDebugTest: prototype.IsDebugTest,
-                        commentsOn: prototype.commentsOn,
-                        NumberOfWarehouses: prototype.NumberOfWarehouses,
-                        NumberOfDistricts: prototype.NumberOfDistricts,
-                        CustomersPerDistrict: prototype.CustomersPerDistrict,
-                        NumberOfItems: prototype.NumberOfItems,
                         Implementation: implementation,
-                        BenchmarkOperation: "OfficialMix",
+                        BenchmarkOperation: "OfficialMixNoStockLevel",
                     });
                 };
 

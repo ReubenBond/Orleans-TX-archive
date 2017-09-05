@@ -20,9 +20,10 @@ namespace TPCC.Operations
         public string CarrierId { get; set; }
         public DateTime DeliveryDateTime { get; set; }
         public int NumberOfDistricts { get; set; }
+        public bool AvoidDeadlocks { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
- 
+
 
         [Serializable]
         public struct DeliveredOrder
@@ -46,6 +47,8 @@ namespace TPCC.Operations
                 {
                     NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId)
                 });
+                if (AvoidDeadlocks)
+                    await GetOrderIdTasks[districtNumber];
             }
             await Task.WhenAll(GetOrderIdTasks);
 
@@ -65,6 +68,8 @@ namespace TPCC.Operations
                         DeliveryDateTime = DeliveryDateTime,
                         CarrierId = CarrierId,
                     });
+                    if (AvoidDeadlocks)
+                        await ProcessOrderTasks[districtNumber];
 
                     response.Add(new DeliveredOrder()
                     {
@@ -77,7 +82,7 @@ namespace TPCC.Operations
                     ProcessOrderTasks[districtNumber] = Task.CompletedTask;
                 }
             }
-                
+
             await Task.WhenAll(ProcessOrderTasks);
 
             return response;

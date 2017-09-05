@@ -78,6 +78,12 @@ namespace TPCC.Benchmarks
         /// </summary>
         public int ItemGrainBuckets { get; set; }
 
+
+        /// <summary>
+        /// If true, transactions access all grains in a total order
+        /// </summary>
+        public bool AvoidDeadlocks { get; set; }
+
         /// <summary>
         /// The grain mode
         /// </summary>
