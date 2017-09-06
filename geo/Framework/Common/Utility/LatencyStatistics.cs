@@ -161,7 +161,7 @@ namespace GeoBenchmarks.Common
                 for (int i = 0; i < robots; i++)
                 {
                     var x = latenciesbyround[j, i];
-                    if (x >= 0)
+                    if (x > 0)
                     {
                         sum += x;
                         count++;
