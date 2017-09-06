@@ -282,6 +282,7 @@ namespace Orleans.Runtime
                     // theoretically, we could iterate forever on the ConcurrentDictionary. we limit ourselves to an approximation of the bucket's Count property to limit the number of iterations we perform.
                     if (j >= notToExceed) break;
 
+                    if (activation != null)
                     lock (activation)
                     {
                         if (activation.State != ActivationState.Valid)
