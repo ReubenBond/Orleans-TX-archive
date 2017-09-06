@@ -40,12 +40,12 @@ namespace Transfer.Benchmarks
         /// <summary>
         /// The resolution at which to report the load (is rounded to multiples of this)
         /// </summary>
-        public int Resolution { get; set; }
+        public int Resolution { get; set; } = 1;
 
         /// <summary>
         /// The window (in seconds) to use for measuring throughput
         /// </summary>
-        public int ThroughputWindow { get; set; }
+        public int ThroughputWindow { get; set; } = 5;
         
         public TimeSpan EstimatedDuration()
         {

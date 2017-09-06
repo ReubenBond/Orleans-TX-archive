@@ -37,6 +37,7 @@
                     prototype = {
  
                         Accounts: maxload * 4,
+                        NumAccountBuckets: 0,
                         StartLoad: 0,
                         MaxLoad: maxload,
                         RampDuration: 120,
@@ -48,18 +49,18 @@
                         //RampDuration: 15,
                         //HoldDuration: 15,
  
-                        Resolution: 1,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
                 } else {
                     prototype = {
-                        Accounts: 1000,
+                        Accounts: 40,
+                        NumAccountBuckets: 5,
                         StartLoad: 0,
-                        MaxLoad: 20,
-                        RampDuration: 5,
-                        HoldDuration: 30,
+                        MaxLoad: 10,
+                        RampDuration: 10,
+                        HoldDuration: 10,
 
                         //Accounts: 2,
                         //StartLoad: 0,
@@ -67,10 +68,9 @@
                         //RampDuration: 10,
                         //HoldDuration: 10,
 
-                        Resolution: 1,
                         LatencyLimit: 15000,
                         ThroughputWindow: 5,
-                        TraceFlags: "lta"
+                        TraceFlags: "O"
                     };
                 }
 
@@ -96,9 +96,9 @@
 
                 // Generate varying scenarios for each.
                 function makeall(prefix, accountrate) {
-                    makeseries("simulate-0", "Deposit", "TransactionalJournaledState", true);
-                    makeseries("simulate-0", "Deposit", "TransactionalState", true);
-                    makeseries("simulate-0", "Deposit", "Grain", true);
+                    makeseries("simulate-0", "Transfer", "TransactionalJournaledState", true);
+                    //makeseries("simulate-0", "Deposit", "TransactionalState", true);
+                    //makeseries("simulate-0", "Deposit", "Grain", true);
                 }
 
                 // choose what test series to run

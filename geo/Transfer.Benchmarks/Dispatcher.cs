@@ -54,16 +54,16 @@ namespace Transfer.Benchmarks
 
             this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
-            if (parameters.NumBuckets >= 2)
+            if (parameters.NumAccountBuckets > 0)
             {
                 operationsClientContext.Bucketer = new Bucketer()
                 {
-                    NumBuckets = parameters.NumBuckets
+                    NumBuckets = parameters.NumAccountBuckets
                 };
             }
         }
 
-        public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to)
+        public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to, ITracingRobotContext context)
         {
             
             if (select == BenchmarkOperation.RandomMix)
