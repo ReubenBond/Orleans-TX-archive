@@ -45,10 +45,10 @@
                         RunClientsInSilo: true,
                         AvoidDeadlocks: true,
                         //Throughput Specific
-                        StartLoad: 5,
-                        MaxLoad: 20,
-                        RampDuration: 2,
-                        HoldDuration: 300,
+                        StartLoad: 10,
+                        MaxLoad: 300,
+                        RampDuration: 280,
+                        HoldDuration: 20,
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
@@ -107,6 +107,7 @@
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
                     makeseries("TransactionalJournaledState");
+                    makeseries("Grain");
                 }
 
                 makeall();

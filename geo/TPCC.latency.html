@@ -49,7 +49,7 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        ItemGrainBuckets: 100000
+                        ItemGrainBuckets: 1000
                     }
                 } else {
                     prototype = {
@@ -91,6 +91,7 @@
 
                 //makeseries("Grain");
                 makeseries("TransactionalJournaledState");
+                makeseries("Grain");
 
                 // Low to high for the number of clients.
                 spec.scenarios = spec.scenarios.reverse();
