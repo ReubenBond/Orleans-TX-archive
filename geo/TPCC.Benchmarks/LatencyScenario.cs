@@ -29,7 +29,7 @@ namespace TPCC.Benchmarks
         public override TimeSpan Duration => TimeSpan.FromSeconds(parameters.Duration);
         public override TimeSpan Warmup => TimeSpan.FromSeconds(parameters.Warmup);
         public override TimeSpan Cooldown => TimeSpan.FromSeconds(parameters.Cooldown);
-        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(parameters.NumberOfWarehouses);
+        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(30);
         public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(1);
         public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(1);
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
@@ -49,6 +49,11 @@ namespace TPCC.Benchmarks
         public enum LatencyCategories
         {
             ok,
+            NewOrder,
+            Payment,
+            OrderStatus,
+            Delivery,
+            StockLevel,
             preconditionfailed,
             timeout,
             exception, 
@@ -111,6 +116,16 @@ namespace TPCC.Benchmarks
                     {
                         tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
+                        if (result.TransactionType is BenchmarkOperation.NewOrder)
+                            context.RecordLatency(nameof(LatencyCategories.NewOrder), (float)sw.Elapsed.TotalMilliseconds);
+                        if (result.TransactionType is BenchmarkOperation.Payment)
+                            context.RecordLatency(nameof(LatencyCategories.Payment), (float)sw.Elapsed.TotalMilliseconds);
+                        if (result.TransactionType is BenchmarkOperation.Delivery)
+                            context.RecordLatency(nameof(LatencyCategories.Delivery), (float)sw.Elapsed.TotalMilliseconds);
+                        if (result.TransactionType is BenchmarkOperation.OrderStatus)
+                            context.RecordLatency(nameof(LatencyCategories.OrderStatus), (float)sw.Elapsed.TotalMilliseconds);
+                        if (result.TransactionType is BenchmarkOperation.StockLevel)
+                            context.RecordLatency(nameof(LatencyCategories.StockLevel), (float)sw.Elapsed.TotalMilliseconds);
                     }
                     else
                     {
@@ -128,7 +143,7 @@ namespace TPCC.Benchmarks
                 {
                     sw.Stop();
                     tracer?.Trace("NewOrder user abort exception");
-                    context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
+                    context.RecordLatency(nameof(LatencyCategories.NewOrderUserAbort), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {

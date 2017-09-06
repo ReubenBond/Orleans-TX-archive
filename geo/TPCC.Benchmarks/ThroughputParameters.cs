@@ -9,7 +9,7 @@ namespace TPCC.Benchmarks
     public enum BenchmarkOperation
     {
         OfficialMix,
-
+        OfficialMixNoStockLevel,
         NewOrder,
         Payment,
         OrderStatus,

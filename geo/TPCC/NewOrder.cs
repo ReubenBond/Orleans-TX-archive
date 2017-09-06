@@ -15,7 +15,7 @@ namespace TPCC.Operations
     public class NewOrderException : Exception
     {
         public NewOrderException() : base() { }
-       
+
         public override string Message => "NewOrder transaction failed due to 1% simulated abort rate. Make sure to roll back your state!";
 
 #if !NETSTANDARD
@@ -67,10 +67,12 @@ namespace TPCC.Operations
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
 
+        public bool AvoidDeadlocks { get; set; }
+
         /// <summary>
         /// The TPCC new order transaction
         /// </summary>
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant, bool mustAbort)
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant, bool mustAbort, bool avoidDeadlocks)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
@@ -80,6 +82,7 @@ namespace TPCC.Operations
             this.ItemsPerBucket = ItemsPerBucket;
             this.MustAbort = mustAbort;
             this.AllLocal = AllLocal;
+            this.AvoidDeadlocks = avoidDeadlocks;
         }
 
         [Serializable]
@@ -108,6 +111,8 @@ namespace TPCC.Operations
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
                 });
+                if (AvoidDeadlocks)
+                    await GetStockInfoTasks[i];
             }
             await Task.WhenAll(GetStockInfoTasks);
 
@@ -122,6 +127,8 @@ namespace TPCC.Operations
                     ItemBucketId = Support.getItemBucket(OrderLines[i].ItemId, ItemsPerBucket),
                     StockData = GetStockInfoTasks[i].Result.StockData,
                 });
+                if (AvoidDeadlocks)
+                    await GetItemInfoTasks[i];
             }
             await Task.WhenAll(GetItemInfoTasks);
 
@@ -142,12 +149,18 @@ namespace TPCC.Operations
                 DistrictId = DistrictId,
             });
 
+            if (AvoidDeadlocks)
+                await DistrictTaxAndOrderTask;
+
             // Second, send the request to get the tax information fom the warehouse (in parallel and after sending to the district
             // as we expect the warehouse to be more contended.
             Task<double> WarehouseTaxTask = context.Perform(new Warehouse.GetTaxValue()
             {
                 WarehouseId = WarehouseId
             });
+
+            if (AvoidDeadlocks)
+                await WarehouseTaxTask;
 
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;
@@ -163,8 +176,8 @@ namespace TPCC.Operations
             double WarehouseTax = await WarehouseTaxTask;
 
             //compute the total amount of the order by using the tax info we got from warehouses and district.
-            TotalOrderAmount = TotalOrderAmount 
-                * (1 - CustomerOrderInfo.CustomerDiscount) 
+            TotalOrderAmount = TotalOrderAmount
+                * (1 - CustomerOrderInfo.CustomerDiscount)
                 * (1 + WarehouseTax + DistrictTaxAndOrder.DistrictTax);
 
             // store the new order with all the information.
@@ -179,18 +192,23 @@ namespace TPCC.Operations
             });
 
             //once we know the order is stored, update the order list and the new order queue per district
-            await Task.WhenAll(
-                context.Perform(new DistrictNewOrderQueue.EnqueueNewOrder()
-                {
-                    NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId),
-                    NewOrderId = DistrictTaxAndOrder.NewOrderId
-                }),
-                context.Perform(new DistrictOrderList.AddOrder
-                {
-                    DistrictOrderListId = Support.DistrictOrderList(DistrictId),
-                    OrderId = DistrictTaxAndOrder.NewOrderId
-                })
-            );       
+            var enqueueOrderTask = context.Perform(new DistrictNewOrderQueue.EnqueueNewOrder()
+            {
+                NewDistrictOrderQueueId = Support.DistrictQueue(DistrictId),
+                NewOrderId = DistrictTaxAndOrder.NewOrderId
+            });
+
+            if (AvoidDeadlocks)
+                await enqueueOrderTask;
+
+            var listOrderTask = context.Perform(new DistrictOrderList.AddOrder
+            {
+                DistrictOrderListId = Support.DistrictOrderList(DistrictId),
+                OrderId = DistrictTaxAndOrder.NewOrderId
+            });
+
+            await enqueueOrderTask;
+            await listOrderTask;
 
             // 1% of the transactions abort due to input errors by the user
             if (this.MustAbort)
@@ -205,7 +223,7 @@ namespace TPCC.Operations
                 CustomerDiscount = CustomerOrderInfo.CustomerDiscount,
                 WarehouseTax = WarehouseTax,
                 DistrictTax = DistrictTaxAndOrder.DistrictTax,
-           };
+            };
 
         }
     }

@@ -19,7 +19,9 @@ namespace TPCC.Operations
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
 
-        public int ItemsPerBucket;
+        public int ItemsPerBucket { get; set; }
+        public bool AvoidDeadlocks { get; set; }
+
 
         public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
@@ -37,27 +39,37 @@ namespace TPCC.Operations
             // for each of the latest 20 orders get the item Ids in them.
             foreach (string orderId in LatestOrdersId)
             {
-                getItemIdTasks.Add(context.Perform(new Order.GetItemIds()
+                var getItemIdTask = context.Perform(new Order.GetItemIds()
                 {
                     OrderId = orderId
-                }));
+                });
+                getItemIdTasks.Add(getItemIdTask);
+                if (AvoidDeadlocks) // concurrent stock level transactions access orders in order.
+                    await getItemIdTask;
             }
             await Task.WhenAll(getItemIdTasks);
+
             List<string> ItemIdList = new List<string>();
      
             foreach (Task<List<string>> OrderStateTask in getItemIdTasks)
                 ItemIdList.AddRange(OrderStateTask.Result);
 
             List<string> ItemIdListNoDuplicates = ItemIdList.Distinct().ToList();
+            
+            if (AvoidDeadlocks)//sort the list by itemId to access them in order.
+                ItemIdListNoDuplicates.Sort((a, b) => a.CompareTo(b));
 
             // get, for each item id, the current stock.
-            foreach (string itemId in ItemIdListNoDuplicates)
+            for (int i = 0; i< ItemIdListNoDuplicates.Count; i++)
             {
-                getStockTasks.Add(context.Perform(new StockBucket.GetItemStock()
+                var getStockTask = context.Perform(new StockBucket.GetItemStock()
                 {
-                    StockBucketId = Support.getStockBucket(itemId, ItemsPerBucket, WarehouseId),
-                    ItemId = itemId
-                }));
+                    StockBucketId = Support.getStockBucket(ItemIdListNoDuplicates[i], ItemsPerBucket, WarehouseId),
+                    ItemId = ItemIdListNoDuplicates[i]
+                });
+                getStockTasks.Add(getStockTask);
+                if (AvoidDeadlocks)
+                    await getStockTask;
             }
             await Task.WhenAll(getStockTasks);
             // count how many of the items have a stock smaller than Threshold.

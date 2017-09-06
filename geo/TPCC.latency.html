@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Transfer Latency Experiments</title>
+    <title>TPC-C Latency Experiments</title>
 </head>
 <body>
     <h3>These tests measure latency of TPCC.</h3>
@@ -26,47 +26,48 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
 
                 if (cloud) {
                     prototype = {
-                        Robots: 100,
-                        Rate: 10,
-                        Duration: 30,
-                        Warmup: 2,
-                        Cooldown: 2,
+                        //latency scenario specific
+                        Robots: 50,
+                        Rate: 2,
+                        Duration: 300,
+                        Warmup: 5,
+                        Cooldown: 5,
+                        TraceFlags: "",
+                        // Tpcc specific
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
-                        IsDebugTest: true,
+                        IsDebugTest: false,
                         commentsOn: true,
-                        NumberOfWarehouses: 1,
+                        NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 30,
-                        NumberOfItems: 100,
-                        ItemGrainBuckets: 100,
-                        OperationTraceSampling: 1000,
-                        TraceFlags: ""
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 100000,
+                        ItemGrainBuckets: 100000
                     }
                 } else {
                     prototype = {
-                        Robots: 4,
-                        Rate: 10,
+                        Robots: 10,
+                        Rate: 2,
                         Duration: 30,
                         Warmup: 2,
                         Cooldown: 2,
+                        TraceFlags: "O",
                         InitializeDB: true,
                         IsDebugTest: true,
                         commentsOn: true,
-                        NumberOfWarehouses: 1,
+                        AvoidDeadlocks: true,
+                        NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 30,
-                        NumberOfItems: 100,
-                        ItemGrainBuckets: 100,
-                        TraceFlags: "ltas"
-                        OperationTraceSampling: 1,
-                        TraceFlags: "o"
+                        NumberOfItems: 100,  
+                        ItemGrainBuckets: 100
                     }
                 }
 
@@ -83,18 +84,12 @@
                 var makeseries = function (implementation) {
                     spec.scenarios.push({
                         InitializeDB: prototype.InitializeDB,
-                        IsDebugTest: prototype.IsDebugTest,
-                        commentsOn: prototype.commentsOn,
-                        NumberOfWarehouses: prototype.NumberOfWarehouses,
-                        NumberOfDistricts: prototype.NumberOfDistricts,
-                        CustomersPerDistrict: prototype.CustomersPerDistrict,
-                        NumberOfItems: prototype.NumberOfItems,
-                        ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "OfficialMix",
+                        BenchmarkOperation: "OfficialMixNoStockLevel",
                     });
                 };
 
+                //makeseries("Grain");
                 makeseries("TransactionalJournaledState");
 
                 // Low to high for the number of clients.

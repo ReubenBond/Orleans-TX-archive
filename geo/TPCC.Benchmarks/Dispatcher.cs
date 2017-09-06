@@ -41,6 +41,18 @@ namespace TPCC.Benchmarks
                 // 4% of stock level transactions.
                 return BenchmarkOperation.StockLevel;
             }
+            if (parameters.BenchmarkOperation == BenchmarkOperation.OfficialMixNoStockLevel)
+            {
+                // Replace Stock Level transactions by new order.
+                int randomNumber = random.Next(0, 100);
+                if (randomNumber <= 42) // 42% of payment transactions
+                    return BenchmarkOperation.Payment;
+                if (randomNumber <= 92) // 50% of new order transactions
+                    return BenchmarkOperation.NewOrder;
+                if (randomNumber <= 96) // 4% of orderstatus
+                    return BenchmarkOperation.OrderStatus;
+                return BenchmarkOperation.Delivery;
+            }
 
             return parameters.BenchmarkOperation;
         }
@@ -49,6 +61,7 @@ namespace TPCC.Benchmarks
         {
             public bool Successful;
             public string Message;
+            public BenchmarkOperation TransactionType;
         }
 
         public async Task<Response> Execute(ITracingRobotContext context)
@@ -87,7 +100,7 @@ namespace TPCC.Benchmarks
 
                         // Order Lines and isLocal
                         DateTime NewOrderDateTime = DateTime.Now;
-                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses);
+                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, parameters.AvoidDeadlocks);
                         List<OrderLine> OrderLines = Result.Item1;
                         bool IsLocal = Result.Item2;
 
@@ -100,6 +113,7 @@ namespace TPCC.Benchmarks
                                 $"OrderLineCount {OrderLines.Count}," +
                                 $"NewOrderDateTime {NewOrderDateTime}," +
                                 $"MustAbort {mustAbort}," +
+                                $"AvoidDeadlocks {parameters.AvoidDeadlocks}," +
                                 $".");
                             //foreach (OrderLine o in OrderLines)
                             //{
@@ -109,7 +123,7 @@ namespace TPCC.Benchmarks
                         // create a new order transaction with the parameters just created
                         var resulttask = operationsClientContext.Perform(new NewOrder(
                             RobotWarehouseId, DistrictId, CustomerId, OrderLines,
-                            IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort));
+                            IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort, parameters.AvoidDeadlocks));
 
                         context.Trace($"Waiting for operation {TransactionType} to complete.");
 
@@ -118,7 +132,8 @@ namespace TPCC.Benchmarks
                         return new Response()
                         {
                             Successful = true,
-                            Message = $"NewOrder {result.OrderId} successful"
+                            Message = $"NewOrder {result.OrderId} successful",
+                            TransactionType = TransactionType
                         };
                     }
 
@@ -152,7 +167,8 @@ namespace TPCC.Benchmarks
                             Amount = AmountPayed,
                             PaymentDate = PaymentDate,
                             IsLocal = IsLocal,
-                            ByLastName = ByLastName
+                            ByLastName = ByLastName,
+                            AvoidDeadlocks = parameters.AvoidDeadlocks
                         };
 
                         if (parameters.commentsOn)
@@ -165,6 +181,7 @@ namespace TPCC.Benchmarks
                                 $"PaymentDate {PaymentDate}," +
                                 $"ByLastName {ByLastName}," +
                                 $"{IsLocal} IsLocal," +
+                                $"AvoidDeadlocks {parameters.AvoidDeadlocks}," +
                                 $".");
                         }
 
@@ -178,6 +195,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = result.Item1,
                             Message = result.Item2,
+                            TransactionType = TransactionType
                         };
                     }
 
@@ -205,6 +223,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = true,
                             Message = $"OrderStatus correctly finished for order: {result.LatestOrder.OrderId}",
+                            TransactionType = TransactionType
                         };
                     }
 
@@ -216,7 +235,8 @@ namespace TPCC.Benchmarks
                             WarehouseId = RobotWarehouseId,
                             DeliveryDateTime = DateTime.Now,
                             CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
-                            NumberOfDistricts = parameters.NumberOfDistricts
+                            NumberOfDistricts = parameters.NumberOfDistricts,
+                            AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 
                         context.Trace($"Waiting for operation {TransactionType} to complete.");
@@ -227,6 +247,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = (result.Count == parameters.NumberOfDistricts),
                             Message = $"Delivered orders from {result.Count} out of {parameters.NumberOfDistricts} districts.",
+                            TransactionType = TransactionType
                         };
                     }
 
@@ -241,7 +262,8 @@ namespace TPCC.Benchmarks
                             WarehouseId = RobotWarehouseId,
                             DistrictId = districtId,
                             Threshold = threshold,
-                            ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets
+                            ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets,
+                            AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 
                         context.Trace($"Waiting for operation {TransactionType} to complete.");
@@ -252,6 +274,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = result.Item1,
                             Message = result.Item2,
+                            TransactionType = TransactionType
                         };
                     }
 

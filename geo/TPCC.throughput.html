@@ -32,11 +32,8 @@
                 var prototype = {};
 
                 if (cloud) {
-                    var scale = 1;
-                    var numItems = 100000 / scale;
-                    var numBuckets = 1;
-
                     prototype = {
+                        //TPCC-specific
                         InitializeDB: true,
                         IsDebugTest: false,
                         commentsOn: true,
@@ -44,10 +41,12 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000,
+                        ItemGrainBuckets: 100000,
                         RunClientsInSilo: true,
-                        StartLoad: 0,
-                        MaxLoad: 10,
+                        AvoidDeadlocks: true,
+                        //Throughput Specific
+                        StartLoad: 5,
+                        MaxLoad: 20,
                         RampDuration: 2,
                         HoldDuration: 300,
                         LatencyLimit: 30000,
@@ -56,20 +55,23 @@
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
+                        //TPCC-specific
                         InitializeDB: true,
-                        IsDebugTest: false,
+                        IsDebugTest: true,
                         commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
+                        CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        ItemGrainBuckets: 100,
+                        ItemGrainBuckets: 10,
+                        AvoidDeadlocks: true,
+                        //Throughput Specific
                         StartLoad: 1,
-                        MaxLoad: 1,
+                        MaxLoad: 5,
                         RampDuration: 1,
                         HoldDuration: 60,
                         LatencyLimit: 30000,
-                        TraceFlags: "ltas"
+                        TraceFlags: "O"
                     };
                 }
 
@@ -95,14 +97,14 @@
                         NumberOfItems: prototype.NumberOfItems,
                         ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
-                        BenchmarkOperation: "OfficialMix",
+                        BenchmarkOperation: "OfficialMixNoStockLevel",
                     });
 
                 };
 
                 // Generate varying scenarios for each.
                 function makeall(accountrate) {
-                    makeseries("Grain");
+                    makeseries("TransactionalJournaledState");
                 }
 
                 makeall();
