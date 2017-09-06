@@ -93,7 +93,7 @@ namespace Orleans.FrontEnd
             {
                 var formattedtime = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 logger.Trace(string.Format("{3} {2} R{0:D6} {1}", i, msg, lgname, formattedtime));
-                System.Diagnostics.Trace.WriteLine(string.Format("{5} {2}.{3} {4} R{0:D6} {1}", i, msg, coordinates.testname, coordinates.scenarioname, lgname, formattedtime));
+                System.Diagnostics.Trace.WriteLine(string.Format("{5} {4} R{0:D6} {1}", i, msg, coordinates.testname, coordinates.scenarioname, lgname, formattedtime));
             }
 
             public void ScenarioTrace(string msg)
@@ -232,6 +232,8 @@ namespace Orleans.FrontEnd
             ITestContext context;
             
             public int RobotNumber { get { return robotnumber; } }
+
+            public string Id => $"R{robotnumber:D6}";
 
             public void Trace(string info)
             {

@@ -18,15 +18,15 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Settings Settings;
 
-        public bool TraceRequests
+        public string TraceContext
         {
             get
             {
-                return Settings.TraceRequest;
+                return Settings.TraceContext;
             }
             set
             {
-                Settings.TraceRequest = value;
+                Settings.TraceContext = value;
             }
         }
 

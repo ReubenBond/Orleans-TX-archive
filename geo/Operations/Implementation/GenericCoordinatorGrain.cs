@@ -38,19 +38,19 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task<TReturn> CausalComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
-            return (logger.IsVerbose2 || settings.TraceRequest)
+            return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Causal, op, settings) : Perform(ExecutionMode.Causal, op, settings);
         }
 
         public Task<TReturn> AtomicComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
-            return (logger.IsVerbose2 || settings.TraceRequest)
+            return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Atomic, op, settings) : Perform(ExecutionMode.Atomic, op, settings);
         }
 
         public Task<TReturn> SerializableComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
         {
-            return (logger.IsVerbose2 || settings.TraceRequest)
+            return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Serializable, op, settings) : Perform(ExecutionMode.Serializable, op, settings);
         }
 
@@ -69,7 +69,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> PerformLogged<TReturn>(ExecutionMode mode, IComposedOperation<TReturn> op, Settings settings)
         {
-            logger.Verbose($"Composed-{mode} c{id} Start {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} Composed-{mode} c{id} Start {op.GetType().Name}");
             double starttime = ReadClock();
 
 
@@ -84,7 +84,7 @@ namespace GeoBenchmarks.Operations.Implementation
             var result = await op.Execute(context);
 
             var endtime = ReadClock();
-            logger.Verbose($"Composed-{mode} c{id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
+            logger.Verbose($"{settings.TraceContext} Composed-{mode} c{id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
 
             return result;
         }

@@ -58,9 +58,6 @@ namespace GeoBenchmarks.Common.Templates
 
         public interface IRobotContext : ITracingRobotContext
         {
-
-            int RobotNumber { get; }
-
             void RecordLatency(string metric, float latency);
         }
 
@@ -253,13 +250,15 @@ namespace GeoBenchmarks.Common.Templates
 
         private class RobotContextWrapper : IRobotContext
         {
-          
+
             public Common.IRobotContext context;
             public Action<string, float> recorder;
 
             public int RobotNumber => context.RobotNumber;
+            public string Id => context.Id;
 
             public IRobot Robot;
+
 
             public void Trace(string msg)
             {

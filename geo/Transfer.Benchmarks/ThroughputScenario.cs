@@ -140,7 +140,8 @@ namespace Transfer.Benchmarks
                         var successful = await dispatcher.Execute(
                             parameters.BenchmarkOperation,
                             RequestLoopAccounts[posAccToWithdrawFrom],
-                            RequestLoopAccounts[posAccToDepositTo]);
+                            RequestLoopAccounts[posAccToDepositTo],
+                            requestLoopContext);
 
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();

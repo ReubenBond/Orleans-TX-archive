@@ -73,13 +73,11 @@ namespace GeoBenchmarks.Common.Templates
             Task Cleanup();
         }
  
-        public interface IRequestLoopContext : IThroughputRecorder
+        public interface IRequestLoopContext : IThroughputRecorder, ITracingRobotContext
         {
             int RequestLoopNumber { get; }
 
             CancellationToken CancellationToken { get; }
-
-            void Trace(string msg);
         }
 
         public interface IThroughputRecorder
@@ -409,9 +407,13 @@ namespace GeoBenchmarks.Common.Templates
 
             public Task Task { get; set; }
 
+            public string Id => $"R{RobotContext.RobotNumber:D6}-L{RequestLoopNumber:D3}";
+
+            public int RobotNumber => RobotContext.RobotNumber;
+
             public void Trace(string msg)
             {
-                RobotContext.Trace($"requestloop R{RobotContext.RobotNumber:D6}.{RequestLoopNumber}: {msg}");
+                RobotContext.Trace($"L{RequestLoopNumber:D3} {msg}");
             }
 
             public volatile int reqstarted;

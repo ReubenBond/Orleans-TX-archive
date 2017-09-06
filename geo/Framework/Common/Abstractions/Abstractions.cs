@@ -105,8 +105,13 @@ namespace GeoBenchmarks.Common
         void Trace(string info);
 
         /// <summary>
-        /// the number of this robot
+        /// The number of the robot this client is running on
         /// </summary>
         int RobotNumber { get; }
+
+        /// <summary>
+        /// The id of this client (used for tracing)
+        /// </summary>
+        string Id { get; }
     }
 }

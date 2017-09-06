@@ -57,8 +57,16 @@ namespace TPCC.Benchmarks
 
             BenchmarkOperation TransactionType = getTPCCTransaction();
 
-            // sampled tracing
-            operationsClientContext.TraceRequests = (random.Next(parameters.OperationTraceSampling) == 0);
+            // trace context of operations
+            if (parameters.TraceFlags.Contains(BaseParameters.TraceAllOperations)
+                || (parameters.TraceFlags.Contains(BaseParameters.TraceSampledOperations) && random.Next(parameters.OperationTraceSampling) == 0))
+            {
+                operationsClientContext.TraceContext = context.Id;
+            }
+            else
+            {
+                operationsClientContext.TraceContext = null;
+            }
 
             switch (TransactionType)
             {
