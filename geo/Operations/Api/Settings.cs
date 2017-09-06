@@ -18,9 +18,9 @@ namespace GeoBenchmarks.Operations.Implementation
         public GrainImplementations Implementation { get; set; }
 
         /// <summary>
-        /// If true, this request is being traced through all calls
+        /// If non-null, this request is being traced through all calls
         /// </summary>
-        public bool TraceRequest { get; set; }
+        public string TraceContext { get; set; }
 
         /// <summary>
         /// optionally, a bucketer

@@ -30,9 +30,9 @@ namespace GeoBenchmarks.Operations
 
 
         /// <summary>
-        /// If true, requests issued by this context are traced
+        /// If non-null, trace operations made by this client
         /// </summary>
-        bool TraceRequests { get; set; }
+        string TraceContext { get; set; }
 
         /// <summary>
         /// A bucketer defines how to assign keys to buckets

@@ -45,7 +45,10 @@ namespace Transfer.Benchmarks
         [JsonConverter(typeof(StringEnumConverter))]
         public ExecutionMode Mode { get; set; }
 
-        public int NumBuckets { get; set; }
+        /// <summary>
+        /// If not zero, then all accounts are bucketed into this many buckets
+        /// </summary>
+        public int NumAccountBuckets { get; set; }
 
         /// <summary>
         /// initial balance of each account

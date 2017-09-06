@@ -133,7 +133,8 @@ namespace Transfer.Benchmarks
                     var successful = await dispatcher.Execute(
                             parameters.BenchmarkOperation,
                             accountPartition[posAccToWithdrawFrom],
-                            accountPartition[posAccToDepositTo]
+                            accountPartition[posAccToDepositTo],
+                            context
                         );
 
                     sw.Stop();

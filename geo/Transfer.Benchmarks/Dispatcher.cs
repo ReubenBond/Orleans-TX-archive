@@ -1,4 +1,5 @@
 ﻿using Accounts.Interfaces;
+using GeoBenchmarks.Common;
 using GeoBenchmarks.Operations;
 using Orleans;
 using Orleans.Transactions;
@@ -53,16 +54,16 @@ namespace Transfer.Benchmarks
 
             this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
 
-            if (parameters.NumBuckets >= 2)
+            if (parameters.NumAccountBuckets > 0)
             {
                 operationsClientContext.Bucketer = new Bucketer()
                 {
-                    NumBuckets = parameters.NumBuckets
+                    NumBuckets = parameters.NumAccountBuckets
                 };
             }
         }
 
-        public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to)
+        public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to, ITracingRobotContext context)
         {
             
             if (select == BenchmarkOperation.RandomMix)
@@ -82,8 +83,16 @@ namespace Transfer.Benchmarks
                 }
             }
 
-            // sampled tracing
-            operationsClientContext.TraceRequests = (random.Next(parameters.OperationTraceSampling) == 0);
+            // trace context of operations
+            if (parameters.TraceFlags.Contains(BaseParameters.TraceAllOperations)
+                || (parameters.TraceFlags.Contains(BaseParameters.TraceSampledOperations) && random.Next(parameters.OperationTraceSampling) == 0))
+            {
+                operationsClientContext.TraceContext = context.Id;
+            }
+            else
+            {
+                operationsClientContext.TraceContext = null;
+            }
 
             try
             {

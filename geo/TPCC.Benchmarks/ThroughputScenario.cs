@@ -108,7 +108,7 @@ namespace TPCC.Benchmarks
                     {
                         requestLoopContext.RecordStarted();
                         tracer?.Trace($"TPCC");
-                        var result = await dispatcher.Execute(context);
+                        var result = await dispatcher.Execute(requestLoopContext);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 

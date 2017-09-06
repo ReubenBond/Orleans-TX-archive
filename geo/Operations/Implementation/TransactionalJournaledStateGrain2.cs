@@ -43,8 +43,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
         {
-            if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"TxRead {op.TargetName(settings)} {op.GetType().Name}");
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
 
             var state = await store.GetState();
             return op.Execute(state);
@@ -52,8 +52,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
         {
-            if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"TxMixed {op.TargetName(settings)} {op.GetType().Name}");
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} TxMixed {op.TargetName(settings)} {op.GetType().Name}");
 
             // TODO improve api to avoid this extra copy
 
@@ -70,8 +70,8 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
-            if (logger.IsVerbose2 || settings.TraceRequest)
-                logger.Verbose($"TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.RaiseEvent(op);
         }

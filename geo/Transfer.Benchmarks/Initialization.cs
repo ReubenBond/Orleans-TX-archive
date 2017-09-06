@@ -60,11 +60,11 @@ namespace Transfer.Benchmarks
 
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
-            if (parameters.NumBuckets >= 2)
+            if (parameters.NumAccountBuckets > 0)
             {
                 operationsContext.Bucketer = new Bucketer()
                 {
-                    NumBuckets = parameters.NumBuckets
+                    NumBuckets = parameters.NumAccountBuckets
                 };
             }
 
