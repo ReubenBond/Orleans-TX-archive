@@ -34,7 +34,7 @@ namespace TPCC.Benchmarks
                     $"Debug mode: {parameters.commentsOn};" +
                     $"");
 
-                int maxConcurrency = 100;
+                int maxConcurrency = 20;
 
                 context.Trace("InitializeRobot: create warehouses");
                 if (!await Initialization.CreateWarehouses(context, parameters))
