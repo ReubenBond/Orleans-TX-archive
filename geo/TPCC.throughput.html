@@ -41,14 +41,14 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        ItemGrainBuckets: 100000,
+                        ItemGrainBuckets: 1000,
                         RunClientsInSilo: true,
                         AvoidDeadlocks: true,
                         //Throughput Specific
-                        StartLoad: 10,
-                        MaxLoad: 300,
-                        RampDuration: 280,
-                        HoldDuration: 20,
+                        StartLoad: 5,
+                        MaxLoad: 600,
+                        RampDuration: 240,
+                        HoldDuration: 60,
                         LatencyLimit: 30000,
                         TraceFlags: ""
                     };
@@ -86,18 +86,14 @@
                     };
 
                 var makeseries = function (implementation) {
-
+                    if (implementation == "Grain")
+                        avoidDl = false;
+                    else
+                        avoidDl = true;
                     spec.scenarios.push({
-                        InitializeDB: prototype.InitializeDB,
-                        IsDebugTest: prototype.IsDebugTest,
-                        commentsOn: prototype.commentsOn,
-                        NumberOfWarehouses: prototype.NumberOfWarehouses,
-                        NumberOfDistricts: prototype.NumberOfDistricts,
-                        CustomersPerDistrict: prototype.CustomersPerDistrict,
-                        NumberOfItems: prototype.NumberOfItems,
-                        ItemGrainBuckets: prototype.ItemGrainBuckets,
                         Implementation: implementation,
                         BenchmarkOperation: "OfficialMixNoStockLevel",
+                        AvoidDeadlocks: avoidDl,
                     });
 
                 };
