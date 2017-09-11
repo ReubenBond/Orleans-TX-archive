@@ -243,6 +243,13 @@ namespace Orleans.EventSourcing.Transactions
             }
             return cachedCurrentState;
         }
+        private void UpdateCachedCurrentState(TEvent @event)
+        {
+            if (cachedCurrentState != null)
+            {
+                ApplyUserTransitionFunction(cachedCurrentState, @event);
+            }
+        }
 
         public IEnumerable<TEvent> CollectEvents()
         {
@@ -677,6 +684,9 @@ namespace Orleans.EventSourcing.Transactions
             s.Apply(e);
         }
 
+
+        public Action<TState, TEvent> ApplicationFunction { get; set; } = DefaultApplicationFunction;
+
         private int ApplicationFunctionWithDummyReturnValue(TState state, TEvent @event)
         {
             ApplicationFunction(state, @event);
@@ -684,11 +694,21 @@ namespace Orleans.EventSourcing.Transactions
         }
         public Task PerformUpdateOperation(TEvent operation)
         {
-            return PerformMixedOperation<TEvent, int>(operation, ApplicationFunctionWithDummyReturnValue);
+            return PerformOperation<TEvent, int>(operation, ApplicationFunction, null);
         }
 
-        /// <inheritdoc/>
-        public async Task<TResult> PerformMixedOperation<TOperation,TResult>(TOperation operation, Func<TState,TOperation,TResult> apply)
+        public Task<TResult> PerformMixedOperation<TOperation, TResult>(TOperation operation, Func<TState, TOperation, TResult> apply)
+           where TOperation : TEvent
+        {
+            return PerformOperation<TOperation, TResult>(operation, null, apply);
+        }
+
+
+            /// <inheritdoc/>
+            public async Task<TResult> PerformOperation<TOperation,TResult>(TOperation operation,
+                // only one of these two is non-null
+                Action<TState, TOperation> apply, Func<TState,TOperation,TResult> applyAndReturnValue
+            )
              where TOperation : TEvent
        {
             if (operation == null) throw new ArgumentNullException(nameof(operation));
@@ -722,12 +742,27 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
 
-            // add to list of events by this transaction
-            events.Add(@event);
+            TResult result = default(TResult);
 
-            // update the cached state and compute the result
-            var state = GetCachedCurrentState();
-            var result = apply(state, operation); 
+            if (apply != null)
+            {
+                events.Add(operation);
+                UpdateCachedCurrentState(operation);
+            }
+            else
+            {
+                var state = GetCachedCurrentState();
+                try
+                {
+                    result = applyAndReturnValue(state, operation);
+                }
+                catch
+                {
+                    InvalidateCachedCurrentState(); // undo any changes
+                    throw;
+                }
+                events.Add(operation); // skipped if exception in code!
+            }    
 
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
@@ -745,7 +780,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (info.IsReadOnly)
             {
-                return ReadSnapshot(info);
+                return operation(ReadSnapshot(info));
             }
 
             if (logger.IsVerbose2)

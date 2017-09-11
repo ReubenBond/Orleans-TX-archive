@@ -28,25 +28,22 @@ namespace UnitTests.Grains
 
         public Task Set(int newValue)
         {
-            data.RaiseEvent(new SetEvent() { NewValue = newValue });
-            return Task.CompletedTask;
+            return data.PerformUpdateOperation(new SetEvent() { NewValue = newValue });
         }
 
-        public async Task<int> Add(int numberToAdd)
+        public Task<int> Add(int numberToAdd)
         {
-            await data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
-            var state = await data.GetState();
-            return state.Value;
+            return data.PerformMixedOperation<AddEvent, int>(new AddEvent() { NumberToAdd = numberToAdd }, ApplyAndRead);
         }
 
-        public async Task<int> Get()
+        public Task<int> Get()
         {
-            return (await data.GetState()).Value;
+            return data.PerformReadOperation(state => state.Value);
         }
 
-        public Task<int> AddAndThrow(int numberToAdd)
+        public async Task<int> AddAndThrow(int numberToAdd)
         {
-            data.RaiseEvent(new AddEvent() { NumberToAdd = numberToAdd });
+            await Add(numberToAdd);
             throw new Exception($"{GetType().Name} test exception");
         }
 
@@ -61,6 +58,12 @@ namespace UnitTests.Grains
             dynamic s = state;
             dynamic e = @event;
             s.Apply(e);
+        }
+
+        private static int ApplyAndRead(JournaledGrainData state, IJournaledGrainDataEvent @event)
+        {
+            ApplicationFunction(state, @event);
+            return state.Value;
         }
     }
 
