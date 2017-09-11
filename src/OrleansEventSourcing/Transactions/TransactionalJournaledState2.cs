@@ -262,13 +262,7 @@ namespace Orleans.EventSourcing.Transactions
             cachedCurrentState = null;
         }
 
-        private void UpdateCachedCurrentState(TEvent @event)
-        {
-            if (cachedCurrentState != null)
-            {
-                ApplyUserTransitionFunction(cachedCurrentState, @event);
-            }
-        }
+    
 
         private TState ConstructMutableVersion(TState from, IEnumerable<TEvent> changes)
         {
@@ -676,9 +670,6 @@ namespace Orleans.EventSourcing.Transactions
 
         #region user operations
 
-        /// <inheritdoc/>
-        public Action<TState, TEvent> ApplicationFunction { get; set; } = DefaultApplicationFunction;
-
         private static void DefaultApplicationFunction(TState state, TEvent @event)
         {
             dynamic s = state;
@@ -686,10 +677,21 @@ namespace Orleans.EventSourcing.Transactions
             s.Apply(e);
         }
 
-        /// <inheritdoc/>
-        public async Task RaiseEvent(TEvent @event)
+        private int ApplicationFunctionWithDummyReturnValue(TState state, TEvent @event)
         {
-            if (@event == null) throw new ArgumentNullException(nameof(@event));
+            ApplicationFunction(state, @event);
+            return 0;
+        }
+        public Task PerformUpdateOperation(TEvent operation)
+        {
+            return PerformMixedOperation<TEvent, int>(operation, ApplicationFunctionWithDummyReturnValue);
+        }
+
+        /// <inheritdoc/>
+        public async Task<TResult> PerformMixedOperation<TOperation,TResult>(TOperation operation, Func<TState,TOperation,TResult> apply)
+             where TOperation : TEvent
+       {
+            if (operation == null) throw new ArgumentNullException(nameof(operation));
 
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
@@ -723,17 +725,21 @@ namespace Orleans.EventSourcing.Transactions
             // add to list of events by this transaction
             events.Add(@event);
 
-            // update the cached state
-            UpdateCachedCurrentState(@event);
+            // update the cached state and compute the result
+            var state = GetCachedCurrentState();
+            var result = apply(state, operation); 
 
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
+
+            return result;
         }
+
 
         /// <summary>
         /// Read the current state.
         /// </summary>
-        public async Task<TState> GetState()
+        public async Task<TResult> PerformReadOperation<TResult>(Func<TState, TResult> operation)
         {
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
@@ -758,7 +764,7 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} EndRead {info} {cur}");
 
-            return cur;
+            return operation(cur);
         }
 
         private TState ReadSnapshot(TransactionInfo2 info)
