@@ -35,6 +35,7 @@ namespace Tester.TransactionsTests.Azure
             public override IServiceProvider ConfigureServices(IServiceCollection services)
             {
                 services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>, AzureTableCustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>>(TransactionTestConstants.CustomStorage);
+                services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData2, ValueType>, AzureTableCustomTransactionalStorage<JournaledGrainData2, ValueType>>(TransactionTestConstants.CustomStorage2);
                 return base.ConfigureServices(services);
             }
         }
