@@ -30,7 +30,7 @@ namespace TPCC.Benchmarks
         public override TimeSpan ThroughputWindow => TimeSpan.FromSeconds(parameters.ThroughputWindow);
 
         // timeout for robot setup
-        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(15);  
+        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(120);  
 
         // timeout for experiment
         public override TimeSpan RunTimeout => RampDuration + HoldDuration + Cooldown + TimeSpan.FromMinutes(15); 
@@ -131,10 +131,11 @@ namespace TPCC.Benchmarks
                             }
                         }
                         else
-                        {
+                        {  // now this only can happen because of a delivery transaction that does not find an order to process at some district.
+                            // ToDo: separate from "PreconditionFailed", used also by the new-order transaction aborts.
                             context.Trace($"Transaction {result.TransactionType} Failed in {time.TotalMilliseconds}, caused by exception: {result.Message}");
                             requestLoopContext.RecordPreconditionFailed();
-                            requestLoopContext.RecordFailed();
+                            requestLoopContext.RecordFinished();
                         }
                     }
                     catch (OperationCanceledException)
@@ -147,7 +148,7 @@ namespace TPCC.Benchmarks
                     { // a Grain implementation will catch this kind of exception here.
                         context.Trace($"NewOrder Simulated abort");
                         requestLoopContext.RecordPreconditionFailed();
-                        requestLoopContext.RecordFailed();
+                        requestLoopContext.RecordFinished();
                     }
 
                     catch (Exception e)
@@ -157,11 +158,16 @@ namespace TPCC.Benchmarks
                         { // a transactional implementation will catch this kind of exception here.
                             context.Trace($"NewOrder Simulated abort");
                             requestLoopContext.RecordPreconditionFailed();
+                            requestLoopContext.RecordFinished();
                         }
                         else
+                        {
                             requestLoopContext.RecordExceptionFailed();
+                            requestLoopContext.RecordFailed();
+                        }
+                            
 
-                        requestLoopContext.RecordFailed();
+                        
                     }
                 }
         

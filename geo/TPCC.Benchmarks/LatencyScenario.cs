@@ -29,10 +29,10 @@ namespace TPCC.Benchmarks
         public override TimeSpan Duration => TimeSpan.FromSeconds(parameters.Duration);
         public override TimeSpan Warmup => TimeSpan.FromSeconds(parameters.Warmup);
         public override TimeSpan Cooldown => TimeSpan.FromSeconds(parameters.Cooldown);
-        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(30);
-        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(1);
-        public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(1);
-        public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
+        public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(60);
+        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(2);
+        public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(2);
+        public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(2);
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
 
 
