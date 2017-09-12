@@ -5,7 +5,7 @@ using System;
 namespace TPCC.Operations.DistrictNewOrderQueue
 {
     [Serializable, Immutable]
-    public class DequeueNewOrder : DistrictNewOrderQueueOperation, IMixedOperation<NewOrderQueueState, string>
+    public class DequeueNewOrder : DistrictNewOrderQueueOperation, IUpdateOperation<NewOrderQueueState, string>
     {
         public string NewOrderId { get; set; }
 

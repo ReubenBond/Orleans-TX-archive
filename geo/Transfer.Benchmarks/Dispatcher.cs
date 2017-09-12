@@ -123,7 +123,7 @@ namespace Transfer.Benchmarks
                         var op = new SetBalance
                         {
                             AccountNumber = to,
-                            Amount = parameters.TransferAmount,
+                            NewBalance = parameters.TransferAmount,
                         };
                         await operationsClientContext.Perform(op);
                         return;

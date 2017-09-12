@@ -10,7 +10,7 @@ using Orleans.Concurrency;
 namespace TPCC.Operations.ItemBucket
 {
     [Serializable, Immutable]
-    public class CreateItemBucket : ItemBucketOperation, IMixedOperation<ItemBucketState, bool>
+    public class CreateItemBucket : ItemBucketOperation, IUpdateOperation<ItemBucketState, bool>
     {
         public SortedDictionary<string, ItemLine> ItemDict { get; set; }
 

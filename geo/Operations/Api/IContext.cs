@@ -9,24 +9,39 @@ namespace GeoBenchmarks.Operations
     public interface IContext
     { 
         /// <summary>
-        /// Perform a <see cref="IReadOperation{TState,TReturn}"/>.
+        /// Perform a <see cref="IReadOperation{TState,TResult}"/>.
         /// </summary>
-        Task<TReturn> Perform<TState, TReturn>(IReadOperation<TState, TReturn> operation);
+        Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState : class;
 
         /// <summary>
         /// Perform a <see cref="IUpdateOperation{TState}"/>.
         /// </summary>
-        Task Perform<TState>(IUpdateOperation<TState> operation);
+        Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class;
 
         /// <summary>
-        /// Perform a <see cref="IMixedOperation{TState,TReturn}"/>.
+        /// Perform a <see cref="IUpdateOperation{TState,TResult}"/>.
         /// </summary>
-        Task<TReturn> Perform<TState, TReturn>(IMixedOperation<TState, TReturn> operation);
+        Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class;
 
         /// <summary>
-        /// Perform a <see cref="IComposedOperation{TReturn}"/>.
+        /// Perform a <see cref="IReadValueOperation{TState,TResult}"/>.
         /// </summary>
-        Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation);
+        Task<TResult> Perform<TState, TResult>(IReadValueOperation<TState, TResult> operation) where TState : struct;
+
+        /// <summary>
+        /// Perform a <see cref="IUpdateValueOperation{TState}"/>.
+        /// </summary>
+        Task Perform<TState>(IUpdateValueOperation<TState> operation) where TState : struct;
+
+        /// <summary>
+        /// Perform a <see cref="IUpdateValueOperation{TState,TResult}"/>.
+        /// </summary>
+        Task<TResult> Perform<TState, TResult>(IUpdateValueOperation<TState, TResult> operation) where TState : struct;
+
+        /// <summary>
+        /// Perform a <see cref="IComposedOperation{TResult}"/>.
+        /// </summary>
+        Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation);
 
 
         /// <summary>

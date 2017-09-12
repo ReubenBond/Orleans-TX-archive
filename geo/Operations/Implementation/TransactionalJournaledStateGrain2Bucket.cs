@@ -16,7 +16,7 @@ namespace GeoBenchmarks.Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState2<Dictionary<string,TState>, IUpdateOperation<TState>> store;
+        private readonly ITransactionalJournaledState2<Bucket, IStorageOperation<TState>> store;
         private readonly Logger logger;
 
         //constructor method
@@ -25,67 +25,65 @@ namespace GeoBenchmarks.Operations.Implementation
                 LogConsistencyProviderName = "Default",
                 StorageName = "Default"
             )]
-            ITransactionalJournaledState2<Dictionary<string,TState>, IUpdateOperation<TState>> store,
+            ITransactionalJournaledState2<Bucket, IStorageOperation<TState>> store,
             SerializationManager sm,
             Factory<string, Logger> loggerFactory
             )
         {
             this.store = store;
-            store.ApplicationFunction = (bucketstate, op) =>
-            {
-                TState state;
-                if (!bucketstate.TryGetValue(op.Key, out state))
-                {
-                    bucketstate.Add(op.Key, state = new TState());
-                }
-                op.Execute(state);
-            };
-            this.sm = sm;
             logger = loggerFactory("Operations");
         }
 
-        private SerializationManager sm;
+        [Serializable]
+        public class Bucket
+        {
+            public Dictionary<string, TState> Entries { get; set; } = new Dictionary<string, TState>();
 
-        public async Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+            public TResult Apply<TResult>(IReadOperation<TState, TResult> op)
+            {
+                TState state;
+                if (!Entries.TryGetValue(op.Key, out state))
+                {
+                    state = new TState();
+                }
+                return op.Execute(state);
+            }
+
+            public void Apply(IUpdateOperation<TState> op)
+            {
+                TState state;
+                if (!Entries.TryGetValue(op.Key, out state))
+                {
+                    Entries.Add(op.Key, state = new TState());
+                }
+                op.Execute(state);
+            }
+
+            public TResult Apply<TResult>(IUpdateOperation<TState, TResult> op)
+            {
+                TState state;
+                if (!Entries.TryGetValue(op.Key, out state))
+                {
+                    Entries.Add(op.Key, state = new TState());
+                }
+                return op.Execute(state);
+            }
+        }
+
+        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
 
-            var bucketstate = await store.GetState();
-
-            TState state;
-            if (!bucketstate.TryGetValue(op.Key, out state))
-            {
-                state = new TState();
-            }
-
-            return op.Execute(state);
+            return store.PerformRead<TResult>(op);
         }
 
-        public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxMixed {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
-            // TODO improve api to avoid this extra copy
-
-            var bucketstate = await store.GetState();
-
-            TState state;
-            if (!bucketstate.TryGetValue(op.Key, out state))
-            {
-                state = new TState();
-            }
-            else
-            {
-                state = (TState)sm.DeepCopy(state);
-            }
-
-            var result = op.Execute(state);
-
-            await store.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
-
-            return result;
+            return store.PerformUpdate<TResult>(op);
         }
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
@@ -93,7 +91,7 @@ namespace GeoBenchmarks.Operations.Implementation
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
-            return store.RaiseEvent(op);
+            return store.PerformUpdate(op);
         }
     }
 }

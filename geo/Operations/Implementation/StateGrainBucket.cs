@@ -15,7 +15,7 @@ using Orleans.Providers;
 namespace GeoBenchmarks.Operations.Implementation
 {
     [StorageProvider(ProviderName = "Default")]
-    public class StateGrainBucket<TState> : Grain<Dictionary<string,TState>>, IStateGrainBucket<TState>
+    public class StateGrainBucket<TState> : Grain<Dictionary<string, TState>>, IStateGrainBucket<TState>
         where TState : class, new()
     {
 
@@ -27,7 +27,7 @@ namespace GeoBenchmarks.Operations.Implementation
             return base.OnActivateAsync();
         }
 
-        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
@@ -60,10 +60,10 @@ namespace GeoBenchmarks.Operations.Implementation
             return WriteStateAsync();
         }
 
-        public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        public async Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} Mixed {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
 
             TState state;
             if (!State.TryGetValue(op.Key, out state))

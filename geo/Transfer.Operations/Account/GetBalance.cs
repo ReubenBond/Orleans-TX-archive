@@ -12,7 +12,7 @@ namespace Transfer.Operations.Account
     /// Deposits money into an account.
     /// </summary>
     [Serializable, Immutable]
-    public class GetBalance : AccountOperation, IReadOperation<AccountState, int>
+    public class GetBalance : AccountOperation, IReadValueOperation<AccountState, int>
     {
         public int Execute(AccountState state)
         {

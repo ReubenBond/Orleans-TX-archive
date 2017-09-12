@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable, Immutable]
-    public class GetTaxAndGetSetNextOrderId : DistrictOperation, IMixedOperation<DistrictState, GetTaxAndGetSetNextOrderId.Response>
+    public class GetTaxAndGetSetNextOrderId : DistrictOperation, IUpdateOperation<DistrictState, GetTaxAndGetSetNextOrderId.Response>
     {
         [Serializable]
         public struct Response

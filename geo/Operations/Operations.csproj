@@ -130,7 +130,6 @@
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
     <Compile Include="Api\IContext.cs" />
-    <Compile Include="Api\IMixedOperation.cs" />
     <Compile Include="Api\IReadOperation.cs" />
     <Compile Include="Api\IStorageOperation.cs" />
     <Compile Include="Api\IUpdateOperation.cs" />
@@ -148,6 +147,7 @@
     <Compile Include="Implementation\JournaledStateGrain.cs" />
     <Compile Include="Implementation\MixedOperationWrapper.cs" />
     <Compile Include="Api\Settings.cs" />
+    <Compile Include="Implementation\OperationApplicator.cs" />
     <Compile Include="Implementation\StateGrain.cs" />
     <Compile Include="Implementation\StateGrainBucket.cs" />
     <Compile Include="Implementation\TracingExtensions.cs" />
@@ -156,6 +156,10 @@
     <Compile Include="Implementation\TransactionalJournaledStateGrain2Bucket.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrainBucket.cs" />
     <Compile Include="Implementation\TransactionalStateGrain.cs" />
+    <Compile Include="Implementation\ValueStateGrain.cs" />
+    <Compile Include="Implementation\ValueStateGrainBucket.cs" />
+    <Compile Include="Implementation\ValueTransactionalStateGrain2.cs" />
+    <Compile Include="Implementation\ValueTransactionalStateGrain2Bucket.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

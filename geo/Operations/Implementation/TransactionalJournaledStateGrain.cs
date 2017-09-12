@@ -41,7 +41,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
         private SerializationManager sm;
 
-        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
@@ -49,10 +49,10 @@ namespace GeoBenchmarks.Operations.Implementation
             return Task.FromResult(op.Execute(store.State));
         }
 
-        public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxMixed {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
             // TODO improve api to avoid this extra copy
 
@@ -62,7 +62,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
             var result = op.Execute(copiedState);
 
-            store.RaiseEvent(new MixedOperationWrapper<TState, TReturn> { Operation = op });
+            store.RaiseEvent(new UpdateOperationWrapper<TState, TResult> { Operation = op });
 
             return Task.FromResult(result);
         }

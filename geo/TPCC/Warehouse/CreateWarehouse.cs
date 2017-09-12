@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Warehouse
 {
     [Serializable, Immutable]
-    public class CreateWarehouse : WarehouseOperation, IMixedOperation<WarehouseState, bool>
+    public class CreateWarehouse : WarehouseOperation, IUpdateOperation<WarehouseState, bool>
     {
         public string Name { get; set; }
         public string Street1 { get; set; }

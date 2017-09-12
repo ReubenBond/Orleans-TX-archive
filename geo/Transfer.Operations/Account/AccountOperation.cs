@@ -24,7 +24,7 @@ namespace Transfer.Operations.Account
 
 
     [Serializable]
-    public class AccountState
+    public struct AccountState
     {
         /// <summary>
         /// The current balance in the account

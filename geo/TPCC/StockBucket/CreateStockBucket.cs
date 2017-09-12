@@ -10,7 +10,7 @@ using Orleans.Concurrency;
 namespace TPCC.Operations.StockBucket
 {
     [Serializable, Immutable]
-    public class CreateStockBucket : StockBucketOperation, IMixedOperation<StockBucketState, bool>
+    public class CreateStockBucket : StockBucketOperation, IUpdateOperation<StockBucketState, bool>
     {
         public Dictionary<string, StockLine> ItemStockDict { get; set; }
 

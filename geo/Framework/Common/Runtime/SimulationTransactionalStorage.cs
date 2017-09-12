@@ -13,7 +13,6 @@ namespace GeoBenchmarks.Common.Runtime
 {
     public class SimulationTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()
-        where E : class
     {
         public SimulationTransactionalStorage(Factory<string, Logger> logFactory)
         {

@@ -56,7 +56,7 @@
                 } else {
                     prototype = {
                         Accounts: 40,
-                        NumAccountBuckets: 5,
+                        NumAccountBuckets: 0,
                         StartLoad: 0,
                         MaxLoad: 10,
                         RampDuration: 10,
@@ -96,9 +96,9 @@
 
                 // Generate varying scenarios for each.
                 function makeall(prefix, accountrate) {
-                    makeseries("simulate-0", "Transfer", "TransactionalJournaledState", true);
-                    //makeseries("simulate-0", "Deposit", "TransactionalState", true);
-                    //makeseries("simulate-0", "Deposit", "Grain", true);
+                    makeseries("x", "Transfer", "TransactionalJournaledState", true);
+                    //makeseries("x", "Deposit", "TransactionalState", true);
+                    makeseries("x", "Transfer", "Grain", true);
                 }
 
                 // choose what test series to run

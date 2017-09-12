@@ -10,13 +10,13 @@ namespace GeoBenchmarks.Operations.Implementation
     public interface ICoordinatorGrain : IGrainWithIntegerKey
     {
         [Transaction(TransactionOption.Required)]
-        Task<TReturn> SerializableComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings);
+        Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings);
 
         [Transaction(TransactionOption.NotSupported)] //TODO
-        Task<TReturn> AtomicComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings);
+        Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings);
 
         [Transaction(TransactionOption.NotSupported)]
-        Task<TReturn> CausalComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings);
+        Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings);
 
     }
 }

@@ -35,7 +35,7 @@ namespace GeoBenchmarks.Operations.Implementation
             op.Execute(state);
         }
 
-        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
@@ -57,10 +57,10 @@ namespace GeoBenchmarks.Operations.Implementation
             await ConfirmEvents();
         }
 
-        public async Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        public async Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} Mixed {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
 
             // TODO improve api to avoid this extra copy
 
@@ -68,7 +68,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
             var result = op.Execute(state);
 
-            var success = await RaiseConditionalEvent(new MixedOperationWrapper<TState,TReturn>() { Operation = op });
+            var success = await RaiseConditionalEvent(new UpdateOperationWrapper<TState,TResult>() { Operation = op });
 
             if (!success)
                 throw new InconsistentStateException();

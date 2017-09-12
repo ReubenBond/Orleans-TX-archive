@@ -67,7 +67,7 @@ namespace GeoBenchmarks.Common.Runtime
                 this.loggerFactory = loggerFactory;
             }
             private Factory<string, Logger> loggerFactory;
-            public ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new() where E : class
+            public ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new()
             {
                 return new SimulationTransactionalStorage<S, E>(loggerFactory);
             }

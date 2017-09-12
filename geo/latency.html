@@ -46,7 +46,7 @@
                 } else {
                     prototype = {
                         Accounts: 10,
-                        NumAccountBuckets: 0,
+                        NumAccountBuckets: 3,
                         Robots: 2,
                         Rate: 1,
                         AvoidContention: true,
@@ -77,16 +77,16 @@
                 };
 
                 //makeseries("b", "NoOperation", "Grain", "Causal"); 
-                //makeseries("b", "Deposit", "Grain", "Causal");
-                //makeseries("b", "DepositViaBank", "Grain", "Causal");
+               // makeseries("b", "Deposit", "Grain", "Causal");
+               // makeseries("b", "DepositViaBank", "Grain", "Causal");
 
        
-                //makeseries("d", "Deposit", "TransactionalState", "Causal");
+               // makeseries("d", "Deposit", "TransactionalState", "Causal");
                 //makeseries("d", "Deposit", "TransactionalState", "Serializable");
                 //makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
                 //makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
 
-                //makeseries("transfer", "Transfer", "Grain", "Causal");
+                makeseries("transfer", "Transfer", "Grain", "Causal");
                 //makeseries("transfer", "Transfer", "TransactionalState", "Serializable");
                 makeseries("transfer", "Transfer", "TransactionalJournaledState", "Serializable");
 

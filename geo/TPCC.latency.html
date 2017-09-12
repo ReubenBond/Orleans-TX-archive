@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -53,9 +53,9 @@
                     }
                 } else {
                     prototype = {
-                        Robots: 10,
+                        Robots: 5,
                         Rate: 2,
-                        Duration: 30,
+                        Duration: 20,
                         Warmup: 2,
                         Cooldown: 2,
                         TraceFlags: "O",
@@ -63,9 +63,9 @@
                         IsDebugTest: true,
                         commentsOn: true,
                         AvoidDeadlocks: true,
-                        NumberOfWarehouses: 2,
-                        NumberOfDistricts: 10,
-                        CustomersPerDistrict: 30,
+                        NumberOfWarehouses: 3,
+                        NumberOfDistricts: 3,
+                        CustomersPerDistrict: 5,
                         NumberOfItems: 100,  
                         ItemGrainBuckets: 100
                     }

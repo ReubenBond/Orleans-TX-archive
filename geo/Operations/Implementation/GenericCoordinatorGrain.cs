@@ -36,25 +36,25 @@ namespace GeoBenchmarks.Operations.Implementation
             return clock.Elapsed.TotalMilliseconds;
         }
 
-        public Task<TReturn> CausalComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
+        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Causal, op, settings) : Perform(ExecutionMode.Causal, op, settings);
         }
 
-        public Task<TReturn> AtomicComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
+        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Atomic, op, settings) : Perform(ExecutionMode.Atomic, op, settings);
         }
 
-        public Task<TReturn> SerializableComposition<TReturn>(IComposedOperation<TReturn> op, Settings settings)
+        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Serializable, op, settings) : Perform(ExecutionMode.Serializable, op, settings);
         }
 
-        public Task<TReturn> Perform<TReturn>(ExecutionMode mode, IComposedOperation<TReturn> op, Settings settings)
+        public Task<TResult> Perform<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
         {
             var context = new Context()
             {
@@ -67,7 +67,7 @@ namespace GeoBenchmarks.Operations.Implementation
             return op.Execute(context);
         }
 
-        public async Task<TReturn> PerformLogged<TReturn>(ExecutionMode mode, IComposedOperation<TReturn> op, Settings settings)
+        public async Task<TResult> PerformLogged<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
         {
             logger.Verbose($"{settings.TraceContext} Composed-{mode} c{id} Start {op.GetType().Name}");
             double starttime = ReadClock();

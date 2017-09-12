@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 namespace GeoBenchmarks.Operations.Implementation
 {
     [Serializable]
-    internal class MixedOperationWrapper<TState,TReturn> : IUpdateOperation<TState>
+    internal class UpdateOperationWrapper<TState,TResult> : IUpdateOperation<TState> where TState : class
     {
-        public IMixedOperation<TState, TReturn> Operation;
+        public IUpdateOperation<TState, TResult> Operation;
 
         public string Key => Operation.Key;
 

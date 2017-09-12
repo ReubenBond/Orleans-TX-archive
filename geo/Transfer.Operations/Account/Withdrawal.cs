@@ -12,21 +12,19 @@ namespace Transfer.Operations.Account
     /// Tries to withdraw money from an account. Returns false if the balance is insufficient.
     /// </summary>
     [Serializable, Immutable]
-    public class Withdrawal : AccountOperation, IMixedOperation<AccountState, int>
+    public class Withdrawal : AccountOperation, IUpdateValueOperation<AccountState, int>
     {
         /// <summary>
         /// The amount which we want to withdraw
         /// </summary>
         public int Amount { get; set; }
 
-        public int Execute(AccountState state)
+        public int Execute(AccountState state, out AccountState newState)
         {   
             if (state.Balance >= Amount)
             {
-                state.Balance -= Amount;
-
-                // returns the remaining balance
-                return state.Balance;
+                newState = new AccountState() { Balance = state.Balance - Amount };
+                return Amount;
             }
             else
             {

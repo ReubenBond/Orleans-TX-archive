@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.ItemBucket
 {
     [Serializable, Immutable]
-    public class GetAndUpdateItemInfo : ItemBucketOperation, IMixedOperation<ItemBucketState, GetAndUpdateItemInfo.Response>
+    public class GetAndUpdateItemInfo : ItemBucketOperation, IUpdateOperation<ItemBucketState, GetAndUpdateItemInfo.Response>
     {
         public string ItemId { get; set; }
         public string StockData { get; set; }

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class SetLatestOrderIdAndGetInfo : CustomerOperation, IMixedOperation<CustomerState, SetLatestOrderIdAndGetInfo.Response>
+    public class SetLatestOrderIdAndGetInfo : CustomerOperation, IUpdateOperation<CustomerState, SetLatestOrderIdAndGetInfo.Response>
     {
         public string NewOrderId { get; set; }
 

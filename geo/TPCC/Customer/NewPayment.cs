@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class NewPayment : CustomerOperation, IMixedOperation<CustomerState, Tuple<CustomerInfo, string>>
+    public class NewPayment : CustomerOperation, IUpdateOperation<CustomerState, Tuple<CustomerInfo, string>>
     {
         public double Amount { get; set; }
 

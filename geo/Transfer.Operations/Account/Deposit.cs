@@ -12,16 +12,16 @@ namespace Transfer.Operations.Account
     /// Deposits money into an account.
     /// </summary>
     [Serializable, Immutable]
-    public class Deposit : AccountOperation, IUpdateOperation<AccountState>
+    public class Deposit : AccountOperation, IUpdateValueOperation<AccountState>
     {
         /// <summary>
         /// The amount which we want to deposit
         /// </summary>
         public int Amount { get; set; }
 
-        public void Execute(AccountState state)
+        public void Execute(AccountState state, out AccountState newState)
         {
-            state.Balance += Amount;        
+            newState = new AccountState() { Balance = state.Balance + Amount };
         }
     }
 }

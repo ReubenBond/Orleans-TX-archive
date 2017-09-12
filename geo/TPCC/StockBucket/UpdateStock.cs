@@ -10,7 +10,7 @@ namespace TPCC.Operations.StockBucket
 {
     // Updates the stock value and returns stock info.
     [Serializable, Immutable]
-    public class UpdateStock : StockBucketOperation, IMixedOperation<StockBucketState, UpdateStock.Response>
+    public class UpdateStock : StockBucketOperation, IUpdateOperation<StockBucketState, UpdateStock.Response>
     {
         public string ItemId { get; set; }
         public string DistrictId { get; set; }

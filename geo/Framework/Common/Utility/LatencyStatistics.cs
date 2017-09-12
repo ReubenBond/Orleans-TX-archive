@@ -187,24 +187,32 @@ namespace GeoBenchmarks.Common
             median = (vals[(vals.Count - 1) / 2] + vals[vals.Count / 2]) / 2;
             min = vals[0];
             max = vals[vals.Count - 1];
-            // https://en.wikipedia.org/wiki/Quartile
-            if (vals.Count % 2 == 0)
+            if (vals.Count < 4)
             {
-                var mid = vals.Count / 2;
-                q1 = (vals[(mid - 1) / 2] + vals[mid / 2]) / 2;
-                q3 = (vals[mid + ((mid - 1) / 2)] + vals[mid + (mid / 2)]) / 2;
+                q1 = min;
+                q3 = max;
             }
-            else if (vals.Count % 4 == 1)
+            else
             {
-                var n = vals.Count / 4;
-                q1 = .25 * vals[n] + .75 * vals[n + 1];
-                q3 = .75 * vals[3 * n + 1] + .25 * vals[3 * n + 2];
-            }
-            else // (vals.Count % 4 == 3)
-            {
-                var n = vals.Count / 4;
-                q1 = .75 * vals[n + 1] + .25 * vals[n + 2];
-                q3 = .25 * vals[3 * n + 2] + .75 * vals[3 * n + 3];
+                // https://en.wikipedia.org/wiki/Quartile
+                if (vals.Count % 2 == 0)
+                {
+                    var mid = vals.Count / 2;
+                    q1 = (vals[(mid - 1) / 2] + vals[mid / 2]) / 2;
+                    q3 = (vals[mid + ((mid - 1) / 2)] + vals[mid + (mid / 2)]) / 2;
+                }
+                else if (vals.Count % 4 == 1)
+                {
+                    var n = vals.Count / 4;
+                    q1 = .25 * vals[n] + .75 * vals[n + 1];
+                    q3 = .75 * vals[3 * n + 1] + .25 * vals[3 * n + 2];
+                }
+                else // (vals.Count % 4 == 3)
+                {
+                    var n = vals.Count / 4;
+                    q1 = .75 * vals[n + 1] + .25 * vals[n + 2];
+                    q3 = .25 * vals[3 * n + 2] + .75 * vals[3 * n + 3];
+                }
             }
 
             //compute stddev and mad (excluding skip)

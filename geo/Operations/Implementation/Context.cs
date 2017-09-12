@@ -42,27 +42,47 @@ namespace GeoBenchmarks.Operations.Implementation
             }
         }
 
-        public Task<TReturn> Perform<TState, TReturn>(IReadOperation<TState, TReturn> operation)
+        public Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState:class
         {
             var grain = ImplementationSelector.GetGrain<TState>(this, operation);
             return grain.Read(operation, Settings);
         }
 
         /// <inheritdoc/>
-        public Task Perform<TState>(IUpdateOperation<TState> operation)
+        public Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class
         {
             var grain = ImplementationSelector.GetGrain<TState>(this, operation);
             return grain.Update(operation, Settings);
         }
 
         /// <inheritdoc/>
-        public Task<TReturn> Perform<TState, TReturn>(IMixedOperation<TState, TReturn> operation)
+        public Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class
         {
             var grain = ImplementationSelector.GetGrain<TState>(this, operation);
-            return grain.Mixed(operation, Settings);
+            return grain.Update(operation, Settings);
         }
 
-        public Task<TReturn> Perform<TReturn>(IComposedOperation<TReturn> operation)
+        public Task<TResult> Perform<TState, TResult>(IReadValueOperation<TState, TResult> operation) where TState : struct
+        {
+            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
+            return grain.Read(operation, Settings);
+        }
+
+        /// <inheritdoc/>
+        public Task Perform<TState>(IUpdateValueOperation<TState> operation) where TState : struct
+        {
+            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
+            return grain.Update(operation, Settings);
+        }
+
+        /// <inheritdoc/>
+        public Task<TResult> Perform<TState, TResult>(IUpdateValueOperation<TState, TResult> operation) where TState : struct
+        {
+            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
+            return grain.Update(operation, Settings);
+        }
+
+        public Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation)
         {
             if (!IsClient
                 && operation.RequiredMode <= CurrentMode)

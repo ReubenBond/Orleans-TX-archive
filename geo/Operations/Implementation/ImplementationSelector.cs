@@ -9,9 +9,9 @@ namespace GeoBenchmarks.Operations.Implementation
 {
     internal static class ImplementationSelector
     {
-        internal static IStorageGrain<TState> GetGrain<TState>(Context context, IStorageOperation<TState> op)
+        internal static IStorageGrain<TState> GetGrain<TState>(Context context, IStorageOperation<TState> op) where TState:class
         {
-            var bucketer = context.Settings.Bucketer ?? DefaultBucketer.Instance;
+            var bucketer = context.Settings.Bucketer ?? NeverBucketer.Instance;
 
             switch (context.Settings.Implementation)
             {
@@ -62,12 +62,54 @@ namespace GeoBenchmarks.Operations.Implementation
                     throw new NotImplementedException();
             }
         }
+
+        
+        internal static IValueStorageGrain<TState> GetValueGrain<TState>(Context context, IStorageOperation<TState> op) where TState: struct
+        {
+            var bucketer = context.Settings.Bucketer ?? NeverBucketer.Instance;
+
+            switch (context.Settings.Implementation)
+            {
+                case GrainImplementations.Grain:
+                    {
+                        if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                            return context.GrainFactory.GetGrain<IValueStateGrainBucket<TState>>(bucket);
+                        else
+                            return context.GrainFactory.GetGrain<IValueStateGrain<TState>>(op.Key);
+                    }
+                case GrainImplementations.JournaledGrain:
+                    {
+                        throw new NotImplementedException();
+                    }
+                case GrainImplementations.TransactionalJournaledState:
+                    {
+                        if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
+                        {
+                            throw new NotImplementedException();
+                        }
+                        else
+                        {
+                            if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                                return context.GrainFactory.GetGrain<IValueTransactionalJournaledStateGrain2Bucket<TState>>(bucket);
+                            else
+                                return context.GrainFactory.GetGrain<IValueTransactionalJournaledStateGrain2<TState>>(op.Key);
+                        }
+                    }
+                case GrainImplementations.TransactionalState:
+                    {
+                        throw new NotImplementedException();
+                    }
+                default:
+                    throw new NotImplementedException();
+            }
+        }
+        
     }
 
     [Serializable]
-    internal class DefaultBucketer : IBucketer
+    internal class NeverBucketer : IBucketer
     {
-        internal static DefaultBucketer Instance = new DefaultBucketer();
+        internal static NeverBucketer Instance = new NeverBucketer();
 
         public bool UseBucketFor<Type>(string Key, out string Bucket)
         {
@@ -75,7 +117,7 @@ namespace GeoBenchmarks.Operations.Implementation
             return false;
         }
     }
-
+    
 
 
 }

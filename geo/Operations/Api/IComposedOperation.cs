@@ -9,13 +9,13 @@ namespace GeoBenchmarks.Operations
 {
    
 
-    public interface IComposedOperation<TReturn>
+    public interface IComposedOperation<TResult>
     {
         /// <summary>
         /// The definition of this operation. May perform zero or more other operations.
         /// </summary>
         /// <param name="context">The context. Provides Perform method for executing operations.</param>
-        Task<TReturn> Execute(IContext context);
+        Task<TResult> Execute(IContext context);
 
         /// <summary>
         /// If true, all sub-operations of this operation are guaranteed to commit like a single operation, at some point between call and return. 

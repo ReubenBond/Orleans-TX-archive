@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Warehouse
 {
     [Serializable, Immutable]
-    public class NewPayment : WarehouseOperation, IMixedOperation<WarehouseState, Tuple<string, string, string, string, string, string>>
+    public class NewPayment : WarehouseOperation, IUpdateOperation<WarehouseState, Tuple<string, string, string, string, string, string>>
     {
         public double Amount { get; set; }
         public Tuple<string, string, string, string, string, string> Execute(WarehouseState state)

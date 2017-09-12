@@ -30,7 +30,7 @@ namespace GeoBenchmarks.Operations.Implementation
             logger = this.GetLogger("Operations");
         }
 
-        public Task<TReturn> Read<TReturn>(IReadOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
@@ -38,10 +38,10 @@ namespace GeoBenchmarks.Operations.Implementation
             return Task.FromResult(op.Execute(store.State));
         }
 
-        public Task<TReturn> Mixed<TReturn>(IMixedOperation<TState, TReturn> op, Settings settings)
+        public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxMixed {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = op.Execute(store.State);
 

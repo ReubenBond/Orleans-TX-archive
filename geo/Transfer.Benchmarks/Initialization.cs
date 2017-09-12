@@ -78,7 +78,7 @@ namespace Transfer.Benchmarks
             {
                 var initialDepositOp = new SetBalance() {
                     AccountNumber = accounts[i],
-                    Amount = initialBalance
+                    NewBalance = initialBalance
                 };
                 await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
