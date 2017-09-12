@@ -7,42 +7,71 @@ namespace Orleans.EventSourcing.Transactions
 {
 
     /// <summary>
-    /// Facet with event-sourced state
+    /// Facet with operation-based interface
     /// that respects Orleans transaction semantics
     /// </summary>
     /// <typeparam name="TState">The type of the state</typeparam>
-    /// <typeparam name="TEvent">A common base class for the events</typeparam>
-    public interface ITransactionalJournaledState2<TState,TEvent> : IGrainFacet
+    /// <typeparam name="TOperation">A common base class for the operations performed on the state</typeparam>
+    public interface ITransactionalJournaledState2<TState,TOperation> : IGrainFacet
         where TState : class, new()
     {
         /// <summary>
         /// Performs a read operation and returns the result.
         /// </summary>
-        /// <param name="event">The event to raise</param>
-        Task<TResult> PerformReadOperation<TResult>(
-            Func<TState,TResult> apply
-            );
+        /// <typeparam name="TResult">The type of the return value</typeparam>
+        /// <param name="operation">The read operation to perform</param>
+        Task<TResult> PerformRead<TResult>(TOperation operation);
 
+        /// <summary>
+        /// Performs an update operation, without returning any result.
+        /// </summary>
+        /// <param name="operation">The update operation to perform</param>
+        Task PerformUpdate(TOperation operation);
 
         /// <summary>
         /// Performs an update operation and returns the result.
         /// </summary>
-        Task<TResult> PerformMixedOperation<TOperation, TResult>(
-            TOperation operation,
-            Func<TState, TOperation, TResult> apply
-            )
-            where TOperation : TEvent;
+        /// <typeparam name="TResult">The type of the return value</typeparam>
+        /// <param name="operation">The update operation to perform</param>
+        Task<TResult> PerformUpdate<TResult>(TOperation operation);
 
         /// <summary>
-        /// Performs an update operation and returns the result.
+        /// Defines how to apply operations to a given state.  
         /// </summary>
-        Task PerformUpdateOperation(
-            TEvent operation
-            );
+        IOperationApplicator<TState,TOperation> OperationApplicator { get; set; }
+    }
+     
 
+    public interface IOperationApplicator<in TState, in TOperation>
+    {
+        /// <summary>
+        /// Applies an operation to the state. Modifies the state object.
+        /// </summary>
+        void Apply(TState state, TOperation @event);
 
-        Action<TState, TEvent> ApplicationFunction { get; set; }
+        /// <summary>
+        /// Applies an operation to the state and returns a value. 
+        /// </summary>
+        /// <typeparam name="TResult">The type of the return value</typeparam>
+        TResult Apply<TResult>(TState state, TOperation @event);
     }
 
 
+    public class DefaultOperationApplicator<TState,TOperation> : IOperationApplicator<TState,TOperation>
+    {
+        public void Apply(TState state, TOperation @event)
+        {
+            dynamic s = state;
+            dynamic e = @event;
+            s.Apply(e);
+        }
+
+        public TResult Apply<TResult>(TState state, TOperation @event)
+        {
+            dynamic s = state;
+            dynamic e = @event;
+            return (TResult) s.Apply(e);
+        }
+
+    }
 }

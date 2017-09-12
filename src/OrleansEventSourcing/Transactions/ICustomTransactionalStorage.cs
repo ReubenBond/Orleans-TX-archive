@@ -12,7 +12,6 @@ namespace Orleans.EventSourcing.Transactions
     /// <typeparam name="E">A base type for all updates to the grain or facet</typeparam>
     public interface ICustomTransactionalStorage<S, E>  
         where S : class, new()
-        where E : class
     {
         /// <summary>
         /// Initialize storage
@@ -42,7 +41,7 @@ namespace Orleans.EventSourcing.Transactions
 
     public interface ICustomTransactionalStorageFactory
     {
-        ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new() where E : class;
+        ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new();
     }
 
     /// <summary>
@@ -53,7 +52,6 @@ namespace Orleans.EventSourcing.Transactions
     [Serializable]
     public class TransactionalStorageLoadResponse<S, E>
          where S : class, new()
-         where E : class
     {
         /// <summary> The stable state. Includes all confirmed updates. </summary>
         public S StableState { get; set; }

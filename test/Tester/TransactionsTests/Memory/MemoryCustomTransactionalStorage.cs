@@ -8,7 +8,6 @@ namespace Tester.TransactionsTests.Memory
 {
     public class MemoryCustomTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()
-        where E : class
     {
         private readonly S state = new S();
         private readonly Dictionary<string, E> prepared = new Dictionary<string, E>();

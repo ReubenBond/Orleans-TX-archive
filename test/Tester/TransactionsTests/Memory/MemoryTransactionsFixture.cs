@@ -44,6 +44,7 @@ namespace Tester.TransactionsTests.Memory
             public override IServiceProvider ConfigureServices(IServiceCollection services)
             {
                 services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>, MemoryCustomTransactionalStorage<JournaledGrainData, IJournaledGrainDataEvent>>(TransactionTestConstants.CustomStorage);
+                services.AddTransientKeyedService<string, ICustomTransactionalStorage<JournaledGrainData2, ValueType>, MemoryCustomTransactionalStorage<JournaledGrainData2, ValueType>>(TransactionTestConstants.CustomStorage2);
                 return base.ConfigureServices(services);
             }
         }

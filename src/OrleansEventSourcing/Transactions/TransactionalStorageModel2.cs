@@ -15,7 +15,6 @@ namespace Orleans.EventSourcing.Transactions
     [Serializable]
     public class StorageModel2<TState, TEvent>
          where TState : class, new()
-         where TEvent : class
     {
         public TState StableState { get; set; } = new TState();
 

@@ -25,24 +25,23 @@ namespace Orleans.EventSourcing.Transactions
     /// Facet with event-sourced state
     /// that respects Orleans transaction semantics
     /// <typeparam name="TState">The type of the state</typeparam>
-    /// <typeparam name="TEvent">A common base class for the events</typeparam>
+    /// <typeparam name="TOperation">A common base class for the events</typeparam>
     /// </summary>
-    public class TransactionalJournaledState2<TState, TEvent> :
+    public class TransactionalJournaledState2<TState, TOperation> :
         ITransactionalResource,
-        ITransactionalJournaledState2<TState, TEvent>,
+        ITransactionalJournaledState2<TState, TOperation>,
         IConfigurableTransactionalJournaledState,
         IGrainBinder,
-        ICustomStorageInterface<StorageModel2<TState, TEvent>, StorageModel2<TState, TEvent>.IEvent>
+        ICustomStorageInterface<StorageModel2<TState, TOperation>, StorageModel2<TState, TOperation>.IEvent>
 
         where TState : class, new()
-        where TEvent : class
     {
         private readonly IServiceProvider serviceProvider;
         private readonly SerializationManager serializationManager;
 
         private TransactionalJournaledStateConfiguration config;
         private ITransactionalResource transactionalResource;
-        private ICustomTransactionalStorage<TState, TEvent> customStorage;
+        private ICustomTransactionalStorage<TState, TOperation> customStorage;
         private Logger logger;
         private string logIdentity;
 
@@ -56,8 +55,8 @@ namespace Orleans.EventSourcing.Transactions
         private static int ConfirmationRetryLimit => 3;
 
         // the queues handling the various stages
-        private CommitQueue<TEvent> commitQueue;
-        private List<StorageModel2<TState, TEvent>.IEvent> storageQueue;
+        private CommitQueue<TOperation> commitQueue;
+        private List<StorageModel2<TState, TOperation>.IEvent> storageQueue;
         private List<Action> postStorageQueue;
         private Status problemFlag;
         private int failCounter;
@@ -79,7 +78,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         // local mirror of storage
-        private StorageModel2<TState, TEvent> storageModel;
+        private StorageModel2<TState, TOperation> storageModel;
         private int storageVersion;
 
         // cached state 
@@ -93,7 +92,7 @@ namespace Orleans.EventSourcing.Transactions
         private DateTime? committing;
 
         // operations belonging to current unprepared transaction
-        private List<TEvent> events = new List<TEvent>();
+        private List<TOperation> events = new List<TOperation>();
         private int readCount;
 
         // clock read and merge
@@ -243,7 +242,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             return cachedCurrentState;
         }
-        private void UpdateCachedCurrentState(TEvent @event)
+        private void UpdateCachedCurrentState(TOperation @event)
         {
             if (cachedCurrentState != null)
             {
@@ -251,7 +250,7 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public IEnumerable<TEvent> CollectEvents()
+        public IEnumerable<TOperation> CollectEvents()
         {
             // use all the events in the commit queue
             foreach (var c in commitQueue.Elements)
@@ -271,7 +270,7 @@ namespace Orleans.EventSourcing.Transactions
 
     
 
-        private TState ConstructMutableVersion(TState from, IEnumerable<TEvent> changes)
+        private TState ConstructMutableVersion(TState from, IEnumerable<TOperation> changes)
         {
             TState copy = (TState)serializationManager.DeepCopy(from);
 
@@ -284,24 +283,24 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         // wrap user application function in try-catch block that logs exception
-        private void ApplyUserTransitionFunction(TState state, TEvent @event)
+        private void ApplyUserTransitionFunction(TState state, TOperation @event)
         {
             try
             {
-                ApplicationFunction(state, @event);
+                OperationApplicator.Apply(state, @event);
             }
             catch (Exception e)
             {
-                logger.Warn(444, $"{logIdentity} Caught exception in user code for event", e);
+                logger.Warn(444, $"{logIdentity} Caught exception in user code for applying event", e);
             }
         }
 
         #region commit queue operations
 
-        private void QueueStorageEvent(StorageModel2<TState,TEvent>.IEvent evt)
+        private void QueueStorageEvent(StorageModel2<TState,TOperation>.IEvent evt)
         {
             if (storageQueue == null)
-                storageQueue = new List<StorageModel2<TState, TEvent>.IEvent>();
+                storageQueue = new List<StorageModel2<TState, TOperation>.IEvent>();
             storageQueue.Add(evt);
         }
         private void QueuePostStorageEvent(Action action)
@@ -396,7 +395,7 @@ namespace Orleans.EventSourcing.Transactions
                     var now = DateTime.UtcNow;
                     DateTime? nextcheck = null;
 
-                    if (bottom is LocalCommitEntry<TEvent> localEntry)
+                    if (bottom is LocalCommitEntry<TOperation> localEntry)
                     {
                         // check for timeout periodically
                         if (localEntry.WaitingSince + TransactionTimeout <= now)
@@ -412,7 +411,7 @@ namespace Orleans.EventSourcing.Transactions
                         }
                     }
 
-                    else if (bottom is RemoteCommitEntry<TEvent> remoteEntry)
+                    else if (bottom is RemoteCommitEntry<TOperation> remoteEntry)
                     {
                         if (remoteEntry.PrepareIsPersisted && !remoteEntry.LastSent.HasValue)
                         {
@@ -519,10 +518,10 @@ namespace Orleans.EventSourcing.Transactions
             {
                 var entry = commitQueue[i];
 
-                if (entry is LocalCommitEntry<TEvent> localEntry)
+                if (entry is LocalCommitEntry<TOperation> localEntry)
                 {
                     // queue the prepare events   
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
+                    QueueStorageEvent(new StorageModel2<TState, TOperation>.PrepareEvent()
                     {
                         TimeStamp = localEntry.TimeStamp,
                         Events = localEntry.Events,
@@ -530,7 +529,7 @@ namespace Orleans.EventSourcing.Transactions
                     });
 
                     // queue the commit event
-                    var commitevent = new StorageModel2<TState, TEvent>.CommitEvent()
+                    var commitevent = new StorageModel2<TState, TOperation>.CommitEvent()
                     {
                         TimeStamp = localEntry.TimeStamp,
                         WriteParticipants = localEntry.WriteParticipants
@@ -538,7 +537,7 @@ namespace Orleans.EventSourcing.Transactions
                     QueueStorageEvent(commitevent);
 
                     // queue the confirmed event
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ConfirmedEvent()
+                    QueueStorageEvent(new StorageModel2<TState, TOperation>.ConfirmedEvent()
                     {
                         TimeStamp = localEntry.TimeStamp
                     });
@@ -562,13 +561,13 @@ namespace Orleans.EventSourcing.Transactions
                     else
                     {
                         // there are no remote write participants to notify, so we can finish it all in one shot
-                        QueueStorageEvent(new StorageModel2<TState, TEvent>.CollectEvent()
+                        QueueStorageEvent(new StorageModel2<TState, TOperation>.CollectEvent()
                         {
                             TimeStamp = localEntry.TimeStamp
                         });
                     }
                 }
-                else if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                else if (entry is RemoteCommitEntry<TOperation> remoteEntry)
                 {
                     if (remoteEntry.ConfirmationResponsePromise == null)
                     {
@@ -579,7 +578,7 @@ namespace Orleans.EventSourcing.Transactions
                     else
                     {
                         // we must confirm in storage, and then respond to TM so it can collect
-                        QueueStorageEvent(new StorageModel2<TState, TEvent>.ConfirmedEvent()
+                        QueueStorageEvent(new StorageModel2<TState, TOperation>.ConfirmedEvent()
                         {
                             TimeStamp = remoteEntry.TimeStamp
                         });
@@ -589,10 +588,10 @@ namespace Orleans.EventSourcing.Transactions
                         });
                     }
                 }
-                else if (entry is ReadEntry<TEvent> readEntry)
+                else if (entry is ReadEntry<TOperation> readEntry)
                 {
                     // we are a participant of a read-only transaction. Must store timestamp and then respond.
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
+                    QueueStorageEvent(new StorageModel2<TState, TOperation>.ReadEvent()
                     {
                         TimeStamp = readEntry.TimeStamp
                     });
@@ -610,15 +609,15 @@ namespace Orleans.EventSourcing.Transactions
             for (int i = from; i < commitQueue.Count; i++)
             {
                 var entry = commitQueue[i];
-                if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                if (entry is RemoteCommitEntry<TOperation> remoteEntry)
                 {
                     AbortRemoteEntry(remoteEntry, i == from ? status : Status.CascadingAbort);
                 }
-                else if (entry is LocalCommitEntry<TEvent> localEntry)
+                else if (entry is LocalCommitEntry<TOperation> localEntry)
                 {
                     AbortLocalEntry(localEntry, i == from ? status : Status.CascadingAbort);
                 }
-                else if (entry is ReadEntry<TEvent> readEntry)
+                else if (entry is ReadEntry<TOperation> readEntry)
                 {
                     AbortReadEntry(readEntry, i == from ? status : Status.CascadingAbort);
                 }
@@ -626,7 +625,7 @@ namespace Orleans.EventSourcing.Transactions
             commitQueue.Clear();
         }
 
-        private void AbortRemoteEntry(RemoteCommitEntry<TEvent> remoteEntry, Status status)
+        private void AbortRemoteEntry(RemoteCommitEntry<TOperation> remoteEntry, Status status)
         {
             if (remoteEntry.LastSent.HasValue)
                 return; // cannot abort anymore if we already sent prepare-ok message
@@ -639,7 +638,7 @@ namespace Orleans.EventSourcing.Transactions
             });
         }
 
-        private void AbortLocalEntry(LocalCommitEntry<TEvent> localEntry, Status status)
+        private void AbortLocalEntry(LocalCommitEntry<TOperation> localEntry, Status status)
         {
             // reply to transaction agent
             localEntry.Promise.TrySetResult(status);
@@ -656,7 +655,7 @@ namespace Orleans.EventSourcing.Transactions
                 }
         }
 
-        private void AbortReadEntry(ReadEntry<TEvent> localEntry, Status status)
+        private void AbortReadEntry(ReadEntry<TOperation> localEntry, Status status)
         {
             // reply to transaction agent
             localEntry.Promise.TrySetResult(status);
@@ -677,40 +676,31 @@ namespace Orleans.EventSourcing.Transactions
 
         #region user operations
 
-        private static void DefaultApplicationFunction(TState state, TEvent @event)
+ 
+        // thanks to covariance, the following two applicators can serve as defaults for everyone
+        private static IOperationApplicator<object, object> DefaultObjectApplicator = new DefaultOperationApplicator<object, object>();
+        private static IOperationApplicator<object, ValueType> DefaultValueTypeApplicator = new DefaultOperationApplicator<object, ValueType>();
+
+        public IOperationApplicator<TState, TOperation> OperationApplicator { get; set; } 
+            = typeof(TOperation).IsValueType ?
+                   (IOperationApplicator<TState, TOperation>) DefaultValueTypeApplicator 
+                 : (IOperationApplicator<TState, TOperation>) DefaultObjectApplicator;
+
+
+        public Task<TResult> PerformUpdate<TResult>(TOperation operation)
         {
-            dynamic s = state;
-            dynamic e = @event;
-            s.Apply(e);
+            return PerformOperation<TResult>(operation, true);
+        }
+
+        public Task PerformUpdate(TOperation operation)
+        {
+            // use a dummy integer return type so we can avoid code duplication
+            return PerformOperation<int>(operation, false);
         }
 
 
-        public Action<TState, TEvent> ApplicationFunction { get; set; } = DefaultApplicationFunction;
-
-        private int ApplicationFunctionWithDummyReturnValue(TState state, TEvent @event)
+        public async Task<TResult> PerformOperation<TResult>(TOperation operation, bool isMixed)
         {
-            ApplicationFunction(state, @event);
-            return 0;
-        }
-        public Task PerformUpdateOperation(TEvent operation)
-        {
-            return PerformOperation<TEvent, int>(operation, ApplicationFunction, null);
-        }
-
-        public Task<TResult> PerformMixedOperation<TOperation, TResult>(TOperation operation, Func<TState, TOperation, TResult> apply)
-           where TOperation : TEvent
-        {
-            return PerformOperation<TOperation, TResult>(operation, null, apply);
-        }
-
-
-            /// <inheritdoc/>
-            public async Task<TResult> PerformOperation<TOperation,TResult>(TOperation operation,
-                // only one of these two is non-null
-                Action<TState, TOperation> apply, Func<TState,TOperation,TResult> applyAndReturnValue
-            )
-             where TOperation : TEvent
-       {
             if (operation == null) throw new ArgumentNullException(nameof(operation));
 
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
@@ -744,7 +734,7 @@ namespace Orleans.EventSourcing.Transactions
 
             TResult result = default(TResult);
 
-            if (apply != null)
+            if (! isMixed)
             {
                 events.Add(operation);
                 UpdateCachedCurrentState(operation);
@@ -754,7 +744,7 @@ namespace Orleans.EventSourcing.Transactions
                 var state = GetCachedCurrentState();
                 try
                 {
-                    result = applyAndReturnValue(state, operation);
+                    result = OperationApplicator.Apply<TResult>(state, operation);
                 }
                 catch
                 {
@@ -774,13 +764,13 @@ namespace Orleans.EventSourcing.Transactions
         /// <summary>
         /// Read the current state.
         /// </summary>
-        public async Task<TResult> PerformReadOperation<TResult>(Func<TState, TResult> operation)
+        public async Task<TResult> PerformRead<TResult>(TOperation operation)
         {
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
             if (info.IsReadOnly)
             {
-                return operation(ReadSnapshot(info));
+                return OperationApplicator.Apply<TResult>(ReadSnapshot(info), operation);
             }
 
             if (logger.IsVerbose2)
@@ -799,7 +789,7 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} EndRead {info} {cur}");
 
-            return operation(cur);
+            return OperationApplicator.Apply<TResult>(cur, operation);
         }
 
         private TState ReadSnapshot(TransactionInfo2 info)
@@ -919,15 +909,15 @@ namespace Orleans.EventSourcing.Transactions
             postStorageQueue = null;
             foreach (var entry in commitQueue.Elements)
             {
-                if (entry is RemoteCommitEntry<TEvent> remoteEntry)
+                if (entry is RemoteCommitEntry<TOperation> remoteEntry)
                 {
                     AbortRemoteEntry(remoteEntry, problemFlag);
                 }
-                else if (entry is LocalCommitEntry<TEvent> localEntry)
+                else if (entry is LocalCommitEntry<TOperation> localEntry)
                 {
                     AbortLocalEntry(localEntry, problemFlag);
                 }
-                else if (entry is ReadEntry<TEvent> readEntry)
+                else if (entry is ReadEntry<TOperation> readEntry)
                 {
                     AbortReadEntry(readEntry, problemFlag);
                 }
@@ -946,7 +936,7 @@ namespace Orleans.EventSourcing.Transactions
             foreach (var pr in storageModel.PrepareRecords)
             {
                 if (pr.TransactionManager != transactionalResource)
-                    commitQueue.Add(new RemoteCommitEntry<TEvent>()
+                    commitQueue.Add(new RemoteCommitEntry<TOperation>()
                     {
                         TimeStamp = pr.TimeStamp,
                         Events = pr.Events,
@@ -1000,11 +990,11 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             // take the list of events out, and reset the read count
-            List<TEvent> events = null;
+            List<TOperation> events = null;
             if (this.events.Count > 0)
             {
                 events = this.events;
-                this.events = new List<TEvent>();
+                this.events = new List<TOperation>();
             }
             readCount = 0;
 
@@ -1013,7 +1003,7 @@ namespace Orleans.EventSourcing.Transactions
                 // case 1 --------- it is a read-only transaction
                 var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-                commitQueue.Add(new ReadEntry<TEvent>()
+                commitQueue.Add(new ReadEntry<TOperation>()
                 {
                     Promise = promise,
                     TimeStamp = request.TimeStamp,
@@ -1037,7 +1027,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-                var localEntry = new LocalCommitEntry<TEvent>()
+                var localEntry = new LocalCommitEntry<TOperation>()
                 {
                     TimeStamp = crequest.TimeStamp,
                     Events = events,
@@ -1083,7 +1073,7 @@ namespace Orleans.EventSourcing.Transactions
             {
                 // case 3 ---------we are not the TM 
 
-                var remoteEntry = new RemoteCommitEntry<TEvent>()
+                var remoteEntry = new RemoteCommitEntry<TOperation>()
                 {
                     TimeStamp = request.TimeStamp,
                     Events = events,
@@ -1096,12 +1086,12 @@ namespace Orleans.EventSourcing.Transactions
 
                 bool behindRemoteEntryBySameTM =
                     commitQueue.Count >= 2
-                    && commitQueue[commitQueue.Count - 2] is RemoteCommitEntry<TEvent> rce
+                    && commitQueue[commitQueue.Count - 2] is RemoteCommitEntry<TOperation> rce
                     && rce.TransactionManager.Equals(request.TransactionManager);
 
                 if (events != null)
                 {
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.PrepareEvent()
+                    QueueStorageEvent(new StorageModel2<TState, TOperation>.PrepareEvent()
                     {
                         Events = events,
                         TimeStamp = request.TimeStamp,
@@ -1110,7 +1100,7 @@ namespace Orleans.EventSourcing.Transactions
                 }
                 else
                 {
-                    QueueStorageEvent(new StorageModel2<TState, TEvent>.ReadEvent()
+                    QueueStorageEvent(new StorageModel2<TState, TOperation>.ReadEvent()
                     {
                         TimeStamp = request.TimeStamp,
                     });
@@ -1149,7 +1139,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (pos != -1)
             {
-                var localEntry = (LocalCommitEntry<TEvent>)commitQueue[pos];
+                var localEntry = (LocalCommitEntry<TOperation>)commitQueue[pos];
 
                 if (message.Status == Status.Ok)
                 {
@@ -1195,7 +1185,7 @@ namespace Orleans.EventSourcing.Transactions
             if (pos == -1)
                 return; // must have already been removed
 
-            var remoteEntry = (RemoteCommitEntry<TEvent>)commitQueue[pos];
+            var remoteEntry = (RemoteCommitEntry<TOperation>)commitQueue[pos];
 
             // setting this field makes this entry ready for batching
 
@@ -1227,7 +1217,7 @@ namespace Orleans.EventSourcing.Transactions
 
             ExitLockAtEnd(request.TimeStamp);
 
-            QueueStorageEvent(new StorageModel2<TState, TEvent>.CancelledEvent()
+            QueueStorageEvent(new StorageModel2<TState, TOperation>.CancelledEvent()
             {
                 TimeStamp = request.TimeStamp
             });
@@ -1266,7 +1256,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
 
-        private void RunConfirmationTask(StorageModel2<TState, TEvent>.CommitEvent cr)
+        private void RunConfirmationTask(StorageModel2<TState, TOperation>.CommitEvent cr)
         {
             if (!collectionTasks.ContainsKey(cr.TimeStamp))
             {
@@ -1274,7 +1264,7 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private async Task ConfirmationTask(StorageModel2<TState, TEvent>.CommitEvent cr)
+        private async Task ConfirmationTask(StorageModel2<TState, TOperation>.CommitEvent cr)
         {
             try
             {
@@ -1294,7 +1284,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 // all prepare records have been removed from all participants. 
                 // Now we can remove the commit record.
-                QueueStorageEvent(new StorageModel2<TState, TEvent>.CollectEvent()
+                QueueStorageEvent(new StorageModel2<TState, TOperation>.CollectEvent()
                 {
                     TimeStamp = cr.TimeStamp
                 });
@@ -1367,7 +1357,7 @@ namespace Orleans.EventSourcing.Transactions
             // setup custom storage
             if (!string.IsNullOrWhiteSpace(this.config.StorageName))
             {
-                this.customStorage = serviceProvider.GetServiceByName<ICustomTransactionalStorage<TState, TEvent>>(
+                this.customStorage = serviceProvider.GetServiceByName<ICustomTransactionalStorage<TState, TOperation>>(
                         this.config.StorageName);
                 // if not found, try to get a factory for it
                 if (this.customStorage == null)
@@ -1380,7 +1370,7 @@ namespace Orleans.EventSourcing.Transactions
                         if (logger.IsVerbose)
                             logger.Verbose($"{logIdentity} using custom storage factory {this.config.StorageName}");
 
-                        this.customStorage = customStorageFactory.Create<TState, TEvent>();
+                        this.customStorage = customStorageFactory.Create<TState, TOperation>();
                     }
                 }
                 else
@@ -1394,7 +1384,7 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansException("this implementation requires a custom storage provider");
             }
 
-            await this.customStorage.Initialize(grain, config.StateName, ApplicationFunction);
+            await this.customStorage.Initialize(grain, config.StateName, ApplyUserTransitionFunction);
 
             await Restore();
 
@@ -1440,7 +1430,7 @@ namespace Orleans.EventSourcing.Transactions
 
             public DateTime CommitLowerBound { get; set; }
 
-            public Dictionary<DateTime, StorageModel2<TState, TEvent>.CommitEvent> CommitRecords { get; set; }
+            public Dictionary<DateTime, StorageModel2<TState, TOperation>.CommitEvent> CommitRecords { get; set; }
         }
 
         private string eTag;
@@ -1478,7 +1468,7 @@ namespace Orleans.EventSourcing.Transactions
             public int EventCount { get; set; }
         }
 
-        public async Task<KeyValuePair<int, StorageModel2<TState, TEvent>>> ReadStateFromStorage()
+        public async Task<KeyValuePair<int, StorageModel2<TState, TOperation>>> ReadStateFromStorage()
         {
             if (logger.IsVerbose)
                 logger.Verbose($"{logIdentity} Load");
@@ -1494,7 +1484,7 @@ namespace Orleans.EventSourcing.Transactions
                     StableVersion = default(DateTime),
                     TimeStamp = default(DateTime),
                     PrepareRecords = new Dictionary<DateTime, PrepareRecord>(),
-                    CommitRecords = new Dictionary<DateTime, StorageModel2<TState, TEvent>.CommitEvent>()
+                    CommitRecords = new Dictionary<DateTime, StorageModel2<TState, TOperation>.CommitEvent>()
                 };
             }
             else
@@ -1504,25 +1494,25 @@ namespace Orleans.EventSourcing.Transactions
 
             eTag = result.ETag;
 
-            var model = new StorageModel2<TState, TEvent>()
+            var model = new StorageModel2<TState, TOperation>()
             {
                 StableState = result.StableState,
                 StableVersion = metaData.StableVersion,
                 TimeStamp = metaData.TimeStamp,
-                PrepareRecords = new List<StorageModel2<TState, TEvent>.PrepareEvent>()
+                PrepareRecords = new List<StorageModel2<TState, TOperation>.PrepareEvent>()
             };
 
             // populate prepare records
-            StorageModel2<TState, TEvent>.PrepareEvent cur = null;
+            StorageModel2<TState, TOperation>.PrepareEvent cur = null;
             foreach (var kvp in result.PreparedEvents)
             {
                 var id = new EventId(kvp.Key);
                 if (id.WriteNumber == 0)
                 {
                     var info = metaData.PrepareRecords[id.TimeStamp];
-                    cur = new StorageModel2<TState, TEvent>.PrepareEvent()
+                    cur = new StorageModel2<TState, TOperation>.PrepareEvent()
                     {
-                        Events = new List<TEvent>(info.EventCount),
+                        Events = new List<TOperation>(info.EventCount),
                         TimeStamp = id.TimeStamp,
                         TransactionManager = info.TransactionManager
                     };
@@ -1531,10 +1521,10 @@ namespace Orleans.EventSourcing.Transactions
                 cur.Events.Add(kvp.Value);
             }
 
-            return new KeyValuePair<int, StorageModel2<TState, TEvent>>(metaData.UpdateCount, model);
+            return new KeyValuePair<int, StorageModel2<TState, TOperation>>(metaData.UpdateCount, model);
         }
 
-        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel2<TState, TEvent>.IEvent> updates, int expectedversion)
+        public async Task<bool> ApplyUpdatesToStorage(IReadOnlyList<StorageModel2<TState, TOperation>.IEvent> updates, int expectedversion)
         {
             if (expectedversion != metaData.UpdateCount)
             {
@@ -1543,7 +1533,7 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             // assemble the batches
-            Dictionary<string, TEvent> prepares = new Dictionary<string, TEvent>();
+            Dictionary<string, TOperation> prepares = new Dictionary<string, TOperation>();
             List<string> confirms = new List<string>();
             HashSet<string> cancels = new HashSet<string>();
 
@@ -1558,14 +1548,14 @@ namespace Orleans.EventSourcing.Transactions
             foreach (var e in updates)
             {
 
-                if (e is StorageModel2<TState, TEvent>.ReadEvent readPrepareEvent)
+                if (e is StorageModel2<TState, TOperation>.ReadEvent readPrepareEvent)
                 {
                     read++;
 
                     if (metaData.TimeStamp < readPrepareEvent.TimeStamp)
                         metaData.TimeStamp = readPrepareEvent.TimeStamp;
                 }
-                else if (e is StorageModel2<TState, TEvent>.PrepareEvent prepareEvent)
+                else if (e is StorageModel2<TState, TOperation>.PrepareEvent prepareEvent)
                 {
                     prepare++;
 
@@ -1581,7 +1571,7 @@ namespace Orleans.EventSourcing.Transactions
                         prepares.Add(EventId.ToString(prepareEvent.TimeStamp, i), prepareEvent.Events[i]);
                     }
                 }
-                else if (e is StorageModel2<TState, TEvent>.ConfirmedEvent confirmedEvent)
+                else if (e is StorageModel2<TState, TOperation>.ConfirmedEvent confirmedEvent)
                 {
                     confirm++;
 
@@ -1596,7 +1586,7 @@ namespace Orleans.EventSourcing.Transactions
                         metaData.StableVersion = confirmedEvent.TimeStamp;
                     }
                 }
-                else if (e is StorageModel2<TState, TEvent>.CancelledEvent cancelledEvent)
+                else if (e is StorageModel2<TState, TOperation>.CancelledEvent cancelledEvent)
                 {
                     cancel++;
 
@@ -1619,13 +1609,13 @@ namespace Orleans.EventSourcing.Transactions
                         }
                     }
                 }
-                else if (e is StorageModel2<TState, TEvent>.CommitEvent commitEvent)
+                else if (e is StorageModel2<TState, TOperation>.CommitEvent commitEvent)
                 {
                     commit++;
 
                     metaData.CommitRecords[commitEvent.TimeStamp] = commitEvent;
                 }
-                else if (e is StorageModel2<TState, TEvent>.CollectEvent collectEvent)
+                else if (e is StorageModel2<TState, TOperation>.CollectEvent collectEvent)
                 {
                     collect++;
 

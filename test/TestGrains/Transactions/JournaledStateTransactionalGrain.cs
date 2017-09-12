@@ -13,14 +13,20 @@ namespace UnitTests.Grains
         public int Value { get; set; }
 
 
-        public void Apply(AddEvent addEvent)
+        public int Apply(AddEvent addEvent)
         {
             Value += addEvent.NumberToAdd;
+            return Value;
         }
 
         public void Apply(SetEvent setEvent)
         {
             Value = setEvent.NewValue;
+        }
+
+        public int Apply(ReadEvent readEvent)
+        {
+            return Value;
         }
 
         public override string ToString()
@@ -34,10 +40,13 @@ namespace UnitTests.Grains
     public interface IJournaledGrainDataEvent { }
 
     [Serializable]
-    public class AddEvent : IJournaledGrainDataEvent { public int NumberToAdd { get; set; } }
+    public struct AddEvent : IJournaledGrainDataEvent { public int NumberToAdd { get; set; } }
 
     [Serializable]
-    public class SetEvent : IJournaledGrainDataEvent { public int NewValue { get; set; } }
+    public struct SetEvent : IJournaledGrainDataEvent { public int NewValue { get; set; } }
+
+    [Serializable]
+    public struct ReadEvent : IJournaledGrainDataEvent {  }
 
 
     public class JournaledStateTransactionalGrain : Grain, ITransactionTestGrain

@@ -20,6 +20,7 @@ namespace Test.TransactionsTests
 
         // custom storage
         public const string CustomStorage = "CustomStorage";
+        public const string CustomStorage2 = "CustomStorage2";
 
         // TM algorithm
         public const bool UsePerGrainTM = true;
