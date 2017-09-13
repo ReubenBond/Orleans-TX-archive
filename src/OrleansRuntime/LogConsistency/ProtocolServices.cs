@@ -42,6 +42,7 @@ namespace Orleans.Runtime.LogConsistency
             Grain gr,
             IMultiClusterRegistrationStrategy strategy,
             SerializationManager serializationManager,
+            IServiceProvider serviceProvider,
             IInternalGrainFactory grainFactory,
             GlobalConfiguration globalConfig,
             IMultiClusterOracle multiClusterOracle,
@@ -52,6 +53,7 @@ namespace Orleans.Runtime.LogConsistency
             this.grainFactory = grainFactory;
             this.RegistrationStrategy = strategy;
             this.SerializationManager = serializationManager;
+            this.ServiceProvider = serviceProvider;
             this.multiClusterOracle = multiClusterOracle;
             this.globalConfig = globalConfig;
             this.log = log;
@@ -120,6 +122,8 @@ namespace Orleans.Runtime.LogConsistency
                 throw new ProtocolTransportException("failed sending message to cluster", e);
             }
         }
+
+        public IServiceProvider ServiceProvider { get; private set; }
 
         /// <inheritdoc />
         public SerializationManager SerializationManager { get; }

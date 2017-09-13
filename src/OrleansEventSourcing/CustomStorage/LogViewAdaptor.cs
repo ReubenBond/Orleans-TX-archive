@@ -29,10 +29,30 @@ namespace Orleans.EventSourcing.CustomStorage
         public CustomStorageAdaptor(ILogViewAdaptorHost<TLogView, TLogEntry> host, TLogView initialState,
             ILogConsistencyProtocolServices services, string primaryCluster)
             : base(host, initialState, services)
-        {
-            if (!(host is ICustomStorageInterface<TLogView, TLogEntry>))
-                throw new BadProviderConfigException("Must implement ICustomStorageInterface<TLogView,TLogEntry> for CustomStorageLogView provider");
+        {           
             this.primaryCluster = primaryCluster;
+        }
+
+        private ICustomStorageInterface<TLogView,TLogEntry> bridge;
+
+
+        public override async Task PreOnActivate()
+        {
+            await base.PreOnActivate();
+
+            if (Host is ICustomStorageInterface<TLogView, TLogEntry> host)
+            {
+                bridge = host;
+            }
+            else
+            {
+                var provider = (ICustomStorageProvider)Services.ServiceProvider.GetService(typeof(ICustomStorageProvider));
+
+                if (provider == null)
+                    throw new BadProviderConfigException("Must implement ICustomStorageInterface<TLogView,TLogEntry> on grain, or inject ICustomStorageProvider");
+
+                bridge = provider.CreateStorageBridge<TLogView, TLogEntry>((Grain)Host, "", Host.UpdateView);
+            }
         }
 
         private string primaryCluster;
@@ -126,7 +146,7 @@ namespace Orleans.EventSourcing.CustomStorage
                     if (MayAccessStorage())
                     {
                         // read from storage
-                        var result = await ((ICustomStorageInterface<TLogView, TLogEntry>)Host).ReadStateFromStorage();
+                        var result = await bridge.ReadStateFromStorage();
                         version = result.Key;
                         cached = result.Value;
                     }
@@ -178,7 +198,7 @@ namespace Orleans.EventSourcing.CustomStorage
 
             try
             {
-                writesuccessful = await ((ICustomStorageInterface<TLogView,TLogEntry>) Host).ApplyUpdatesToStorage(updates, version);
+                writesuccessful = await bridge.ApplyUpdatesToStorage(updates, version);
 
                 LastPrimaryIssue.Resolve(Host, Services);
             }
@@ -223,7 +243,7 @@ namespace Orleans.EventSourcing.CustomStorage
 
                     try
                     {
-                        var result = await ((ICustomStorageInterface<TLogView, TLogEntry>)Host).ReadStateFromStorage();
+                        var result = await bridge.ReadStateFromStorage();
                         version = result.Key;
                         cached = result.Value;
 

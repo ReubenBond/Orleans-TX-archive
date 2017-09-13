@@ -182,6 +182,10 @@ namespace Orleans.EventSourcing.Common
         protected PrimaryBasedLogViewAdaptor(ILogViewAdaptorHost<TLogView, TLogEntry> host, 
             TLogView initialstate, ILogConsistencyProtocolServices services)
         {
+            // there seem to be some bugs in GrainCreator, work around it by creating object if needed
+            if (initialstate != null)
+                initialstate = new TLogView();
+
             Debug.Assert(host != null && services != null && initialstate != null);
             this.Host = host;
             this.Services = services;

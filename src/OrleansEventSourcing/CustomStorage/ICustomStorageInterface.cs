@@ -28,4 +28,16 @@ namespace Orleans.EventSourcing.CustomStorage
         Task<bool> ApplyUpdatesToStorage(IReadOnlyList<TDelta> updates, int expectedversion);
     }
 
+  
+
+    public interface ICustomStorageProvider
+    {
+        ICustomStorageInterface<TState, TEvent> CreateStorageBridge<TState, TEvent>(
+               Grain grain,
+               string stateName,
+               Action<TState, TEvent> applicationFunction
+            )
+            where TState : class, new();
+
+    }
 }

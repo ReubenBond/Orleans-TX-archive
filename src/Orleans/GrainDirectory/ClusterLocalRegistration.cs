@@ -25,6 +25,9 @@ namespace Orleans.GrainDirectory
 
         public override IEnumerable<string> GetRemoteInstances(MultiClusterConfiguration mcConfig, string myClusterId)
         {
+            if (mcConfig == null)
+                yield break;
+
             foreach (var clusterId in mcConfig.Clusters)
                 if (clusterId != myClusterId)
                     yield return clusterId;

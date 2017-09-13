@@ -36,7 +36,10 @@ namespace Orleans.LogConsistency
         /// The serialization manager.
         /// </summary>
         SerializationManager SerializationManager { get; }
-        
+
+
+        IServiceProvider ServiceProvider { get; }
+
         /// <summary>
         /// The multicluster registration strategy for this grain.
         /// </summary>

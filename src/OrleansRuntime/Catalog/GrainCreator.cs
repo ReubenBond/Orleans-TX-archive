@@ -78,7 +78,7 @@ namespace Orleans.Runtime
             var logger = grainRuntime.Value.GetLogger(grainType.Name);
             var svc = this.protocolServicesFactory.Create(grain, logger, grain.GrainReference.ToString(), mcRegistrationStrategy);
 
-            var state = Activator.CreateInstance(stateType);
+            var state = (stateType != null) ? Activator.CreateInstance(stateType) : null;
 
             ((ILogConsistentGrain)grain).InstallAdaptor(factory, state, grainType.FullName, storageProvider, svc);
         }

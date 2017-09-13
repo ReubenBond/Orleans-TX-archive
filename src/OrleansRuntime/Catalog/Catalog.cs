@@ -880,7 +880,7 @@ namespace Orleans.Runtime
             {
                 // we found a log consistency provider in the configuration file
                 string msg = string.Format("Assigned log consistency provider with Name={0} to grain type {1}",
-                    attr.ProviderName, grainType.FullName);
+                    consistencyProvider.Name, grainType.FullName);
                 logger.Verbose2(ErrorCode.Provider_CatalogLogConsistencyProviderAllocated, msg);
 
                 return consistencyProvider;

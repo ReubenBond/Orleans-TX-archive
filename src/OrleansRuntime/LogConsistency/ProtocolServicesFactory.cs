@@ -35,6 +35,7 @@ namespace Orleans.Runtime.LogConsistency
     {
         Factory<string, Logger> logFactory;
         SerializationManager serializationManager;
+        IServiceProvider serviceProvider;
         IInternalGrainFactory grainFactory;
         GlobalConfiguration globalConfig;
         IMultiClusterOracle multiClusterOracle;
@@ -43,6 +44,7 @@ namespace Orleans.Runtime.LogConsistency
         public ProtocolServicesFactory( 
             Factory< string, Logger > logFactory,
             SerializationManager serializationManager,
+            IServiceProvider serviceProvider,
             IInternalGrainFactory grainFactory,
             GlobalConfiguration globalConfig,
             IMultiClusterOracle multiClusterOracle,
@@ -51,6 +53,7 @@ namespace Orleans.Runtime.LogConsistency
         {
             this.logFactory = logFactory;
             this.serializationManager = serializationManager;
+            this.serviceProvider = serviceProvider;
             this.grainFactory = grainFactory;
             this.globalConfig = globalConfig;
             this.multiClusterOracle = multiClusterOracle;
@@ -59,7 +62,7 @@ namespace Orleans.Runtime.LogConsistency
        
         public ILogConsistencyProtocolServices Create(Grain grain, Logger log, string logIdentity, IMultiClusterRegistrationStrategy mcStrategy)
         {
-            return new ProtocolServices(grain, mcStrategy, serializationManager, 
+            return new ProtocolServices(grain, mcStrategy, serializationManager, serviceProvider,
                 grainFactory, globalConfig, multiClusterOracle, log, logIdentity);
         }
 
