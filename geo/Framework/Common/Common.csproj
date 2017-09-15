@@ -192,11 +192,13 @@
     <Compile Include="Runtime\LogLevels.cs" />
     <Compile Include="Runtime\SiloAgent.cs" />
     <Compile Include="Runtime\ConfigurationExtensions.cs" />
+    <Compile Include="Runtime\SimulationJournaledStorage.cs" />
     <Compile Include="Runtime\SimulationLogConsistencyProvider.cs" />
     <Compile Include="Runtime\SimulationLogViewAdaptor.cs" />
     <Compile Include="Runtime\SimulationStorageProvider.cs" />
     <Compile Include="Runtime\SimulationTransactionalStorage.cs" />
     <Compile Include="Runtime\RuntimeCounters.cs" />
+    <Compile Include="Runtime\SimulationTransactionLog.cs" />
     <Compile Include="TestData\TestConfiguration.cs" />
     <Compile Include="TestData\TestCoordinates.cs" />
     <Compile Include="TestData\TestSummary.cs" />

@@ -51,7 +51,7 @@ namespace GeoBenchmarks.Operations.Implementation
                         if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
                         {
                             if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
-                                throw new NotImplementedException();
+                                return context.GrainFactory.GetGrain<ITransactionalStateGrainBucket<TState>>(bucket);
                             else
                                 return context.GrainFactory.GetGrain<ITransactionalStateGrain<TState>>(op.Key);
                         }
@@ -79,13 +79,19 @@ namespace GeoBenchmarks.Operations.Implementation
                     }
                 case GrainImplementations.JournaledGrain:
                     {
-                        throw new NotImplementedException();
+                        if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                            throw new NotImplementedException();
+                        else
+                            return context.GrainFactory.GetGrain<IValueJournaledStateGrain<TState>>(op.Key);
                     }
                 case GrainImplementations.TransactionalJournaledState:
                     {
                         if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
                         {
-                            throw new NotImplementedException();
+                            if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                                return context.GrainFactory.GetGrain<IValueTransactionalJournaledStateGrainBucket<TState>>(bucket);
+                            else
+                                return context.GrainFactory.GetGrain<IValueTransactionalJournaledStateGrain<TState>>(op.Key);
                         }
                         else
                         {
@@ -97,7 +103,15 @@ namespace GeoBenchmarks.Operations.Implementation
                     }
                 case GrainImplementations.TransactionalState:
                     {
-                        throw new NotImplementedException();
+                        if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
+                        {
+                            if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                                return context.GrainFactory.GetGrain<IValueTransactionalStateGrainBucket<TState>>(bucket);
+                            else
+                                return context.GrainFactory.GetGrain<IValueTransactionalStateGrain<TState>>(op.Key);
+                        }
+                        else
+                            throw new NotImplementedException();
                     }
                 default:
                     throw new NotImplementedException();

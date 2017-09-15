@@ -26,17 +26,17 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
 
                 if (cloud) {
                     prototype = {
-                        Accounts: 100,
+                        Accounts: 1000,
                         NumAccountBuckets: 0,
-                        Robots: 10,
-                        Rate: 1,
+                        Robots: 100,
+                        Rate: 2,
                         AvoidContention: true,
                         Duration: 30,
                         Warmup: 5,
@@ -45,15 +45,15 @@
                     };
                 } else {
                     prototype = {
-                        Accounts: 10,
-                        NumAccountBuckets: 3,
-                        Robots: 2,
+                        Accounts: 80,
+                        NumAccountBuckets: 0,
+                        Robots: 1,
                         Rate: 1,
                         AvoidContention: true,
                         Duration: 10,
                         Warmup: 1,
                         Cooldown: 1,
-                        TraceFlags: "O",
+                        TraceFlags: "OasP",
                     }
                 }
 
@@ -76,22 +76,33 @@
                     });
                 };
 
-                //makeseries("b", "NoOperation", "Grain", "Causal"); 
+               // makeseries("b", "NoOperation", "Grain", "Causal"); 
                // makeseries("b", "Deposit", "Grain", "Causal");
                // makeseries("b", "DepositViaBank", "Grain", "Causal");
 
        
                // makeseries("d", "Deposit", "TransactionalState", "Causal");
-                //makeseries("d", "Deposit", "TransactionalState", "Serializable");
-                //makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
+               // makeseries("d", "Deposit", "TransactionalState", "Serializable");
+               // makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
                 //makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
 
-                makeseries("transfer", "Transfer", "Grain", "Causal");
-                //makeseries("transfer", "Transfer", "TransactionalState", "Serializable");
-                makeseries("transfer", "Transfer", "TransactionalJournaledState", "Serializable");
+                 
 
-                // Low to high for the number of clients.
-                spec.scenarios = spec.scenarios.reverse();
+                makeseries("no-tm", "SetBalance", "Grain", "Causal");
+                makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
+                makeseries("no-tm", "Transfer", "Grain", "Causal");
+                makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
+                makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
+                makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
+
+                //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
+               // makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+
+                makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+                makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
+                makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+    
+
 
                 return spec;
             }

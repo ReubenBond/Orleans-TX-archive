@@ -16,7 +16,7 @@ namespace GeoBenchmarks.Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState2<Bucket, IStorageOperation<TState>> store;
+        private readonly ITransactionalJournaledState2<ObjectBucket<TState>, IStorageOperation<TState>> store;
         private readonly Logger logger;
 
         //constructor method
@@ -25,7 +25,7 @@ namespace GeoBenchmarks.Operations.Implementation
                 LogConsistencyProviderName = "Default",
                 StorageName = "Default"
             )]
-            ITransactionalJournaledState2<Bucket, IStorageOperation<TState>> store,
+            ITransactionalJournaledState2<ObjectBucket<TState>, IStorageOperation<TState>> store,
             SerializationManager sm,
             Factory<string, Logger> loggerFactory
             )
@@ -34,42 +34,7 @@ namespace GeoBenchmarks.Operations.Implementation
             logger = loggerFactory("Operations");
         }
 
-        [Serializable]
-        public class Bucket
-        {
-            public Dictionary<string, TState> Entries { get; set; } = new Dictionary<string, TState>();
-
-            public TResult Apply<TResult>(IReadOperation<TState, TResult> op)
-            {
-                TState state;
-                if (!Entries.TryGetValue(op.Key, out state))
-                {
-                    state = new TState();
-                }
-                return op.Execute(state);
-            }
-
-            public void Apply(IUpdateOperation<TState> op)
-            {
-                TState state;
-                if (!Entries.TryGetValue(op.Key, out state))
-                {
-                    Entries.Add(op.Key, state = new TState());
-                }
-                op.Execute(state);
-            }
-
-            public TResult Apply<TResult>(IUpdateOperation<TState, TResult> op)
-            {
-                TState state;
-                if (!Entries.TryGetValue(op.Key, out state))
-                {
-                    Entries.Add(op.Key, state = new TState());
-                }
-                return op.Execute(state);
-            }
-        }
-
+      
         public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)

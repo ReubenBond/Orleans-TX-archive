@@ -26,47 +26,34 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
                 
                 if (cloud) {
-                    var maxload = 3000;
-
                     prototype = {
- 
-                        Accounts: maxload * 4,
-                        NumAccountBuckets: 0,
                         StartLoad: 0,
-                        MaxLoad: maxload,
-                        RampDuration: 120,
-                        HoldDuration: 30,
+                        MaxLoad: 8000,
+                        RampDuration: 1000,
+                        HoldDuration: 0,
  
-                        //Accounts: 200,
-                        //StartLoad: 0,
-                        //MaxLoad: 50,
-                        //RampDuration: 15,
-                        //HoldDuration: 15,
- 
+                        NumAccountBuckets: 0,
+                        AvoidContention: true,
+                      
                         LatencyLimit: 30000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
                 } else {
                     prototype = {
-                        Accounts: 40,
-                        NumAccountBuckets: 0,
                         StartLoad: 0,
                         MaxLoad: 10,
                         RampDuration: 10,
                         HoldDuration: 10,
 
-                        //Accounts: 2,
-                        //StartLoad: 0,
-                        //MaxLoad: 50,
-                        //RampDuration: 10,
-                        //HoldDuration: 10,
+                        NumAccountBuckets: 0,
+                        AvoidContention: true,
 
                         LatencyLimit: 15000,
                         ThroughputWindow: 5,
@@ -84,32 +71,47 @@
                         "scenarios": []
                     };
 
-                var makeseries = function (prefix, operation, implementation, avoidContention) {
+                var makeseries = function (prefix, operation, implementation, mode) {
                     spec.scenarios.push({
                         Prefix: prefix,
-                        Implementation: implementation,
                         BenchmarkOperation: operation,
-                        Mode: "Serializable",
-                        AvoidContention: avoidContention
+                        Implementation: implementation,
+                        Mode: mode,
+                        Accounts: prototype.MaxLoad * 4,
                     });
                 };
-
-                // Generate varying scenarios for each.
-                function makeall(prefix, accountrate) {
-                    makeseries("x", "Transfer", "TransactionalJournaledState", true);
-                    //makeseries("x", "Deposit", "TransactionalState", true);
-                    makeseries("x", "Transfer", "Grain", true);
-                }
+ 
 
                 // choose what test series to run
 
-                //makeseries("x", "Deposit", "TransactionalJournaledState", true);
+                //makeseries("no-tm", "SetBalance", "Grain", "Causal");
+                //makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "Deposit", "Grain", "Causal");
+                //makeseries("no-tm", "Deposit", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "Transfer", "Grain", "Causal");
+                //makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
+                //makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
 
-                makeall();
+                //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+                //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
+                //makeseries("old-tm", "Deposit", "TransactionalJournaledState", "Serializable");
+                //makeseries("old-tm", "Deposit", "TransactionalState", "Serializable");
+                //makeseries("old-tm", "Transfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("old-tm", "Transfer", "TransactionalState", "Serializable");
+                //makeseries("old-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
+
+                //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+                makeseries("new-tm", "Deposit", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+
+
+                //spec.scenarios = spec.scenarios.reverse();
 
                 //operationsVersusOperationless();
 
-                spec.scenarios = spec.scenarios.reverse();
 
                 return spec;
             }

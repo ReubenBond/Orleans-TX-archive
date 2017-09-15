@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 using Size.Interfaces;
 using Orleans.Providers;
-using Orleans.EventSourcing;
 using GeoBenchmarks.Common;
+using Orleans.EventSourcing;
 
 #pragma warning disable 1998
 

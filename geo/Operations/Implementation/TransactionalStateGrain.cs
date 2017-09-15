@@ -23,11 +23,12 @@ namespace GeoBenchmarks.Operations.Implementation
         //constructor method
         public TransactionalStateGrain(
             [TransactionalState("Default")]
-            ITransactionalState<TState> store
+            ITransactionalState<TState> store,
+            Factory<string, Logger> loggerFactory
             )
         {
             this.store = store;
-            logger = this.GetLogger("Operations");
+            logger = loggerFactory("Operations");
         }
 
         public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)

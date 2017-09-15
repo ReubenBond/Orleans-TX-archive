@@ -29,7 +29,7 @@ namespace GeoBenchmarks.Common.Runtime
         public SimulationLogViewAdaptor(ILogViewAdaptorHost<TLogView, TLogEntry> host, TLogView initialState, IStorageProvider globalStorageProvider, string grainTypeName, ILogConsistencyProtocolServices services, int millisecondsDelay)
         {
             this.host = host;
-            this.state = initialState;
+            this.state = initialState ?? new TLogView();
             this.millisecondsDelay = millisecondsDelay;
         }
 
@@ -123,7 +123,7 @@ namespace GeoBenchmarks.Common.Runtime
             host.UpdateView(state, entry);
             version++;
 
-            await Task.Delay(millisecondsDelay);
+            await Task.Delay(millisecondsDelay).ConfigureAwait(false);
 
             return true;
         }
@@ -136,7 +136,7 @@ namespace GeoBenchmarks.Common.Runtime
                 version++;
             }
 
-            await Task.Delay(millisecondsDelay);
+            await Task.Delay(millisecondsDelay).ConfigureAwait(false);
 
             return true;
         }

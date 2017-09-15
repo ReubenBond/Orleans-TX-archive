@@ -45,7 +45,7 @@ namespace GeoBenchmarks.Common.Runtime
         /// <inheritdoc/>
         protected virtual string GetLoggerName()
         {
-            return string.Format("LogViews.{0}.{1}", GetType().Name, id);
+            return string.Format("SimulatedStorage");
         }
 
         /// <summary>
@@ -63,7 +63,7 @@ namespace GeoBenchmarks.Common.Runtime
                 delayMilliseconds = int.Parse(value);
 
             Log = providerRuntime.GetLogger(GetLoggerName());
-            Log.Info("Init (Severity={0}) delayMilliseconds={1}", Log.SeverityLevel, delayMilliseconds);
+            Log.Info("Init {2} (Severity={0}) delayMilliseconds={1}", Log.SeverityLevel, delayMilliseconds, GetType().Name);
 
             return Task.CompletedTask;
         }
@@ -73,7 +73,7 @@ namespace GeoBenchmarks.Common.Runtime
         /// </summary>
         public Task Close()
         {
-            Log.Info("Close: Name={0}", Name);
+            Log.Info("Close {1}: Name={0}", Name, GetType().Name);
             return Task.CompletedTask;
         }
 

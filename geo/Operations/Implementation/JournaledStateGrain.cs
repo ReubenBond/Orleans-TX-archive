@@ -8,6 +8,7 @@ using Orleans.EventSourcing.Transactions;
 using Orleans.Runtime;
 using Orleans.Serialization;
 using Orleans.EventSourcing;
+using Orleans.EventSourcing.CustomStorage;
 using Orleans.Concurrency;
 using Orleans.Storage;
 
@@ -15,24 +16,26 @@ namespace GeoBenchmarks.Operations.Implementation
 {
 
     [Reentrant]
-    public class JournaledStateGrain<TState> : JournaledGrain<TState, IUpdateOperation<TState>>, IJournaledStateGrain<TState>
+    public class JournaledStateGrain<TState> : JournaledGrain<TState, IStorageOperation<TState>>, IJournaledStateGrain<TState> 
         where TState : class, new()
     {
         private Logger logger;
-
+        private SerializationManager sm;
 
         //constructor method
         public JournaledStateGrain(
-            SerializationManager sm
-            )
+                SerializationManager sm,
+                Factory<string, Logger> loggerFactory
+             )
         {
-            logger = this.GetLogger("Operations");
+            logger = loggerFactory("Operations");
             this.sm = sm;
         }
 
-        protected override void TransitionState(TState state, IUpdateOperation<TState> op)
+        protected override void TransitionState(TState state, IStorageOperation<TState> op)
         {
-            op.Execute(state);
+            dynamic o = op;
+            o.Execute(state);
         }
 
         public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
@@ -41,8 +44,6 @@ namespace GeoBenchmarks.Operations.Implementation
                 logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
             return Task.FromResult(op.Execute(TentativeState));
         }
-
-        private SerializationManager sm;
 
         public async Task Update(IUpdateOperation<TState> op, Settings settings)
         {
@@ -62,21 +63,18 @@ namespace GeoBenchmarks.Operations.Implementation
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
 
-            // TODO improve api to avoid this extra copy
+            // need spurious copy because ES api is too limited
 
             var state = (TState)sm.DeepCopy(TentativeState);
 
             var result = op.Execute(state);
 
-            var success = await RaiseConditionalEvent(new UpdateOperationWrapper<TState,TResult>() { Operation = op });
+            var success = await RaiseConditionalEvent(op);
 
             if (!success)
                 throw new InconsistentStateException();
 
             return result;
         }
- 
-    
-
     }
 }

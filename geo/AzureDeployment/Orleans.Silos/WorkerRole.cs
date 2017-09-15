@@ -111,7 +111,7 @@ namespace Orleans.Azure.Silos
             //config.AddStateStorageBasedLogConsistencyProvider("Default");
 
             // defaults
-            config.AddSimulationStorageProvider("Default", RuntimeConfiguration.Instance.SimulatedStorageDelay);
+            config.AddSimulationStorageProvider("Default");
 
             if (!RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
             {
@@ -128,7 +128,7 @@ namespace Orleans.Azure.Silos
             config.Globals.Transactions.DisableEarlyLockRelease = RuntimeConfiguration.Instance.DisableEarlyLockRelease;
 
             // configure transaction manager storage
-            config.UseMemoryTransactionLog();
+            config.UseSimulationTransactionLog();
 
             // bootstrap provider
             config.AddSiloAgentBootstrapProvider();
@@ -158,12 +158,11 @@ namespace Orleans.Azure.Silos
                 services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
                 services.AddTransient(typeof(ITransactionalJournaledState2<,>), typeof(TransactionalJournaledState2<,>));
 
-                // we use the memory transaction log storage
-                services.AddSingleton(typeof(ITransactionLogStorage), typeof(MemoryTransactionLogStorage));
-
-                // we need the custom transaction storage
+                // when not bypassing the custom storage provider entirely, then
+                // we need providers for custom storage and custom transactional storage
                 if (RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
                 {
+                    services.AddSingleton<EventSourcing.CustomStorage.ICustomStorageProvider, SimulationJournaledStorageProvider>();
                     services.AddSimulationTransactionalStorageProvider("Default");
                 }
 

@@ -16,7 +16,7 @@ namespace GeoBenchmarks.Operations.Implementation
         where TState : class, new()
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState<TState, IUpdateOperation<TState>> store;
+        private readonly ITransactionalJournaledState<TState, IStorageOperation<TState>> store;
         private readonly Logger logger;
 
         //constructor method
@@ -25,7 +25,7 @@ namespace GeoBenchmarks.Operations.Implementation
                 LogConsistencyProviderName = "Default",
                 StorageName = "Default"
             )]
-            ITransactionalJournaledState<TState, IUpdateOperation<TState>> store,
+            ITransactionalJournaledState<TState, IStorageOperation<TState>> store,
             SerializationManager sm,
             Factory<string, Logger> loggerFactory
             )
@@ -33,7 +33,8 @@ namespace GeoBenchmarks.Operations.Implementation
             this.store = store;
             store.ApplicationFunction = (state, update) =>
             {
-                update.Execute(state);
+                dynamic op = update;
+                op.Execute(state);
             };
             this.sm = sm;
             logger = loggerFactory("Operations");
@@ -62,7 +63,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
             var result = op.Execute(copiedState);
 
-            store.RaiseEvent(new UpdateOperationWrapper<TState, TResult> { Operation = op });
+            store.RaiseEvent(op);
 
             return Task.FromResult(result);
         }

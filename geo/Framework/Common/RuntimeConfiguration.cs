@@ -14,6 +14,7 @@ namespace GeoBenchmarks.Common
             UsePerGrainTM = true,
             SelectTMByBatchSize = true,
             SimulatedStorageDelay = 50,
+            SimulatedTMLogDelay = 50,
             SimulateIncrementalStoragePrecisely = true,
             DisableEarlyLockRelease = false
         };
@@ -25,6 +26,8 @@ namespace GeoBenchmarks.Common
         public bool DisableEarlyLockRelease { get; set; }
 
         public int SimulatedStorageDelay { get; set; }
+
+        public int SimulatedTMLogDelay { get; set; }
 
         public bool SimulateIncrementalStoragePrecisely { get; set; }
     }

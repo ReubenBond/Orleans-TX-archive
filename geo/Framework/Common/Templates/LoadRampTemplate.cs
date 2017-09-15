@@ -103,7 +103,7 @@ namespace GeoBenchmarks.Common.Templates
 
         public static void GeneratePowerQueryForResults(PowerQueryBuilder pq)
         {
-            var tpstats = new string[] { "time", "load", "started", "finished", "failed", "max_cpu", "avg_cpu", "exceptions", "deadline_misses", "precondition_failures" };
+            var tpstats = new string[] { "time", "load", "started", "finished", "failed", "max_cpu", "min_cpu", "avg_cpu", "exceptions", "deadline_misses", "precondition_failures" };
 
             // expand columns
             pq.ExpandColumn("Content", nameof(TestSummary.coordinates), nameof(TestSummary.parameters), nameof(TestSummary.results));
@@ -236,6 +236,7 @@ namespace GeoBenchmarks.Common.Templates
             public List<double>[] finishedlatencies { get; set; }
 
             public double[] maxcpu { get; set; }
+            public double[] mincpu { get; set; }
             public double[] avgcpu { get; set; }
         }
 
@@ -313,6 +314,7 @@ namespace GeoBenchmarks.Common.Templates
             var windowExceptionFailures = new double[vectorlength - throughputwindow];
             var windowPreconditionFailures = new double[vectorlength - throughputwindow];
             var maxCpu = new double[vectorlength - throughputwindow];
+            var minCpu = new double[vectorlength - throughputwindow];
             var avgCpu = new double[vectorlength - throughputwindow];
             var buckets = Math.Min(vectorlength - throughputwindow, 100);
 
@@ -343,6 +345,7 @@ namespace GeoBenchmarks.Common.Templates
 
                 // cpu metrics
                 maxCpu[start] = Average(jresults[0].maxcpu, start, end);
+                minCpu[start] = Average(jresults[0].mincpu, start, end);
                 avgCpu[start] = Average(jresults[0].avgcpu, start, end);
 
                 // attribute to median of clients in window, rounded to next resolution step
@@ -361,6 +364,7 @@ namespace GeoBenchmarks.Common.Templates
             results["precondition_failures"] = JToken.FromObject(windowPreconditionFailures);
             results["finished_latencies"] = JToken.FromObject(finishedlatencies[vectorlength - 1]);
             results["max_cpu"] = JToken.FromObject(maxCpu);
+            results["min_cpu"] = JToken.FromObject(minCpu);
             results["avg_cpu"] = JToken.FromObject(avgCpu);
             results["num_failed"] = JToken.FromObject(failedall[vectorlength - 1]);
             results["num_started"] = JToken.FromObject(startedall[vectorlength - 1]);
@@ -557,6 +561,7 @@ namespace GeoBenchmarks.Common.Templates
             var reqfinishedlatencies = new List<List<double>[]>();
 
             var maxcpu = new List<double>();
+            var mincpu = new List<double>();
             var avgcpu = new List<double>();
             MetricsCollector metricsCollector = null;
             if (context.RobotNumber == 0) // only robot 0 collects metrics
@@ -647,6 +652,7 @@ namespace GeoBenchmarks.Common.Templates
                                 {
                                     avgcpu.Add(metricsCollector.AverageCpu);
                                     maxcpu.Add(metricsCollector.MaxCpu);
+                                    mincpu.Add(metricsCollector.MinCpu);
                                     metricsCollector.Update(context).Ignore();
                                 }
 
@@ -724,7 +730,8 @@ namespace GeoBenchmarks.Common.Templates
                 {
                     avgcpu.Add(metricsCollector.AverageCpu);
                     maxcpu.Add(metricsCollector.MaxCpu);
-                }                
+                    mincpu.Add(metricsCollector.MinCpu);
+                }
 
                 // cancel the request loops
                 cts.Cancel();
@@ -744,6 +751,7 @@ namespace GeoBenchmarks.Common.Templates
                     preconditionfailed = reqpreconditionfailed.Select((ns) => ns.Aggregate(0L, (a, n) => a + n)).ToArray(),
                     finishedlatencies = reqfinishedlatencies.Select((ns) => ns.Aggregate(new List<double>(), (a, n) => a.Concat(n).ToList())).ToArray(),
                     maxcpu = maxcpu.Skip(1).ToArray(),
+                    mincpu = mincpu.Skip(1).ToArray(),
                     avgcpu = avgcpu.Skip(1).ToArray()
                 });
             }
@@ -752,6 +760,7 @@ namespace GeoBenchmarks.Common.Templates
         private class MetricsCollector
         {
             public double MaxCpu { get; private set; }
+            public double MinCpu { get; private set; }
             public double AverageCpu { get; private set; }
 
 
@@ -779,9 +788,10 @@ namespace GeoBenchmarks.Common.Templates
                 var all = (await mgtgrain.GetRuntimeStatistics(silos)).Select(stats => stats.CpuUsage).ToList();
 
                 MaxCpu = all.Max();
+                MinCpu = all.Min();
                 AverageCpu = all.Average();        
                 
-                context.Trace($"RuntimeStatistics {count}: Received all=[{string.Join(", ", all.Select(x => x.ToString()))}] max={MaxCpu} avg={AverageCpu}");
+                context.Trace($"RuntimeStatistics {count}: Received all=[{string.Join(", ", all.Select(x => x.ToString()))}] max={MaxCpu} min={MinCpu} avg={AverageCpu}");
             }
         }
 

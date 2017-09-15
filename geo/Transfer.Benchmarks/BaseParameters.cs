@@ -105,7 +105,7 @@ namespace Transfer.Benchmarks
                 yield return new KeyValuePair<string, Severity>("TransactionAgent", tSeverity);
 
                 var sSeverity = TraceFlags.Contains(BaseParameters.TraceStorage) ? Severity.Verbose2 : Severity.Info;
-                yield return new KeyValuePair<string, Severity>("SimulationTransactionalStorage", sSeverity);
+                yield return new KeyValuePair<string, Severity>("SimulatedStorage", sSeverity);
 
                 var pSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipants)
                     || TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose)

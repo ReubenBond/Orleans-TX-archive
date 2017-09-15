@@ -8,6 +8,8 @@ using Orleans;
 using Orleans.Providers;
 using Orleans.Runtime;
 using System.Threading;
+using Orleans.Serialization;
+using System.IO;
 
 namespace GeoBenchmarks.Common.Runtime
 {
@@ -17,18 +19,16 @@ namespace GeoBenchmarks.Common.Runtime
 
         public string Name { get; private set; }
 
-        public const string DelayMillisecondsPropertyName = "DelayMilliseconds";
-
-        private int delayMilliseconds;
-
         /// <inheritdoc/>
         protected virtual string GetLoggerName()
         {
-            return string.Format("LogViews.{0}.{1}", GetType().Name, id);
+            return string.Format("SimulatedStorage");
         }
 
         private static int counter; // used for constructing a unique id
         private int id;
+        private System.Diagnostics.Stopwatch stopwatch;
+        private SerializationManager sm;
 
         public Task Init(string name, IProviderRuntime providerRuntime, IProviderConfiguration config)
         {
@@ -37,42 +37,84 @@ namespace GeoBenchmarks.Common.Runtime
 
             Log = providerRuntime.GetLogger(GetLoggerName());
 
-            string value;
-            if (config.Properties.TryGetValue(DelayMillisecondsPropertyName, out value))
-                delayMilliseconds = int.Parse(value);
+            Log.Info($"Init {GetType().Name}: Name={Name}");
 
-            Log.Info("Init: Name={0} DelayMilliseconds={1}", Name, delayMilliseconds);
+            sm = (SerializationManager) providerRuntime.ServiceProvider.GetService(typeof(SerializationManager));
 
             return Task.CompletedTask;
+
+            
         }
 
-
-        private Task InsertDelay()
-        {
-            if (delayMilliseconds > 0)
-                return Task.Delay(delayMilliseconds);
-            else
-                return Task.CompletedTask;
-        }
-
+ 
 
         public Task Close()
         {
-            Log.Info("Close: Name={0}", Name);
+            Log.Info("Close {1}: Name={0}", Name, GetType().Name);
             return Task.CompletedTask;
         }
 
         public async Task ReadStateAsync(string grainType, GrainReference grainReference, IGrainState grainState)
         {
-            await InsertDelay();
+            if (Log.IsVerbose2)
+            {
+                Log.Verbose2($"start load, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                if (stopwatch == null)
+                    stopwatch = new System.Diagnostics.Stopwatch();
+                stopwatch.Restart();
+            }
+
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+
+
+            if (Log.IsVerbose2)
+            {
+                stopwatch.Stop();
+                Log.Verbose2($"end load, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+            }
         }
+
         public async Task WriteStateAsync(string grainType, GrainReference grainReference, IGrainState grainState)
         {
-            await InsertDelay();
+            if (Log.IsVerbose2)
+            {
+                Log.Verbose2($"start store, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                if (stopwatch == null)
+                    stopwatch = new System.Diagnostics.Stopwatch();
+                stopwatch.Restart();
+            }
+
+            // to be fair, we have to simulate CPU load somewhat by serializing the written state
+            var bytes = sm.SerializeToByteArray(grainState.State);
+
+            // then we add a configured delay
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+
+
+            if (Log.IsVerbose2)
+            {
+                stopwatch.Stop();
+                Log.Verbose2($"end store, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+            }
         }
+
         public async Task ClearStateAsync(string grainType, GrainReference grainReference, IGrainState grainState)
         {
-            await InsertDelay();
+            if (Log.IsVerbose2)
+            {
+                Log.Verbose2($"start clear, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                if (stopwatch == null)
+                    stopwatch = new System.Diagnostics.Stopwatch();
+                stopwatch.Restart();
+            }
+
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+
+            if (Log.IsVerbose2)
+            {
+                stopwatch.Stop();
+                Log.Verbose2($"end clear, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+            }
         }
     }
 }

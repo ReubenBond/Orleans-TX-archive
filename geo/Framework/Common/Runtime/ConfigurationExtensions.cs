@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
+using Orleans.EventSourcing.CustomStorage;
 using Orleans.Runtime;
 using Orleans.Runtime.Configuration;
 using System;
@@ -8,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Orleans.Serialization;
 
 namespace GeoBenchmarks.Common.Runtime
 {
@@ -22,18 +24,11 @@ namespace GeoBenchmarks.Common.Runtime
 
         public static void AddSimulationStorageProvider(
             this ClusterConfiguration configuration,
-            string providerName = "FaultyMemoryStore",
-            int delayMilliseconds = 0)
+            string providerName = "FaultyMemoryStore")
         {
             if (string.IsNullOrWhiteSpace(providerName)) throw new ArgumentNullException(nameof(providerName));
-
-            var properties = new Dictionary<string, string>
-            {
-                { SimulationStorageProvider.DelayMillisecondsPropertyName, delayMilliseconds.ToString() },
-            };
-
-            configuration.Globals.RegisterStorageProvider<SimulationStorageProvider>(providerName, properties);
-
+         
+            configuration.Globals.RegisterStorageProvider<SimulationStorageProvider>(providerName, new Dictionary<string, string>());
         }
 
        
@@ -52,7 +47,12 @@ namespace GeoBenchmarks.Common.Runtime
             config.Globals.RegisterLogConsistencyProvider<SimulationLogConsistencyProvider>(providerName, properties);
         }
 
-
+      
+        public static void UseSimulationTransactionLog(
+            this ClusterConfiguration config)
+        {
+            config.Globals.Transactions.LogStorageTypeName = typeof(SimulationTransactionLogStorage).AssemblyQualifiedName;
+        }
 
 
         public static void AddSimulationTransactionalStorageProvider(this IServiceCollection services, string storageName)
@@ -62,14 +62,16 @@ namespace GeoBenchmarks.Common.Runtime
 
         private class SimulationTransactionalStorageFactory : ICustomTransactionalStorageFactory
         {
-            public SimulationTransactionalStorageFactory(Factory<string,Logger> loggerFactory)
+            public SimulationTransactionalStorageFactory(Factory<string,Logger> loggerFactory, SerializationManager serializationManager)
             {
                 this.loggerFactory = loggerFactory;
+                this.serializationManager = serializationManager;
             }
             private Factory<string, Logger> loggerFactory;
+            private SerializationManager serializationManager;
             public ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new()
             {
-                return new SimulationTransactionalStorage<S, E>(loggerFactory);
+                return new SimulationTransactionalStorage<S, E>(loggerFactory, serializationManager);
             }
         }
     }

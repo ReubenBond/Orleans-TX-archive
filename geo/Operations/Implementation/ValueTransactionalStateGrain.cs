@@ -6,27 +6,24 @@ using System.Threading.Tasks;
 using Orleans;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Serialization;
+using Orleans.Transactions;
 using Orleans.Concurrency;
 using Orleans.Runtime;
 
 namespace GeoBenchmarks.Operations.Implementation
 {
-
     [Reentrant]
-    public class ValueTransactionalJournaledStateGrain2<TState> : Grain, IValueTransactionalJournaledStateGrain2<TState>
+    public class ValueTransactionalStateGrain<TState> : Grain, IValueTransactionalStateGrain<TState>, IValueStorageGrain<TState>
         where TState : struct
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState2<Box, object> store;
+        private readonly ITransactionalState<Box<TState>> store;
         private readonly Logger logger;
 
         //constructor method
-        public ValueTransactionalJournaledStateGrain2(
-            [TransactionalJournaledState(
-                LogConsistencyProviderName = "Default",
-                StorageName = "Default"
-            )]
-            ITransactionalJournaledState2<Box, object> store,
+        public ValueTransactionalStateGrain(
+            [TransactionalState("Default")]
+            ITransactionalState<Box<TState>> store,
             Factory<string, Logger> loggerFactory
             )
         {
@@ -34,36 +31,12 @@ namespace GeoBenchmarks.Operations.Implementation
             logger = loggerFactory("Operations");
         }
 
-        [Serializable]
-        public class Box
-        {
-            TState State { get; set; }
-
-            public TResult Apply<TResult>(IReadValueOperation<TState, TResult> op)
-            {
-                return op.Execute(State);
-            }
-
-            public void Apply(IUpdateValueOperation<TState> op)
-            {
-                op.Execute(State, out var newState);
-                State = newState;
-            }
-
-            public TResult Apply<TResult>(IUpdateValueOperation<TState, TResult> op)
-            {
-                var result = op.Execute(State, out var newState);
-                State = newState;
-                return result;
-            }
-        }
-
         public Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
 
-            return store.PerformRead<TResult>(op);
+            return Task.FromResult(op.Execute(store.State.State));
         }
 
         public Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings)
@@ -71,7 +44,15 @@ namespace GeoBenchmarks.Operations.Implementation
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
-            return store.PerformUpdate<TResult>(op);
+            var state = store.State;
+
+            var result = op.Execute(state.State, out var newState);
+
+            state.State = newState;
+
+            store.Save();
+
+            return Task.FromResult(result);
         }
 
         public Task Update(IUpdateValueOperation<TState> op, Settings settings)
@@ -79,9 +60,15 @@ namespace GeoBenchmarks.Operations.Implementation
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
 
-            return store.PerformUpdate(op);
+            var state = store.State;
+
+            op.Execute(state.State, out var newState);
+
+            state.State = newState;
+
+            store.Save();
+
+            return Task.CompletedTask;
         }
     }
-
-
 }

@@ -32,4 +32,32 @@ namespace GeoBenchmarks.Operations.Implementation
         Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings);
 
     }
+
+    public interface IValueTransactionalJournaledStateGrain<TState> : Orleans.IGrainWithStringKey, IValueStorageGrain<TState> where TState : struct
+    {
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings);
+
+        [Transaction(TransactionOption.Required)]
+        Task Update(IUpdateValueOperation<TState> op, Settings settings);
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings);
+
+    }
+
+    public interface IValueTransactionalJournaledStateGrainBucket<TState> : Orleans.IGrainWithStringKey, IValueStorageGrain<TState> where TState : struct
+    {
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings);
+
+        [Transaction(TransactionOption.Required)]
+        Task Update(IUpdateValueOperation<TState> op, Settings settings);
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings);
+
+    }
 }
