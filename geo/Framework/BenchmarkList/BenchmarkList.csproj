@@ -146,10 +146,6 @@
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Benchmarks\Accounts\Accounts.Benchmarks\Accounts.Benchmarks.csproj">
-      <Project>{0d0b4b23-f167-44fe-9d36-a2986c43f11b}</Project>
-      <Name>Accounts.Benchmarks</Name>
-    </ProjectReference>
     <ProjectReference Include="..\..\Benchmarks\Comp\Benchmark\Comp.Benchmarks.csproj">
       <Project>{58333ea8-174f-4032-9f7f-80d193f7c174}</Project>
       <Name>Comp.Benchmarks</Name>

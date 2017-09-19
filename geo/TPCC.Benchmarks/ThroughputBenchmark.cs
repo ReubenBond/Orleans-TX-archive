@@ -22,7 +22,7 @@ namespace TPCC.Benchmarks
 
         public void GeneratePowerQuery(PowerQueryBuilder pq)
         {
-            LoadRampTemplate.GeneratePowerQueryForResults(pq);
+            LoadRampTemplate.GeneratePowerQueryForResults(pq, Enum.GetNames(typeof(ThroughputScenario.RateCategories)));
         }
     }
 }

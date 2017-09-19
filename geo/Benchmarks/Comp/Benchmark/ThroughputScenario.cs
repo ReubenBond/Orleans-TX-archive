@@ -58,6 +58,8 @@ namespace Comp.Benchmarks
 
         public override TestConfiguration Configuration => configuration;
 
+        public override IEnumerable<string> RateMetrics => Enum.GetNames(typeof(RateCategories));
+
 
         public static List<IItemGrain> GetDependencies(CompParameters parameters, Random random)
         {
@@ -209,7 +211,7 @@ namespace Comp.Benchmarks
                             var item = items[random.Next(items.Length)];
                             tracer?.Trace($"Update {item}");
                             var task = item.Update(number, ++seqno);
-                            context.RecordStarted();
+                            context.Record(nameof(RateCategories.started));
                             await task.WithCancellation(context.CancellationToken).ConfigureAwait(false);
 
                             // read
@@ -218,7 +220,7 @@ namespace Comp.Benchmarks
                         {
                             tracer?.Trace($"Read {view}");
                             var task = view.Read();
-                            context.RecordStarted();
+                            context.Record(nameof(RateCategories.started));
                             await task.WithCancellation(context.CancellationToken).ConfigureAwait(false);
                         }
 
@@ -230,13 +232,13 @@ namespace Comp.Benchmarks
                         // finished if returned within time bounds bounds
                         if (time.TotalMilliseconds < maxduration)
                         {
-                            context.RecordFinished();
+                            context.Record(nameof(RateCategories.finished));
                         }
 
                         // throw away requests that took too long
                         else
                         {
-                            context.RecordFailed();
+                            context.Record(nameof(RateCategories.failed));
                         }
                     }
                     catch (OperationCanceledException)
@@ -247,7 +249,7 @@ namespace Comp.Benchmarks
                     catch (Exception e)
                     {
                         tracer?.Trace($"Exception {e}");
-                        context.RecordFailed();
+                        context.Record(nameof(RateCategories.failed));
                         stopwatch.Stop();
                     }
                 }

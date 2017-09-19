@@ -37,6 +37,18 @@ namespace Accounts.Benchmarks
 
         public override TestConfiguration Configuration => configuration;
 
+        public override IEnumerable<string> RateMetrics => Enum.GetNames(typeof(RateCategories));
+
+        public enum RateCategories
+        {
+            started,
+            finished,
+            failed,
+            exceptions,
+            deadline_misses,
+            precondition_failures
+        }
+
 
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {

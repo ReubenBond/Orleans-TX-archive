@@ -42,7 +42,7 @@ namespace Comp.Benchmarks
         // how many steps to include for smoothing throughput result
         public override TimeSpan ThroughputWindow { get { return TimeSpan.FromSeconds(parameters.throughputwindow); } }
 
-
+ 
 
         public ChirperScenario(ChirperParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
@@ -57,6 +57,9 @@ namespace Comp.Benchmarks
         }
 
         public override TestConfiguration Configuration => configuration;
+
+        public override IEnumerable<string> RateMetrics => Enum.GetNames(typeof(RateCategories));
+
 
         public class Robot : IRobot
         {

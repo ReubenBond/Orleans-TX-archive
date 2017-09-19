@@ -16,6 +16,7 @@ using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Templates;
 using Transfer.Operations.Bank;
 using GeoBenchmarks.Common.Runtime;
+using Orleans.Transactions;
 
 namespace Transfer.Benchmarks
 {
@@ -30,8 +31,8 @@ namespace Transfer.Benchmarks
         public override TimeSpan Warmup => TimeSpan.FromSeconds(parameters.Warmup);
         public override TimeSpan Cooldown => TimeSpan.FromSeconds(parameters.Cooldown);
         public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(1);
-        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(1);
-        public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(1);
+        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(5);
+        public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(3);
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
 
@@ -49,7 +50,10 @@ namespace Transfer.Benchmarks
         {
             ok,
             preconditionfailed,
-            timeout,
+            cascadingabort,
+            locktimeout,
+            preparetimeout,
+            requesttimeout,
             exception
         };
 
@@ -150,11 +154,29 @@ namespace Transfer.Benchmarks
                         context.RecordLatency(nameof(LatencyCategories.preconditionfailed), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
+                catch(OrleansBrokenTransactionLockException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Lock Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.locktimeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansCascadingAbortException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Cascading Abort");
+                    context.RecordLatency(nameof(LatencyCategories.cascadingabort), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansTransactionPrepareTimeoutException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Prepare Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.preparetimeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
                 catch (TimeoutException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Timeout exception");
-                    context.RecordLatency(nameof(LatencyCategories.timeout), (float)sw.Elapsed.TotalMilliseconds);
+                    tracer?.Trace("Request Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.requesttimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {

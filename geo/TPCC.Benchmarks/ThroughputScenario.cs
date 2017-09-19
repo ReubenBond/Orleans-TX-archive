@@ -39,10 +39,20 @@ namespace TPCC.Benchmarks
         public override TimeSpan RequestLoopShutdownTimeout => TimeSpan.FromMinutes(1);  
 
         // timeout for cleanup
-        public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(15);  
+        public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(15);
 
-        
 
+        public override IEnumerable<string> RateMetrics => Enum.GetNames(typeof(RateCategories));
+
+        public enum RateCategories
+        {
+            started,
+            finished,
+            failed,
+            exceptions,
+            deadline_misses,
+            precondition_failures
+        }
 
 
 
@@ -106,7 +116,7 @@ namespace TPCC.Benchmarks
                     TimeSpan time;
                     try
                     {
-                        requestLoopContext.RecordStarted();
+                        requestLoopContext.Record(nameof(RateCategories.started));
                         tracer?.Trace($"TPCC");
                         var result = await dispatcher.Execute(requestLoopContext);
                         time = stopwatch.Elapsed;
@@ -118,24 +128,22 @@ namespace TPCC.Benchmarks
                             if (time.TotalMilliseconds < parameters.LatencyLimit)
                             {
                                 context.Trace($"Transaction {result.TransactionType} finished in {time.TotalMilliseconds}, returning: \n {result.Message}");
-                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
-                                requestLoopContext.RecordFinished();
+                                requestLoopContext.Record(nameof(RateCategories.finished));
                             }
                             // throw away requests that took too long
                             else
                             {
                                 context.Trace($"Transaction {result.TransactionType} took too long to finish: {time.TotalMilliseconds} miliseconds");
-                                requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
-                                requestLoopContext.RecordDeadlineFailed();
-                                requestLoopContext.RecordFailed();
+                                requestLoopContext.Record(nameof(RateCategories.failed));
+                                requestLoopContext.Record(nameof(RateCategories.deadline_misses));
                             }
                         }
                         else
                         {  // now this only can happen because of a delivery transaction that does not find an order to process at some district.
                             // ToDo: separate from "PreconditionFailed", used also by the new-order transaction aborts.
                             context.Trace($"Transaction {result.TransactionType} Failed in {time.TotalMilliseconds}, caused by exception: {result.Message}");
-                            requestLoopContext.RecordPreconditionFailed();
-                            requestLoopContext.RecordFinished();
+                            requestLoopContext.Record(nameof(RateCategories.precondition_failures));
+                            requestLoopContext.Record(nameof(RateCategories.finished));
                         }
                     }
                     catch (OperationCanceledException)
@@ -147,8 +155,8 @@ namespace TPCC.Benchmarks
                     catch (NewOrderException)
                     { // a Grain implementation will catch this kind of exception here.
                         context.Trace($"NewOrder Simulated abort");
-                        requestLoopContext.RecordPreconditionFailed();
-                        requestLoopContext.RecordFinished();
+                        requestLoopContext.Record(nameof(RateCategories.precondition_failures));
+                        requestLoopContext.Record(nameof(RateCategories.finished));
                     }
 
                     catch (Exception e)
@@ -157,17 +165,17 @@ namespace TPCC.Benchmarks
                         if (e.InnerException is NewOrderException)
                         { // a transactional implementation will catch this kind of exception here.
                             context.Trace($"NewOrder Simulated abort");
-                            requestLoopContext.RecordPreconditionFailed();
-                            requestLoopContext.RecordFinished();
+                            requestLoopContext.Record(nameof(RateCategories.precondition_failures));
+                            requestLoopContext.Record(nameof(RateCategories.finished));
                         }
                         else
                         {
-                            requestLoopContext.RecordExceptionFailed();
-                            requestLoopContext.RecordFailed();
+                            requestLoopContext.Record(nameof(RateCategories.failed));
+                            requestLoopContext.Record(nameof(RateCategories.exceptions));
                         }
-                            
 
-                        
+
+
                     }
                 }
         

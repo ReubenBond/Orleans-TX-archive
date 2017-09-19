@@ -10,8 +10,6 @@ using Orleans;
 using System.Diagnostics;
 using Transfer.Operations.Bank;
 using GeoBenchmarks.Operations;
-using Accounts.Interfaces;
-using Accounts.Grains;
 using GeoBenchmarks.Common.Runtime;
 
 namespace Transfer.Benchmarks
@@ -35,6 +33,18 @@ namespace Transfer.Benchmarks
             this.parameters = parameters;
             this.configuration = configuration;
             parameters.SetDefaultRandomSeed(coordinates);
+        }
+
+        public override IEnumerable<string> RateMetrics => Enum.GetNames(typeof(RateCategories));
+
+        public enum RateCategories
+        {
+            started,
+            finished,
+            failed,
+            exceptions,
+            deadline_misses,
+            precondition_failures
         }
 
         public string Name => parameters.ToString();
@@ -133,7 +143,7 @@ namespace Transfer.Benchmarks
                         // make sure not to go out of the bounds of the array.
                         var posAccToDepositTo = posAccToWithdrawFrom + 1;
 
-                        requestLoopContext.RecordStarted();
+                        requestLoopContext.Record(nameof(RateCategories.started));
 
                         tracer?.Trace($"Transfer");
 
@@ -157,19 +167,19 @@ namespace Transfer.Benchmarks
                             else
                             {
                                 // context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
-                                requestLoopContext.RecordPreconditionFailed();
+                                requestLoopContext.Record(nameof(RateCategories.precondition_failures));
                             }
 
                             // requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
-                            requestLoopContext.RecordFinished();
+                            requestLoopContext.Record(nameof(RateCategories.finished));
                         }
 
                         // throw away requests that took too long
                         else
                         {
                             // context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
-                            requestLoopContext.RecordDeadlineFailed();
-                            requestLoopContext.RecordFailed();
+                            requestLoopContext.Record(nameof(RateCategories.deadline_misses));
+                            requestLoopContext.Record(nameof(RateCategories.failed));
                         }
                     }
                     catch (OperationCanceledException)
@@ -180,8 +190,8 @@ namespace Transfer.Benchmarks
                     catch (Exception e)
                     {
                         tracer?.Trace($"Failed for exception {e}");
-                        requestLoopContext.RecordExceptionFailed();
-                        requestLoopContext.RecordFailed();
+                        requestLoopContext.Record(nameof(RateCategories.exceptions));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
                     }
                 }
 

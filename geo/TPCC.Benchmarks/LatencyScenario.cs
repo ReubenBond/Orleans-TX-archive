@@ -16,6 +16,7 @@ using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Templates;
 using GeoBenchmarks.Common.Runtime;
 using TPCC.Operations;
+using Orleans.Transactions;
 
 namespace TPCC.Benchmarks
 {
@@ -55,7 +56,10 @@ namespace TPCC.Benchmarks
             Delivery,
             StockLevel,
             preconditionfailed,
-            timeout,
+            cascadingabort,
+            locktimeout,
+            preparetimeout,
+            requesttimeout,
             exception, 
             NewOrderUserAbort,
             DeliveryNoOrderToProcess
@@ -133,17 +137,35 @@ namespace TPCC.Benchmarks
                         context.RecordLatency(nameof(LatencyCategories.DeliveryNoOrderToProcess), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
-                catch (TimeoutException)
-                {
-                    sw.Stop();
-                    tracer?.Trace("Transaction timed out.");
-                    context.RecordLatency(nameof(LatencyCategories.timeout), (float)sw.Elapsed.TotalMilliseconds);
-                }
                 catch (NewOrderException)
                 {
                     sw.Stop();
                     tracer?.Trace("NewOrder user abort exception");
                     context.RecordLatency(nameof(LatencyCategories.NewOrderUserAbort), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansBrokenTransactionLockException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Lock Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.locktimeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansCascadingAbortException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Cascading Abort");
+                    context.RecordLatency(nameof(LatencyCategories.cascadingabort), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansTransactionPrepareTimeoutException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Prepare Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.preparetimeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (TimeoutException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Request Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.requesttimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception)
                 {

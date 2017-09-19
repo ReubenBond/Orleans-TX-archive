@@ -148,6 +148,7 @@
     <Compile Include="IMessageContainerGrain.cs" />
     <Compile Include="IChirperUserGrain.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RateCategories.cs" />
     <Compile Include="ThroughputResult.cs" />
   </ItemGroup>
   <ItemGroup>

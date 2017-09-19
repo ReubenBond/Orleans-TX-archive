@@ -44,18 +44,18 @@ namespace Comp.Grains
         protected void Start(string msg)
         {
             MTracer($"{msg} Start");
-            throughputRecorder.RecordStarted();
+            throughputRecorder.Record(nameof(RateCategories.started));
         }
         protected void Fail(string msg, string details = "")
         {
             MTracer($"{msg} Fail {details}");
-            throughputRecorder.RecordFailed();
+            throughputRecorder.Record(nameof(RateCategories.failed));
         }
 
         protected void Finish(string msg, long milliseconds)
         {
             MTracer($"{msg} Finish {milliseconds}");
-            throughputRecorder.RecordFinished();
+            throughputRecorder.Record(nameof(RateCategories.finished));
         }
 
         public void Initialize(string username, string[] users, Random random, ChirperParameters parameters, 
