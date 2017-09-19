@@ -207,6 +207,7 @@
     <Compile Include="Transactions\ITransactionManager.cs" />
     <Compile Include="Transactions\LogRecord.cs" />
     <Compile Include="Transactions\MemoryTransactionLogStorage.cs" />
+    <Compile Include="Transactions\Status.cs" />
     <Compile Include="Transactions\Transaction.cs" />
     <Compile Include="Transactions\TransactionalExtension.cs" />
     <Compile Include="Transactions\TransactionalState.cs" />

@@ -391,7 +391,6 @@ namespace Orleans.Runtime
                         this.transactionAgent.Abort(TransactionContext.GetTransactionInfo(), abortException);
                     }
 
-
                     if (message.Direction != Message.Directions.OneWay)
                     {
                         SafeSendExceptionResponse(message, abortException);
@@ -412,9 +411,28 @@ namespace Orleans.Runtime
                         }
                         return;
                     }
- 
+
                     // This request started the transaction, so we try to commit before returning.
-                    await this.transactionAgent.Commit(transactionInfo);
+                    try
+                    {
+                        await this.transactionAgent.Commit(transactionInfo);
+                    }
+                    catch (OrleansTransactionAbortedException e)
+                    {
+                        if (message.Direction != Message.Directions.OneWay)
+                        {
+                            SafeSendExceptionResponse(message, e);
+                        }
+                        return;
+                    }
+                    catch (OrleansTransactionInDoubtException e)
+                    {
+                        if (message.Direction != Message.Directions.OneWay)
+                        {
+                            SafeSendExceptionResponse(message, e);
+                        }
+                        return;
+                    }
                 }
 
                 if (message.Direction == Message.Directions.OneWay) return;

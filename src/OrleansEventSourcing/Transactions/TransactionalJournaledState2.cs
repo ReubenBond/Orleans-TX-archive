@@ -45,12 +45,10 @@ namespace Orleans.EventSourcing.Transactions
         private Logger logger;
         private string logIdentity;
 
-        private TimeSpan TransactionTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
+        private TimeSpan TransactionTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(20);
         private TimeSpan RemoteTransactionPingFrequency => TimeSpan.FromSeconds(60);
 
-        private TimeSpan DependencyPromiseTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
-        private TimeSpan LockTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
-        private static TimeSpan RaiseLowerBoundDelay => TimeSpan.FromSeconds(15);
+        private TimeSpan LockTimeout => TimeSpan.FromSeconds(10); //Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
         private static TimeSpan ConfirmationRetryDelay => TimeSpan.FromSeconds(30);
         private static int ConfirmationRetryLimit => 3;
 
@@ -192,9 +190,9 @@ namespace Orleans.EventSourcing.Transactions
 
             if (cur == currentTransaction && !committing.HasValue)
             {
-                currentTransaction = null;
-
                 logger.Warn(555, $"{logIdentity} lock timed out for transaction {currentTransaction}");
+
+                currentTransaction = null;
 
                 Rollback();
 
@@ -407,7 +405,7 @@ namespace Orleans.EventSourcing.Transactions
                             nextcheck = localEntry.WaitingSince + TransactionTimeout;
 
                             if (logger.IsVerbose2)
-                                logger.Verbose2($"{logIdentity} stuck: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
+                                logger.Verbose2($"{logIdentity} {commitQueue.Count} waiting on: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
                         }
                     }
 
@@ -454,7 +452,7 @@ namespace Orleans.EventSourcing.Transactions
                         }
 
                         if (logger.IsVerbose2)
-                            logger.Verbose2($"{logIdentity} stuck: RemoteCommitEntry {remoteEntry.TimeStamp:o} IsReadOnly={remoteEntry.IsReadOnly} PrepareIsPersisted={remoteEntry.PrepareIsPersisted} LastSent={remoteEntry.LastSent}");
+                            logger.Verbose2($"{logIdentity} {commitQueue.Count} waiting on: RemoteCommitEntry {remoteEntry.TimeStamp:o} IsReadOnly={remoteEntry.IsReadOnly} PrepareIsPersisted={remoteEntry.PrepareIsPersisted} LastSent={remoteEntry.LastSent}");
                     }
 
                     else
@@ -605,7 +603,7 @@ namespace Orleans.EventSourcing.Transactions
 
         private void AbortCommits(Status status, int from = 0)
         {
-            // emtpy the commit queue
+            // emtpy the back of the commit queue, starting at specified position
             for (int i = from; i < commitQueue.Count; i++)
             {
                 var entry = commitQueue[i];
@@ -622,11 +620,14 @@ namespace Orleans.EventSourcing.Transactions
                     AbortReadEntry(readEntry, i == from ? status : Status.CascadingAbort);
                 }
             }
-            commitQueue.Clear();
+            commitQueue.RemoveFromBack(commitQueue.Count - from);
         }
 
         private void AbortRemoteEntry(RemoteCommitEntry<TOperation> remoteEntry, Status status)
         {
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} aborting RemoteCommitEntry {remoteEntry.TimeStamp:o} status={status}");
+
             if (remoteEntry.LastSent.HasValue)
                 return; // cannot abort anymore if we already sent prepare-ok message
 
@@ -640,6 +641,9 @@ namespace Orleans.EventSourcing.Transactions
 
         private void AbortLocalEntry(LocalCommitEntry<TOperation> localEntry, Status status)
         {
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} aborting LocalCommitEntry {localEntry.TimeStamp:o} status={status}");
+
             // reply to transaction agent
             localEntry.Promise.TrySetResult(status);
 
@@ -657,6 +661,9 @@ namespace Orleans.EventSourcing.Transactions
 
         private void AbortReadEntry(ReadEntry<TOperation> localEntry, Status status)
         {
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} aborting ReadEntry {localEntry.TimeStamp:o} status={status}");
+
             // reply to transaction agent
             localEntry.Promise.TrySetResult(status);
         }
@@ -853,6 +860,11 @@ namespace Orleans.EventSourcing.Transactions
                 await Dispatch(call);
                 logger.Verbose2($"{logIdentity} End{call} ok");
             }
+            catch (OrleansTransactionCommitException e)
+            {
+                logger.Verbose2($"{logIdentity} End{call} exception: {e.Status}");
+                throw e;
+            }
             catch (Exception e)
             {
                 logger.Verbose2($"{logIdentity} End{call} exception: {e}");
@@ -970,23 +982,49 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
+
         public async Task Prepare(PrepareRequest request)
         {
+            Status status = Status.Ok;
+
             // release the lock
             if (!ExitLockOnPrepare(request.TransactionId, request.TimeStamp))
             {
-                // the lock was lost (by timeout or by duplicate activations)
-                throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost lock");
+                status = Status.BrokenLock;
+            }
+            else
+            {
+                MergeClock(request.TimeStamp);
+
+                // validate access counts
+                if (this.events.Count != request.AccessCount.Writes
+                    || this.readCount != request.AccessCount.Reads)
+                {
+                    Rollback();
+
+                    status = Status.ValidationFailed;
+                }
             }
 
-            MergeClock(request.TimeStamp);
-
-            // validate access counts
-            if (this.events.Count != request.AccessCount.Writes
-                || this.readCount != request.AccessCount.Reads)
+            // abort if there were issues
+            if (status != Status.Ok)
             {
-                Rollback();
-                throw new OrleansPrepareFailedException(request.TransactionId.ToString(), "lost some accesses");
+                if (request is CommitRequest || request.TransactionManager == null)
+                {
+                    // tell TA to abort
+                    throw new OrleansTransactionCommitException(status);
+                }
+                else
+                {
+                    // tell TM to abort
+                    await request.TransactionManager.HandleOneWay(new PreparedMessage()
+                    {
+                        Participant = transactionalResource,
+                        Status = status,
+                        TimeStamp = request.TimeStamp
+                    });
+                    return;
+                }
             }
 
             // take the list of events out, and reset the read count
@@ -1016,12 +1054,10 @@ namespace Orleans.EventSourcing.Transactions
                 ExitLockAtEnd(request.TimeStamp);
 
                 if (result != Status.Ok)
-                    throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
-
-                return;
+                    throw new OrleansTransactionCommitException(result);
             }
 
-            if (request is CommitRequest crequest)
+            else if (request is CommitRequest crequest)
             {
                 // case 2 ---------we are the TM
 
@@ -1060,14 +1096,8 @@ namespace Orleans.EventSourcing.Transactions
 
                 ExitLockAtEnd(crequest.TimeStamp);
 
-                if (result == Status.UnknownException)
-                {
-                    throw new OrleansTransactionInDoubtException(request.TransactionId.ToString(), "TM encountered exception");
-                }
-                else if (result != Status.Ok)
-                {
-                    throw new OrleansTransactionAbortedException(request.TransactionId.ToString(), result.ToString());
-                }
+                if (result != Status.Ok)
+                    throw new OrleansTransactionCommitException(result);
             }
             else
             {
@@ -1176,6 +1206,8 @@ namespace Orleans.EventSourcing.Transactions
                 // TODO fix memory leak if corresponding commit messages never arrive
             }
         }
+
+     
 
         public async Task Confirm(ConfirmRequest request)
         {

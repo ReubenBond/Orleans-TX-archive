@@ -109,7 +109,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"CancelMessage({TimeStamp:o})";
+            return $"CancelMessage({TimeStamp:o},{Status})";
         }
     }
 
@@ -171,21 +171,6 @@ namespace Orleans.Transactions
     }
 
   
-    public enum Status
-    {
-        Ok,
-
-        UserAbort,      // the transaction threw an exception
-        CascadingAbort, // a transaction this transaction depends on aborted
-        PrepareTimeout, // TM could not finish prepare in time
-        PresumedAbort,  // TM never heard of this transaction
-
-        StorageConflict,  // storage was modified by duplicate grain
-        UnknownException, // an unkown exception was caught
-    }
-
-    
-
 
     /// <summary>
     /// lets the TM know that this participant is still waiting for a notification (confirm or cancel)

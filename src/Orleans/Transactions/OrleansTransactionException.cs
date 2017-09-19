@@ -144,6 +144,46 @@ namespace Orleans.Transactions
 #endif
     }
 
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because its execution lock was broken
+    /// </summary>
+    [Serializable]
+    public class OrleansBrokenTransactionLockException : OrleansTransactionAbortedException
+    {
+        public OrleansBrokenTransactionLockException(string transactionId) : base(transactionId)
+        {
+        }
+
+#if !NETSTANDARD
+        public OrleansBrokenTransactionLockException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+#endif
+    }
+
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because its execution lock was broken
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionPrepareTimeoutException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionPrepareTimeoutException(string transactionId) : base(transactionId)
+        {
+        }
+
+#if !NETSTANDARD
+        public OrleansTransactionPrepareTimeoutException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+#endif
+    }
+
+
+
     /// <summary>
     /// Signifies that the executing transaction has aborted because a dependent transaction aborted.
     /// </summary>
@@ -156,6 +196,11 @@ namespace Orleans.Transactions
             : base(transactionId.ToString(), string.Format("Transaction {0} aborted because its dependent transaction {1} aborted", transactionId, dependentId))
         {
             this.DependentTransactionId = dependentId;
+        }
+
+        public OrleansCascadingAbortException(string transactionId)
+            : base(transactionId, string.Format("Transaction {0} aborted because a dependent transaction aborted", transactionId))
+        {
         }
 
 #if !NETSTANDARD

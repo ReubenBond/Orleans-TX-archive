@@ -104,20 +104,21 @@ namespace Orleans.Transactions
             }
             catch (TimeoutException)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} responses for read-only transaction timed out");
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} timeout {transactionInfo.TransactionId} prepare responses");
 
                 throw new OrleansTransactionAbortedException(transactionInfo.TransactionId.ToString(),
                     "transaction agent timed out waiting for read-only transaction participant responses");
             }
-            catch (OrleansTransactionAbortedException e)
+            catch (OrleansTransactionCommitException e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} readonly transaction failed: {e}");
-                throw e;
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} fail {transactionInfo.TransactionId} prepare response status={e.Status}");
+
+                throw e.ConvertToUserException(transactionInfo.TransactionId.ToString());
             }
             catch (Exception e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} unspecific exception during readonly transaction: {e}");
-                throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} fail {transactionInfo.TransactionId} with {e.GetType().Name}");
+                throw;
             }
 
             if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} finish (reads only) {transactionInfo.TransactionId}");
@@ -163,20 +164,37 @@ namespace Orleans.Transactions
             }
             catch (TimeoutException)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} TM response timed out");
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} timeout {transactionInfo.TransactionId} TM response");
 
                 throw new OrleansTransactionInDoubtException(transactionInfo.TransactionId.ToString(),
                     "transaction agent timed out waiting for TM response");
             }
-            catch (OrleansTransactionAbortedException e)
+            catch(OrleansTransactionCommitException e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} transaction failed: {e}");
-                throw;
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} fail {transactionInfo.TransactionId} TM response status={e.Status}");
+
+                // notify participants 
+                if (e.Status.DefinitelyAborted())
+                {
+                    foreach (var p in writeParticipants)
+                    {
+                        if (!p.Equals(tm))
+                        {
+                            await p.HandleOneWay(new CancelMessage()
+                            {
+                                Status = e.Status,
+                                TimeStamp = transactionInfo.TimeStamp
+                            });
+                        }
+                    }
+                }
+
+                throw e.ConvertToUserException(transactionInfo.TransactionId.ToString());
             }
             catch (Exception e)
             {
-                if (logger.IsVerbose) logger.Verbose($"{transactionInfo.TransactionId} unspecific exception during commit: {e}");
-                throw new OrleansPrepareFailedException(transactionInfo.Id, "unspecific exception during commit", e);
+                if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} fail {transactionInfo.TransactionId} with {e.GetType().Name}");
+                throw;
             }
 
             if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} finish {transactionInfo.TransactionId}");

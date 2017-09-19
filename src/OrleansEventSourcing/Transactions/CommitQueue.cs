@@ -162,7 +162,7 @@ namespace Orleans.EventSourcing.Transactions
 
             // clear entries so they can ge GCd
             for (int i = 0; i < howMany; i++)
-                buffer[(pos - howMany + i) % buffer.Length] = null;
+                buffer[(pos + count - i - 1) % buffer.Length] = null;
 
             count -= howMany;
         }
