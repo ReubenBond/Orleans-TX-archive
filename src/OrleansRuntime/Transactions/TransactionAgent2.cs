@@ -53,7 +53,7 @@ namespace Orleans.Transactions
                 logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} start transaction {guid} at {ts:o}");
             }
 
-            return Task.FromResult<ITransactionInfo>(new TransactionInfo2(guid, ts));
+            return Task.FromResult<ITransactionInfo>(new TransactionInfo2(guid, ts, ts));
         }
 
         public async Task Commit(ITransactionInfo info)

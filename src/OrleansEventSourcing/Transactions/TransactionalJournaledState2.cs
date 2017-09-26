@@ -85,7 +85,8 @@ namespace Orleans.EventSourcing.Transactions
 
         // the lock used for 2-phase locking concurrency control
         private Guid? currentTransaction;
-        private MutexWithTimestamps waitList;
+        private DateTime currentTransactionPriority;
+        private PriorityMutex waitList;
         //private SemaphoreSlim waitList = new SemaphoreSlim(1);
         private DateTime? committing;
 
@@ -106,19 +107,41 @@ namespace Orleans.EventSourcing.Transactions
 
         // queue of transactions waiting to acquire the lock
 
-        private async Task EnterLock(Guid transactionId, DateTime timeStamp)
+        private async Task EnterLock(Guid transactionId, DateTime priority, AccessCounter recordedAccesses)
         {
+
             if (currentTransaction != transactionId)
             {
-                await waitList.WaitAsync(transactionId, timeStamp);
+                // check if we were supposed to already hold this lock
+                if (recordedAccesses.Reads + recordedAccesses.Writes > 0)
+                {
+                    throw new OrleansBrokenTransactionLockException(transactionId.ToString());
+                }
+
+                // wait-die: if a younger transaction holds the lock, kick it out
+                if (currentTransaction != null && currentTransactionPriority > priority)
+                {
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} lock-break because of wait-die {currentTransaction}");
+
+                    currentTransaction = null;
+
+                    Rollback();
+                }
+                else
+                {
+                    await waitList.WaitAsync(transactionId, priority);
+                }
 
                 if (logger.IsVerbose)
                     logger.Verbose($"{logIdentity} lock-acquire {transactionId}");
 
                 currentTransaction = transactionId;
+                currentTransactionPriority = priority;
 
                 LockBreaker().Ignore();
             }
+           
         }
 
         private bool ExitLockOnPrepare(Guid transactionId, DateTime timeStamp)
@@ -190,7 +213,7 @@ namespace Orleans.EventSourcing.Transactions
 
             if (cur == currentTransaction && !committing.HasValue)
             {
-                logger.Warn(555, $"{logIdentity} lock timed out for transaction {currentTransaction}");
+                logger.Warn(555, $"{logIdentity} lock-timeout for transaction {currentTransaction}");
 
                 currentTransaction = null;
 
@@ -720,13 +743,21 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansReadOnlyViolatedException(info.Id);
             }
 
-            await EnterLock(info.TransactionId, info.TimeStamp);
+            
+            info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
+
+            await EnterLock(info.TransactionId, info.Priority, recordedaccesses);
 
             var writeNumber = events.Count + 1;
 
             var timeStamp = MergeAndReadClock(info.TimeStamp);
 
-            info.RecordWrite(transactionalResource, timeStamp);
+            var count = info.RecordWrite(transactionalResource, timeStamp);
+
+            if (writeNumber < count)
+            {
+                throw new OrleansValidationFailedException(info.Id);
+            }
 
             // record this participant as a TM candidate
             if (info.TMCandidate != transactionalResource)
@@ -783,13 +814,20 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} StartRead {info}");
 
-            await EnterLock(info.TransactionId, info.TimeStamp);
+            info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
+
+            await EnterLock(info.TransactionId, info.Priority, recordedaccesses);
 
             var timeStamp = MergeAndReadClock(info.TimeStamp);
 
             readCount++;
 
-            info.RecordRead(transactionalResource, timeStamp);
+            var count = info.RecordRead(transactionalResource, timeStamp);
+
+            if (readCount < count)
+            {
+                throw new OrleansValidationFailedException(info.Id);
+            }
 
             var cur =  GetCachedCurrentState();
 

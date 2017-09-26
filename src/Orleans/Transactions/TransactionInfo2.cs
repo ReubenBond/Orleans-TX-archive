@@ -13,7 +13,7 @@ namespace Orleans.Transactions
     [Serializable]
     public class TransactionInfo2 : ITransactionInfo
     {
-        public TransactionInfo2(Guid id, DateTime timeStamp, bool readOnly = false)
+        public TransactionInfo2(Guid id, DateTime timeStamp, DateTime priority, bool readOnly = false)
         {
             TransactionId = id;
             IsReadOnly = readOnly;
@@ -21,13 +21,10 @@ namespace Orleans.Transactions
             PendingCalls = 0;
             Participants = new Dictionary<ITransactionalResource, AccessCounter>();
             TimeStamp = timeStamp;
+            Priority = priority;
             TMCandidate = null;
             TMBatchSize = 0;
         }
-
-
-        private static AccessCounter OneRead = new AccessCounter() { Reads = 1 };
-        private static AccessCounter OneWrite = new AccessCounter() { Writes = 1 };
 
         /// <summary>
         /// Constructor used when TransactionInfo is transferred to a request
@@ -41,6 +38,7 @@ namespace Orleans.Transactions
             PendingCalls = 0;
             Participants = new Dictionary<ITransactionalResource, AccessCounter>();
             TimeStamp = other.TimeStamp;
+            Priority = other.Priority;
             TMCandidate = other.TMCandidate;
             TMBatchSize = other.TMBatchSize;
         }
@@ -56,6 +54,8 @@ namespace Orleans.Transactions
 
         public DateTime TimeStamp { get; set; }
 
+        public DateTime Priority { get; set; }
+
         public ITransactionalResource TMCandidate { get; set; }
 
         public int TMBatchSize { get; set; }
@@ -66,7 +66,7 @@ namespace Orleans.Transactions
 
         public bool PrepareMessagesSent { get; set; }
 
-
+        
         public int PendingCalls { get; set; }
 
         // counts how many writes were done per each accessed resource
@@ -114,38 +114,36 @@ namespace Orleans.Transactions
         }
 
 
-        public void RecordRead(ITransactionalResource transactionalResource, DateTime minTime)
+        public int RecordRead(ITransactionalResource transactionalResource, DateTime minTime)
         {
-            if (!Participants.ContainsKey(transactionalResource))
-            {
-                Participants[transactionalResource] = OneRead;
-            }
-            else
-            {
-                Participants[transactionalResource] += OneRead;
-            }
+            Participants.TryGetValue(transactionalResource, out var count);
 
+            count.Reads++;
+
+            Participants[transactionalResource] = count;
+            
             if (minTime > TimeStamp)
             {
                 TimeStamp = minTime;
             }
+
+            return count.Reads;
         }
 
-        public void RecordWrite(ITransactionalResource transactionalResource, DateTime minTime)
+        public int RecordWrite(ITransactionalResource transactionalResource, DateTime minTime)
         {
-            if (!Participants.ContainsKey(transactionalResource))
-            {
-                Participants[transactionalResource] = OneWrite;
-            }
-            else
-            {
-                Participants[transactionalResource] += OneWrite;
-            }
+            Participants.TryGetValue(transactionalResource, out var count);
+
+            count.Writes++;
+
+            Participants[transactionalResource] = count;
 
             if (minTime > TimeStamp)
             {
                 TimeStamp = minTime;
             }
+
+            return count.Writes;
         }
 
         /// <summary>

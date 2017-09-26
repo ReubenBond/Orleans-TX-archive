@@ -70,7 +70,7 @@
     <Compile Include="Transactions\CommitQueue.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
-    <Compile Include="Transactions\MutexWithTimestamps.cs" />
+    <Compile Include="Transactions\PriorityMutex.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />

@@ -5,12 +5,12 @@ using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
-    internal struct MutexWithTimestamps : IComparer<MutexWithTimestamps.QueueEntry>
+    internal struct PriorityMutex : IComparer<PriorityMutex.QueueEntry>
     {
 
         private struct QueueEntry
         {
-            public DateTime TimeStamp;
+            public DateTime Priority;
             public TaskCompletionSource<bool> Promise;
         }
         private PriorityQueue<QueueEntry> heap;
@@ -18,10 +18,10 @@ namespace Orleans.EventSourcing.Transactions
 
         int IComparer<QueueEntry>.Compare(QueueEntry x, QueueEntry y)
         {
-            return x.TimeStamp.CompareTo(y.TimeStamp);
+            return x.Priority.CompareTo(y.Priority);
         }
 
-        public Task WaitAsync(Guid transactionId, DateTime timeStamp)
+        public Task WaitAsync(Guid transactionId, DateTime priority)
         {
             if (count++ == 0)
             {
@@ -37,7 +37,7 @@ namespace Orleans.EventSourcing.Transactions
 
             heap.Push(new QueueEntry()
             {
-                TimeStamp = timeStamp,
+                Priority = priority,
                 Promise = promise
             });
 
