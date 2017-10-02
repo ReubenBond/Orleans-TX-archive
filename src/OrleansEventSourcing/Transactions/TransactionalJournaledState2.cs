@@ -124,9 +124,7 @@ namespace Orleans.EventSourcing.Transactions
                     if (logger.IsVerbose)
                         logger.Verbose($"{logIdentity} lock-break because of wait-die {currentTransaction}");
 
-                    currentTransaction = null;
-
-                    Rollback();
+                    Rollback(false);
                 }
                 else
                 {
@@ -169,24 +167,14 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private bool ExitLockOnAbort(Guid transactionId)
+        private void ExitLockOnAbort(Guid transactionId)
         {
             if (currentTransaction == transactionId && !committing.HasValue)
             {
                 if (logger.IsVerbose)
                     logger.Verbose($"{logIdentity} lock-release on abort {transactionId}");
 
-                currentTransaction = null;
-
                 Rollback();
-
-                waitList.Release();
-
-                return true;
-            }
-            else
-            {
-                return false;
             }
         }
 
@@ -218,20 +206,25 @@ namespace Orleans.EventSourcing.Transactions
                 currentTransaction = null;
 
                 Rollback();
-
-                waitList.Release();
             }
         }
 
-        private void Rollback()
+        private void Rollback(bool releaseNext = true)
         {
+            currentTransaction = null;
+
             if (events.Count > 0)
             {
                 InvalidateCachedCurrentState();
                 events.Clear();
             }
+
             readCount = 0;
+
             //lastTimestamp = ? we are not rolling back timestamps. No need.
+
+            if (releaseNext)
+                waitList.Release();
         }
 
 
@@ -644,6 +637,11 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
             commitQueue.RemoveFromBack(commitQueue.Count - from);
+
+            if (currentTransaction != null)
+            {
+                Rollback();
+            }
         }
 
         private void AbortRemoteEntry(RemoteCommitEntry<TOperation> remoteEntry, Status status)
@@ -953,8 +951,16 @@ namespace Orleans.EventSourcing.Transactions
         /// </summary>
         private async Task Restore()
         {
-            // invalidate cached state and empty all queues 
+            // load clean state from storage
+            var pair = await this.ReadStateFromStorage();
+            storageModel = pair.Value;
+            storageVersion = pair.Key;
+
+            // invalidate cached state and roll back any active transaction
             InvalidateCachedCurrentState();
+            Rollback();
+
+            // empty all queues, aborting all entries in the commit queue
             storageQueue = null;
             postStorageQueue = null;
             foreach (var entry in commitQueue.Elements)
@@ -974,12 +980,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             commitQueue.Clear();
 
-            // load clean state from storage
-            var pair = await this.ReadStateFromStorage();
-            storageModel = pair.Value;
-            storageVersion = pair.Key;
-
-            // set the clock
+            // ensure clock is consistent with loaded state
             MergeClock(storageModel.TimeStamp);
 
             // reconstruct remote entries at bottom of commit queue from storage model
@@ -1004,6 +1005,7 @@ namespace Orleans.EventSourcing.Transactions
                 RunConfirmationTask(cr);
             }
 
+            // clear the problem flag
             problemFlag = Status.Ok;
         }
 
@@ -1013,13 +1015,8 @@ namespace Orleans.EventSourcing.Transactions
         private void Abort(AbortRequest request)
         {
             // release the lock
-            if (!ExitLockOnAbort(request.TransactionId))
-            {
-                // lock has already been released (by timeout, abort, or prepare)
-                return;
-            }
+            ExitLockOnAbort(request.TransactionId);
         }
-
 
         public async Task Prepare(PrepareRequest request)
         {
@@ -1294,7 +1291,6 @@ namespace Orleans.EventSourcing.Transactions
 
             storageWorker.Notify();
         }
-
 
         public void Ping(PingMessage message)
         {
