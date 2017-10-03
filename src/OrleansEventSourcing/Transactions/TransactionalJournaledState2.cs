@@ -203,8 +203,6 @@ namespace Orleans.EventSourcing.Transactions
             {
                 logger.Warn(555, $"{logIdentity} lock-timeout for transaction {currentTransaction}");
 
-                currentTransaction = null;
-
                 Rollback();
             }
         }
@@ -640,6 +638,9 @@ namespace Orleans.EventSourcing.Transactions
 
             if (currentTransaction != null)
             {
+                if (logger.IsVerbose)
+                    logger.Verbose($"{logIdentity} break-lock on cascading abort {currentTransaction}");
+
                 Rollback();
             }
         }
@@ -956,9 +957,17 @@ namespace Orleans.EventSourcing.Transactions
             storageModel = pair.Value;
             storageVersion = pair.Key;
 
-            // invalidate cached state and roll back any active transaction
+            // abort active transaction
+            if (currentTransaction != null)
+            {
+                if (logger.IsVerbose)
+                    logger.Verbose($"{logIdentity} break-lock on restore {currentTransaction}");
+
+                Rollback();
+            }
+
+            // invalidate cached state  
             InvalidateCachedCurrentState();
-            Rollback();
 
             // empty all queues, aborting all entries in the commit queue
             storageQueue = null;
