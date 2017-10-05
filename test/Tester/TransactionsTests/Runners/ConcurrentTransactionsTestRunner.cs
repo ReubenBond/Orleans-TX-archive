@@ -269,7 +269,39 @@ namespace Tester.TransactionsTests.Runners
         [SkippableTheory]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
         [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2CustomStorage)]
-        public virtual Task TwoSingleObjectReadWriteTransactions_BlockRead(string transactionTestGrainClassName)
+        public virtual Task TwoSingleObjectReadWriteTransactions_FailingUpgrade(string transactionTestGrainClassName)
+        {
+            var x = RandomTestGrain(transactionTestGrainClassName);
+
+            return RunTwoTransactions(
+
+                "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
+
+
+                new SchedulerStep[]
+                {
+                            new SchedulerStep("B:TxStart"),
+                    new SchedulerStep("A:TxStart"),
+                    new SchedulerStep("A:Read"),
+                    new SchedulerStep("A:=0"),
+                            new SchedulerStep("B:Read"), 
+                            new SchedulerStep("B:=0"),
+                    new SchedulerStep("A:Add10"), 
+                    new SchedulerStep("A:=OrleansTransactionLockUpgradeException"),
+                            new SchedulerStep("B:Add10"),
+                            new SchedulerStep("B:=10"),
+                            new SchedulerStep("B:TxEnd"),
+                            new SchedulerStep("B:=Success"),
+
+            });
+        }
+
+
+        [SkippableTheory]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2)]
+        [InlineData(TransactionTestConstants.JournaledStateTransactionalGrain2CustomStorage)]
+        public virtual Task TwoSingleObjectReadWriteTransactions_SuccessfulUpgrade(string transactionTestGrainClassName)
         {
             var x = RandomTestGrain(transactionTestGrainClassName);
 
@@ -285,17 +317,16 @@ namespace Tester.TransactionsTests.Runners
                     new SchedulerStep("A:Read"),
                     new SchedulerStep("A:=0"),
                             new SchedulerStep("B:TxStart"),
-                            new SchedulerStep("B:Read"), //blocks
-                    new SchedulerStep("A:Add10"),
+                            new SchedulerStep("B:Read"),
+                            new SchedulerStep("B:=0"),
+                    new SchedulerStep("A:Add10"), 
                     new SchedulerStep("A:=10"),
                     new SchedulerStep("A:TxEnd"),
-                            new SchedulerStep("B:Release"), //can finish after A ends
                     new SchedulerStep("A:=Success"),
-                            new SchedulerStep("B:=10"),
                             new SchedulerStep("B:Add10"),
                             new SchedulerStep("B:=20"),
                             new SchedulerStep("B:TxEnd"),
-                            new SchedulerStep("B:=Success"),
+                            new SchedulerStep("B:=OrleansBrokenTransactionLockException"),
 
             });
         }
@@ -564,7 +595,7 @@ namespace Tester.TransactionsTests.Runners
                     new SchedulerStep("A:SetY20"),
                                         new SchedulerStep("C:Deactivate"),
                     new SchedulerStep("A:TxEnd"),
-                    new SchedulerStep("A:=OrleansPrepareFailedException"),
+                    new SchedulerStep("A:=OrleansBrokenTransactionLockException"),
                             new SchedulerStep("B:TxStart"),
                             new SchedulerStep("B:ReadX"),
                             new SchedulerStep("B:=0"),

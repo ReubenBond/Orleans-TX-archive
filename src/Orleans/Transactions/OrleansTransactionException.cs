@@ -163,6 +163,23 @@ namespace Orleans.Transactions
 #endif
     }
 
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because it could not upgrade the lcok
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionLockUpgradeException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionLockUpgradeException(string transactionId) : base(transactionId)
+        {
+        }
+
+#if !NETSTANDARD
+        public OrleansTransactionLockUpgradeException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+#endif
+    }
 
     /// <summary>
     /// Signifies that the executing transaction has aborted because its execution lock was broken

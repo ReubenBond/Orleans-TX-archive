@@ -36,42 +36,10 @@ namespace Orleans.EventSourcing.Transactions
         Task<TResult> PerformUpdate<TResult>(TOperation operation);
 
         /// <summary>
-        /// Defines how to apply operations to a given state.  
+        /// Defines how to apply operations to a given state, and may
+        /// indicate independence of operations to improve performance.
         /// </summary>
-        IOperationApplicator<TState,TOperation> OperationApplicator { get; set; }
+        IOperationSemantics<TState,TOperation> OperationSemantics { get; set; }     
     }
      
-
-    public interface IOperationApplicator<in TState, in TOperation>
-    {
-        /// <summary>
-        /// Applies an operation to the state. Modifies the state object.
-        /// </summary>
-        void Apply(TState state, TOperation @event);
-
-        /// <summary>
-        /// Applies an operation to the state and returns a value. 
-        /// </summary>
-        /// <typeparam name="TResult">The type of the return value</typeparam>
-        TResult Apply<TResult>(TState state, TOperation @event);
-    }
-
-
-    public class DefaultOperationApplicator<TState,TOperation> : IOperationApplicator<TState,TOperation>
-    {
-        public void Apply(TState state, TOperation @event)
-        {
-            dynamic s = state;
-            dynamic e = @event;
-            s.Apply(e);
-        }
-
-        public TResult Apply<TResult>(TState state, TOperation @event)
-        {
-            dynamic s = state;
-            dynamic e = @event;
-            return (TResult) s.Apply(e);
-        }
-
-    }
 }

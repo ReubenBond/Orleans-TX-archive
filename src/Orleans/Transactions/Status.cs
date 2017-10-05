@@ -17,13 +17,14 @@ namespace Orleans.Transactions
         PrepareTimeout,    // TM could not finish prepare in time
         CascadingAbort,    // a transaction this transaction depends on aborted
         BrokenLock,        // a lock was lost due to timeout, wait-die, or failures
-        ValidationFailed,  // during prepare, recorded accesses did not match
+        LockValidationFailed,  // during prepare, recorded accesses did not match
 
-        StorageConflict,  // storage was modified by duplicate grain
+        StorageConflict,   // storage was modified by duplicate grain
 
         PresumedAbort,     // TM never heard of this transaction
 
-        UnknownException, // an unkown exception was caught
+        UnknownException,  // an unkown exception was caught
+        AssertionFailed,   // an internal assertion was violated
     }
 
     public static class StatusExtensions
@@ -35,7 +36,7 @@ namespace Orleans.Transactions
                 case Status.PrepareTimeout:
                 case Status.CascadingAbort:
                 case Status.BrokenLock:
-                case Status.ValidationFailed:
+                case Status.LockValidationFailed:
                 case Status.UserAbort:                
                     return true;
 
@@ -74,8 +75,8 @@ namespace Orleans.Transactions
                 case Status.BrokenLock:
                     return new OrleansBrokenTransactionLockException(TransactionId);
 
-                case Status.ValidationFailed:
-                    return new OrleansValidationFailedException(TransactionId);
+                case Status.LockValidationFailed:
+                    return new OrleansBrokenTransactionLockException(TransactionId);
 
                 default:
                     return new OrleansTransactionInDoubtException(TransactionId, $"failure during transaction commit, status={Status}");

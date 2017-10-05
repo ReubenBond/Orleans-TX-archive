@@ -68,9 +68,10 @@
     <Compile Include="StateStorage\LogViewAdaptor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Transactions\CommitQueue.cs" />
+    <Compile Include="Transactions\ConcurrencyControl.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
+    <Compile Include="Transactions\IOperationSemantics.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
-    <Compile Include="Transactions\PriorityMutex.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />

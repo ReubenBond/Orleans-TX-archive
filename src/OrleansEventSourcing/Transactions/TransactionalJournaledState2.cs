@@ -27,7 +27,7 @@ namespace Orleans.EventSourcing.Transactions
     /// <typeparam name="TState">The type of the state</typeparam>
     /// <typeparam name="TOperation">A common base class for the events</typeparam>
     /// </summary>
-    public class TransactionalJournaledState2<TState, TOperation> :
+    public partial class TransactionalJournaledState2<TState, TOperation> :
         ITransactionalResource,
         ITransactionalJournaledState2<TState, TOperation>,
         IConfigurableTransactionalJournaledState,
@@ -83,16 +83,6 @@ namespace Orleans.EventSourcing.Transactions
         private TState cachedCurrentState;
         private DateTime clock;
 
-        // the lock used for 2-phase locking concurrency control
-        private Guid? currentTransaction;
-        private DateTime currentTransactionPriority;
-        private PriorityMutex waitList;
-        //private SemaphoreSlim waitList = new SemaphoreSlim(1);
-        private DateTime? committing;
-
-        // operations belonging to current unprepared transaction
-        private List<TOperation> events = new List<TOperation>();
-        private int readCount;
 
         // clock read and merge
         private DateTime MergeAndReadClock(DateTime other)
@@ -104,127 +94,6 @@ namespace Orleans.EventSourcing.Transactions
             if (other > clock)
                 clock = other;
         }
-
-        // queue of transactions waiting to acquire the lock
-
-        private async Task EnterLock(Guid transactionId, DateTime priority, AccessCounter recordedAccesses)
-        {
-
-            if (currentTransaction != transactionId)
-            {
-                // check if we were supposed to already hold this lock
-                if (recordedAccesses.Reads + recordedAccesses.Writes > 0)
-                {
-                    throw new OrleansBrokenTransactionLockException(transactionId.ToString());
-                }
-
-                // wait-die: if a younger transaction holds the lock, kick it out
-                if (currentTransaction != null && currentTransactionPriority > priority)
-                {
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} lock-break because of wait-die {currentTransaction}");
-
-                    Rollback(false);
-                }
-                else
-                {
-                    await waitList.WaitAsync(transactionId, priority);
-                }
-
-                if (logger.IsVerbose)
-                    logger.Verbose($"{logIdentity} lock-acquire {transactionId}");
-
-                currentTransaction = transactionId;
-                currentTransactionPriority = priority;
-
-                LockBreaker().Ignore();
-            }
-           
-        }
-
-        private bool ExitLockOnPrepare(Guid transactionId, DateTime timeStamp)
-        {
-            if (currentTransaction == transactionId)
-            {
-                if (!DisableEarlyLockRelease)
-                {
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} early lock-release {transactionId} {timeStamp:o}");
-
-                    currentTransaction = null;
-
-                    waitList.Release();
-                }
-                else
-                {
-                    committing = timeStamp;
-                }
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        private void ExitLockOnAbort(Guid transactionId)
-        {
-            if (currentTransaction == transactionId && !committing.HasValue)
-            {
-                if (logger.IsVerbose)
-                    logger.Verbose($"{logIdentity} lock-release on abort {transactionId}");
-
-                Rollback();
-            }
-        }
-
-        private void ExitLockAtEnd(DateTime timeStamp)
-        {
-            if (committing == timeStamp)
-            {
-                if (logger.IsVerbose)
-                    logger.Verbose($"{logIdentity} lock-release at end {currentTransaction} {committing.Value:o}");
-
-                committing = null;
-
-                currentTransaction = null;
-
-                waitList.Release();
-            }
-        }
-
-        private async Task LockBreaker()
-        {
-            var cur = currentTransaction.Value;
-
-            await Task.Delay(LockTimeout);
-
-            if (cur == currentTransaction && !committing.HasValue)
-            {
-                logger.Warn(555, $"{logIdentity} lock-timeout for transaction {currentTransaction}");
-
-                Rollback();
-            }
-        }
-
-        private void Rollback(bool releaseNext = true)
-        {
-            currentTransaction = null;
-
-            if (events.Count > 0)
-            {
-                InvalidateCachedCurrentState();
-                events.Clear();
-            }
-
-            readCount = 0;
-
-            //lastTimestamp = ? we are not rolling back timestamps. No need.
-
-            if (releaseNext)
-                waitList.Release();
-        }
-
 
         /// <summary>
         /// Construct a TransactionalJournaledStateFacet. All the arguments are injected.
@@ -246,41 +115,18 @@ namespace Orleans.EventSourcing.Transactions
             config = configuration;
         }
 
-        private TState GetCachedCurrentState()
-        {
-            if (cachedCurrentState == null)
-            {
-                cachedCurrentState = ConstructMutableVersion(storageModel.StableState, CollectEvents());
-            }
-            return cachedCurrentState;
-        }
-        private void UpdateCachedCurrentState(TOperation @event)
-        {
-            if (cachedCurrentState != null)
-            {
-                ApplyUserTransitionFunction(cachedCurrentState, @event);
-            }
-        }
+      
 
-        public IEnumerable<TOperation> CollectEvents()
+        public IEnumerable<TOperation> EventsInCommitQueue()
         {
             // use all the events in the commit queue
             foreach (var c in commitQueue.Elements)
                 if (c.Events != null)
                     foreach (var e in c.Events)
                         yield return e;
-
-            // plus the events done by the current transaction, if any
-            foreach (var e in events)
-                yield return e;
         }
 
-        private void InvalidateCachedCurrentState()
-        {
-            cachedCurrentState = null;
-        }
-
-    
+       
 
         private TState ConstructMutableVersion(TState from, IEnumerable<TOperation> changes)
         {
@@ -299,7 +145,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             try
             {
-                OperationApplicator.Apply(state, @event);
+                OperationSemantics.Apply(state, @event);
             }
             catch (Exception e)
             {
@@ -413,6 +259,8 @@ namespace Orleans.EventSourcing.Transactions
                         if (localEntry.WaitingSince + TransactionTimeout <= now)
                         {
                             AbortCommits(Status.PrepareTimeout);
+
+                            WakeUpWaiters();
                         }
                         else
                         {
@@ -479,7 +327,6 @@ namespace Orleans.EventSourcing.Transactions
                         CheckAgainIn(nextcheck.Value, now).Ignore();
                     }
                 }
-
 
                 failCounter = 0;
             }
@@ -636,13 +483,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             commitQueue.RemoveFromBack(commitQueue.Count - from);
 
-            if (currentTransaction != null)
-            {
-                if (logger.IsVerbose)
-                    logger.Verbose($"{logIdentity} break-lock on cascading abort {currentTransaction}");
-
-                Rollback();
-            }
+            AbortExecutingTransactions();
         }
 
         private void AbortRemoteEntry(RemoteCommitEntry<TOperation> remoteEntry, Status status)
@@ -707,13 +548,13 @@ namespace Orleans.EventSourcing.Transactions
 
  
         // thanks to covariance, the following two applicators can serve as defaults for everyone
-        private static IOperationApplicator<object, object> DefaultObjectApplicator = new DefaultOperationApplicator<object, object>();
-        private static IOperationApplicator<object, ValueType> DefaultValueTypeApplicator = new DefaultOperationApplicator<object, ValueType>();
+        private static IOperationSemantics<object, object> DefaultObjectApplicator = new DefaultOperationSemantics<object, object>();
+        private static IOperationSemantics<object, ValueType> DefaultValueTypeApplicator = new DefaultOperationSemantics<object, ValueType>();
 
-        public IOperationApplicator<TState, TOperation> OperationApplicator { get; set; } 
+        public IOperationSemantics<TState, TOperation> OperationSemantics { get; set; } 
             = typeof(TOperation).IsValueType ?
-                   (IOperationApplicator<TState, TOperation>) DefaultValueTypeApplicator 
-                 : (IOperationApplicator<TState, TOperation>) DefaultObjectApplicator;
+                   (IOperationSemantics<TState, TOperation>) DefaultValueTypeApplicator 
+                 : (IOperationSemantics<TState, TOperation>) DefaultObjectApplicator;
 
 
         public Task<TResult> PerformUpdate<TResult>(TOperation operation)
@@ -727,8 +568,7 @@ namespace Orleans.EventSourcing.Transactions
             return PerformOperation<int>(operation, false);
         }
 
-
-        public async Task<TResult> PerformOperation<TResult>(TOperation operation, bool isMixed)
+        private Task<TResult> PerformOperation<TResult>(TOperation operation, bool isMixed)
         {
             if (operation == null) throw new ArgumentNullException(nameof(operation));
 
@@ -742,72 +582,62 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansReadOnlyViolatedException(info.Id);
             }
 
-            
             info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
 
-            await EnterLock(info.TransactionId, info.Priority, recordedaccesses);
-
-            var writeNumber = events.Count + 1;
-
-            var timeStamp = MergeAndReadClock(info.TimeStamp);
-
-            var count = info.RecordWrite(transactionalResource, timeStamp);
-
-            if (writeNumber < count)
-            {
-                throw new OrleansValidationFailedException(info.Id);
-            }
-
-            // record this participant as a TM candidate
-            if (info.TMCandidate != transactionalResource)
-            {
-                int batchsize = CountBatchableOperationsAtTopOfCommitQueue();
-                if (info.TMCandidate == null || batchsize > info.TMBatchSize)
+            return ScheduleOperation<TResult>(info.TransactionId, info.Priority, recordedaccesses, operation, false,
+                new Task<TResult>(() =>
                 {
-                    info.TMCandidate = transactionalResource;
-                    info.TMBatchSize = batchsize;
+                    var timeStamp = MergeAndReadClock(info.TimeStamp);
+
+                    info.RecordWrite(transactionalResource, timeStamp);
+
+                    // record this participant as a TM candidate
+                    if (info.TMCandidate != transactionalResource)
+                    {
+                        int batchsize = CountBatchableOperationsAtTopOfCommitQueue();
+                        if (info.TMCandidate == null || batchsize > info.TMBatchSize)
+                        {
+                            info.TMCandidate = transactionalResource;
+                            info.TMBatchSize = batchsize;
+                        }
+                    }
+
+                    TResult result = default(TResult);
+
+                    try
+                    {
+                        if (isMixed)
+                        {
+                            result = OperationSemantics.Apply<TResult>(cachedCurrentState, operation);
+                        }
+                        else
+                        {
+                            OperationSemantics.Apply(cachedCurrentState, operation);
+                        }
+
+                        return result;
+                    }
+                    finally
+                    {
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} EndWrite {info} {result} {cachedCurrentState}");
+                    }
                 }
-            }
-
-            TResult result = default(TResult);
-
-            if (! isMixed)
-            {
-                events.Add(operation);
-                UpdateCachedCurrentState(operation);
-            }
-            else
-            {
-                var state = GetCachedCurrentState();
-                try
-                {
-                    result = OperationApplicator.Apply<TResult>(state, operation);
-                }
-                catch
-                {
-                    InvalidateCachedCurrentState(); // undo any changes
-                    throw;
-                }
-                events.Add(operation); // skipped if exception in code!
-            }    
-
-            if (logger.IsVerbose2)
-                logger.Verbose2($"{logIdentity} EndWrite #{writeNumber} {info} {cachedCurrentState}");
-
-            return result;
+            ));
         }
 
 
         /// <summary>
         /// Read the current state.
         /// </summary>
-        public async Task<TResult> PerformRead<TResult>(TOperation operation)
+        public Task<TResult> PerformRead<TResult>(TOperation operation)
         {
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
             if (info.IsReadOnly)
             {
-                return OperationApplicator.Apply<TResult>(ReadSnapshot(info), operation);
+                var snapshot = ReadSnapshot(info);
+                return Task.FromResult(OperationSemantics.Apply<TResult>(snapshot, operation));
             }
 
             if (logger.IsVerbose2)
@@ -815,25 +645,27 @@ namespace Orleans.EventSourcing.Transactions
 
             info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
 
-            await EnterLock(info.TransactionId, info.Priority, recordedaccesses);
+            return ScheduleOperation<TResult>(info.TransactionId, info.Priority, recordedaccesses, operation, true,
+                 new Task<TResult>(() =>
+                 {
+                     var timeStamp = MergeAndReadClock(info.TimeStamp);
 
-            var timeStamp = MergeAndReadClock(info.TimeStamp);
+                     info.RecordRead(transactionalResource, timeStamp);
 
-            readCount++;
+                     TResult result = default(TResult);
 
-            var count = info.RecordRead(transactionalResource, timeStamp);
+                     try
+                     {
+                          result = OperationSemantics.Apply<TResult>(cachedCurrentState, operation);
+                     }
+                     finally
+                     {
+                         if (logger.IsVerbose2)
+                             logger.Verbose2($"{logIdentity} EndRead {info} {result} {cachedCurrentState}");
+                     }
 
-            if (readCount < count)
-            {
-                throw new OrleansValidationFailedException(info.Id);
-            }
-
-            var cur =  GetCachedCurrentState();
-
-            if (logger.IsVerbose2)
-                logger.Verbose2($"{logIdentity} EndRead {info} {cur}");
-
-            return OperationApplicator.Apply<TResult>(cur, operation);
+                     return result;
+                 }));
         }
 
         private TState ReadSnapshot(TransactionInfo2 info)
@@ -957,17 +789,8 @@ namespace Orleans.EventSourcing.Transactions
             storageModel = pair.Value;
             storageVersion = pair.Key;
 
-            // abort active transaction
-            if (currentTransaction != null)
-            {
-                if (logger.IsVerbose)
-                    logger.Verbose($"{logIdentity} break-lock on restore {currentTransaction}");
-
-                Rollback();
-            }
-
-            // invalidate cached state  
-            InvalidateCachedCurrentState();
+            // abort active transactions, without waking up waiters
+            AbortExecutingTransactions();
 
             // empty all queues, aborting all entries in the commit queue
             storageQueue = null;
@@ -1016,6 +839,8 @@ namespace Orleans.EventSourcing.Transactions
 
             // clear the problem flag
             problemFlag = Status.Ok;
+
+            WakeUpWaiters();
         }
 
         /// <summary>
@@ -1024,30 +849,24 @@ namespace Orleans.EventSourcing.Transactions
         private void Abort(AbortRequest request)
         {
             // release the lock
-            ExitLockOnAbort(request.TransactionId);
+            Rollback(request.TransactionId);
+
+            WakeUpWaiters();
         }
 
         public async Task Prepare(PrepareRequest request)
         {
-            Status status = Status.Ok;
+            MergeClock(request.TimeStamp);
 
-            // release the lock
-            if (!ExitLockOnPrepare(request.TransactionId, request.TimeStamp))
+            // try to enter commit phase
+            var status = await EnterCommit(request, out var events);
+
+            WakeUpWaiters();
+
+            if (request.AccessCount.Reads + request.AccessCount.Writes <= 0
+             || request.AccessCount.Writes > 0 && request.TransactionManager == null)
             {
-                status = Status.BrokenLock;
-            }
-            else
-            {
-                MergeClock(request.TimeStamp);
-
-                // validate access counts
-                if (this.events.Count != request.AccessCount.Writes
-                    || this.readCount != request.AccessCount.Reads)
-                {
-                    Rollback();
-
-                    status = Status.ValidationFailed;
-                }
+                status = Status.AssertionFailed;
             }
 
             // abort if there were issues
@@ -1071,18 +890,10 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
 
-            // take the list of events out, and reset the read count
-            List<TOperation> events = null;
-            if (this.events.Count > 0)
-            {
-                events = this.events;
-                this.events = new List<TOperation>();
-            }
-            readCount = 0;
-
             if (request.TransactionManager == null)
             {
                 // case 1 --------- it is a read-only transaction
+
                 var promise = new TaskCompletionSource<Status>(TaskCreationOptions.RunContinuationsAsynchronously);
 
                 commitQueue.Add(new ReadEntry<TOperation>()
@@ -1095,7 +906,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 var result = await promise.Task;
 
-                ExitLockAtEnd(request.TimeStamp);
+                //ExitLockAtEnd(request.TimeStamp);
 
                 if (result != Status.Ok)
                     throw new OrleansTransactionCommitException(result);
@@ -1130,15 +941,18 @@ namespace Orleans.EventSourcing.Transactions
                     else
                     {
                         AbortCommits(info.Status, commitQueue.Count - 1);
+
+                        WakeUpWaiters();
                     }
                     unprocessedPreparedMessages.Remove(crequest.TimeStamp);
                 }
+
 
                 storageWorker.Notify();
 
                 var result = await promise.Task;
 
-                ExitLockAtEnd(crequest.TimeStamp);
+                //ExitLockAtEnd(crequest.TimeStamp);
 
                 if (result != Status.Ok)
                     throw new OrleansTransactionCommitException(result);
@@ -1224,6 +1038,8 @@ namespace Orleans.EventSourcing.Transactions
                 else
                 {
                     AbortCommits(message.Status, pos);
+
+                    WakeUpWaiters();
                 }
             }
             else
@@ -1251,8 +1067,6 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-     
-
         public async Task Confirm(ConfirmRequest request)
         {
             // find in queue
@@ -1273,7 +1087,7 @@ namespace Orleans.EventSourcing.Transactions
 
             var result = await remoteEntry.ConfirmationResponsePromise.Task;
 
-            ExitLockAtEnd(request.TimeStamp);
+            //ExitLockAtEnd(request.TimeStamp);
 
             if (result != Status.Ok)
             {
@@ -1291,12 +1105,15 @@ namespace Orleans.EventSourcing.Transactions
 
             AbortCommits(request.Status, pos);
 
-            ExitLockAtEnd(request.TimeStamp);
+            WakeUpWaiters();
+
+            //ExitLockAtEnd(request.TimeStamp);
 
             QueueStorageEvent(new StorageModel2<TState, TOperation>.CancelledEvent()
             {
                 TimeStamp = request.TimeStamp
             });
+
 
             storageWorker.Notify();
         }

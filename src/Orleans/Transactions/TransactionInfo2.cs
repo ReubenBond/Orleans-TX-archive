@@ -114,7 +114,7 @@ namespace Orleans.Transactions
         }
 
 
-        public int RecordRead(ITransactionalResource transactionalResource, DateTime minTime)
+        public void RecordRead(ITransactionalResource transactionalResource, DateTime minTime)
         {
             Participants.TryGetValue(transactionalResource, out var count);
 
@@ -126,11 +126,9 @@ namespace Orleans.Transactions
             {
                 TimeStamp = minTime;
             }
-
-            return count.Reads;
         }
 
-        public int RecordWrite(ITransactionalResource transactionalResource, DateTime minTime)
+        public void RecordWrite(ITransactionalResource transactionalResource, DateTime minTime)
         {
             Participants.TryGetValue(transactionalResource, out var count);
 
@@ -142,8 +140,6 @@ namespace Orleans.Transactions
             {
                 TimeStamp = minTime;
             }
-
-            return count.Writes;
         }
 
         /// <summary>

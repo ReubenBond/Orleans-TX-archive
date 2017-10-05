@@ -25,7 +25,7 @@ namespace Test.TransactionsTests
         // TM algorithm
         public const bool UsePerGrainTM = true;
         public const bool SelectTMByBatchSize = true;
-        public const bool DisableEarlyLockRelease = true;
+        public const bool DisableEarlyLockRelease = false;
 
         public const int MaxCoordinatedTransactions = 8;
     }
