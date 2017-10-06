@@ -300,7 +300,8 @@ namespace Orleans.Runtime
                 if (message.IsTransactionRequired && message.TransactionInfo == null)
                 {
                     // TODO: this should be a configurable parameter
-                    var transactionTimeout = Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(10);
+                    var transactionTimeout = TimeSpan.FromSeconds(10);
+                    //var transactionTimeout = Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(10);
 
                     // Start a new transaction
                     transactionInfo = await this.transactionAgent.StartTransaction(message.IsReadOnly, transactionTimeout);

@@ -73,10 +73,10 @@ namespace Orleans.Transactions
                     return new OrleansCascadingAbortException(TransactionId);
 
                 case Status.BrokenLock:
-                    return new OrleansBrokenTransactionLockException(TransactionId);
+                    return new OrleansBrokenTransactionLockException(TransactionId, "before prepare");
 
                 case Status.LockValidationFailed:
-                    return new OrleansBrokenTransactionLockException(TransactionId);
+                    return new OrleansBrokenTransactionLockException(TransactionId, "when validating accesses during prepare");
 
                 default:
                     return new OrleansTransactionInDoubtException(TransactionId, $"failure during transaction commit, status={Status}");

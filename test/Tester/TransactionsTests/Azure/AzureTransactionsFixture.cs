@@ -26,6 +26,16 @@ namespace Tester.TransactionsTests.Azure
             if (TransactionTestConstants.UsePerGrainTM)
                 options.ClusterConfiguration.UsePerGrainTM(TransactionTestConstants.SelectTMByBatchSize, TransactionTestConstants.DisableEarlyLockRelease);
 
+            // below, turn on extra verbose logging as needed
+            // when debugging failing tests
+            // to see all the details about transactional reads, writes, and contexts
+            foreach (var o in options.ClusterConfiguration.Overrides)
+            {
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("SingleStateTransactionalGrain.TransactionalState", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("JournaledState", Severity.Verbose2));
+                o.Value.TraceLevelOverrides.Add(new Tuple<string, Severity>("TransactionAgent", Severity.Verbose2));
+            }
+
 
             return new TestCluster(options);
         }

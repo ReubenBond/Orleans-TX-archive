@@ -45,13 +45,24 @@ namespace Orleans.EventSourcing.Transactions
         private Logger logger;
         private string logIdentity;
 
-        private TimeSpan TransactionTimeout => Debugger.IsAttached ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(20);
-        private TimeSpan RemoteTransactionPingFrequency => TimeSpan.FromSeconds(60);
 
-        private TimeSpan LockTimeout => TimeSpan.FromSeconds(10); //Debugger.IsAttached ? TimeSpan.FromMinutes(30) : TimeSpan.FromSeconds(20);
+        private TimeSpan DebuggerAllowance = TimeSpan.FromTicks(0); //  Debugger.IsAttached ? TimeSpan.FromMinutes(5)
+
+        // max time the TM will wait for prepare phase to complete
+        private TimeSpan PrepareTimeout => TimeSpan.FromSeconds(20) + DebuggerAllowance;
+
+        // max time a group can occupy the lock
+        private TimeSpan LockTimeout => TimeSpan.FromSeconds(8) + DebuggerAllowance;
+
+        // max time a transaction will wait for the lock to become available
+        private TimeSpan LockAcquireTimeout => TimeSpan.FromSeconds(10) + DebuggerAllowance;
+
+
+        private TimeSpan RemoteTransactionPingFrequency => TimeSpan.FromSeconds(60);
         private static TimeSpan ConfirmationRetryDelay => TimeSpan.FromSeconds(30);
         private static int ConfirmationRetryLimit => 3;
 
+  
         // the queues handling the various stages
         private CommitQueue<TOperation> commitQueue;
         private List<StorageModel2<TState, TOperation>.IEvent> storageQueue;
@@ -256,7 +267,7 @@ namespace Orleans.EventSourcing.Transactions
                     if (bottom is LocalCommitEntry<TOperation> localEntry)
                     {
                         // check for timeout periodically
-                        if (localEntry.WaitingSince + TransactionTimeout <= now)
+                        if (localEntry.WaitingSince + PrepareTimeout <= now)
                         {
                             AbortCommits(Status.PrepareTimeout);
 
@@ -264,7 +275,7 @@ namespace Orleans.EventSourcing.Transactions
                         }
                         else
                         {
-                            nextcheck = localEntry.WaitingSince + TransactionTimeout;
+                            nextcheck = localEntry.WaitingSince + PrepareTimeout;
 
                             if (logger.IsVerbose2)
                                 logger.Verbose2($"{logIdentity} {commitQueue.Count} waiting on: LocalCommitEntry {localEntry.TimeStamp:o} WaitCount={localEntry.WaitCount}");
@@ -483,7 +494,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             commitQueue.RemoveFromBack(commitQueue.Count - from);
 
-            AbortExecutingTransactions();
+            AbortExecutingTransactions("due to cascading abort");
         }
 
         private void AbortRemoteEntry(RemoteCommitEntry<TOperation> remoteEntry, Status status)
@@ -587,6 +598,12 @@ namespace Orleans.EventSourcing.Transactions
             return ScheduleOperation<TResult>(info.TransactionId, info.Priority, recordedaccesses, operation, false,
                 new Task<TResult>(() =>
                 {
+                    // check if we expired while waiting
+                    if (!currentGroup.ContainsKey(info.TransactionId))
+                    {
+                        throw new OrleansTransactionLockAcquireTimeoutException(info.TransactionId.ToString());
+                    }
+
                     var timeStamp = MergeAndReadClock(info.TimeStamp);
 
                     info.RecordWrite(transactionalResource, timeStamp);
@@ -648,6 +665,12 @@ namespace Orleans.EventSourcing.Transactions
             return ScheduleOperation<TResult>(info.TransactionId, info.Priority, recordedaccesses, operation, true,
                  new Task<TResult>(() =>
                  {
+                     // check if we expired while waiting
+                     if (!currentGroup.ContainsKey(info.TransactionId))
+                     {
+                         throw new OrleansTransactionLockAcquireTimeoutException(info.TransactionId.ToString());
+                     }
+
                      var timeStamp = MergeAndReadClock(info.TimeStamp);
 
                      info.RecordRead(transactionalResource, timeStamp);
@@ -790,7 +813,7 @@ namespace Orleans.EventSourcing.Transactions
             storageVersion = pair.Key;
 
             // abort active transactions, without waking up waiters
-            AbortExecutingTransactions();
+            AbortExecutingTransactions("due to restore");
 
             // empty all queues, aborting all entries in the commit queue
             storageQueue = null;
@@ -849,7 +872,7 @@ namespace Orleans.EventSourcing.Transactions
         private void Abort(AbortRequest request)
         {
             // release the lock
-            Rollback(request.TransactionId);
+            Rollback(request.TransactionId, "abort message from TA");
 
             WakeUpWaiters();
         }
@@ -860,14 +883,6 @@ namespace Orleans.EventSourcing.Transactions
 
             // try to enter commit phase
             var status = await EnterCommit(request, out var events);
-
-            WakeUpWaiters();
-
-            if (request.AccessCount.Reads + request.AccessCount.Writes <= 0
-             || request.AccessCount.Writes > 0 && request.TransactionManager == null)
-            {
-                status = Status.AssertionFailed;
-            }
 
             // abort if there were issues
             if (status != Status.Ok)
@@ -902,7 +917,9 @@ namespace Orleans.EventSourcing.Transactions
                     TimeStamp = request.TimeStamp,
                     Events = null
                 });
+
                 storageWorker.Notify();
+                WakeUpWaiters();
 
                 var result = await promise.Task;
 
@@ -947,8 +964,8 @@ namespace Orleans.EventSourcing.Transactions
                     unprocessedPreparedMessages.Remove(crequest.TimeStamp);
                 }
 
-
                 storageWorker.Notify();
+                WakeUpWaiters();
 
                 var result = await promise.Task;
 
@@ -1017,6 +1034,7 @@ namespace Orleans.EventSourcing.Transactions
                 });
 
                 storageWorker.Notify();
+                WakeUpWaiters();
             }
         }
 

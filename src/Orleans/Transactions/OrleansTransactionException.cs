@@ -151,7 +151,8 @@ namespace Orleans.Transactions
     [Serializable]
     public class OrleansBrokenTransactionLockException : OrleansTransactionAbortedException
     {
-        public OrleansBrokenTransactionLockException(string transactionId) : base(transactionId)
+        public OrleansBrokenTransactionLockException(string transactionId, string situation) 
+            : base(transactionId, $"Transaction {transactionId} Aborted because a broken lock was detected, {situation}")
         {
         }
 
@@ -164,12 +165,33 @@ namespace Orleans.Transactions
     }
 
     /// <summary>
-    /// Signifies that the executing transaction has aborted because it could not upgrade the lcok
+    /// Signifies that the executing transaction has aborted because it could not acquire some lock in time
+    /// </summary>
+    [Serializable]
+    public class OrleansTransactionLockAcquireTimeoutException : OrleansTransactionAbortedException
+    {
+        public OrleansTransactionLockAcquireTimeoutException(string transactionId)
+            : base(transactionId, $"Transaction {transactionId} Aborted because some lock could not be acquired within the transaction timeout limit")
+        {
+        }
+
+#if !NETSTANDARD
+        public OrleansTransactionLockAcquireTimeoutException(SerializationInfo info, StreamingContext context)
+            : base(info, context)
+        {
+        }
+#endif
+    }
+
+
+    /// <summary>
+    /// Signifies that the executing transaction has aborted because it could not upgrade some lock
     /// </summary>
     [Serializable]
     public class OrleansTransactionLockUpgradeException : OrleansTransactionAbortedException
     {
-        public OrleansTransactionLockUpgradeException(string transactionId) : base(transactionId)
+        public OrleansTransactionLockUpgradeException(string transactionId) :
+            base(transactionId, $"Transaction {transactionId} Aborted because it could not upgrade a lock, because of a higher-priority conflicting transaction")
         {
         }
 
@@ -187,7 +209,8 @@ namespace Orleans.Transactions
     [Serializable]
     public class OrleansTransactionPrepareTimeoutException : OrleansTransactionAbortedException
     {
-        public OrleansTransactionPrepareTimeoutException(string transactionId) : base(transactionId)
+        public OrleansTransactionPrepareTimeoutException(string transactionId)
+            : base(transactionId, $"Transaction {transactionId} Aborted because the prepare phase did not complete within the timeout limit")
         {
         }
 
@@ -198,8 +221,6 @@ namespace Orleans.Transactions
         }
 #endif
     }
-
-
 
     /// <summary>
     /// Signifies that the executing transaction has aborted because a dependent transaction aborted.

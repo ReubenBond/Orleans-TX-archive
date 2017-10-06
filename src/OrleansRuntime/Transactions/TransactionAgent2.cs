@@ -64,12 +64,20 @@ namespace Orleans.Transactions
 
             if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} prepare {transactionInfo}");
 
-            var writeParticipants = transactionInfo.Participants
-                .Where(kvp => kvp.Value.Writes != 0)
-                .Select(kvp => kvp.Key)
-                .ToList();
+            List<ITransactionalResource> writeParticipants = null;
+            foreach (var p in transactionInfo.Participants)
+            {
+                if (p.Value.Writes > 0)
+                {
+                    if (writeParticipants == null)
+                    {
+                        writeParticipants = new List<ITransactionalResource>();
+                    }
+                    writeParticipants.Add(p.Key);
+                }
+            }          
 
-            if (writeParticipants.Count == 0)
+            if (writeParticipants == null)
             {
                 await CommitReadOnlyTransaction(transactionInfo);
             }
@@ -81,7 +89,7 @@ namespace Orleans.Transactions
 
         private async Task CommitReadOnlyTransaction(TransactionInfo2 transactionInfo)
         {
-            var participants = transactionInfo.Participants.Keys.ToList();
+            var participants = transactionInfo.Participants;
 
             var tasks = new List<Task>();
             foreach (var p in participants)
@@ -91,9 +99,9 @@ namespace Orleans.Transactions
                     TimeStamp = transactionInfo.TimeStamp,
                     TransactionId = transactionInfo.TransactionId,
                     TransactionManager = null,
-                    AccessCount = transactionInfo.Participants[p]
+                    AccessCount = p.Value,
                 };           
-                tasks.Add(p.HandleRpc(prepareRequest));
+                tasks.Add(p.Key.HandleRpc(prepareRequest));
             }
             transactionInfo.PrepareMessagesSent = true;
 
@@ -127,31 +135,31 @@ namespace Orleans.Transactions
         private async Task CommitReadWriteTransaction(TransactionInfo2 transactionInfo, List<ITransactionalResource> writeParticipants)
         {
             var tm = selectTMByBatchSize ? transactionInfo.TMCandidate : writeParticipants[0];
-            var participants = transactionInfo.Participants.Keys.ToList();
+            var participants = transactionInfo.Participants;
 
             Task tmPrepareAndCommitTask = null;
             foreach (var p in participants)
             {
-                if (p.Equals(tm))
+                if (p.Key.Equals(tm))
                 {
-                    tmPrepareAndCommitTask = p.HandleRpc(new CommitRequest()
+                    tmPrepareAndCommitTask = p.Key.HandleRpc(new CommitRequest()
                     {
                         TimeStamp = transactionInfo.TimeStamp,
                         TransactionId = transactionInfo.TransactionId,
                         TransactionManager = tm,
-                        AccessCount = transactionInfo.Participants[p],
+                        AccessCount = p.Value,
                         TotalParticipants = participants.Count,
-                        WriteParticipants = writeParticipants
+                        WriteParticipants = writeParticipants,
                     });
                 }
                 else
                 {
-                    await p.HandleOneWay(new PrepareRequest()
+                    await p.Key.HandleOneWay(new PrepareRequest()
                     {
                         TimeStamp = transactionInfo.TimeStamp,
                         TransactionId = transactionInfo.TransactionId,
                         TransactionManager = tm,
-                        AccessCount = transactionInfo.Participants[p],
+                        AccessCount = p.Value,
                     }); // returns immediately
                 }
             }

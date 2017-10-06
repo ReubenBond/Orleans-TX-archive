@@ -37,7 +37,8 @@ namespace Orleans.EventSourcing.Transactions
         {
             public List<TOperation> Events;
             public DateTime Priority;
-
+            public DateTime Deadline;
+            
             public void AddRead(TOperation op) {
                 this.Add(op);
             }
@@ -191,7 +192,7 @@ namespace Orleans.EventSourcing.Transactions
                 // check if we lost some reads or writes already
                 if (counter.Reads > record.NumberReads || counter.Writes > record.NumberWrites)
                 {
-                    throw new OrleansBrokenTransactionLockException(transactionId.ToString());
+                    throw new OrleansBrokenTransactionLockException(transactionId.ToString(), "when re-entering lock");
                 }
 
                 // check if the operation conflicts with other transactions in the group
@@ -208,7 +209,7 @@ namespace Orleans.EventSourcing.Transactions
 
                         foreach(var r in conflicts)
                         {
-                            Rollback(r);
+                            Rollback(r, "wait-die on conflict");
                         }
                     }
                 }
@@ -218,7 +219,7 @@ namespace Orleans.EventSourcing.Transactions
                 // check if we were supposed to already hold this lock
                 if (counter.Reads + counter.Writes > 0)
                 {
-                    throw new OrleansBrokenTransactionLockException(transactionId.ToString());
+                    throw new OrleansBrokenTransactionLockException(transactionId.ToString(), "when trying to re-enter lock");
                 }
 
                 // if this is a freshly created group, and already current, start a lock timeout
@@ -228,7 +229,10 @@ namespace Orleans.EventSourcing.Transactions
                 }
 
                 // create a new record for this transaction
-                record = new Record() { Priority = priority };
+                record = new Record() {
+                    Priority = priority,
+                    Deadline = DateTime.UtcNow + LockAcquireTimeout
+                };
 
                 group.Add(transactionId, record);
                 group.FillCount++;
@@ -251,9 +255,15 @@ namespace Orleans.EventSourcing.Transactions
                     group.Tasks = new List<Task>();
 
                 group.Tasks.Add(task);
+
+                if (logger.IsVerbose2)
+                    logger.Verbose2($"{logIdentity} enter-lock-queue {transactionId}");
             }
             else
             {
+                if (logger.IsVerbose2)
+                    logger.Verbose2($"{logIdentity} enter-lock {transactionId}");
+
                 // make sure we have a current cached state
                 if (cachedCurrentState == null)
                 {
@@ -285,13 +295,13 @@ namespace Orleans.EventSourcing.Transactions
             if (record.NumberReads != request.AccessCount.Reads
                    || record.NumberWrites != request.AccessCount.Writes)
             {
-                Rollback(request.TransactionId, "validation failed");
+                Rollback(request.TransactionId, "access count mismatch on prepare");
 
                 return Task.FromResult(Status.LockValidationFailed);
             }
 
             if (logger.IsVerbose)
-                logger.Verbose($"{logIdentity} early lock-release {request.TransactionId} {request.TimeStamp:o}");
+                logger.Verbose($"{logIdentity} release-lock {request.TransactionId} {request.TimeStamp:o}");
 
             currentGroup.Remove(request.TransactionId);
 
@@ -299,12 +309,14 @@ namespace Orleans.EventSourcing.Transactions
 
             return okTask;
         }
- 
+
 
         private void WakeUpWaiters()
         {
             if (currentGroup == null || currentGroup.Count != 0)
                 return;
+
+            var now = DateTime.UtcNow;
 
             do
             {
@@ -313,23 +325,57 @@ namespace Orleans.EventSourcing.Transactions
                 if (currentGroup == null)
                     return;
 
+                // discard expired waiters that have no chance to succeed
+                // because they have been waiting for the lock for a longer timespan than the 
+                // total transaction timeout
+                List<Guid> expiredWaiters = null;
+                foreach (var kvp in currentGroup)
+                {
+                    if (now > kvp.Value.Deadline)
+                    {
+                        if (expiredWaiters == null)
+                            expiredWaiters = new List<Guid>();
+                        expiredWaiters.Add(kvp.Key);
+
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} expire-lock-waiter {kvp.Key}");
+                    }
+                    else
+                    {
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} enter-lock {kvp.Key}");
+                    }
+                }
+
+                if (expiredWaiters != null)
+                {
+                    foreach (var guid in expiredWaiters)
+                    {
+                        currentGroup.Remove(guid);
+                    }
+                }
+
+                // execute all the waiting tasks
+                if (currentGroup.Tasks != null)
+                {
+                    // make sure we have a current cached state
+                    if (cachedCurrentState == null)
+                    {
+                        cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EventsInCommitQueue());
+                    }
+
+                    foreach (var t in currentGroup.Tasks)
+                    {
+                        t.RunSynchronously();
+                    }
+                }
+
+                // if there is no one left, keep going to the next group
+
             } while (currentGroup.Count == 0);
 
-            // execute all the waiting tasks
-            if (currentGroup.Tasks != null)
-            {
-                // make sure we have a current cached state
-                if (cachedCurrentState == null)
-                {
-                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EventsInCommitQueue());
-                }
 
-                foreach (var t in currentGroup.Tasks)
-                {
-                    t.RunSynchronously();
-                }
-            }
-
+            // start a timeout for the lock
             LockBreaker(currentGroup).Ignore();
         }
 
@@ -343,26 +389,30 @@ namespace Orleans.EventSourcing.Transactions
 
                 logger.Warn(555, $"{logIdentity} break-lock timeout for {group.Count} transactions {txlist}");
 
-                AbortExecutingTransactions();
+                AbortExecutingTransactions("after lock timeout");
 
                 WakeUpWaiters();
             }
         }
 
         // aborts all executing transactions
-        private void AbortExecutingTransactions()
+        private void AbortExecutingTransactions(string indication)
         {
-
             cachedCurrentState = null;
 
             if (currentGroup != null)
             {
+
+                if (logger.IsVerbose2)
+                    foreach(var kvp in currentGroup)
+                        logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {kvp.Key}");
+
                 currentGroup.Clear();
             }
         }
 
         // aborts transaction, if still active
-        private void Rollback(Guid guid, string warning = null)
+        private void Rollback(Guid guid, string indication)
         {
             // no-op if the transaction never happened or already rolled back
             if (currentGroup == null || !currentGroup.TryGetValue(guid, out var record))
@@ -370,10 +420,8 @@ namespace Orleans.EventSourcing.Transactions
                 return;
             }
 
-            if (warning != null)
-            {
-                logger.Warn(555, $"{logIdentity} break-lock {warning} for transaction {guid}");
-            }
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {guid}");
 
             // remove record for this transaction
             currentGroup.Remove(guid);
