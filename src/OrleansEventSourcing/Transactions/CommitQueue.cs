@@ -8,76 +8,9 @@ using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
-
-
-    internal abstract class CommitQueueEntry<E>
-    {
-        public DateTime TimeStamp;
-        public List<E> Events;
-
-        public abstract bool ReadyToBatch { get; }
-        public abstract bool IsReadOnly { get; }
-        public abstract bool Batchable { get; }
-    }
-
-    internal class RemoteCommitEntry<E> : CommitQueueEntry<E>
-    {
-        public ITransactionalResource TransactionManager;
-        public DateTime? LastSent;
-        public bool PrepareIsPersisted;
-        public TaskCompletionSource<Status> ConfirmationResponsePromise;
-
-
-        public override bool ReadyToBatch => 
-            (ConfirmationResponsePromise != null)           // TM has sent confirm and is waiting for response
-            || (Events == null && LastSent.HasValue);       // this participant did not write and finished prepare
-        public override bool IsReadOnly => Events == null;
-        public override bool Batchable => Events == null;
-
-        public override string ToString()
-        {
-            return $"RCE pip={PrepareIsPersisted} ls={LastSent.HasValue} ro={IsReadOnly} rtb={ReadyToBatch}";
-        }
-    }
-
-    internal class LocalCommitEntry<E> : CommitQueueEntry<E>
-    {
-        public List<ITransactionalResource> WriteParticipants;
-        public int WaitCount;
-        public DateTime WaitingSince;
-        public TaskCompletionSource<Status> Promise;
-
-        public override bool ReadyToBatch => WaitCount == 0;
-        public override bool IsReadOnly => false;
-        public override bool Batchable => true;
-
-        public override string ToString()
-        {
-            return $"LCE wc={WaitCount} rtb={ReadyToBatch}";
-        }
-
-    }
-
-    internal class ReadEntry<E> : CommitQueueEntry<E>
-    {
-        public TaskCompletionSource<Status> Promise;
-
-        public override bool ReadyToBatch => true;
-        public override bool IsReadOnly => true;
-        public override bool Batchable => true;
-
-        public override string ToString()
-        {
-            return $"RCE";
-        }
-
-    }
-
-
-
     internal struct CommitQueue<E>
     {
-        private CommitQueueEntry<E>[] buffer;
+        private Record<E>[] buffer;
         private int count;
         private int pos;
 
@@ -86,7 +19,7 @@ namespace Orleans.EventSourcing.Transactions
         public int Count { get { return count; } }
 
         // Indexer to provide read/write access to the file.
-        public CommitQueueEntry<E> this[int index]
+        public Record<E> this[int index]
         {
             get
             {
@@ -97,7 +30,7 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public IEnumerable<CommitQueueEntry<E>> Elements
+        public IEnumerable<Record<E>> Elements
         {
             get
             {
@@ -109,23 +42,23 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public void Add(CommitQueueEntry<E> entry)
+        public void Add(Record<E> entry)
         {
             // ensure we have room
             if (buffer == null)
             {
-                buffer = new CommitQueueEntry<E>[defaultCapacity];
+                buffer = new Record<E>[defaultCapacity];
             }
             else if (count == buffer.Length)
             {
-                var newbuffer = new CommitQueueEntry<E>[buffer.Length * 2];
+                var newbuffer = new Record<E>[buffer.Length * 2];
                 Array.Copy(buffer, pos, newbuffer, 0, buffer.Length - pos);
                 Array.Copy(buffer, 0, newbuffer, buffer.Length - pos, pos);
                 buffer = newbuffer;
                 pos = 0;
             }
 
-            if (count > 0 && buffer[(pos + count - 1) % buffer.Length].TimeStamp >= entry.TimeStamp)
+            if (count > 0 && buffer[(pos + count - 1) % buffer.Length].Timestamp >= entry.Timestamp)
                 throw new ArgumentException("elements must be added in timestamp order", nameof(entry));
 
             // add the element
@@ -175,7 +108,7 @@ namespace Orleans.EventSourcing.Transactions
             while (left < right)
             {
                 int mid = (left + right) / 2;
-                var midkey = buffer[(pos + mid) % buffer.Length].TimeStamp;
+                var midkey = buffer[(pos + mid) % buffer.Length].Timestamp;
                 if (midkey < key)
                 {
                     left = mid + 1;

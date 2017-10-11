@@ -10,8 +10,6 @@ using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
-
-
     public partial class TransactionalJournaledState2<TState, TOperation> :
           ITransactionalResource,
           ITransactionalJournaledState2<TState, TOperation>,
@@ -21,39 +19,137 @@ namespace Orleans.EventSourcing.Transactions
 
           where TState : class, new()
     {
+        // the linked list of lock groups
+        // the head is the group that is currently holding the lock
         private LockGroup currentGroup = null;
-
         private const int maxGroupSize = 20;
 
+        // min blocker is the tx with the lowest timestamp that is blocking a tx that wants to exit lock
+        // if this is null, there are no blocked releases
+        private Guid? minReleaseBlocker;
+        private DateTime minReleaseBlockerTimestamp = DateTime.MaxValue;
+
         // group of non-conflicting transactions collectively acquiring/releasing the lock
-        private class LockGroup : Dictionary<Guid, Record>
+        private class LockGroup : Dictionary<Guid, Record<TOperation>>
         {
             public int FillCount;
             public List<Task> Tasks; // the tasks for executing the waiting operations
             public LockGroup Next; // queued-up transactions waiting to acquire lock
         }
 
-        private class Record : List<TOperation>
+      
+        // transactions cannot release the lock out of timestamp order
+        private bool MayReleaseLock(Guid guid, Record<TOperation> record)
         {
-            public List<TOperation> Events;
-            public DateTime Priority;
-            public DateTime Deadline;
-            
-            public void AddRead(TOperation op) {
-                this.Add(op);
-            }
-            public void AddWrite(TOperation op) {
-                if (Events == null) Events = new List<TOperation>(1);
-                Events.Add(op);
+            if (currentGroup.Count == 1)
+            {
+                return true; // we are the only one here, no problem with timestamp ordering
             }
 
-            public IEnumerable<TOperation> Reads => this;
-            public IEnumerable<TOperation> Writes => Events ?? Enumerable.Empty<TOperation>();
+            if (minReleaseBlocker == null) // there currently no blocked releases
+            {
+                // see if this transaction is blocked by any of the active transactions 
+                foreach (var kvp in currentGroup)
+                {
+                    if (kvp.Value.Timestamp < record.Timestamp
+                        && minReleaseBlockerTimestamp > kvp.Value.Timestamp)
+                    {
+                        minReleaseBlocker = kvp.Key;
+                        minReleaseBlockerTimestamp = kvp.Value.Timestamp;
+                    }
+                }
+            }
 
-            public int NumberReads => this.Count;
-            public int NumberWrites => Events == null ? 0 : Events.Count;
+            return minReleaseBlocker == null || minReleaseBlocker == guid; // we do not block ourselves
+        }
 
-            public Record() : base(1) { }
+        private void ExitFromLock(Guid guid, Record<TOperation> record)
+        {
+            currentGroup.Remove(guid);
+
+            if (logger.IsVerbose)
+                logger.Verbose($"{logIdentity} release-lock {guid} {record.Timestamp:o}");
+        }
+
+        private bool CascadingLockExits(out List<KeyValuePair<Guid, Record<TOperation>>> released)
+        {
+            released = null;
+
+            if (minReleaseBlocker.HasValue
+                && (currentGroup.TryGetValue(minReleaseBlocker.Value, out var record)
+                        && record.Timestamp == minReleaseBlockerTimestamp))
+            {
+                return false; // situation is unchanged, so nobody can be released
+            }
+
+            // find minimum non-ready entry
+            Guid? min = null;
+            DateTime minTimestamp = DateTime.MaxValue;
+            foreach (var kvp in currentGroup)
+            {
+                if (kvp.Value.Role == CommitRole.NotYetDetermined) // has not received commit from TA
+                {
+                    if (minTimestamp > kvp.Value.Timestamp)
+                    {
+                        min = kvp.Key;
+                        minTimestamp = kvp.Value.Timestamp;
+                    }
+                }
+            }
+
+            // find blocked or released entries
+            bool foundBlocked = false;
+            foreach (var kvp in currentGroup)
+            {
+                if (kvp.Value.Role != CommitRole.NotYetDetermined) // ready to commit
+                {
+                    if (kvp.Value.Timestamp > minTimestamp)
+                    {
+                        foundBlocked = true;
+                    }
+                    else
+                    {
+                        if (released == null)
+                        {
+                            released = new List<KeyValuePair<Guid, Record<TOperation>>>();
+                        }
+                        released.Add(kvp);
+                    }
+                }
+            }
+
+            // record the new min and a min-blocker, if it has blocked someone
+            if (!foundBlocked)
+            {
+                minReleaseBlocker = null;
+                minReleaseBlockerTimestamp = DateTime.MaxValue;
+            }
+            else
+            {
+                minReleaseBlocker = min;
+                minReleaseBlockerTimestamp = minTimestamp;
+            }
+
+            if (released == null)
+            {
+                return false;
+            }
+            else
+            {
+                // we are releasing some locks
+                if (released != null)
+                {
+                    foreach (var kvp in released)
+                    {
+                        currentGroup.Remove(kvp.Key);
+
+                        if (logger.IsVerbose)
+                            logger.Verbose($"{logIdentity} release-lock {kvp.Key} {kvp.Value.Timestamp:o}");
+                    }
+                }
+
+                return true;
+            }
         }
 
         private bool HasConflict(TOperation operation, bool isRead, DateTime priority, Guid transactionId, LockGroup group, out bool resolvable)
@@ -135,7 +231,7 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private bool Find(Guid guid, TOperation operation, bool isRead, out LockGroup group, out Record record)
+        private bool Find(Guid guid, TOperation operation, bool isRead, out LockGroup group, out Record<TOperation> record)
         {
             if (currentGroup == null)
             {
@@ -179,11 +275,10 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
         }
-    
 
         // blocks until the given operation for this transaction can be executed.
-        private Task<TResult> ScheduleOperation<TResult>(Guid transactionId, DateTime priority,
-                                   AccessCounter counter, TOperation operation, bool isRead, 
+        private Task<TResult> EnterLock<TResult>(Guid transactionId, DateTime priority,
+                                   AccessCounter counter, TOperation operation, bool isRead,
                                    Task<TResult> task)
         {
             // search active transactions
@@ -207,9 +302,14 @@ namespace Orleans.EventSourcing.Transactions
                         // rollback all conflicts
                         var conflicts = Conflicts(operation, transactionId, group).ToList();
 
-                        foreach(var r in conflicts)
+                        if (conflicts.Count > 0)
                         {
-                            Rollback(r, "wait-die on conflict");
+                            foreach (var r in conflicts)
+                            {
+                                Rollback(r, "wait-die on conflict");
+                            }
+
+                            WakeUpWaiters();
                         }
                     }
                 }
@@ -229,7 +329,8 @@ namespace Orleans.EventSourcing.Transactions
                 }
 
                 // create a new record for this transaction
-                record = new Record() {
+                record = new Record<TOperation>()
+                {
                     Priority = priority,
                     Deadline = DateTime.UtcNow + LockAcquireTimeout
                 };
@@ -279,55 +380,71 @@ namespace Orleans.EventSourcing.Transactions
 
         private static readonly Task<Status> okTask = Task.FromResult(Status.Ok);
 
-        // blocks until the this transaction can enter the commit queue
-        private Task<Status> EnterCommit(PrepareRequest request, out List<TOperation> writes)
+        private bool ValidateLock(PrepareRequest request, out Status status, out Record<TOperation> record)
         {
-            writes = null;
-            Record record;
-
-            // check if we still have the lock
             if (currentGroup == null || !currentGroup.TryGetValue(request.TransactionId, out record))
             {
-                return Task.FromResult(Status.BrokenLock);
+                record = new Record<TOperation>();
+                status = Status.BrokenLock;
+                return false;
             }
-
-            // check if the read and write count matches up
-            if (record.NumberReads != request.AccessCount.Reads
+            else if (record.NumberReads != request.AccessCount.Reads
                    || record.NumberWrites != request.AccessCount.Writes)
             {
                 Rollback(request.TransactionId, "access count mismatch on prepare");
 
-                return Task.FromResult(Status.LockValidationFailed);
+                status = Status.LockValidationFailed;
+                return false;
             }
-
-            if (logger.IsVerbose)
-                logger.Verbose($"{logIdentity} release-lock {request.TransactionId} {request.TimeStamp:o}");
-
-            currentGroup.Remove(request.TransactionId);
-
-            writes = record.Events;
-
-            return okTask;
+            else
+            {
+                status = Status.Ok;
+                return true;
+            }
         }
 
-
+        // called whenever the lock group has shrunk, and may thereby allow
+        // waiting lock groups to enter the lock, or prepared records to exit the lock
         private void WakeUpWaiters()
         {
-            if (currentGroup == null || currentGroup.Count != 0)
-                return;
-
-            var now = DateTime.UtcNow;
-
-            do
+            if (currentGroup == null)
             {
+                return;
+            }
+
+            repeat:
+
+            if (currentGroup.Count != 0)
+            {
+                if (CascadingLockExits(out var released))
+                {
+                    foreach (var kvp in released)
+                    {
+                        EnqueueCommit(kvp.Value);
+                    }
+
+                    storageWorker.Notify();
+                }
+            }
+
+            if (currentGroup.Count == 0)
+            {
+                // the lock is empty, a new group can enter
+
                 currentGroup = currentGroup.Next;
 
                 if (currentGroup == null)
+                {
                     return;
+                }
+
+                if (logger.IsVerbose2)
+                    logger.Verbose2($"{logIdentity} lock groupsize={currentGroup.Count}");
 
                 // discard expired waiters that have no chance to succeed
                 // because they have been waiting for the lock for a longer timespan than the 
                 // total transaction timeout
+                var now = DateTime.UtcNow;
                 List<Guid> expiredWaiters = null;
                 foreach (var kvp in currentGroup)
                 {
@@ -355,7 +472,7 @@ namespace Orleans.EventSourcing.Transactions
                     }
                 }
 
-                // execute all the waiting tasks
+                // execute all the read and update tasks
                 if (currentGroup.Tasks != null)
                 {
                     // make sure we have a current cached state
@@ -370,19 +487,19 @@ namespace Orleans.EventSourcing.Transactions
                     }
                 }
 
-                // if there is no one left, keep going to the next group
+                // start a timeout for the lock
+                LockBreaker(currentGroup).Ignore();
 
-            } while (currentGroup.Count == 0);
-
-
-            // start a timeout for the lock
-            LockBreaker(currentGroup).Ignore();
+                goto repeat;
+            }
         }
 
         private async Task LockBreaker(LockGroup group)
         {
             await Task.Delay(LockTimeout);
 
+            // if the lock is still held by this group, expire it:
+            // abort all transactions in the group
             if (currentGroup == group)
             {
                 var txlist = string.Join(",", group.Keys.Select(g => g.ToString()));
@@ -402,14 +519,19 @@ namespace Orleans.EventSourcing.Transactions
 
             if (currentGroup != null)
             {
-
-                if (logger.IsVerbose2)
-                    foreach(var kvp in currentGroup)
+                foreach (var kvp in currentGroup)
+                {
+                    if (logger.IsVerbose2)
                         logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {kvp.Key}");
+
+                    NotifyOfAbort(kvp.Value, Status.BrokenLock);
+                }
 
                 currentGroup.Clear();
             }
         }
+
+
 
         // aborts transaction, if still active
         private void Rollback(Guid guid, string indication)
@@ -423,6 +545,9 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {guid}");
 
+            // notify remote listeners
+            NotifyOfAbort(record, Status.BrokenLock);
+
             // remove record for this transaction
             currentGroup.Remove(guid);
 
@@ -430,11 +555,11 @@ namespace Orleans.EventSourcing.Transactions
             if (record.NumberWrites > 0)
             {
                 cachedCurrentState = null;
-            }         
+            }
         }
 
-    
+
     }
 
-     
+
 }

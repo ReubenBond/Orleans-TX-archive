@@ -81,8 +81,8 @@ namespace Orleans.Transactions
         [Immutable]
         internal sealed class TransactionalResourceExtensionWrapper : ITransactionalResource
         {
-            private readonly ITransactionalExtension extension;
-            private readonly string resourceId;
+            public ITransactionalExtension extension { get; set; }
+            public string resourceId { get; set; }
 
             public TransactionalResourceExtensionWrapper(ITransactionalExtension transactionalExtension, string resourceId)
             {

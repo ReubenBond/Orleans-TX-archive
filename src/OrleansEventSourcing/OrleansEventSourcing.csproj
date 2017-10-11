@@ -68,7 +68,7 @@
     <Compile Include="StateStorage\LogViewAdaptor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Transactions\CommitQueue.cs" />
-    <Compile Include="Transactions\ConcurrencyControl.cs" />
+    <Compile Include="Transactions\GroupLock.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
     <Compile Include="Transactions\IOperationSemantics.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
@@ -80,6 +80,7 @@
     <Compile Include="Transactions\TransactionalJournalingConstants.cs" />
     <Compile Include="Transactions\TransactionalStorageModel.cs" />
     <Compile Include="Transactions\TransactionalStorageModel2.cs" />
+    <Compile Include="Transactions\TransactionRecord.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="project.json" />
