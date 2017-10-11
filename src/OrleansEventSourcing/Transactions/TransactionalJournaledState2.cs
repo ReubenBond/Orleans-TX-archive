@@ -47,7 +47,8 @@ namespace Orleans.EventSourcing.Transactions
         private string logIdentity;
 
 
-        private TimeSpan DebuggerAllowance = TimeSpan.FromTicks(0); //  Debugger.IsAttached ? TimeSpan.FromMinutes(5)
+        //private TimeSpan DebuggerAllowance = Debugger.IsAttached ? TimeSpan.FromMinutes(5) : TimeSpan.FromTicks(0);
+        private TimeSpan DebuggerAllowance = TimeSpan.FromTicks(0);
 
         // max time the TM will wait for prepare phase to complete
         private TimeSpan PrepareTimeout => TimeSpan.FromSeconds(20) + DebuggerAllowance;
@@ -126,6 +127,8 @@ namespace Orleans.EventSourcing.Transactions
             {
                 serializerSettings = OrleansJsonSerializer.GetDefaultSerializerSettings(serializationManager, grainFactory);
                 serializerSettings.TypeNameHandling = TypeNameHandling.Auto;
+                serializerSettings.PreserveReferencesHandling = PreserveReferencesHandling.None;
+                serializerSettings.Converters.Add(new TransactionalResourceJsonConverter(grainFactory));
             }
         }
 
@@ -1423,7 +1426,7 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public struct PrepareRecord
         {
-            public ITransactionalResource TransactionManager { get; set; }
+            public TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper TransactionManager { get; set; }
 
             public int EventCount { get; set; }
         }
@@ -1477,7 +1480,7 @@ namespace Orleans.EventSourcing.Transactions
                     {
                         Events = new List<TOperation>(info.EventCount),
                         TimeStamp = id.TimeStamp,
-                        TransactionManager = info.TransactionManager
+                        TransactionManager = (TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper) info.TransactionManager
                     };
                     model.PrepareRecords.Add(cur);
                 }
@@ -1526,7 +1529,7 @@ namespace Orleans.EventSourcing.Transactions
                         metaData.TimeStamp = prepareEvent.TimeStamp;
                     metaData.PrepareRecords.Add(prepareEvent.TimeStamp, new PrepareRecord()
                     {
-                        TransactionManager = prepareEvent.TransactionManager,
+                        TransactionManager = (TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper) prepareEvent.TransactionManager,
                         EventCount = prepareEvent.Events.Count
                     });
                     for (int i = 0; i < prepareEvent.Events.Count; i++)
@@ -1610,6 +1613,8 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         static JsonSerializerSettings serializerSettings;
+
+       
 
         #endregion
     }

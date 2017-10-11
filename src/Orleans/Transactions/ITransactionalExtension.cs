@@ -3,6 +3,8 @@ using System;
 using System.Threading.Tasks;
 using Orleans.Concurrency;
 using Orleans.Runtime;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Orleans.Transactions
 {
@@ -70,6 +72,54 @@ namespace Orleans.Transactions
         Task HandleOneWay(object call, string resourceId);
     }
 
+    public class TransactionalResourceJsonConverter : JsonConverter
+    {
+        private static readonly Type wrapperType;
+        private readonly IGrainFactory grainFactory;
+
+        static TransactionalResourceJsonConverter()
+        {
+            wrapperType = typeof(TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper);
+        }
+
+        public TransactionalResourceJsonConverter(IGrainFactory grainFactory)
+        {
+            this.grainFactory = grainFactory;
+        }
+
+        public override bool CanConvert(Type objectType)
+        {
+            return objectType == wrapperType;
+        }
+
+        public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
+        {
+            var w = (TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper)value;
+
+            writer.WriteStartObject();
+            writer.WritePropertyName("grain");
+            writer.WriteValue((w.extension as GrainReference)?.ToKeyString());
+            writer.WritePropertyName("facet");
+            writer.WriteValue(w.resourceId);
+            writer.WriteEndObject();
+            writer.Flush();
+        }
+
+        public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+        {
+            var jobj = JObject.Load(reader);
+
+            var key = (string) jobj["grain"];
+            var resourceId = (string)jobj["facet"];
+
+            var grainref = GrainReference.FromKeyString(key, null);
+            this.grainFactory.BindGrainReference(grainref);
+            var extension = grainref.AsReference<ITransactionalExtension>();
+
+            return new TransactionalExtensionExtensions.TransactionalResourceExtensionWrapper(extension, resourceId);
+        }
+    }
+
     public static class TransactionalExtensionExtensions
     {
         public static ITransactionalResource AsTransactionalResource(this ITransactionalExtension transactionalExtension, string resourceId)
@@ -77,13 +127,12 @@ namespace Orleans.Transactions
             return new TransactionalResourceExtensionWrapper(transactionalExtension, resourceId);
         }
 
-        [Serializable]
-        [Immutable]
-        internal sealed class TransactionalResourceExtensionWrapper : ITransactionalResource
+        public sealed class TransactionalResourceExtensionWrapper : ITransactionalResource
         {
-            public ITransactionalExtension extension { get; set; }
-            public string resourceId { get; set; }
+            internal ITransactionalExtension extension;
 
+            internal string resourceId;
+ 
             public TransactionalResourceExtensionWrapper(ITransactionalExtension transactionalExtension, string resourceId)
             {
                 this.extension = transactionalExtension;
