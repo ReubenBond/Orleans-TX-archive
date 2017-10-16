@@ -39,7 +39,13 @@ namespace Orleans.EventSourcing.Transactions
         /// Defines how to apply operations to a given state, and may
         /// indicate independence of operations to improve performance.
         /// </summary>
-        IOperationSemantics<TState,TOperation> OperationSemantics { get; set; }     
+        IOperationSemantics<TState,TOperation> OperationSemantics { get; set; }
+
+
+        /// <summary>
+        /// An identifier of the current transaction. Can be used for tracing and debugging.
+        /// </summary>
+        string CurrentTransactionId { get; }
     }
      
 }

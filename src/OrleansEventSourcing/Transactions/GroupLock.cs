@@ -193,7 +193,7 @@ namespace Orleans.EventSourcing.Transactions
                         {
                             foreach (var r in conflicts)
                             {
-                                Rollback(r, "wait-die on conflict");
+                                Rollback(r, "wait-die on conflict", true);
                                 rollbacksOccurred = true;
                             }
                         }
@@ -286,7 +286,7 @@ namespace Orleans.EventSourcing.Transactions
             else if (record.NumberReads != request.AccessCount.Reads
                    || record.NumberWrites != request.AccessCount.Writes)
             {
-                Rollback(request.TransactionId, "access count mismatch on prepare");
+                Rollback(request.TransactionId, "access count mismatch on prepare", true);
 
                 status = Status.LockValidationFailed;
                 return false;
@@ -548,7 +548,7 @@ namespace Orleans.EventSourcing.Transactions
 
 
         // aborts transaction, if still active
-        private void Rollback(Guid guid, string indication)
+        private void Rollback(Guid guid, string indication, bool notify)
         {
             // no-op if the transaction never happened or already rolled back
             if (currentGroup == null || !currentGroup.TryGetValue(guid, out var record))
@@ -560,7 +560,10 @@ namespace Orleans.EventSourcing.Transactions
                 logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {guid}");
 
             // notify remote listeners
-            NotifyOfAbort(record, Status.BrokenLock);
+            if (notify)
+            {
+                NotifyOfAbort(record, Status.BrokenLock);
+            }
 
             // remove record for this transaction
             currentGroup.Remove(guid);

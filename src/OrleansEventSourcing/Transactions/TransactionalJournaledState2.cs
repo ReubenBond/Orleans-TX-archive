@@ -691,6 +691,7 @@ namespace Orleans.EventSourcing.Transactions
             ));
         }
 
+        public string CurrentTransactionId => ((TransactionInfo2)TransactionContext.GetTransactionInfo()).Id;      
 
         /// <summary>
         /// Read the current state.
@@ -922,7 +923,7 @@ namespace Orleans.EventSourcing.Transactions
         private void Abort(AbortRequest request)
         {
             // release the lock
-            Rollback(request.TransactionId, "abort message from TA");
+            Rollback(request.TransactionId, "abort message from TA", false);
 
             WakeUpWaiters();
         }
@@ -1613,7 +1614,7 @@ namespace Orleans.EventSourcing.Transactions
             // other exceptions are left for the adaptor to catch and report
         }
 
-        static JsonSerializerSettings serializerSettings;
+         static JsonSerializerSettings serializerSettings;
 
        
 
