@@ -109,5 +109,60 @@ namespace Transfer.Benchmarks
             trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
         }
+
+        public static void AddAmount(this Dictionary<Guid, int> reference, Guid key, int amount)
+        {
+            if (reference.TryGetValue(key, out var cur))
+            {
+                if (cur == int.MaxValue)
+                    return;
+
+                reference[key] = cur + amount;
+            }
+            else
+            {
+                reference[key] = amount;
+            }
+        }
+
+        public static void Trash(this Dictionary<Guid, int> reference, Guid key)
+        {
+            reference[key] = int.MaxValue;
+        }
+
+        public static async Task CheckFinalMoney(BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, Dictionary<Guid,int> reference, Action<string> trace)
+        {
+            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+
+            if (parameters.NumAccountBuckets > 0)
+            {
+                operationsContext.Bucketer = new Bucketer()
+                {
+                    NumBuckets = parameters.NumAccountBuckets
+                };
+            }
+
+            var balanceInquiryTasks = new ThrottledTaskList<Task>(maxConcurrency);
+
+            var stopwatch = new Stopwatch();
+
+            for (int i = myIndex; i < accounts.Length; i += numPartitions)
+            {
+                var balanceInquiryOp = new GetBalance() { AccountNumber = accounts[i] };
+                await balanceInquiryTasks.AddAsync(async () => { 
+                    int bal = await operationsContext.Perform(balanceInquiryOp);
+                    reference.AddAmount(balanceInquiryOp.AccountNumber, bal);
+                });
+            }
+      
+            await Task.WhenAll(balanceInquiryTasks);
+
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+
+            trace($"Finished reading accounts in {time.TotalMilliseconds} milliseconds.");
+
+        }
+ 
     }
 }

@@ -9,6 +9,10 @@ namespace GeoBenchmarks.Common
 {
     public static class LatencyStatistics
     {
+
+        private static bool PrintEvolutionInConductor = false;
+        private static bool PrintStatsInConductor = false;
+
         /// <summary>
         /// Computes latency statistics and adds them to the specified json results object.
         /// </summary>
@@ -116,20 +120,26 @@ namespace GeoBenchmarks.Common
                 ((JArray)results["q3"]).Add(q3);
                 ((JArray)results["min"]).Add(min);
                 ((JArray)results["max"]).Add(max);
-                ((JArray)results["count"]).Add(localcount);           
+                ((JArray)results["count"]).Add(localcount);
 
                 // report temporal evolution stats
-                context.Trace(string.Format("{3,-22}5-round-distance-from-mean=[{0}], stderr={1:G3}, skip=(suggested:{2},actual:{4})",
-                    string.Join(",", diff_overtime.Select(d => d.ToString("G3"))),
-                    stddev / Math.Sqrt(clients * 5),
-                    suggested_skip,
-                    metric,
-                    requested_skip));
+                if (PrintEvolutionInConductor)
+                {
+                    context.Trace(string.Format("{3,-22}5-round-distance-from-mean=[{0}], stderr={1:G3}, skip=(suggested:{2},actual:{4})",
+                        string.Join(",", diff_overtime.Select(d => d.ToString("G3"))),
+                        stddev / Math.Sqrt(clients * 5),
+                        suggested_skip,
+                        metric,
+                        requested_skip));
+                }
 
-                // report stats
-                context.Trace(string.Format("{8,-22}min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} count={8:G3}",
-                    min, median, mean, max, mad, stddev, variance, stderr, localcount, 
+                if (PrintStatsInConductor)
+                {
+                    // report stats
+                    context.Trace(string.Format("{8,-22}min={0:G3} median={1:G3} mean={2:G3} max={3:G3} mad={4:G3} stddev={5:G3} variance={6:G3} stderr={7:G3} count={8:G3}",
+                    min, median, mean, max, mad, stddev, variance, stderr, localcount,
                     metric));
+                }
             }
         }
 

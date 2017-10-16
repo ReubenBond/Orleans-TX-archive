@@ -149,7 +149,7 @@
     <Compile Include="Implementation\JournaledStateGrain.cs" />
     <Compile Include="Api\Settings.cs" />
     <Compile Include="Implementation\BoxAndBuckets.cs" />
-    <Compile Include="Implementation\OperationApplicator.cs" />
+    <Compile Include="Implementation\OperationSemantics.cs" />
     <Compile Include="Implementation\StateGrain.cs" />
     <Compile Include="Implementation\StateGrainBucket.cs" />
     <Compile Include="Implementation\TracingExtensions.cs" />

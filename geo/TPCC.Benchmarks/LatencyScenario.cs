@@ -175,11 +175,9 @@ namespace TPCC.Benchmarks
                 }
             }
 
-            public Task Cleanup()
+            public Task<string> Cleanup()
             {
-                // could do time-intensive work here.. e.g. validate results
-                // but we don't in this scenario
-                return Task.CompletedTask;
+                return Task.FromResult("ok");
             }
         }
     }

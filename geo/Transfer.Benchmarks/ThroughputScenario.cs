@@ -11,6 +11,7 @@ using System.Diagnostics;
 using Transfer.Operations.Bank;
 using GeoBenchmarks.Operations;
 using GeoBenchmarks.Common.Runtime;
+using Orleans.Transactions;
 
 namespace Transfer.Benchmarks
 {
@@ -42,10 +43,17 @@ namespace Transfer.Benchmarks
             started,
             finished,
             failed,
-            exceptions,
-            deadline_misses,
-            precondition_failures
+            preconditionfailed,
+            deadlinetimeout,
+            requesttimeout,
+            acquiretimeout,
+            brokenlock,
+            preparetimeout,
+            failedupgrade,
+            cascadingabort,
+            exception
         }
+ 
 
         public string Name => parameters.ToString();
 
@@ -167,7 +175,7 @@ namespace Transfer.Benchmarks
                             else
                             {
                                 // context.Trace($"Finished with precondition failure in {time.TotalMilliseconds}; balance was only {successful.Item2}!");
-                                requestLoopContext.Record(nameof(RateCategories.precondition_failures));
+                                requestLoopContext.Record(nameof(RateCategories.preconditionfailed));
                             }
 
                             // requestLoopContext.RecordFinishedLatency(time.TotalMilliseconds);
@@ -178,9 +186,45 @@ namespace Transfer.Benchmarks
                         else
                         {
                             // context.Trace($"Failed in {time.TotalMilliseconds} > {parameters.LatencyLimit}");
-                            requestLoopContext.Record(nameof(RateCategories.deadline_misses));
+                            requestLoopContext.Record(nameof(RateCategories.deadlinetimeout));
                             requestLoopContext.Record(nameof(RateCategories.failed));
                         }
+                    }
+                    catch (OrleansBrokenTransactionLockException)
+                    {
+                        tracer?.Trace("Broken Lock");
+                        requestLoopContext.Record(nameof(RateCategories.brokenlock));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
+                    }
+                    catch (OrleansCascadingAbortException)
+                    {
+                        tracer?.Trace("Cascading Abort");
+                        requestLoopContext.Record(nameof(RateCategories.cascadingabort));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
+                    }
+                    catch (OrleansTransactionPrepareTimeoutException)
+                    {
+                        tracer?.Trace("Prepare Timeout");
+                        requestLoopContext.Record(nameof(RateCategories.preparetimeout));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
+                    }
+                    catch (OrleansTransactionLockUpgradeException)
+                     {
+                        tracer?.Trace("Failed Upgrade");
+                        requestLoopContext.Record(nameof(RateCategories.failedupgrade));
+                        requestLoopContext.Record(nameof(RateCategories.failed));            
+                    }
+                    catch (OrleansTransactionLockAcquireTimeoutException)
+                    {
+                        tracer?.Trace("Acquire Timeout");
+                        requestLoopContext.Record(nameof(RateCategories.acquiretimeout));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
+                    }
+                    catch (TimeoutException)
+                    {
+                        tracer?.Trace("Request Timeout");
+                        requestLoopContext.Record(nameof(RateCategories.requesttimeout));
+                        requestLoopContext.Record(nameof(RateCategories.failed));
                     }
                     catch (OperationCanceledException)
                     {
@@ -189,8 +233,9 @@ namespace Transfer.Benchmarks
                     }
                     catch (Exception e)
                     {
-                        tracer?.Trace($"Failed for exception {e}");
-                        requestLoopContext.Record(nameof(RateCategories.exceptions));
+                        // always trace exceptions
+                        requestLoopContext.Trace($"Failed for exception {e}");
+                        requestLoopContext.Record(nameof(RateCategories.exception));
                         requestLoopContext.Record(nameof(RateCategories.failed));
                     }
                 }

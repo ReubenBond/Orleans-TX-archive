@@ -46,14 +46,16 @@ namespace Transfer.Benchmarks
 
         public string Name => parameters.ToString();
 
-        public enum LatencyCategories
+        public enum LatencyCategories 
         {
             ok,
             preconditionfailed,
-            cascadingabort,
-            locktimeout,
-            preparetimeout,
             requesttimeout,
+            acquiretimeout,
+            brokenlock,
+            preparetimeout,
+            failedupgrade,
+            cascadingabort,
             exception
         };
 
@@ -67,15 +69,65 @@ namespace Transfer.Benchmarks
         }
 
 
+        protected override bool ValidateCleanup(IConductorContext context, Task<string>[] results)
+        {
+            if (parameters.BenchmarkOperation == BenchmarkOperation.Transfer ||
+                parameters.BenchmarkOperation == BenchmarkOperation.ParallelTransfer)
+            {
+
+                context.Trace($"Combining transfer history from {results.Length} robots");
+
+                var totalreference = new Dictionary<Guid, int>();
+                foreach (var r in results)
+                {
+                    var changes = JsonConvert.DeserializeObject<Dictionary<Guid, int>>(r.Result);
+                    foreach(var kvp in changes)
+                    {
+                        if (kvp.Value == int.MaxValue)
+                        {
+                            totalreference.Trash(kvp.Key);
+                        }
+                        else
+                        {
+                            totalreference.AddAmount(kvp.Key, kvp.Value);
+                        }
+                    }
+                }
+
+                context.Trace($"Validating balance in {totalreference.Count} accounts");
+
+                // check that we are back to initial value
+                int errorsFound = 0;
+                foreach (var kvp in totalreference)
+                {
+                    if (kvp.Value != int.MaxValue && kvp.Value != parameters.InitialBalance)
+                    {
+                        context.Trace($"ERROR: account {kvp.Key} balance is {kvp.Value} instead of { parameters.InitialBalance})");
+                        errorsFound++;
+                    }
+                }
+
+                if (errorsFound == 0)
+                context.Trace($"All account balances are correct.");
+
+                return errorsFound == 0;            
+            }
+            else
+            {
+                return base.ValidateCleanup(context, results);
+            }
+        }
 
         public class Robot : IRobot
         {
             private IRobotContext context;
             private Random random;
             private LatencyParameters parameters;
+            private Guid[] accounts;
             private Guid[] accountPartition;
             private IRobotContext tracer = null;
             private Dispatcher dispatcher;
+            private Dictionary<Guid, int> reference;
 
             public async Task Setup(IRobotContext context, LatencyParameters parameters)
             {
@@ -87,7 +139,7 @@ namespace Transfer.Benchmarks
 
                 context.Trace("getting the account list...");
 
-                var accounts = Initialization.GetAccountList(parameters);
+                accounts = Initialization.GetAccountList(parameters);
 
                 if (parameters.AvoidContention)
                 {
@@ -104,7 +156,6 @@ namespace Transfer.Benchmarks
                     throw new System.ArgumentException("not enough accounts", "parameters.Robots");
                 }
 
-
                 context.Trace("depositing initial money...");
 
                 await Initialization.DepositInitialMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
@@ -115,7 +166,14 @@ namespace Transfer.Benchmarks
                 random = new Random(parameters.RandomSeed + context.RobotNumber);
 
                 dispatcher = new Dispatcher(parameters, random);
+
+                if (parameters.BenchmarkOperation == BenchmarkOperation.Transfer ||
+                    parameters.BenchmarkOperation == BenchmarkOperation.ParallelTransfer)
+                {
+                    reference = new Dictionary<Guid, int>();
+                }
             }
+
 
             public async Task IssueRequest()
             {
@@ -147,6 +205,12 @@ namespace Transfer.Benchmarks
                     {
                         tracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
+
+                        if (reference != null)
+                        {
+                            reference.AddAmount(accountPartition[posAccToWithdrawFrom], parameters.TransferAmount);
+                            reference.AddAmount(accountPartition[posAccToDepositTo], -parameters.TransferAmount);
+                        }
                     }
                     else
                     {
@@ -157,14 +221,26 @@ namespace Transfer.Benchmarks
                 catch(OrleansBrokenTransactionLockException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Lock Timeout");
-                    context.RecordLatency(nameof(LatencyCategories.locktimeout), (float)sw.Elapsed.TotalMilliseconds);
+                    tracer?.Trace("Broken Lock");
+                    context.RecordLatency(nameof(LatencyCategories.brokenlock), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansCascadingAbortException)
                 {
                     sw.Stop();
                     tracer?.Trace("Cascading Abort");
                     context.RecordLatency(nameof(LatencyCategories.cascadingabort), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansTransactionLockUpgradeException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Lock Upgrade Failed");
+                    context.RecordLatency(nameof(LatencyCategories.failedupgrade), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansTransactionLockAcquireTimeoutException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("Acquire Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.acquiretimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansTransactionPrepareTimeoutException)
                 {
@@ -175,24 +251,43 @@ namespace Transfer.Benchmarks
                 catch (TimeoutException)
                 {
                     sw.Stop();
+                    if (reference != null)
+                    {
+                        reference.Trash(accountPartition[posAccToWithdrawFrom]);
+                        reference.Trash(accountPartition[posAccToDepositTo]);
+                    }
                     tracer?.Trace("Request Timeout");
                     context.RecordLatency(nameof(LatencyCategories.requesttimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
                     sw.Stop();
-                    tracer?.Trace("Exception");
+                    if (reference != null)
+                    {
+                        reference.Trash(accountPartition[posAccToWithdrawFrom]);
+                        reference.Trash(accountPartition[posAccToDepositTo]);
+                    }
+                    tracer?.Trace("Exception: " + e);
                     context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
             }
 
-            public Task Cleanup()
+            public async Task<string> Cleanup()
             {
+                context.Trace("checking final money...");
 
-                return Task.CompletedTask;
+                if (reference != null)
+                {
+                    await Initialization.CheckFinalMoney(parameters, accounts, parameters.Robots, context.RobotNumber, 10, reference, context.Trace);
+
+                    return  JsonConvert.SerializeObject(reference, FixedRateTemplate.SerializerSettings);
+                }
+                else
+                {
+                    return  "ok";
+                }
 
             }
-
         }
     }
 }

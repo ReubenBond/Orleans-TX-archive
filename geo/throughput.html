@@ -30,34 +30,28 @@
 
                 // Generate appropriate prototype;
                 var prototype = {};
-                
+
                 if (cloud) {
                     prototype = {
                         StartLoad: 0,
-                        MaxLoad: 8000,
-                        RampDuration: 1000,
+                        MaxLoad: 2000,
+                        RampDuration: 200,
                         HoldDuration: 0,
- 
-                        NumAccountBuckets: 0,
-                        AvoidContention: true,
-                      
-                        LatencyLimit: 30000,
+
+                        LatencyLimit: 60000,
                         ThroughputWindow: 5,
                         TraceFlags: ""
                     };
                 } else {
                     prototype = {
                         StartLoad: 0,
-                        MaxLoad: 10,
-                        RampDuration: 10,
-                        HoldDuration: 10,
+                        MaxLoad: 60,
+                        RampDuration: 40,
+                        HoldDuration: 0,
 
-                        NumAccountBuckets: 0,
-                        AvoidContention: true,
-
-                        LatencyLimit: 15000,
+                        LatencyLimit: 60000,
                         ThroughputWindow: 5,
-                        TraceFlags: "O"
+                        TraceFlags: "OlaP"
                     };
                 }
 
@@ -78,11 +72,15 @@
                         Implementation: implementation,
                         Mode: mode,
                         Accounts: prototype.MaxLoad * 4,
+                        AvoidContention: true,
+                        NumAccountBuckets: 0,
                     });
                 };
- 
 
-                // choose what test series to run
+
+                // choose what test series to run by commenting/uncommenting below
+
+                // -------- CONTENTION-FREE ---------------- 
 
                 //makeseries("no-tm", "SetBalance", "Grain", "Causal");
                 //makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
@@ -103,16 +101,35 @@
                 //makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
-                makeseries("new-tm", "Deposit", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "Deposit", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
-                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+                makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+
+
+                var ptransfer = function (numaccounts, numbuckets, trans) {
+                    spec.scenarios.push({
+                        Prefix: "ptransfer-waitdie",
+                        BenchmarkOperation: "Transfer",
+                        Implementation: trans ? "TransactionalJournaledState" : "Grain",
+                        Mode: "Serializable",
+                        Accounts: numaccounts,
+                        NumAccountBuckets: numbuckets
+                    });
+                };
+
+                // -------- MEDIUM-HIGH CONTENTION ---------------- 
+
+                //--- cloud
+                //ptransfer(500000, 0, false);
+                //ptransfer(500000, 0, true);
+                //ptransfer(500000, 5000, true);
+                ptransfer(500000, 1000, true);
+                //---  local
+                //ptransfer(10, 2, true);
+
 
 
                 //spec.scenarios = spec.scenarios.reverse();
-
-                //operationsVersusOperationless();
-
-
                 return spec;
             }
 

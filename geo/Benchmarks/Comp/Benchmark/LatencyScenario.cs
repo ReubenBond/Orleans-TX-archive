@@ -143,9 +143,10 @@ namespace Comp.Benchmarks
                 }
             }
 
-            public Task Cleanup()
+            public async Task<string> Cleanup()
             {
-                return client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
+                await client.Deactivate().WithTimeout(TimeSpan.FromSeconds(25), "deactivate");
+                return "ok";
             }
 
           }

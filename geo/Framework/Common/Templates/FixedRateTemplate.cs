@@ -65,7 +65,7 @@ namespace GeoBenchmarks.Common.Templates
         {
             Task IssueRequest();
 
-            Task Cleanup();
+            Task<string> Cleanup();
         }
 
         #endregion
@@ -103,7 +103,7 @@ namespace GeoBenchmarks.Common.Templates
         {
             try
             {
-                string result;
+                JObject result;
                 {
                     context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
                     var tasks = new Task<string>[NumRobots];
@@ -160,12 +160,8 @@ namespace GeoBenchmarks.Common.Templates
                     for (int i = 0; i < tasks.Length; i++)
                         tasks[i] = context.RunRobot(i, "cleanup");
                     await Task.WhenAll(tasks).WithTimeout(CleanupTimeout + TimeSpan.FromSeconds(10), "cleanup robots").WithCancellation(token);
-                    for (int i = 0; i < tasks.Length; i++)
-                        if (tasks[i].Result != "ok")
-                        {
-                            context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
-                            throw new Exception("cleanup failed");
-                        }
+                    bool validation = ValidateCleanup(context, tasks);
+                    result["validation"] = validation;
                     context.Trace("Cleanup Completed.");
                 }
                 //{
@@ -179,7 +175,7 @@ namespace GeoBenchmarks.Common.Templates
                 //    }
                 //    context.Trace($"Done.");
                 //}
-                return result;
+                return result.ToString();
             }
             finally
             {
@@ -197,6 +193,19 @@ namespace GeoBenchmarks.Common.Templates
             }
         }
 
+        protected virtual bool ValidateCleanup(IConductorContext context, Task<string>[] results)
+        {
+            for (int i = 0; i < results.Length; i++)
+            {
+                if (results[i].Result != "ok")
+                {
+                    context.Trace("robot " + i + " erroneous result: " + results[i].Result);
+                    throw new Exception("cleanup failed");
+                }
+            }
+            return true;
+        }
+
 
         private int rounds { get { return (int)(Duration.TotalSeconds * Rate); } }
 
@@ -205,7 +214,7 @@ namespace GeoBenchmarks.Common.Templates
         private int chop { get { return (int)(Cooldown.TotalSeconds * Rate); } }
 
 
-        private string CollectResults(IConductorContext context, Task<string>[] tasks)
+        private JObject CollectResults(IConductorContext context, Task<string>[] tasks)
         {
             // organize latency results into arrays by rounds
             var latencies = new Dictionary<string, double[,]>();
@@ -245,7 +254,7 @@ namespace GeoBenchmarks.Common.Templates
 
             LatencyStatistics.SummarizeStatistics(results, context, latencies, NumRobots, rounds, skip, skip, chop);
 
-            return results.ToString();
+            return results;
         }
 
         private class RobotContextWrapper : IRobotContext
@@ -293,8 +302,7 @@ namespace GeoBenchmarks.Common.Templates
             {
                 var wrapper = (RobotContextWrapper)context.State;
                 wrapper.recorder = (m, l) => throw new InvalidOperationException("cannot record latency during cleanup");
-                await wrapper.Robot.Cleanup().WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
-                return "ok";
+                return await wrapper.Robot.Cleanup().WithTimeout(CleanupTimeout, $"cleanup robot R{robotnumber:D6}");
             }
 
             else if (args == "copylogs")
@@ -313,7 +321,7 @@ namespace GeoBenchmarks.Common.Templates
             else if (args == "readcounters")
             {
                 var counters = await RuntimeCounters.ReadRuntimeCounters(context.Trace);
-                return JsonConvert.SerializeObject(counters, serializerSettings);
+                return JsonConvert.SerializeObject(counters, SerializerSettings);
             }
 
             else if (args == "deactivate")
@@ -391,10 +399,10 @@ namespace GeoBenchmarks.Common.Templates
             }
 
            
-            return JsonConvert.SerializeObject(result, serializerSettings);
+            return JsonConvert.SerializeObject(result, SerializerSettings);
         }
 
-        static JsonSerializerSettings serializerSettings = new JsonSerializerSettings()
+        protected static JsonSerializerSettings SerializerSettings = new JsonSerializerSettings()
         {
             TypeNameHandling = TypeNameHandling.None
         };

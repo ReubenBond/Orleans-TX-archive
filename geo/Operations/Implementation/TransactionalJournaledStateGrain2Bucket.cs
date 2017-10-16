@@ -31,6 +31,7 @@ namespace GeoBenchmarks.Operations.Implementation
             )
         {
             this.store = store;
+            store.OperationSemantics = StorageOperationOnContainer<TState>.Instance;
             logger = loggerFactory("Operations");
         }
 
@@ -38,7 +39,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxRead {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformRead<TResult>(op);
         }
@@ -46,7 +47,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformUpdate<TResult>(op);
         }
@@ -54,7 +55,7 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformUpdate(op);
         }
