@@ -10,7 +10,7 @@ namespace Orleans.EventSourcing.Transactions
 {
     internal struct CommitQueue<E>
     {
-        private Record<E>[] buffer;
+        private TransactionRecord<E>[] buffer;
         private int count;
         private int pos;
 
@@ -19,7 +19,7 @@ namespace Orleans.EventSourcing.Transactions
         public int Count { get { return count; } }
 
         // Indexer to provide read/write access to the file.
-        public Record<E> this[int index]
+        public TransactionRecord<E> this[int index]
         {
             get
             {
@@ -30,7 +30,7 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public IEnumerable<Record<E>> Elements
+        public IEnumerable<TransactionRecord<E>> Elements
         {
             get
             {
@@ -42,16 +42,16 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public void Add(Record<E> entry)
+        public void Add(TransactionRecord<E> entry)
         {
             // ensure we have room
             if (buffer == null)
             {
-                buffer = new Record<E>[defaultCapacity];
+                buffer = new TransactionRecord<E>[defaultCapacity];
             }
             else if (count == buffer.Length)
             {
-                var newbuffer = new Record<E>[buffer.Length * 2];
+                var newbuffer = new TransactionRecord<E>[buffer.Length * 2];
                 Array.Copy(buffer, pos, newbuffer, 0, buffer.Length - pos);
                 Array.Copy(buffer, 0, newbuffer, buffer.Length - pos, pos);
                 buffer = newbuffer;
@@ -59,7 +59,7 @@ namespace Orleans.EventSourcing.Transactions
             }
 
             if (count > 0 && buffer[(pos + count - 1) % buffer.Length].Timestamp >= entry.Timestamp)
-                throw new ArgumentException("elements must be added in timestamp order", nameof(entry));
+                throw new ArgumentException($"elements must be added in timestamp order, but {entry.Timestamp:o} is not", nameof(entry));
 
             // add the element
             buffer[(pos + count) % buffer.Length] = entry;

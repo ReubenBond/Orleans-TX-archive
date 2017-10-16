@@ -520,7 +520,7 @@ namespace Orleans.EventSourcing.Transactions
             AbortExecutingTransactions("due to cascading abort");
         }
 
-        private void NotifyOfAbort(Record<TOperation> entry, Status status)
+        private void NotifyOfAbort(TransactionRecord<TOperation> entry, Status status)
         {
             switch (entry.Role)
             {
@@ -651,6 +651,9 @@ namespace Orleans.EventSourcing.Transactions
                     // merge the current clock into the transaction time stamp
                     record.Timestamp = MergeAndReadClock(info.TimeStamp);
 
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} update-lock {record.Id} {record.Timestamp:o}");
+
                     // record this write in the transaction info data structure
                     info.RecordWrite(transactionalResource, record.Timestamp);
 
@@ -719,6 +722,9 @@ namespace Orleans.EventSourcing.Transactions
 
                      // merge the current clock into the transaction time stamp
                      record.Timestamp = MergeAndReadClock(info.TimeStamp);
+
+                     if (logger.IsVerbose2)
+                         logger.Verbose2($"{logIdentity} update-lock {record.Id} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
                      info.RecordRead(transactionalResource, record.Timestamp);
@@ -850,6 +856,8 @@ namespace Orleans.EventSourcing.Transactions
             throw new InvalidOperationException();
         }
 
+ 
+
         /// <summary>
         /// called on activation, and after storage conflicts.
         /// </summary>
@@ -876,10 +884,14 @@ namespace Orleans.EventSourcing.Transactions
             MergeClock(storageModel.TimeStamp);
 
             // reconstruct remote entries at bottom of commit queue from storage model
-            foreach (var pr in storageModel.PrepareRecords)
+            foreach (var pr in storageModel.PrepareRecords.OrderBy(pr => pr.TimeStamp))
             {
                 if (pr.TransactionManager != transactionalResource)
-                    commitQueue.Add(new Record<TOperation>()
+                {
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} recover two-phase-commit {pr.TimeStamp:o}");
+
+                    commitQueue.Add(new TransactionRecord<TOperation>()
                     {
                         Role = CommitRole.RemoteCommit,
                         Timestamp = pr.TimeStamp,
@@ -889,7 +901,7 @@ namespace Orleans.EventSourcing.Transactions
                         LastSent = default(DateTime),
                         ConfirmationResponsePromise = null
                     });
-
+                }
             }
 
             // resume commit confirmations
@@ -924,8 +936,6 @@ namespace Orleans.EventSourcing.Transactions
                 DetermineCommitRole(record, request);
 
                 NotifyOfAbort(record, status);
-
-                WakeUpWaiters();
             }
             else
             {
@@ -933,30 +943,15 @@ namespace Orleans.EventSourcing.Transactions
 
                 // merge timestamp into hybrid clock
                 MergeClock(record.Timestamp);
-
-                if (MayReleaseLock(request.TransactionId, record))
-                {
-                    // move record from lock into commit queue
-                    ExitFromLock(request.TransactionId, record);
-                    EnqueueCommit(record);
-
-                    // handle cascading exits, and let a new group into lock if available
-                    WakeUpWaiters();
-
-                    storageWorker.Notify();
-                }
-                else
-                {
-                    // can't exit the lock yet.
-                    // will happen as a cascading exit later.
-                }
             }
+
+            WakeUpWaiters();
 
             // wait for promise, if TA expects a response
             return record.PromiseForTA?.Task ?? Task.CompletedTask;
         }
 
-        private void DetermineCommitRole(Record<TOperation> record, PrepareRequest request)
+        private void DetermineCommitRole(TransactionRecord<TOperation> record, PrepareRequest request)
         {
             record.Timestamp = request.TimeStamp;
 
@@ -982,99 +977,105 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        private void EnqueueCommit(Record<TOperation> record)
+        private void EnqueueCommit(TransactionRecord<TOperation> record)
         {
-            if (logger.IsVerbose2)
-                logger.Verbose2($"{logIdentity} start two-phase-commit {record.Timestamp:o}");
-
-            commitQueue.Add(record);
-
-            // additional actions for each commit type
-
-            switch (record.Role)
+            try
             {
-                case CommitRole.ReadOnly:
-                    {
-                        // no extra actions needed
-                        break;
-                    }
+                if (logger.IsVerbose2)
+                    logger.Verbose2($"{logIdentity} start two-phase-commit {record.Id} {record.Timestamp:o}");
 
-                case CommitRole.LocalCommit:
-                    {
-                        // process prepared messages received ahead of time
-                        if (unprocessedPreparedMessages != null
-                            && unprocessedPreparedMessages.TryGetValue(record.Timestamp, out var info))
+                commitQueue.Add(record);
+
+                // additional actions for each commit type
+                switch (record.Role)
+                {
+                    case CommitRole.ReadOnly:
                         {
-                            if (info.Status == Status.Ok)
+                            // no extra actions needed
+                            break;
+                        }
+
+                    case CommitRole.LocalCommit:
+                        {
+                            // process prepared messages received ahead of time
+                            if (unprocessedPreparedMessages != null
+                                && unprocessedPreparedMessages.TryGetValue(record.Timestamp, out var info))
                             {
-                                record.WaitCount -= info.Count;
+                                if (info.Status == Status.Ok)
+                                {
+                                    record.WaitCount -= info.Count;
+                                }
+                                else
+                                {
+                                    AbortCommits(info.Status, commitQueue.Count - 1);
+
+                                    WakeUpWaiters();
+                                }
+                                unprocessedPreparedMessages.Remove(record.Timestamp);
+                            }
+                            break;
+                        }
+
+                    case CommitRole.RemoteCommit:
+                        {
+                            // optimization: can immediately proceed if dependency is implied
+                            bool behindRemoteEntryBySameTM =
+                                commitQueue.Count >= 2
+                                && commitQueue[commitQueue.Count - 2] is TransactionRecord<TOperation> rce
+                                && rce.Role == CommitRole.RemoteCommit
+                                && rce.TransactionManager.Equals(record.TransactionManager);
+
+                            if (record.NumberWrites > 0)
+                            {
+                                QueueStorageEvent(new StorageModel2<TState, TOperation>.PrepareEvent()
+                                {
+                                    Events = record.Events,
+                                    TimeStamp = record.Timestamp,
+                                    TransactionManager = record.TransactionManager
+                                });
                             }
                             else
                             {
-                                AbortCommits(info.Status, commitQueue.Count - 1);
-
-                                WakeUpWaiters();
-                            }
-                            unprocessedPreparedMessages.Remove(record.Timestamp);
-                        }
-                        break;
-                    }
-
-                case CommitRole.RemoteCommit:
-                    {
-                        // optimization: can immediately proceed if dependency is implied
-                        bool behindRemoteEntryBySameTM =
-                            commitQueue.Count >= 2
-                            && commitQueue[commitQueue.Count - 2] is Record<TOperation> rce
-                            && rce.Role == CommitRole.RemoteCommit
-                            && rce.TransactionManager.Equals(record.TransactionManager);
-
-                        if (record.NumberWrites > 0)
-                        {
-                            QueueStorageEvent(new StorageModel2<TState, TOperation>.PrepareEvent()
-                            {
-                                Events = record.Events,
-                                TimeStamp = record.Timestamp,
-                                TransactionManager = record.TransactionManager
-                            });
-                        }
-                        else
-                        {
-                            QueueStorageEvent(new StorageModel2<TState, TOperation>.ReadEvent()
-                            {
-                                TimeStamp = record.Timestamp,
-                            });
-                        }
-
-                        QueuePostStorageEvent(() =>
-                        {
-                            if (logger.IsVerbose2)
-                            {
-                                logger.Verbose2($"{logIdentity} prepared {record.Timestamp:o}");
-                            }
-
-                            record.PrepareIsPersisted = true;
-
-                            if (behindRemoteEntryBySameTM)
-                            {
-                                // can send prepared message immediately after persisting prepare record
-                                record.TransactionManager.HandleOneWay(new PreparedMessage()
+                                QueueStorageEvent(new StorageModel2<TState, TOperation>.ReadEvent()
                                 {
                                     TimeStamp = record.Timestamp,
-                                    Participant = transactionalResource,
-                                    Status = Status.Ok
                                 });
-                                record.LastSent = DateTime.UtcNow;
                             }
-                        });
-                        break;
-                    }
 
-                default:
-                    {
-                        logger.Error(666, $"{logIdentity} internal error in {nameof(EnqueueCommit)}: unhandled case");
-                        throw new NotImplementedException();
-                    }
+                            QueuePostStorageEvent(() =>
+                            {
+                                if (logger.IsVerbose2)
+                                {
+                                    logger.Verbose2($"{logIdentity} prepared {record.Timestamp:o}");
+                                }
+
+                                record.PrepareIsPersisted = true;
+
+                                if (behindRemoteEntryBySameTM)
+                                {
+                                // can send prepared message immediately after persisting prepare record
+                                record.TransactionManager.HandleOneWay(new PreparedMessage()
+                                    {
+                                        TimeStamp = record.Timestamp,
+                                        Participant = transactionalResource,
+                                        Status = Status.Ok
+                                    });
+                                    record.LastSent = DateTime.UtcNow;
+                                }
+                            });
+                            break;
+                        }
+
+                    default:
+                        {
+                            throw new NotImplementedException();
+                        }
+                }
+            }
+            catch (Exception e)
+            {
+                logger.Error(666, $"{logIdentity} internal error in {nameof(EnqueueCommit)}: ", e);
+                NotifyOfAbort(record, Status.UnknownException);
             }
         }
 
@@ -1089,7 +1090,7 @@ namespace Orleans.EventSourcing.Transactions
                 
                 if  (localEntry.Role != CommitRole.LocalCommit)  {
                     logger.Error(666, $"{logIdentity} internal error in {nameof(Prepared)}: wrong commit type");
-                    throw new NotImplementedException();
+                    throw new NotImplementedException("wrong commit type");
                 }
 
                 if (message.Status == Status.Ok)
@@ -1257,7 +1258,7 @@ namespace Orleans.EventSourcing.Transactions
             {
                 // we are giving up for now.
                 // if pinged or reloaded from storage, we'll try again.
-                logger.Warn(333, "Could not notify/collect:", e);
+                logger.Warn(333, $"{logIdentity} Could not notify/collect:", e);
             }
             finally
             {

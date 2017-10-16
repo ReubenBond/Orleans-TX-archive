@@ -17,11 +17,13 @@ namespace Orleans.EventSourcing.Transactions
     }
 
     // record kept for each executing transaction
-    internal class Record<TOperation> : List<TOperation>  
+    internal class TransactionRecord<TOperation> : List<TOperation>  
     {
-        public Record() : base(1) { } // common case is single operation
+        public TransactionRecord() : base(1) { } // common case is single operation
 
         #region execution phase
+
+        public Guid Id; // note: this is not persisted, thus not preserved after recovery.
 
         public List<TOperation> Events;
         public DateTime Priority;
