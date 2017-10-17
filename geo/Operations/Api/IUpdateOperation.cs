@@ -15,7 +15,7 @@ namespace GeoBenchmarks.Operations
     
 
     /// <summary>
-    /// An operation that reads and updates a storage record.
+    /// An operation that updates a storage record.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     public interface IUpdateOperation<TState> : IUpdateOperation, IStorageOperation<TState> where TState : class
@@ -28,7 +28,7 @@ namespace GeoBenchmarks.Operations
     }
 
     /// <summary>
-    /// An operation that reads and updates a storage record, and returns a value.
+    /// An operation that updates a storage record, and returns a value.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TResult">The type of the return value.</typeparam>
@@ -43,7 +43,7 @@ namespace GeoBenchmarks.Operations
     }
 
     /// <summary>
-    /// An operation that reads and updates a storage record.
+    /// An operation that updates a storage record.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     public interface IUpdateValueOperation<TState> : IUpdateOperation, IStorageOperation<TState> where TState : struct
@@ -56,7 +56,7 @@ namespace GeoBenchmarks.Operations
     }
 
     /// <summary>
-    /// An operation that reads and updates a storage record, and returns a value.
+    /// An operation that updates a storage record, and returns a value.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TResult">The type of the return value.</typeparam>

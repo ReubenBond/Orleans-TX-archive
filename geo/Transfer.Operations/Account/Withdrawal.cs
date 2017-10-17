@@ -24,7 +24,7 @@ namespace Transfer.Operations.Account
             if (state.Balance >= Amount)
             {
                 newState = new AccountState() { Balance = state.Balance - Amount };
-                return Amount;
+                return newState.Balance;
             }
             else
             {

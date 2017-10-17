@@ -39,22 +39,44 @@ namespace GeoBenchmarks.Operations.Implementation
         public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
- 
-            return store.PerformRead<TResult>(op);
+            {
+                return ReadAndLog(op, settings);
+            }
+            else
+            {
+                return store.PerformRead<TResult>(op);
+            }
         }
 
-      
+        private async Task<TResult> ReadAndLog<TResult>(IReadOperation<TState, TResult> op, Settings settings)
+        {
+            var result = await store.PerformRead<TResult>(op);
+
+            logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
+        }
 
         public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
-
-            return store.PerformUpdate<TResult>(op);
+            {
+                return UpdateAndLog(op, settings);
+            }
+            else
+            {
+                return store.PerformUpdate<TResult>(op);
+            }
         }
 
+        private async Task<TResult> UpdateAndLog<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
+        {
+            var result = await store.PerformUpdate<TResult>(op);
 
+            logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
+        }
 
         public Task Update(IUpdateOperation<TState> op, Settings settings)
         {

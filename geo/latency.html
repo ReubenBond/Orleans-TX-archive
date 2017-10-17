@@ -34,10 +34,8 @@
                 if (cloud) {
                     prototype = {
                         Accounts: 1000,
-                        NumAccountBuckets: 0,
                         Robots: 100,
                         Rate: 2,
-                        AvoidContention: true,
                         Duration: 30,
                         Warmup: 5,
                         Cooldown: 5,
@@ -46,14 +44,12 @@
                 } else {
                     prototype = {
                         Accounts: 5,
-                        NumAccountBuckets: 0,
                         Robots: 5,
                         Rate: 5,
-                        AvoidContention: false,
                         Duration: 5,
                         Warmup: 1,
                         Cooldown: 1,
-                        TraceFlags: "OasP",
+                        TraceFlags: "OasPl",
                     }
                 }
 
@@ -70,7 +66,9 @@
                 var makeseries = function (prefix, operation, implementation, mode) {
                     spec.scenarios.push({
                         Prefix: prefix,
+                        NumAccountBuckets: 0,
                         Implementation: implementation,
+                        AvoidContention: true,
                         Mode: mode,
                         BenchmarkOperation: operation,
                     });
@@ -96,19 +94,17 @@
                 //makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
 
                 //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
-               // makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+                //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
     
-
-
                 var makeLseries = function (prefix, buckets, ac, numacc) {
                     spec.scenarios.push({
                         Prefix: prefix,
                         NumAccountBuckets: buckets,
-                        AvoidCongestion: ac,
+                        AvoidContention: ac,
                         Implementation: "TransactionalJournaledState",
                         Mode: "Serializable",
                         BenchmarkOperation: "ParallelTransfer",
@@ -127,15 +123,7 @@
                 //makeLseries("10p-low", 10, false, 4 * prototype.Accounts);
 
                 //makeLseries("Np-high", 0, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
-                makeLseries("1p-high", 1, false, prototype.Robots);
+                //makeLseries("1p-high", 1, false, prototype.Robots);
                 //makeLseries("2p-high", 2, false, prototype.Robots);
                 //makeLseries("10p-high", 10, false, prototype.Robots);
 

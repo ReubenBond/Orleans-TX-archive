@@ -193,17 +193,15 @@ namespace GeoBenchmarks.Common
                 return;
             }
             mean = sum / count;
+            while (vals.Count < 8)
+            {
+                vals.AddRange(vals.ToArray()); // math below blows up if we don't have enought entries
+            }
             vals.Sort();
             median = (vals[(vals.Count - 1) / 2] + vals[vals.Count / 2]) / 2;
             min = vals[0];
             max = vals[vals.Count - 1];
-            if (vals.Count < 4)
-            {
-                q1 = min;
-                q3 = max;
-            }
-            else
-            {
+            
                 // https://en.wikipedia.org/wiki/Quartile
                 if (vals.Count % 2 == 0)
                 {
@@ -223,7 +221,7 @@ namespace GeoBenchmarks.Common
                     q1 = .75 * vals[n + 1] + .25 * vals[n + 2];
                     q3 = .25 * vals[3 * n + 2] + .75 * vals[3 * n + 3];
                 }
-            }
+            
 
             //compute stddev and mad (excluding skip)
             double var = 0.0;

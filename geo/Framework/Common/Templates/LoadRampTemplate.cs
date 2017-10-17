@@ -542,6 +542,9 @@ namespace GeoBenchmarks.Common.Templates
                 {
                     try
                     {
+                        // End of scenario
+                        context.Trace($"Tick : load={robotscreated} maxload={MaxLoad / Configuration.frontends} hold={endticks} cooldown={cooldownticks}");
+
                         // Get the intermediate results from the request-loops
                         if (endticks >= 0)
                             lock (rates)
@@ -587,8 +590,6 @@ namespace GeoBenchmarks.Common.Templates
                                 numclients.Add(c);
                             }
 
-                        // End of scenario
-                        context.Trace($"Each robot should run {MaxLoad / Configuration.frontends}: {robotscreated} / {MaxLoad / Configuration.frontends}.");
 
                         if (robotscreated >= (MaxLoad / Configuration.frontends))
                         {
@@ -596,6 +597,8 @@ namespace GeoBenchmarks.Common.Templates
                             {
                                 if (cooldownticks-- <= 0)
                                 {
+                                    context.Trace($"Ramp Done");
+
                                     tcs.TrySetResult(true);
                                 }
                             }
@@ -658,6 +661,8 @@ namespace GeoBenchmarks.Common.Templates
                     maxcpu.Add(metricsCollector.MaxCpu);
                     mincpu.Add(metricsCollector.MinCpu);
                 }
+
+                context.Trace("Stopping request loops");
 
                 // cancel the request loops
                 cts.Cancel();

@@ -214,7 +214,6 @@ namespace TPCC.Benchmarks
                             ByLastName = ByLastName
                         });
 
-
                         context.Trace($"Waiting for operation {TransactionType} to complete.");
 
                         var result = await resulttask;

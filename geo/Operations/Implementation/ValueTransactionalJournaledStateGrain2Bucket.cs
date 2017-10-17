@@ -33,22 +33,40 @@ namespace GeoBenchmarks.Operations.Implementation
             this.store = store;
             store.OperationSemantics = StorageOperationOnContainer<TState>.Instance;
             logger = loggerFactory("Operations");
-        }       
+        }
 
         public Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+                return ReadAndLog(op, settings);
+            else
+                return store.PerformRead<TResult>(op);
+        }
 
-            return store.PerformRead<TResult>(op);
+        private async Task<TResult> ReadAndLog<TResult>(IReadValueOperation<TState, TResult> op, Settings settings)
+        {
+            var result = await store.PerformRead<TResult>(op);
+
+            logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
         }
 
         public Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings)
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+                return UpdateAndLog(op, settings);
+            else
+                return store.PerformUpdate<TResult>(op);
+        }
 
-            return store.PerformUpdate<TResult>(op);
+        private async Task<TResult> UpdateAndLog<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings)
+        {
+            var result = await store.PerformUpdate<TResult>(op);
+
+            logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
         }
 
         public Task Update(IUpdateValueOperation<TState> op, Settings settings)

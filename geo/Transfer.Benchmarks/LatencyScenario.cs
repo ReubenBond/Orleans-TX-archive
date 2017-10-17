@@ -203,49 +203,50 @@ namespace Transfer.Benchmarks
 
                     if (successful)
                     {
-                        tracer?.Trace("Success");
+                        tracer?.Trace($"Success {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
 
                         if (reference != null)
                         {
                             reference.AddAmount(accountPartition[posAccToWithdrawFrom], parameters.TransferAmount);
                             reference.AddAmount(accountPartition[posAccToDepositTo], -parameters.TransferAmount);
+                            tracer?.Trace($"Record Reference {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                         }
                     }
                     else
                     {
-                        tracer?.Trace("Precondition Failed");
+                        tracer?.Trace($"Precondition Failed {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                         context.RecordLatency(nameof(LatencyCategories.preconditionfailed), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
                 catch(OrleansBrokenTransactionLockException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Broken Lock");
+                    tracer?.Trace($"Broken Lock {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.brokenlock), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansCascadingAbortException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Cascading Abort");
+                    tracer?.Trace($"Cascading Abort {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.cascadingabort), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansTransactionLockUpgradeException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Lock Upgrade Failed");
+                    tracer?.Trace($"Lock Upgrade Failed {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.failedupgrade), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansTransactionLockAcquireTimeoutException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Acquire Timeout");
+                    tracer?.Trace($"Acquire Timeout {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.acquiretimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansTransactionPrepareTimeoutException)
                 {
                     sw.Stop();
-                    tracer?.Trace("Prepare Timeout");
+                    tracer?.Trace($"Prepare Timeout {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.preparetimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (TimeoutException)
@@ -255,8 +256,9 @@ namespace Transfer.Benchmarks
                     {
                         reference.Trash(accountPartition[posAccToWithdrawFrom]);
                         reference.Trash(accountPartition[posAccToDepositTo]);
+                        tracer?.Trace($"Trash Reference {posAccToWithdrawFrom},{posAccToDepositTo}");
                     }
-                    tracer?.Trace("Request Timeout");
+                    tracer?.Trace($"Request Timeout {posAccToWithdrawFrom}=>{posAccToDepositTo}");
                     context.RecordLatency(nameof(LatencyCategories.requesttimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Exception e)
@@ -266,8 +268,9 @@ namespace Transfer.Benchmarks
                     {
                         reference.Trash(accountPartition[posAccToWithdrawFrom]);
                         reference.Trash(accountPartition[posAccToDepositTo]);
+                        tracer?.Trace($"Trash Reference {posAccToWithdrawFrom},{posAccToDepositTo}");
                     }
-                    tracer?.Trace("Exception: " + e);
+                    tracer?.Trace($"Exception {posAccToWithdrawFrom}=>{posAccToDepositTo}: " + e);
                     context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
             }
