@@ -233,16 +233,7 @@ namespace Orleans.EventSourcing.Transactions
                         logger.Verbose2($"{logIdentity} enter-lock-queue {transactionId} fc={group.FillCount}");
                 }
             }
-
-            if (isRead)
-            {
-                record.AddRead(operation);
-            }
-            else
-            {
-                record.AddWrite(operation);
-            }
-
+ 
             if (group != currentGroup)
             {
                 // task will be executed once its group acquires the lock
@@ -257,12 +248,21 @@ namespace Orleans.EventSourcing.Transactions
                 // make sure we have a current cached state
                 if (cachedCurrentState == null)
                 {
-                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EventsInCommitQueue());
+                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock:true));
                 }
 
                 // execute task right now
                 // task can throw exceptions that is not processed here, but returned to the application.
                 try { task.RunSynchronously(); } catch { }
+            }
+
+            if (isRead)
+            {
+                record.AddRead(operation);
+            }
+            else
+            {
+                record.AddWrite(operation);
             }
 
             if (rollbacksOccurred)
@@ -374,15 +374,15 @@ namespace Orleans.EventSourcing.Transactions
                     }
                 }
 
+                // if we don't have a cached state, create one from all the events in the commit queue
+                if (currentGroup.Count > 0 && cachedCurrentState == null)
+                {
+                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock:false));
+                }
+
                 // execute all the read and update tasks
                 if (currentGroup.Tasks != null)
                 {
-                    // make sure we have a current cached state
-                    if (cachedCurrentState == null)
-                    {
-                        cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EventsInCommitQueue());
-                    }
-
                     foreach (var t in currentGroup.Tasks)
                     {
                         // task can throw exception that is not processed here, but returned to the application.

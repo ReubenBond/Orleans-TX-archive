@@ -137,14 +137,20 @@ namespace Orleans.EventSourcing.Transactions
             config = configuration;
         }
 
-      
 
-        public IEnumerable<TOperation> EventsInCommitQueue()
+
+        public IEnumerable<TOperation> EnumerateEventsSinceStableVersion(bool includeEventsInLock)
         {
-            // use all the events in the commit queue
+            // use all the events in the commit queue, in order
             foreach (var c in commitQueue.Elements)
                 if (c.Events != null)
                     foreach (var e in c.Events)
+                        yield return e;
+
+            // use all the events belonging to currently active transactions (order is irrelevant)
+            if (includeEventsInLock && currentGroup != null)
+                foreach (var kvp in currentGroup)
+                    foreach (var e in kvp.Value.Writes)
                         yield return e;
         }
     
