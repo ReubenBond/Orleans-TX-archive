@@ -127,7 +127,7 @@
     <Compile Include="Api\ExecutionMode.cs" />
     <Compile Include="Api\IBucketer.cs" />
     <Compile Include="Api\IIncrementalStorageProvider.cs" />
-    <Compile Include="Api\QueueOperation.cs" />
+    <Compile Include="Api\IOperation.cs" />
     <Compile Include="Api\GrainImplementations.cs" />
     <Compile Include="Api\IComposedOperation.cs" />
     <Compile Include="Api\IContext.cs" />
@@ -135,6 +135,9 @@
     <Compile Include="Api\IStorageOperation.cs" />
     <Compile Include="Api\IUpdateOperation.cs" />
     <Compile Include="Api\OperationsClient.cs" />
+    <Compile Include="Implementation\IQueueGrain.cs" />
+    <Compile Include="Implementation\ITransactionalJournaledStateQueue2.cs" />
+    <Compile Include="Implementation\QueueState.cs" />
     <Compile Include="Implementation\Context.cs" />
     <Compile Include="Implementation\GenericCoordinatorGrain.cs" />
     <Compile Include="Implementation\ICoordinatorGrain.cs" />
@@ -153,6 +156,7 @@
     <Compile Include="Implementation\StateGrain.cs" />
     <Compile Include="Implementation\StateGrainBucket.cs" />
     <Compile Include="Implementation\TracingExtensions.cs" />
+    <Compile Include="Implementation\TransactionalJournaledStateQueue2.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain2.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrain2Bucket.cs" />

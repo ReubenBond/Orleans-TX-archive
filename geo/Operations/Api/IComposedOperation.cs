@@ -9,7 +9,7 @@ namespace GeoBenchmarks.Operations
 {
    
 
-    public interface IComposedOperation<TResult>
+    public interface IComposedOperation<TResult> : IOperation
     {
         /// <summary>
         /// The definition of this operation. May perform zero or more other operations.

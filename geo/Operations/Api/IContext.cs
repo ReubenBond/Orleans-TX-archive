@@ -43,6 +43,16 @@ namespace GeoBenchmarks.Operations
         /// </summary>
         Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation);
 
+        /// <summary>
+        /// Transactionally queue an operation for later execution.
+        /// </summary>
+        /// <param name="queueName">the name of the queue</param>
+        /// <param name="operation">the operation that should be queued</param>
+        /// <returns></returns>
+        Task Enqueue(string queueName, IOperation operation);
+
+
+        #region settings
 
         /// <summary>
         /// If non-null, trace operations made by this client
@@ -53,5 +63,7 @@ namespace GeoBenchmarks.Operations
         /// A bucketer defines how to assign keys to buckets
         /// </summary>
         IBucketer Bucketer { get; set; }
+
+        #endregion
     }
 }

@@ -7,18 +7,11 @@ using GeoBenchmarks.Operations.Implementation;
 
 namespace GeoBenchmarks.Operations
 {
-    public interface IUpdateOperation
-    {
-
-    }
-
-    
-
     /// <summary>
     /// An operation that updates a storage record.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
-    public interface IUpdateOperation<TState> : IUpdateOperation, IStorageOperation<TState> where TState : class
+    public interface IUpdateOperation<TState> : IStorageOperation<TState> where TState : class
     {
         /// <summary>
         /// The definition of the update operation.
@@ -46,7 +39,7 @@ namespace GeoBenchmarks.Operations
     /// An operation that updates a storage record.
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
-    public interface IUpdateValueOperation<TState> : IUpdateOperation, IStorageOperation<TState> where TState : struct
+    public interface IUpdateValueOperation<TState> : IStorageOperation<TState> where TState : struct
     {
         /// <summary>
         /// The definition of the update operation.

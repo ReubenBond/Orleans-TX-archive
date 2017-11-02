@@ -112,5 +112,12 @@ namespace GeoBenchmarks.Operations.Implementation
                     throw new NotImplementedException("no such mode: " + operation.RequiredMode);
             }        
         }
+
+        public async Task Enqueue(string name, IOperation operation)
+        {
+            var queuegrain = ImplementationSelector.GetQueueGrain(this, name);
+
+            await queuegrain.Enqueue(operation, this.Settings);
+        }
     }
 }

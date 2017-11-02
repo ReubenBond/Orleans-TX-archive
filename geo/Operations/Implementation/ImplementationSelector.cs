@@ -117,7 +117,38 @@ namespace GeoBenchmarks.Operations.Implementation
                     throw new NotImplementedException();
             }
         }
-        
+
+        internal static IQueueGrain GetQueueGrain(Context context, string name) 
+        {
+            switch (context.Settings.Implementation)
+            {
+                case GrainImplementations.Grain:
+                    {
+                        throw new NotImplementedException();
+                    }
+                case GrainImplementations.JournaledGrain:
+                    {
+                        throw new NotImplementedException();
+                    }
+                case GrainImplementations.TransactionalJournaledState:
+                    {
+                        if (!Common.RuntimeConfiguration.Instance.UsePerGrainTM)
+                        {
+                            throw new NotImplementedException();
+                        }
+                        else
+                        {
+                            return context.GrainFactory.GetGrain<ITransactionalJournaledStateQueue2>(name);
+                        }
+                    }
+                case GrainImplementations.TransactionalState:
+                    {
+                        throw new NotImplementedException();
+                    }
+                default:
+                    throw new NotImplementedException();
+            }
+        }
     }
 
     [Serializable]
