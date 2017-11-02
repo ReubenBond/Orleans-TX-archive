@@ -302,35 +302,34 @@ namespace Orleans.EventSourcing.Transactions
         // waiting lock groups to enter the lock, or prepared records to exit the lock
         private void WakeUpWaiters()
         {
-            if (currentGroup == null)
+            while (currentGroup != null)
             {
-                return;
-            }
-
-            repeat:
-
-            if (currentGroup.Count != 0)
-            {
-                if (LockExits(out var single, out var multiple))
+                // check if there are any group members that are ready to exit the lock
+                if (currentGroup.Count != 0)
                 {
-                    if (single != null)
+                    if (LockExits(out var single, out var multiple))
                     {
-                        EnqueueCommit(single);
-                    }
-                    else if (multiple != null)
-                    {
-                        foreach (var r in multiple)
+                        if (single != null)
                         {
-                            EnqueueCommit(r);
+                            EnqueueCommit(single);
                         }
+                        else if (multiple != null)
+                        {
+                            foreach (var r in multiple)
+                            {
+                                EnqueueCommit(r);
+                            }
+                        }
+
+                        storageWorker.Notify();
                     }
-
-                    storageWorker.Notify();
                 }
-            }
 
-            if (currentGroup.Count == 0)
-            {
+                if (currentGroup.Count != 0)
+                {
+                    return; // the lock is still held by at least one member
+                }
+
                 // the lock is empty, a new group can enter
 
                 currentGroup = currentGroup.Next;
@@ -377,7 +376,7 @@ namespace Orleans.EventSourcing.Transactions
                 // if we don't have a cached state, create one from all the events in the commit queue
                 if (currentGroup.Count > 0 && cachedCurrentState == null)
                 {
-                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock:false));
+                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: false));
                 }
 
                 // execute all the read and update tasks
@@ -393,8 +392,7 @@ namespace Orleans.EventSourcing.Transactions
                 // start a timeout for the lock
                 UpdateDeadline(currentGroup);
 
-                goto repeat;
-            }
+            };
         }
 
         private void UpdateDeadline(LockGroup group)
