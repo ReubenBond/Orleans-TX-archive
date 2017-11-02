@@ -12,7 +12,10 @@ namespace GeoBenchmarks.Operations.Implementation
         [Transaction(TransactionOption.Required)]
         Task Enqueue(IOperation op, Settings settings);
 
-        [Transaction(TransactionOption.RequiresNew)]
+        [Transaction(TransactionOption.NotSupported)]
+        Task ScheduleDequeue();
+
+        [Transaction(TransactionOption.Required)]
         Task Dequeue();
     }
 }

@@ -15,7 +15,7 @@ namespace Transfer.Operations.Log
     }
 
     [Serializable, Immutable]
-    public class Deposit : IUpdateOperation<LogState>
+    public class DepositRecord : IUpdateOperation<LogState>
     {
         public String Key => AccountNumber.ToString();
 

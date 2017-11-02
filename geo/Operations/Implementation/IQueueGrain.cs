@@ -12,5 +12,6 @@ namespace GeoBenchmarks.Operations.Implementation
         /// Enqueue an operation as part of the current transaction.
         /// </summary>
         Task Enqueue(IOperation op, Settings settings);
+
     }
 }

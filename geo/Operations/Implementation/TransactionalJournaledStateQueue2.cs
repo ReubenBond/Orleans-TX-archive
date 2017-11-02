@@ -19,6 +19,19 @@ namespace GeoBenchmarks.Operations.Implementation
         private readonly ITransactionalJournaledState2<QueueState, QueueState.IEvent> store;
         private readonly Logger logger;
 
+        private ITransactionalJournaledStateQueue2 myself {
+            get
+            {
+                if (_myself == null)
+                {
+                    _myself = GrainFactory.GetGrain<ITransactionalJournaledStateQueue2>(this.GetPrimaryKeyString());
+                }
+                return _myself;
+            }
+        }
+        private ITransactionalJournaledStateQueue2 _myself;
+
+
         //constructor method
         public TransactionalJournaledStateQueue2(
             [TransactionalJournaledState(
@@ -46,20 +59,23 @@ namespace GeoBenchmarks.Operations.Implementation
 
             if (response.IsFirst)
             {
-                ScheduleDequeue();
+                await myself.ScheduleDequeue();
             }
         }
 
-        private void ScheduleDequeue()
-        {
-            Dequeue().Ignore(); // runs a new, independent transaction that we are not waiting for.
-        }
-
-        public async Task Dequeue()
+        public Task ScheduleDequeue()
         {
             // TODO think about exception handling, retries, etc.
             // TODO add recovery using a reminder
+             
+            myself.Dequeue().Ignore(); // runs a new, independent transaction that we are not waiting for.
 
+            return Task.CompletedTask;
+        }
+
+        
+        public async Task Dequeue()
+        {
             // dequeue the next entry
             var response = await store.PerformUpdate<QueueState.DequeueResponse>(QueueState.DequeueEvent.Instance);
 
@@ -69,7 +85,7 @@ namespace GeoBenchmarks.Operations.Implementation
             // If there are more items in the queue, then schedule another dequeue.
             if (!response.IsLast)
             {
-                ScheduleDequeue();
+                await myself.ScheduleDequeue();
             }
 
             var context = new Context()
@@ -82,7 +98,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
             dynamic operation = response.Dequeued.Operation;
 
-            context.Perform(operation);
+            await context.Perform(operation);
         }   
     }
 }

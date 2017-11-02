@@ -125,6 +125,7 @@ namespace Transfer.Benchmarks
                 yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrain2`1.store", nSeverity);
                 yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2Bucket`1.store", nSeverity);
                 yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrain2Bucket`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateQueue2.store", nSeverity);
 
             }
         }

@@ -29,7 +29,7 @@ namespace Transfer.Operations.Bank
                 Amount = Amount
             });
 
-            var logOperation = new Log.Deposit()
+            var logOperation = new Log.DepositRecord()
             {
                 AccountNumber = To,
                 Amount = Amount

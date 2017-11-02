@@ -68,7 +68,7 @@ namespace Transfer.Benchmarks
                 };
             }
 
-            var depositTasks = new ThrottledTaskList<Task>(maxConcurrency);
+            var initTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
             int initialized = 0;
 
@@ -80,7 +80,7 @@ namespace Transfer.Benchmarks
                     AccountNumber = accounts[i],
                     NewBalance = initialBalance
                 };
-                await depositTasks.AddAsync(operationsContext.Perform(initialDepositOp));
+                await initTasks.AddAsync(operationsContext.Perform(initialDepositOp));
 
                 if (initialized % 100 == 0)
                     trace($"Accounts initialized: {i}");
@@ -101,7 +101,20 @@ namespace Transfer.Benchmarks
             //    }
             //}
 
-            await Task.WhenAll(depositTasks);
+            if (myIndex == 0)
+            {
+                try
+                {
+                    // create queue
+                    initTasks.Add(operationsContext.Enqueue("log", NoOperation.Instance));
+                }
+                catch (NotImplementedException)
+                {
+                    // not all implementations support workflows
+                }
+            }
+
+            await Task.WhenAll(initTasks);
 
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();

@@ -43,7 +43,7 @@
                     };
                 } else {
                     prototype = {
-                        Accounts: 5,
+                        Accounts: 50,
                         Robots: 5,
                         Rate: 5,
                         Duration: 5,
@@ -82,9 +82,9 @@
                // makeseries("d", "Deposit", "TransactionalState", "Causal");
                // makeseries("d", "Deposit", "TransactionalState", "Serializable");
                // makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
-                //makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
+               // makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
 
-                 
+               makeseries("ld", "LoggedDeposit", "TransactionalJournaledState", "Serializable");
 
                 //makeseries("no-tm", "SetBalance", "Grain", "Causal");
                 //makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");

@@ -82,6 +82,18 @@ namespace GeoBenchmarks.Operations.Implementation
             return grain.Update(operation, Settings);
         }
 
+        /// <inheritdoc/>
+        public Task Perform(NoOperation operation)  
+        {
+            return Task.CompletedTask;
+        }
+
+        /// <inheritdoc/>
+        public Task<TResult> Perform<TResult>(ConstantOperation<TResult> operation)
+        {
+            return Task.FromResult(operation.Result);
+        }
+
         public Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation)
         {
             if (!IsClient

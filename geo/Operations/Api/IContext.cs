@@ -44,6 +44,16 @@ namespace GeoBenchmarks.Operations
         Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation);
 
         /// <summary>
+        /// Perform a <see cref="NoOperation"/>.
+        /// </summary>
+        Task Perform(NoOperation operation);
+
+        /// <summary>
+        /// Perform a <see cref="ConstantOperation{TResult}"/>.
+        /// </summary>
+        Task<TResult> Perform<TResult>(ConstantOperation<TResult> operation);
+
+        /// <summary>
         /// Transactionally queue an operation for later execution.
         /// </summary>
         /// <param name="queueName">the name of the queue</param>
