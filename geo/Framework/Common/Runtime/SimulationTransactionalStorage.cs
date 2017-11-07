@@ -15,9 +15,10 @@ namespace GeoBenchmarks.Common.Runtime
     public class SimulationTransactionalStorage<S, E> : ICustomTransactionalStorage<S, E>
         where S : class, new()
     {
-        public SimulationTransactionalStorage(Factory<string, Logger> logFactory, SerializationManager sm)
+        public SimulationTransactionalStorage(Factory<string, Logger> logFactory, string logIdentity, SerializationManager sm)
         {
             this.logFactory = logFactory;
+            this.logIdentity = logIdentity;
             this.sm = sm;
         }
 
@@ -25,6 +26,7 @@ namespace GeoBenchmarks.Common.Runtime
         private Factory<string, Logger> logFactory;
         private Logger logger;
         private SerializationManager sm;
+        private string logIdentity;
 
         public Task Initialize(Grain grain, string stateName, Action<S, E> applicationFunction)
         {
@@ -37,7 +39,7 @@ namespace GeoBenchmarks.Common.Runtime
         {
             if (logger.IsVerbose2)
             {
-                logger.Verbose2($"start load, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                logger.Verbose2($"{logIdentity} start load, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
                 if (stopwatch == null)
                     stopwatch = new System.Diagnostics.Stopwatch();
                 stopwatch.Restart();
@@ -56,7 +58,7 @@ namespace GeoBenchmarks.Common.Runtime
             if (logger.IsVerbose2)
             {
                 stopwatch.Stop();
-                logger.Verbose2($"end load, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+                logger.Verbose2($"{logIdentity} end load, elapsed={stopwatch.ElapsedMilliseconds:f2}");
             }
 
             return result;
@@ -71,7 +73,7 @@ namespace GeoBenchmarks.Common.Runtime
 
             if (logger.IsVerbose2)
             {
-                logger.Verbose2($"start store, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
+                logger.Verbose2($"{logIdentity} start store, simulated delay={RuntimeConfiguration.Instance.SimulatedStorageDelay}");
                 if (stopwatch == null)
                     stopwatch = new System.Diagnostics.Stopwatch();
                 stopwatch.Restart();
@@ -80,18 +82,18 @@ namespace GeoBenchmarks.Common.Runtime
             if (expectedETag != "etag")
                 throw new InconsistentStateException();
 
-            // to be fair, we have to simulate CPU load somewhat by serializing the written state
+            // to be fair, we simulate CPU load somewhat by serializing the written state
             var bytes0 = sm.SerializeToByteArray(jsonMetaData);
             var bytes1 = sm.SerializeToByteArray(prepare);
             var bytes2 = sm.SerializeToByteArray(confirm);
             var bytes3 = sm.SerializeToByteArray(cancel);
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
             if (logger.IsVerbose2)
             {
                 stopwatch.Stop();
-                logger.Verbose2($"end store, elapsed={stopwatch.ElapsedMilliseconds:f2}");
+                logger.Verbose2($"{logIdentity} end store, elapsed={stopwatch.ElapsedMilliseconds:f2}");
             }
 
             return "etag";

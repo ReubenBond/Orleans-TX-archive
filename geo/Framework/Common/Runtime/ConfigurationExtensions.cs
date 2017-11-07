@@ -69,9 +69,9 @@ namespace GeoBenchmarks.Common.Runtime
             }
             private Factory<string, Logger> loggerFactory;
             private SerializationManager serializationManager;
-            public ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new()
+            public ICustomTransactionalStorage<S, E> Create<S, E>(string logIdentity) where S : class, new()
             {
-                return new SimulationTransactionalStorage<S, E>(loggerFactory, serializationManager);
+                return new SimulationTransactionalStorage<S, E>(loggerFactory, logIdentity, serializationManager);
             }
         }
     }
