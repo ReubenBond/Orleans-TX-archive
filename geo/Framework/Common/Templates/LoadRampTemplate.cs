@@ -64,6 +64,7 @@ namespace GeoBenchmarks.Common.Templates
         // timeout for cleanup
         public virtual TimeSpan CleanupTimeout { get { return TimeSpan.FromMinutes(15); } }
 
+        public virtual bool DeactivateAtEnd { get { return false; } }
 
         #endregion
 
@@ -121,6 +122,8 @@ namespace GeoBenchmarks.Common.Templates
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
+            JObject result = new JObject();
+
             try
             {
                 {
@@ -155,7 +158,6 @@ namespace GeoBenchmarks.Common.Templates
                     counters1 = JsonConvert.DeserializeObject<RuntimeCounters>(json);
                     context.Trace($"ActivationCount={counters1.ActivationCount}");
                 }
-                string result;
                 {
                     context.Trace($"Starting load experiment (estimated duration: {RampDuration + HoldDuration + Cooldown})...");
                     var tasks = new Task<string>[NumRobots];
@@ -163,7 +165,7 @@ namespace GeoBenchmarks.Common.Templates
                         tasks[i] = context.RunRobot(i, "run");
                     await Task.WhenAll(tasks).WithTimeout(RunTimeout + TimeSpan.FromSeconds(10), "run").WithCancellation(token);
                     context.Trace("Experiment Completed.");
-                    result = CollectResults(context, tasks);
+                    CollectResults(result, context, tasks);
                 }
                 RuntimeCounters counters2;
                 {
@@ -183,37 +185,46 @@ namespace GeoBenchmarks.Common.Templates
                     for (int i = 0; i < tasks.Length; i++)
                         if (tasks[i].Result != "ok")
                         {
-                            context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
-                            throw new Exception("cleanup failed");
+                            var error = "cleanup failed: robot " + i + " erroneous result: " + tasks[i].Result;
+                            result["error"] = error;
+                            context.Trace(error);
                         }
                     context.Trace("Cleanup Completed.");
                 }
+                if (DeactivateAtEnd)
                 {
-                    //await Task.Delay(TimeSpan.FromSeconds(2));
-                    //context.Trace($"Deactivating Grains...");
-                    //var answer = await context.RunRobot(0, "deactivate");
-                    //if (answer != "ok")
-                    //{
-                    //    context.Trace("error: " + answer);
-                    //    throw new Exception("Deactivating Grains failed");
-                    //}
-                    //context.Trace($"Done.");
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    context.Trace($"Deactivating Grains...");
+                    var answer = await context.RunRobot(0, "deactivate");
+                    if (answer != "ok")
+                    {
+                        var error = "Deactivating Grains failed: " + answer;
+                        result["error"] = error;
+                        context.Trace(error);
+                    }
+                    else
+                    {
+                        context.Trace($"Deactivation complete.");
+                    }
                 }
-
-                return result;
+                return result.ToString();
             }
             finally
             {
                 if (context.Coordinates.islastscenario)
                 {
                     context.Trace($"Copying logs at {DateTime.UtcNow}...");
-                    var result = await context.RunRobot(0, "copylogs");
-                    if (result != "ok")
+                    var answer = await context.RunRobot(0, "copylogs");
+                    if (answer != "ok")
                     {
-                        context.Trace("error: " + result);
-                        throw new Exception("Copying logs failed");
+                        var error = "Copying logs failed: " + answer;
+                        result["error"] = error;
+                        context.Trace(error);
                     }
-                    context.Trace("Copying logs completed.");
+                    else
+                    {
+                        context.Trace("Log-Copy complete.");
+                    }
                 }
             }
         }
@@ -229,9 +240,10 @@ namespace GeoBenchmarks.Common.Templates
             public Dictionary<string,long[]> rates { get; set; }
         }
 
-        private string CollectResults(IConductorContext context, Task<string>[] robottasks)
+        private void CollectResults(JObject results, IConductorContext context, Task<string>[] robottasks)
         {
             var jresults = new RobotResult[robottasks.Length];
+
             var vectorlength = int.MaxValue;
             for (int i = 0; i < robottasks.Length; i++)
             {
@@ -245,15 +257,19 @@ namespace GeoBenchmarks.Common.Templates
 
                     if (r.rates.Any(rate => rate.Value.Length != r.numclients.Length))
                     {
-                        context.Trace("inconsistent result for robot " + json);
-                        return "error";
+                        var error = "inconsistent result for robot " + json;
+                        context.Trace(error);
+                        results["error"] = error;
+                        return;
                     }
 
                 }
                 catch (Exception)
                 {
-                    context.Trace("robot failed with " + json);
-                    return "error";
+                    var error = "robot failed with " + json;
+                    context.Trace(error);
+                    results["error"] = error;
+                    return;
                 }
             }
 
@@ -322,7 +338,6 @@ namespace GeoBenchmarks.Common.Templates
 
             }
 
-            JObject results = new JObject();
             results["time"] = JToken.FromObject(windowTime);
             results["load"] = JToken.FromObject(windowClients);
 
@@ -345,8 +360,6 @@ namespace GeoBenchmarks.Common.Templates
             {
                 results["max_" + r] = JToken.FromObject(ratesall[r].Max());
             }
-
-            return results.ToString();
         }
 
         private int RoundToMultiple(double what, int resolution)

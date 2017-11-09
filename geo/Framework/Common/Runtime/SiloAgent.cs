@@ -1,4 +1,6 @@
 ﻿using GeoBenchmarks.Common;
+using Microsoft.WindowsAzure.Storage.Blob;
+using Microsoft.WindowsAzure.Storage.RetryPolicies;
 using Orleans.Providers;
 using Orleans.Runtime;
 using System;
@@ -51,7 +53,15 @@ namespace GeoBenchmarks.Common.Runtime
 
         private async Task CopyLog(TestCoordinates coordinates)
         {
-            var testdir = await TestResultStorage.GetOrCreateTestDirectory(coordinates.testname);
+            TimeSpan backOffPeriod = TimeSpan.FromSeconds(2);
+            int retryCount = 3;
+            BlobRequestOptions bro = new BlobRequestOptions()
+            {
+                ParallelOperationThreadCount = 8,
+                RetryPolicy = new ExponentialRetry(backOffPeriod, retryCount),
+            };
+
+            var testdir = await TestResultStorage.GetOrCreateTestDirectory(coordinates.testname, bro);
             var machinedir = testdir.GetDirectoryReference(SecUtility.Escape(Environment.MachineName));
 
             string[] logs = Directory.GetFiles(Environment.CurrentDirectory, "*.log");
@@ -60,8 +70,13 @@ namespace GeoBenchmarks.Common.Runtime
                 var file = logs[i];
                 var destinationblob = machinedir.GetBlockBlobReference(SecUtility.Escape($"{i}.log"));
                 logger.Info($"Copying log {file} to {destinationblob.Uri}");
+
+                destinationblob.StreamWriteSizeInBytes = 4 * 1024 * 1024; //1MB
+ 
+                //destinationblob.UploadFromFile(file);
+
                 var inStream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                destinationblob.UploadFromStream(inStream);
+                destinationblob.UploadFromStream(inStream, null, bro);
             }
         }
     }

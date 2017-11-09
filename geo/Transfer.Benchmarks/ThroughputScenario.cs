@@ -28,6 +28,7 @@ namespace Transfer.Benchmarks
         public override TimeSpan HoldDuration => TimeSpan.FromSeconds(parameters.HoldDuration);
         public override int Resolution => parameters.Resolution;
         public override TimeSpan ThroughputWindow => TimeSpan.FromSeconds(parameters.ThroughputWindow);
+        public override bool DeactivateAtEnd => true;
 
         public ThroughputScenario(ThroughputParameters parameters, TestConfiguration configuration, TestCoordinates coordinates)
         {
@@ -94,7 +95,7 @@ namespace Transfer.Benchmarks
 
             public Task DepositInitialMoney(IRobotContext context)
             {
-                return Initialization.DepositInitialMoney(parameters, accounts, numRobots, context.RobotNumber, 100, parameters.InitialBalance, context.Trace);
+                return Initialization.DepositInitialMoney(parameters, accounts, numRobots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
             }
 
             public Task Cleanup()

@@ -20,10 +20,14 @@ namespace GeoBenchmarks.Common
             return string.Format("{1}-{0:o}", DateTime.UtcNow, benchmarkname);
         }
 
-        public static async Task<CloudBlobDirectory> GetOrCreateTestDirectory(string testname)
+        public static async Task<CloudBlobDirectory> GetOrCreateTestDirectory(string testname, BlobRequestOptions options = null)
         {
             CloudStorageAccount account = Config.GetConductorStorage();
             CloudBlobClient blobclient = account.CreateCloudBlobClient();
+            if (options != null)
+            {
+                blobclient.DefaultRequestOptions = options;
+            }
             CloudBlobContainer container = blobclient.GetContainerReference(TEST_CONTAINER);
             await container.CreateIfNotExistsAsync();
             CloudBlobDirectory dir = container.GetDirectoryReference(testname);

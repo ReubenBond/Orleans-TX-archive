@@ -50,6 +50,9 @@ namespace GeoBenchmarks.Common.Templates
         // timeout for cleanup
         public virtual TimeSpan CleanupTimeout { get { return TimeSpan.FromMinutes(15); } }
 
+
+        public virtual bool DeactivateAtEnd {  get { return false; } }
+
         #endregion
 
         #region template specialization by subclass
@@ -66,6 +69,19 @@ namespace GeoBenchmarks.Common.Templates
             Task IssueRequest();
 
             Task<string> Cleanup();
+        }
+
+        protected virtual void ValidateCleanup(JObject result, IConductorContext context, Task<string>[] results)
+        {
+            for (int i = 0; i < results.Length; i++)
+            {
+                if (results[i].Result != "ok")
+                {
+                    var error = "robot " + i + " erroneous result: " + results[i].Result;
+                    result["error"] = error;
+                    context.Trace(error);
+                }
+            }
         }
 
         #endregion
@@ -101,9 +117,9 @@ namespace GeoBenchmarks.Common.Templates
 
         public async Task<string> ConductorScript(IConductorContext context, CancellationToken token)
         {
+            JObject results = new JObject();
             try
             {
-                JObject result;
                 {
                     context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
                     var tasks = new Task<string>[NumRobots];
@@ -143,7 +159,7 @@ namespace GeoBenchmarks.Common.Templates
                         tasks[i] = context.RunRobot(i, "run");
                     await Task.WhenAll(tasks).WithTimeout(RunTimeout + TimeSpan.FromSeconds(10), "run robots").WithCancellation(token);
                     context.Trace("Experiment Completed.");
-                    result = CollectResults(context, tasks);
+                    CollectResults(results, context, tasks);
                 }
                 RuntimeCounters counters2;
                 {
@@ -160,53 +176,48 @@ namespace GeoBenchmarks.Common.Templates
                     for (int i = 0; i < tasks.Length; i++)
                         tasks[i] = context.RunRobot(i, "cleanup");
                     await Task.WhenAll(tasks).WithTimeout(CleanupTimeout + TimeSpan.FromSeconds(10), "cleanup robots").WithCancellation(token);
-                    bool validation = ValidateCleanup(context, tasks);
-                    result["validation"] = validation;
+                    ValidateCleanup(results, context, tasks);
                     context.Trace("Cleanup Completed.");
                 }
-                //{
-                //    await Task.Delay(TimeSpan.FromSeconds(2));
-                //    context.Trace($"Deactivating Grains...");
-                //    var answer = await context.RunRobot(0, "deactivate");
-                //    if (answer != "ok")
-                //    {
-                //        context.Trace("error: " + answer);
-                //        throw new Exception("Deactivating Grains failed");
-                //    }
-                //    context.Trace($"Done.");
-                //}
-                return result.ToString();
+                if (DeactivateAtEnd)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    context.Trace($"Deactivating Grains...");
+                    var answer = await context.RunRobot(0, "deactivate");
+                    if (answer != "ok")
+                    {
+                        var error = "Deactivating Grains failed: " + answer;
+                        results["error"] = error;
+                        context.Trace(error);
+                    }
+                    else
+                    {
+                        context.Trace($"Deactivation complete.");
+                    }
+                }
+                return results.ToString();
             }
             finally
             {
                 if (context.Coordinates.islastscenario)
                 {
                     context.Trace($"Copying logs at {DateTime.UtcNow}...");
-                    var result = await context.RunRobot(0, "copylogs");
-                    if (result != "ok")
+                    var answer = await context.RunRobot(0, "copylogs");
+                    if (answer != "ok")
                     {
-                        context.Trace("error: " + result);
-                        throw new Exception("Copying logs failed");
+                        var error = "Copying logs failed: " + answer;
+                        results["error"] = error;
+                        context.Trace(error);
                     }
-                    context.Trace("Copying logs completed.");
+                    else
+                    {
+                        context.Trace("Log-Copy complete.");
+                    }
                 }
             }
         }
 
-        protected virtual bool ValidateCleanup(IConductorContext context, Task<string>[] results)
-        {
-            for (int i = 0; i < results.Length; i++)
-            {
-                if (results[i].Result != "ok")
-                {
-                    context.Trace("robot " + i + " erroneous result: " + results[i].Result);
-                    throw new Exception("cleanup failed");
-                }
-            }
-            return true;
-        }
-
-
+ 
         private int rounds { get { return (int)(Duration.TotalSeconds * Rate); } }
 
         private int skip { get { return (int)(Warmup.TotalSeconds * Rate); } }
@@ -214,7 +225,7 @@ namespace GeoBenchmarks.Common.Templates
         private int chop { get { return (int)(Cooldown.TotalSeconds * Rate); } }
 
 
-        private JObject CollectResults(IConductorContext context, Task<string>[] tasks)
+        private void CollectResults(JObject results, IConductorContext context, Task<string>[] tasks)
         {
             // organize latency results into arrays by rounds
             var latencies = new Dictionary<string, double[,]>();
@@ -235,7 +246,8 @@ namespace GeoBenchmarks.Common.Templates
                 {
                     var msg = $"robot R{i:D6} failed with {json}";
                     context.Trace(msg);
-                    throw new Exception(msg);
+                    results["error"] = msg;
+                    return;
                 }
 
                 foreach (var m in LatencyMetrics)
@@ -248,13 +260,9 @@ namespace GeoBenchmarks.Common.Templates
                 }
             }
 
-            JObject results = new JObject();
-
             // add statistics for each latency metric into the results
 
             LatencyStatistics.SummarizeStatistics(results, context, latencies, NumRobots, rounds, skip, skip, chop);
-
-            return results;
         }
 
         private class RobotContextWrapper : IRobotContext

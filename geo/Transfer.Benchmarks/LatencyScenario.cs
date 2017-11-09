@@ -35,6 +35,7 @@ namespace Transfer.Benchmarks
         public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(3);
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(1);
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
+        public override bool DeactivateAtEnd => true;
 
         public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels => parameters.OrleansLogLevels;
 
@@ -69,7 +70,7 @@ namespace Transfer.Benchmarks
         }
 
 
-        protected override bool ValidateCleanup(IConductorContext context, Task<string>[] results)
+        protected override void ValidateCleanup(JObject result, IConductorContext context, Task<string>[] results)
         {
             if (parameters.BenchmarkOperation == BenchmarkOperation.Transfer ||
                 parameters.BenchmarkOperation == BenchmarkOperation.ParallelTransfer)
@@ -110,11 +111,16 @@ namespace Transfer.Benchmarks
                 if (errorsFound == 0)
                 context.Trace($"All account balances are correct.");
 
-                return errorsFound == 0;            
+                result["validation"] = errorsFound == 0;
+
+                if (errorsFound > 0)
+                {
+                    result["error"] = "incorrect balances found";
+                }
             }
             else
             {
-                return base.ValidateCleanup(context, results);
+                base.ValidateCleanup(result, context, results);
             }
         }
 

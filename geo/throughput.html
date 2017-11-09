@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -34,8 +34,8 @@
                 if (cloud) {
                     prototype = {
                         StartLoad: 0,
-                        MaxLoad: 2000,
-                        RampDuration: 200,
+                        MaxLoad: 50000,
+                        RampDuration: 1000,
                         HoldDuration: 0,
 
                         LatencyLimit: 60000,
@@ -45,8 +45,8 @@
                 } else {
                     prototype = {
                         StartLoad: 0,
-                        MaxLoad: 60,
-                        RampDuration: 40,
+                        MaxLoad: 20,
+                        RampDuration: 10,
                         HoldDuration: 0,
 
                         LatencyLimit: 60000,
@@ -98,11 +98,11 @@
                 //makeseries("old-tm", "Transfer", "TransactionalJournaledState", "Serializable");
                 //makeseries("old-tm", "Transfer", "TransactionalState", "Serializable");
                 //makeseries("old-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
-                //makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
+                makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Deposit", "TransactionalJournaledState", "Serializable");
-                makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
 
 

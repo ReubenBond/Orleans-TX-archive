@@ -103,15 +103,7 @@ namespace Transfer.Benchmarks
 
             if (myIndex == 0)
             {
-                try
-                {
-                    // create queue
-                    initTasks.Add(operationsContext.Enqueue("log", NoOperation.Instance));
-                }
-                catch (NotImplementedException)
-                {
-                    // not all implementations support workflows
-                }
+                initTasks.Add(InitQueueGrain(operationsContext));
             }
 
             await Task.WhenAll(initTasks);
@@ -121,6 +113,18 @@ namespace Transfer.Benchmarks
 
             trace($"Finished initializing accounts; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
 
+        }
+
+        private static async Task InitQueueGrain(IContext operationsContext)
+        {
+            try
+            {
+                await operationsContext.Enqueue("log", NoOperation.Instance);
+            }
+            catch (NotImplementedException)
+            {
+                // not all implementations support workflows.. in that case we don't init the queue
+            }
         }
 
         public static void AddAmount(this Dictionary<Guid, int> reference, Guid key, int amount)

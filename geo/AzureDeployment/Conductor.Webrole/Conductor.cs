@@ -196,6 +196,8 @@ namespace Conductor.Webrole
                     queryblob.UploadText(query.ToString());
                 }
 
+                int successcount = 0;
+
                 Broadcast("Start Test", this.testname);
                 var teststopwatch = new Stopwatch();
                 teststopwatch.Start();
@@ -214,6 +216,7 @@ namespace Conductor.Webrole
                     this.scenarioname = sinfo.coordinates.scenarioname;
 
                     var scenariodirectory = testdirectory.GetDirectoryReference(scenarioname);
+
 
                     try
                     {
@@ -306,6 +309,8 @@ namespace Conductor.Webrole
                         {
                         }
 
+                        string errormsg = null;
+
                         if (measurements == null)
                         {
                             // just display the result string in the console.
@@ -341,13 +346,28 @@ namespace Conductor.Webrole
                                 resultblob.UploadText(jsonReport);
                             }
 
+                            if (measurements.TryGetValue("error", out var msg))
+                                errormsg = (string) msg;
+                            
                             fileswritten++;
                         }
 
-                        Broadcast(
-                            string.Format("Result ({0}/{1})", scenarioindex + 1, scenarios.Count),
-                            result_displayed
-                        );
+                        if (!string.IsNullOrEmpty(errormsg))
+                        {
+                            Broadcast(
+                               string.Format("Failed ({0}/{1})", scenarioindex + 1, scenarios.Count),
+                               errormsg
+                           );
+                        }
+                        else
+                        {
+                            successcount++;
+
+                            Broadcast(
+                                string.Format("Finished ({0}/{1})", scenarioindex + 1, scenarios.Count),
+                                result_displayed
+                            );
+                        }
 
                     }
                     catch (Exception e)
@@ -364,7 +384,7 @@ namespace Conductor.Webrole
 
                 }
                 teststopwatch.Stop();
-                Broadcast("End Test", string.Format("{0} ({1} result files written) elapsed: {2}", this.testname, fileswritten, teststopwatch.Elapsed));
+                Broadcast("End Test", string.Format($"{this.testname} ({successcount}/{scenarios.Count} succeeded, {fileswritten} recorded) elapsed: {teststopwatch.Elapsed}"));
             }
 
             IEnumerable<WebSocket> connected;
