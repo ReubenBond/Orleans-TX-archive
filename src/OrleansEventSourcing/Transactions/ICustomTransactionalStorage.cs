@@ -41,7 +41,7 @@ namespace Orleans.EventSourcing.Transactions
 
     public interface ICustomTransactionalStorageFactory
     {
-        ICustomTransactionalStorage<S, E> Create<S, E>() where S : class, new();
+        ICustomTransactionalStorage<S, E> Create<S, E>(string tracePrefix) where S : class, new();
     }
 
     /// <summary>

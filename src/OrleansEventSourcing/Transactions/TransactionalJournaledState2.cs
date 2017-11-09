@@ -1338,7 +1338,7 @@ namespace Orleans.EventSourcing.Transactions
                         if (logger.IsVerbose)
                             logger.Verbose($"{logIdentity} using custom storage factory {this.config.StorageName}");
 
-                        this.customStorage = customStorageFactory.Create<TState, TOperation>();
+                        this.customStorage = customStorageFactory.Create<TState, TOperation>(logIdentity);
                     }
                 }
                 else

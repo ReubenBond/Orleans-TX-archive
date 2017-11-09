@@ -503,7 +503,7 @@ namespace Orleans.EventSourcing.Transactions
                     if (customStorageFactory != null)
                     {
                         logger.Verbose2($"{logIdentity} using custom storage factory {this.config.StorageName}");
-                        this.customStorage = customStorageFactory.Create<TState, TEvent>();
+                        this.customStorage = customStorageFactory.Create<TState, TEvent>(logIdentity);
                     }
                 }
                 else
