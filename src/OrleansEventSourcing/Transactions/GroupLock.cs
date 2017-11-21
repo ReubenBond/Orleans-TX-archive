@@ -325,7 +325,7 @@ namespace Orleans.EventSourcing.Transactions
                     }
                 }
 
-                if (currentGroup.Count != 0)
+                if (currentGroup == null || currentGroup.Count != 0)
                 {
                     return; // the lock is still held by at least one member
                 }
