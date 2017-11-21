@@ -95,7 +95,7 @@ namespace Transfer.Benchmarks
 
             public Task DepositInitialMoney(IRobotContext context)
             {
-                return Initialization.DepositInitialMoney(parameters, accounts, numRobots, context.RobotNumber, 10, parameters.InitialBalance, context.Trace);
+                return Initialization.DepositInitialMoney(parameters, accounts, numRobots, context.RobotNumber, 100, parameters.InitialBalance, context.Trace);
             }
 
             public Task Cleanup()

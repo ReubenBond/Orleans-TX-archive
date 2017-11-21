@@ -34,7 +34,7 @@
                 if (cloud) {
                     prototype = {
                         StartLoad: 0,
-                        MaxLoad: 50000,
+                        MaxLoad: 100000,
                         RampDuration: 1000,
                         HoldDuration: 0,
 
@@ -88,7 +88,7 @@
                 //makeseries("no-tm", "Deposit", "JournaledGrain", "Causal");
                 //makeseries("no-tm", "Transfer", "Grain", "Causal");
                 //makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
-                //makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
+                makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
                 //makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
 
                 //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
@@ -98,7 +98,7 @@
                 //makeseries("old-tm", "Transfer", "TransactionalJournaledState", "Serializable");
                 //makeseries("old-tm", "Transfer", "TransactionalState", "Serializable");
                 //makeseries("old-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
-                makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
+                //makeseries("old-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Deposit", "TransactionalJournaledState", "Serializable");
