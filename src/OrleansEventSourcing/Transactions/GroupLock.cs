@@ -327,7 +327,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 if (currentGroup == null || currentGroup.Count != 0)
                 {
-                    return; // the lock is still held by at least one member
+                    return; 
                 }
 
                 // the lock is empty, a new group can enter
