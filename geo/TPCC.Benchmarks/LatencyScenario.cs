@@ -31,7 +31,7 @@ namespace TPCC.Benchmarks
         public override TimeSpan Warmup => TimeSpan.FromSeconds(parameters.Warmup);
         public override TimeSpan Cooldown => TimeSpan.FromSeconds(parameters.Cooldown);
         public override TimeSpan SetupTimeout => TimeSpan.FromMinutes(60);
-        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(2);
+        public override TimeSpan RunTimeout => Duration + TimeSpan.FromMinutes(30);
         public override TimeSpan RequestTimeout => TimeSpan.FromMinutes(2);
         public override TimeSpan CleanupTimeout => TimeSpan.FromMinutes(2);
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
@@ -49,20 +49,31 @@ namespace TPCC.Benchmarks
 
         public enum LatencyCategories
         {
+            // successful completion
             ok,
+
+            // unexpected, uncategorized failures
+            exception, 
+
+            // transaction failures
+            cascadingabort,
+            locktimeout,
+            preparetimeout,
+            requesttimeout,
+            failedupgrade,
+            acquiretimeout,
+
+            // types of transactions
             NewOrder,
             Payment,
             OrderStatus,
             Delivery,
             StockLevel,
-            preconditionfailed,
-            cascadingabort,
-            locktimeout,
-            preparetimeout,
-            requesttimeout,
-            exception, 
-            NewOrderUserAbort,
-            DeliveryNoOrderToProcess
+
+            // application-level failures
+            abortedOrder,
+            noOrderToDeliver,
+            noSuchCustomer,
         };
 
 
@@ -82,15 +93,18 @@ namespace TPCC.Benchmarks
             private Random random;
             private LatencyParameters parameters;
             private IRobotContext tracer = null;
+            private IRobotContext rltracer = null;
             private Dispatcher dispatcher;
+            private bool TraceRequestLoops;
 
             public Task Setup(IRobotContext context, LatencyParameters parameters)
             {
                 this.context = context;
                 this.parameters = parameters;
 
+                tracer = context;
                 if (parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops))
-                    tracer = context;
+                    rltracer = context;
 
                 context.Trace("done.");
 
@@ -104,7 +118,7 @@ namespace TPCC.Benchmarks
 
             public async Task IssueRequest()
             {
-                tracer?.Trace("Issue Request");
+                rltracer?.Trace("Issue Request");
 
                 // run the transfer
                 var sw = new Stopwatch();
@@ -112,13 +126,13 @@ namespace TPCC.Benchmarks
 
                 try
                 {
-                    var result = await dispatcher.Execute(context);
+                    var result = await dispatcher.SelectAndExecute(context);
 
                     sw.Stop();
 
                     if (result.Successful)
                     {
-                        tracer?.Trace("Success");
+                        rltracer?.Trace("Success");
                         context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
                         if (result.TransactionType is BenchmarkOperation.NewOrder)
                             context.RecordLatency(nameof(LatencyCategories.NewOrder), (float)sw.Elapsed.TotalMilliseconds);
@@ -134,14 +148,20 @@ namespace TPCC.Benchmarks
                     else
                     {
                         tracer?.Trace("Delivery did not find order to process at one or more districts.");
-                        context.RecordLatency(nameof(LatencyCategories.DeliveryNoOrderToProcess), (float)sw.Elapsed.TotalMilliseconds);
+                        context.RecordLatency(nameof(LatencyCategories.noOrderToDeliver), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
                 catch (NewOrderException)
                 {
                     sw.Stop();
                     tracer?.Trace("NewOrder user abort exception");
-                    context.RecordLatency(nameof(LatencyCategories.NewOrderUserAbort), (float)sw.Elapsed.TotalMilliseconds);
+                    context.RecordLatency(nameof(LatencyCategories.abortedOrder), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (Operations.CustomerList.NoSuchCustomerException)
+                {
+                    sw.Stop();
+                    tracer?.Trace("customer last name not found user abort exception");
+                    context.RecordLatency(nameof(LatencyCategories.noSuchCustomer), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansBrokenTransactionLockException)
                 {
@@ -161,16 +181,26 @@ namespace TPCC.Benchmarks
                     tracer?.Trace("Prepare Timeout");
                     context.RecordLatency(nameof(LatencyCategories.preparetimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
+                catch (OrleansTransactionLockUpgradeException)
+                {
+                    tracer?.Trace("Failed Upgrade");
+                    context.RecordLatency(nameof(LatencyCategories.failedupgrade), (float)sw.Elapsed.TotalMilliseconds);
+                }
+                catch (OrleansTransactionLockAcquireTimeoutException)
+                {
+                    tracer?.Trace("Acquire Timeout");
+                    context.RecordLatency(nameof(LatencyCategories.acquiretimeout), (float)sw.Elapsed.TotalMilliseconds);
+                }
                 catch (TimeoutException)
                 {
                     sw.Stop();
                     tracer?.Trace("Request Timeout");
                     context.RecordLatency(nameof(LatencyCategories.requesttimeout), (float)sw.Elapsed.TotalMilliseconds);
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
                     sw.Stop();
-                    tracer?.Trace("Exception");
+                    tracer?.Trace($"Exception {e}");
                     context.RecordLatency(nameof(LatencyCategories.exception), (float)sw.Elapsed.TotalMilliseconds);
                 }
             }

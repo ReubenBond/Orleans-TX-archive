@@ -46,12 +46,7 @@ namespace TPCC.Benchmarks
         /// </summary>
         public bool InitializeDB { get; set; }
 
-        /// <summary>
-        /// Show tracing or not.
-        /// </summary>
-        public bool commentsOn { get; set; }
-
-        /// <summary>
+         /// <summary>
         /// Number of Warehouses
         /// </summary>
         public int NumberOfWarehouses { get; set; }
@@ -117,6 +112,7 @@ namespace TPCC.Benchmarks
         }
 
 
+        public const char TraceInitialization = 'i';
         public const char TraceRequestLoops = 'l';
         public const char TraceTransactionParticipants = 'p';
         public const char TraceTransactionParticipantsVerbose = 'P';

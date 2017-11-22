@@ -64,24 +64,36 @@ namespace TPCC.Benchmarks
             public BenchmarkOperation TransactionType;
         }
 
-        public async Task<Response> Execute(ITracingRobotContext context)
+        public async Task<Response> SelectAndExecute(ITracingRobotContext context)
+        {
+            try
+            {
+                BenchmarkOperation TransactionType = getTPCCTransaction();
+
+                return await Execute(context, TransactionType);
+            }
+            catch (Exception e)
+            {
+                // unwrap if necessary
+                if (e.InnerException is NewOrderException
+                    || e.InnerException is Operations.CustomerList.NoSuchCustomerException)
+                {
+                    throw e.InnerException;
+                }
+                else
+                {
+                    throw e;
+                }
+            }
+        }
+
+        private async Task<Response> Execute(ITracingRobotContext context, BenchmarkOperation transactionType)
         {
             string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
-            BenchmarkOperation TransactionType = getTPCCTransaction();
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? context : null;
 
-            // trace context of operations
-            if (parameters.TraceFlags.Contains(BaseParameters.TraceAllOperations)
-                || (parameters.TraceFlags.Contains(BaseParameters.TraceSampledOperations) && random.Next(parameters.OperationTraceSampling) == 0))
-            {
-                operationsClientContext.TraceContext = context.Id;
-            }
-            else
-            {
-                operationsClientContext.TraceContext = null;
-            }
-
-            switch (TransactionType)
+            switch (transactionType)
             {
                 // RUNNING NEW ORDER TRANSACTION
                 case BenchmarkOperation.NewOrder:
@@ -100,13 +112,11 @@ namespace TPCC.Benchmarks
 
                         // Order Lines and isLocal
                         DateTime NewOrderDateTime = DateTime.Now;
-                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(context, 0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, parameters.AvoidDeadlocks);
+                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, parameters.AvoidDeadlocks);
                         List<OrderLine> OrderLines = Result.Item1;
                         bool IsLocal = Result.Item2;
 
-                        if (parameters.commentsOn)
-                        {
-                            context.Trace($"Issuing NewOrderTransaction " +
+                        tracer?.Trace($"Issuing NewOrderTransaction " +
                                 $"with WarehouseId {RobotWarehouseId}," +
                                 $"DistrictId {DistrictId}," +
                                 $"CustomerId {CustomerId}," +
@@ -117,24 +127,35 @@ namespace TPCC.Benchmarks
                                 $".");
                             //foreach (OrderLine o in OrderLines)
                             //{
-                            //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                            //    tracer?.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                             //}
-                        }
+                       
                         // create a new order transaction with the parameters just created
                         var resulttask = operationsClientContext.Perform(new NewOrder(
                             RobotWarehouseId, DistrictId, CustomerId, OrderLines,
                             IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort, parameters.AvoidDeadlocks));
 
-                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+                        tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
-                        var result = await resulttask;
-
-                        return new Response()
+                        try
                         {
-                            Successful = true,
-                            Message = $"NewOrder {result.OrderId} successful",
-                            TransactionType = TransactionType
-                        };
+                            var result = await resulttask;
+                            return new Response()
+                            {
+                                Successful = true,
+                                Message = $"NewOrder {result.OrderId} successful",
+                                TransactionType = transactionType
+                            };
+                        }
+                        catch (Exception e)
+                        {
+                            // unwrap if necessary
+                            if (e.InnerException is NewOrderException)
+                                throw e.InnerException;
+                            else
+                                throw e;
+                        }
+
                     }
 
                 case BenchmarkOperation.Payment:
@@ -171,9 +192,7 @@ namespace TPCC.Benchmarks
                             AvoidDeadlocks = parameters.AvoidDeadlocks
                         };
 
-                        if (parameters.commentsOn)
-                        {
-                            context.Trace($"Issuing PAYMENT transaction " +
+                        tracer?.Trace($"Issuing PAYMENT transaction " +
                                 $"with WarehouseId {WarehouseId}," +
                                 $"DistrictId {DistrictId}," +
                                 $"CustomerId {CustomerId}," +
@@ -183,11 +202,10 @@ namespace TPCC.Benchmarks
                                 $"{IsLocal} IsLocal," +
                                 $"AvoidDeadlocks {parameters.AvoidDeadlocks}," +
                                 $".");
-                        }
-
+                       
                         var resulttask = operationsClientContext.Perform(op);
 
-                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+                        tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
                         var result = await resulttask;
 
@@ -195,7 +213,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = result.Item1,
                             Message = result.Item2,
-                            TransactionType = TransactionType
+                            TransactionType = transactionType
                         };
                     }
 
@@ -214,7 +232,7 @@ namespace TPCC.Benchmarks
                             ByLastName = ByLastName
                         });
 
-                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+                        tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
                         var result = await resulttask;
 
@@ -222,7 +240,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = true,
                             Message = $"OrderStatus correctly finished for order: {result.LatestOrder.OrderId}",
-                            TransactionType = TransactionType
+                            TransactionType = transactionType
                         };
                     }
 
@@ -238,7 +256,7 @@ namespace TPCC.Benchmarks
                             AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 
-                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+                        tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
                         var result = await resulttask;
 
@@ -246,7 +264,7 @@ namespace TPCC.Benchmarks
                         {
                             Successful = (result.Count == parameters.NumberOfDistricts),
                             Message = $"Delivered orders from {result.Count} out of {parameters.NumberOfDistricts} districts.",
-                            TransactionType = TransactionType
+                            TransactionType = transactionType
                         };
                     }
 
@@ -265,7 +283,7 @@ namespace TPCC.Benchmarks
                             AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 
-                        context.Trace($"Waiting for operation {TransactionType} to complete.");
+                        tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
                         var result = await resulttask;
 
@@ -273,12 +291,12 @@ namespace TPCC.Benchmarks
                         {
                             Successful = result.Item1,
                             Message = result.Item2,
-                            TransactionType = TransactionType
+                            TransactionType = transactionType
                         };
                     }
 
                 default:
-                    throw new System.ArgumentException($"Invalid benchmark operation.", $"TransactionType: {TransactionType}");
+                    throw new System.ArgumentException($"Invalid benchmark operation.", $"TransactionType: {transactionType}");
             }
         }
     }

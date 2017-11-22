@@ -15,6 +15,7 @@ namespace TPCC.Operations
         // get, for the latest 20 orders of a given district, 
         // the stock level of the items involved in those orders,
         // return a list of the items with stock level slower than Threshold.
+
         public string WarehouseId { get; set; }
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
@@ -30,6 +31,7 @@ namespace TPCC.Operations
             List<Task<List<string>>> getItemIdTasks = new List<Task<List<string>>>();
             List<Task<int>> getStockTasks = new List<Task<int>>();
             int LowStockCount = 0;
+
             // get the latest 20 orders for the district
             string[] LatestOrdersId = await context.Perform(new DistrictOrderList.GetOrderList
             {

@@ -53,7 +53,6 @@ namespace TPCC.Operations
             {
                 ByLastName = false;
                 CustomerId = Support.generateRandomCustomerId(IsDebugTest, CustomersPerDistrict, random, Constant, DistrictId);
-
             }
             return new Tuple<string, bool>(CustomerId, ByLastName);
         }

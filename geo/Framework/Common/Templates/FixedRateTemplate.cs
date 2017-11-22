@@ -122,6 +122,8 @@ namespace GeoBenchmarks.Common.Templates
             {
                 {
                     context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
+                    var stopwatch = new Stopwatch();
+                    stopwatch.Start();
                     var tasks = new Task<string>[NumRobots];
                     for (int i = 0; i < tasks.Length; i++)
                         tasks[i] = context.RunRobot(i, "setup");
@@ -132,7 +134,7 @@ namespace GeoBenchmarks.Common.Templates
                             context.Trace("robot " + i + " erroneous result: " + tasks[i].Result);
                             throw new Exception("initialization failed");
                         }
-                    context.Trace("Setup Completed.");
+                    context.Trace($"Setup Completed after {stopwatch.Elapsed}.");
                 }
                 if (this is IOrleansLogLevels)
                 {

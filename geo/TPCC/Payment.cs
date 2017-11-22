@@ -49,18 +49,22 @@ namespace TPCC.Operations
             if (ByLastName) // the passed customer id is of the form W00-D0-lastname
             {
                 Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
-                try
-                {
-                    CustomerId = await context.Perform(new CustomerList.GetCustomerIdFromLastName
+
+                var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
                     {
                         CustomerListId = ListIdAndLastName.Item1,
                         LastName = ListIdAndLastName.Item2
                     });
+                
+                
+                if (lookupResult != null)
+                {
+                    CustomerId = lookupResult;
                 }
-                catch (KeyNotFoundException)
-                { // the lastname does not exist: frequent when few customers.
+                else
+                { 
+                  // the lastname does not exist: frequent when few customers.
                   // just use the input customer ID.
-                    CustomerId = CustomerId;
                 }
             }
 

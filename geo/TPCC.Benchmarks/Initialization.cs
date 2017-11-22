@@ -31,7 +31,6 @@ namespace TPCC.Benchmarks
                     $"CustomersPerDistrict: {parameters.CustomersPerDistrict};" +
                     $"Items: {parameters.NumberOfItems};" +
                     $"Debug mode: {parameters.IsDebugTest};" +
-                    $"Debug mode: {parameters.commentsOn};" +
                     $"");
 
                 int maxConcurrency = 20;
@@ -88,10 +87,13 @@ namespace TPCC.Benchmarks
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
                 List<Task> warehouseCreationTasks = new List<Task>();
+
+                ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
                 for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
                 {
 
-                    context.Trace($"Initialization.CreateWarehouses: Robot {context.RobotNumber} Creating warehouse {warehouseNumber}...");
+                    tracer?.Trace($"Initialization.CreateWarehouses: Robot {context.RobotNumber} Creating warehouse {warehouseNumber}...");
                     var WarehouseCreationOp = new Operations.Warehouse.CreateWarehouse
                     {
                         WarehouseId = Support.createWarehouseId(warehouseNumber),
@@ -107,12 +109,12 @@ namespace TPCC.Benchmarks
                     warehouseCreationTasks.Add(operationsContext.Perform(WarehouseCreationOp));
                 }
                 await Task.WhenAll(warehouseCreationTasks);
-                context.Trace("done creating warehouses.");
+                context.Trace("Done with warehouse creation.");
                 return true;
             }
             else
             {
-                context.Trace($"I'm worker {context.RobotNumber}, not suppossed to create warehouses.");
+                //context.Trace($"I'm worker {context.RobotNumber}, not suppossed to create warehouses.");
                 return true;
             }
         }
@@ -125,13 +127,15 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> CreateDistricts(ITracingRobotContext context, BaseParameters parameters, int numRobots)
         {
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
             List<Task> DistrictCreationTasks = new List<Task>();
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 string warehouseId = Support.createWarehouseId(warehouseNumber);
                 Random rnd = new Random();
                 var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-                context.Trace($"Robot {context.RobotNumber} Creating Districts in " + warehouseId + "...");
+                tracer?.Trace($"Robot {context.RobotNumber} Creating Districts in " + warehouseId + "...");
 
                 for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
                 {
@@ -194,8 +198,11 @@ namespace TPCC.Benchmarks
             string Data;
             string[] StockDistrictInfo = new string[10];
 
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
             //Populate items.
-            context.Trace($"Robot {context.RobotNumber} Populating Items...");
+            tracer?.Trace($"Robot {context.RobotNumber} Populating Items...");
+
             // PARALALLELIZE BUCKET CREATION PER ROBOT
             for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
             {
@@ -233,12 +240,12 @@ namespace TPCC.Benchmarks
                 await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
                 initialized++;
 
-                if (parameters.commentsOn)
+                if (tracer != null)
                 {
-                    context.Trace($"Creating Item bucket {ItemBucketId}, containing:");
+                    tracer.Trace($"Creating Item bucket {ItemBucketId}, containing:");
                     foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
                     {
-                        context.Trace($"Key = {kvp.ToString()}, " +
+                        tracer.Trace($"Key = {kvp.ToString()}, " +
                             $"ImageId = {kvp.Value.ImageId}, " +
                             $"ItemData = {kvp.Value.ItemData}, " +
                             $"ItemName = {kvp.Value.ItemName}, " +
@@ -259,7 +266,7 @@ namespace TPCC.Benchmarks
             }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-            context.Trace($"Finished initializing items; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            context.Trace($"Done with item initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
 
@@ -280,11 +287,14 @@ namespace TPCC.Benchmarks
             string Data;
             string[] StockDistrictInfo = new string[10];
 
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
+
             // create stock buckets per warehouse.
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
-                context.Trace($"Robot {context.RobotNumber} Populating Stock for warehouse " + warehouseId + "...");
+                tracer?.Trace($"Robot {context.RobotNumber} Populating Stock for warehouse " + warehouseId + "...");
                 for (int i = 0; i < parameters.NumberOfDistricts; i++)
                 {
                     StockDistrictInfo[i] = i.ToString().PadLeft(24, warehouseId[warehouseId.Length - 1]);
@@ -333,13 +343,13 @@ namespace TPCC.Benchmarks
                     };
                     await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
-                    if (parameters.commentsOn)
+                    if (tracer != null)
                     {
-                        context.Trace($"Creating Stock bucket {StockBucketId}, containing:");
+                        tracer.Trace($"Creating Stock bucket {StockBucketId}, containing:");
                         foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
                         {
                             //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                            context.Trace($"Key = {kvp.ToString()}, " +
+                            tracer.Trace($"Key = {kvp.ToString()}, " +
                                 $"OrderCount = {kvp.Value.OrderCount}, " +
                                 $"Quantity = {kvp.Value.Quantity}, " +
                                 $"RemoteCount = {kvp.Value.RemoteCount}, " +
@@ -361,7 +371,7 @@ namespace TPCC.Benchmarks
             }
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-            context.Trace($"Finished initializing items and stock; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            context.Trace($"Done with item and stock initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
 
@@ -375,7 +385,9 @@ namespace TPCC.Benchmarks
         {
             int numPartitions = numRobots;
 
-            context.Trace($"Robot {context.RobotNumber} populating Customers...");
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
+            tracer?.Trace($"Robot {context.RobotNumber} populating Customers...");
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
 
             var customerAndHistoryCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
@@ -484,8 +496,8 @@ namespace TPCC.Benchmarks
                         };
                         await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(HistoryCreationOp));
 
-                        context.Trace($"Creating customer: {warehouseId + "-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
-                        context.Trace($"Creating history: {warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
+                        tracer?.Trace($"Creating customer: {warehouseId + "-D" + districtNumber.ToString() + "-C" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
+                        tracer?.Trace($"Creating history: {warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0')}");
                         initialized++;
 
                     }
@@ -502,7 +514,7 @@ namespace TPCC.Benchmarks
                                 CustomerListId = Support.createCustomerListId(DistrictId, kvp.Key)
                             };
                             await CustomerListCreationTasks.AddAsync(operationsContext.Perform(ListCreationOp));
-                            context.Trace($"Creating CustomerList {ListCreationOp.Key} containing: {string.Join(" ", ListCreationOp.InitialEntries.Select(p => p.Key + "=" + p.Value))}");
+                            tracer?.Trace($"Creating CustomerList {ListCreationOp.Key} containing: {string.Join(" ", ListCreationOp.InitialEntries.Select(p => p.Key + "=" + p.Value))}");
 
                         }
                     }
@@ -517,7 +529,7 @@ namespace TPCC.Benchmarks
             await Task.WhenAll(CustomerListCreationTasks);
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
-            context.Trace($"Finished initializing Customers and History; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
+            context.Trace($"Done with Customer and History initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
             return true;
         }
 
@@ -536,6 +548,9 @@ namespace TPCC.Benchmarks
             var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Operations.Customer.SetLatestOrderIdAndGetInfo.Response>>(maxConcurrency);
             bool IsLocal = true; // all init orders are local according to spec.
             Random localrandom = new Random();
+
+            ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
+
             for (int warehouseNumber = 0; warehouseNumber < parameters.NumberOfWarehouses; warehouseNumber++)
             {
                 var WarehouseId = Support.createWarehouseId(warehouseNumber);
@@ -547,7 +562,7 @@ namespace TPCC.Benchmarks
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
                         DateTime NewOrderDateTime = DateTime.Now;
-                        Tuple<List<OrderLine>, bool> OrderLines = OrderUtils.CreateOrderLines(context, orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, false);
+                        Tuple<List<OrderLine>, bool> OrderLines = OrderUtils.CreateOrderLines(orderNumber, localrandom, parameters.IsDebugTest, parameters.NumberOfItems, 1, WarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, false);
                         var TotalOrderAmount = 0.00;
                         foreach (OrderLine orderLine in OrderLines.Item1)
                             TotalOrderAmount += orderLine.Amount;
@@ -556,18 +571,16 @@ namespace TPCC.Benchmarks
                         if (orderNumber >= parameters.CustomersPerDistrict * 7 / 10)
                             CarrierId = localrandom.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0');
 
-                        if (parameters.commentsOn)
-                        {
-                            context.Trace($"Populating new order " +
+                        tracer?.Trace($"Populating new order " +
                                 $"with OrderId {NewOrderId}," +
                                 $"DistrictId {DistrictId}," +
                                 $"CustomerId {CustomerId}," +
                                 $".");
                             //foreach (OrderLine o in OrderLines)
                             //{
-                            //    context.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                            //    tracer?.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                             //}
-                        }
+                         
                         await operationsContext.Perform(new Operations.Order.Create()
                         {
                             OrderId = NewOrderId,
@@ -600,7 +613,7 @@ namespace TPCC.Benchmarks
                     return false;
                 }
                 else
-                    context.Trace($"Updated Customer's new order status for customer:  {Task.Result.CustomerLastName}");
+                    tracer?.Trace($"Updated Customer's new order status for customer:  {Task.Result.CustomerLastName}");
 
                 Initialized++;
             }

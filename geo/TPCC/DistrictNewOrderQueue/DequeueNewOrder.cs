@@ -11,11 +11,11 @@ namespace TPCC.Operations.DistrictNewOrderQueue
 
         public string Execute(NewOrderQueueState state)
         {
-            try
+            if (state.NewOrderQueue.Count > 0)
             {
                 return state.NewOrderQueue.Dequeue();
             }
-            catch (InvalidOperationException)
+            else
             {
                 return null;
             }

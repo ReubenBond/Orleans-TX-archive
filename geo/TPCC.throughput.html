@@ -33,10 +33,17 @@
 
                 if (cloud) {
                     prototype = {
-                        //TPCC-specific
+                        //Throughput Specific
+                        StartLoad: 5,
+                        MaxLoad: 600,
+                        RampDuration: 240,
+                        HoldDuration: 60,
+                        LatencyLimit: 30000,
+                        TraceFlags: "",
+
+                       //TPCC-specific
                         InitializeDB: true,
                         IsDebugTest: false,
-                        commentsOn: true,
                         NumberOfWarehouses: 2,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
@@ -44,34 +51,27 @@
                         ItemGrainBuckets: 1000,
                         RunClientsInSilo: true,
                         AvoidDeadlocks: true,
-                        //Throughput Specific
-                        StartLoad: 5,
-                        MaxLoad: 600,
-                        RampDuration: 240,
-                        HoldDuration: 60,
-                        LatencyLimit: 30000,
-                        TraceFlags: ""
                     };
                 } else {
                     // Robots must be 1 here for local runs,
                     prototype = {
-                        //TPCC-specific
+                        //Throughput Specific
+                        StartLoad: 0,
+                        MaxLoad: 5,
+                        RampDuration: 1,
+                        HoldDuration: 60,
+                        LatencyLimit: 30000,
+                        TraceFlags: "O",
+
+                       //TPCC-specific
                         InitializeDB: true,
                         IsDebugTest: true,
-                        commentsOn: true,
                         NumberOfWarehouses: 1,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
                         ItemGrainBuckets: 10,
                         AvoidDeadlocks: true,
-                        //Throughput Specific
-                        StartLoad: 1,
-                        MaxLoad: 5,
-                        RampDuration: 1,
-                        HoldDuration: 60,
-                        LatencyLimit: 30000,
-                        TraceFlags: "O"
                     };
                 }
 

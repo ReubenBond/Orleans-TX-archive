@@ -32,40 +32,44 @@
                 var prototype = {};
 
                 if (cloud) {
-                    prototype = {
+                    prototype =
+                    {
                         //latency scenario specific
-                        Robots: 50,
+                        Robots: 500,
                         Rate: 2,
-                        Duration: 300,
+                        Duration: 60,
                         Warmup: 5,
                         Cooldown: 5,
                         TraceFlags: "",
+
                         // Tpcc specific
-                        AvoidDeadlocks: true,
+                        AvoidDeadlocks: false,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        commentsOn: true,
-                        NumberOfWarehouses: 2,
-                        NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000
+                        NumberOfWarehouses: 10,
+                        NumberOfDistricts: 5,
+                        CustomersPerDistrict: 2000,
+                        NumberOfItems: 10000,
+                        ItemGrainBuckets: 10000
                     }
                 } else {
-                    prototype = {
-                        Robots: 5,
+                    prototype =
+                    {
+                        //latency scenario specific
+                        Robots: 20,
                         Rate: 2,
                         Duration: 20,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "O",
+                        TraceFlags: "i",
+
+                        // Tpcc specific
+                        AvoidDeadlocks: false,
                         InitializeDB: true,
-                        IsDebugTest: true,
-                        commentsOn: true,
-                        AvoidDeadlocks: true,
-                        NumberOfWarehouses: 3,
-                        NumberOfDistricts: 3,
-                        CustomersPerDistrict: 5,
+                        IsDebugTest: false,
+                        NumberOfWarehouses: 2,
+                        NumberOfDistricts: 2,
+                        CustomersPerDistrict: 30,
                         NumberOfItems: 100,  
                         ItemGrainBuckets: 100
                     }
@@ -83,18 +87,16 @@
 
                 var makeseries = function (implementation) {
                     spec.scenarios.push({
-                        InitializeDB: prototype.InitializeDB,
                         Implementation: implementation,
-                        BenchmarkOperation: "OfficialMixNoStockLevel",
+                        BenchmarkOperation: "OfficialMix",
                     });
                 };
 
-                //makeseries("Grain");
+                 
                 makeseries("TransactionalJournaledState");
-                makeseries("Grain");
+                //makeseries("Grain");
 
-                // Low to high for the number of clients.
-                spec.scenarios = spec.scenarios.reverse();
+              
 
                 return spec;
             }
