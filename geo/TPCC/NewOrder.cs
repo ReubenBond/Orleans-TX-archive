@@ -106,8 +106,7 @@ namespace TPCC.Operations
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
                 GetStockInfoTasks[i] = context.Perform(new StockBucket.UpdateStock()
                 {
-                    StockBucketId = Support.getStockBucket(OL.ItemId, ItemsPerBucket, WarehouseId),
-                    ItemId = OL.ItemId,
+                    StockId = Support.getStockId(OL.ItemId, WarehouseId),
                     DistrictId = this.DistrictId,
                     Quantity = OL.Quantity
                 });

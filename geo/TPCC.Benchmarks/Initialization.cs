@@ -285,7 +285,7 @@ namespace TPCC.Benchmarks
             var stopwatch = new Stopwatch();
             Random rnd = new Random();
             string Data;
-            string[] StockDistrictInfo = new string[10];
+            string[] StockDistrictInfo = new string[parameters.NumberOfDistricts];
 
             ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
 
@@ -299,76 +299,59 @@ namespace TPCC.Benchmarks
                 {
                     StockDistrictInfo[i] = i.ToString().PadLeft(24, warehouseId[warehouseId.Length - 1]);
                 }
-                // PARALALLELIZE BUCKET CREATION PER ROBOT
-                for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
+                // PARALALLELIZE STOCK CREATION PER ROBOT
+                for (int itemNumber = context.RobotNumber; itemNumber < (parameters.NumberOfItems); itemNumber += numRobots)
                 {
-                    var StockBucketId = Support.createStockBucketIdFromNumber(bucketNumber, warehouseId);
-                    Dictionary<string, StockLine> StockBucket = new Dictionary<string, StockLine>();
+                    var itemId = Support.createItemIdFromNumber((int)itemNumber);
+                    var stockId = Support.getStockId(itemId, warehouseId);
 
-                    for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
+                    // CREATE STOCK LINE
+                    if (rnd.Next(1, 100) <= 10)
                     {
-                        var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
-                        var itemId = Support.createItemIdFromNumber(itemNumber);
-
-                        // CREATE STOCK LINE
-                        if (rnd.Next(1, 100) <= 10)
-                        {
-                            // the Stock is "original" 10% of the times
-                            // meaning that it contains the "original" substring in its desctription.
-                            Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
-                        }
-                        else
-                        { // the Stock is not original
-                            Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
-                        }
-
-                        var StockLine = new StockLine
-                        {
-                            Quantity = rnd.Next(10, 100),
-                            StockInfoPerDistrict = StockDistrictInfo.ToList<string>(),
-                            YTD = 0,
-                            OrderCount = 0,
-                            RemoteCount = 0,
-                            StockData = Data,
-                        };
-
-                        StockBucket.Add(itemId, StockLine);
+                        // the Stock is "original" 10% of the times
+                        // meaning that it contains the "original" substring in its desctription.
+                        Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
+                    }
+                    else
+                    { // the Stock is not original
+                        Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
                     }
 
-                    // Create a task that will insert the created bucket in the database.
-                    var StockBucketCreationOp = new Operations.StockBucket.CreateStockBucket
+                    var initialState = new StockState
                     {
-                        StockBucketId = StockBucketId,
-                        ItemStockDict = StockBucket
+                        Quantity = rnd.Next(10, 100),
+                        StockInfoPerDistrict = StockDistrictInfo,
+                        YTD = 0,
+                        OrderCount = 0,
+                        RemoteCount = 0,
+                        StockData = Data,
+                    };
+
+                    // Create a task that will insert the stock data
+                    var StockBucketCreationOp = new Operations.StockBucket.Create
+                    {
+                        StockId = stockId,
+                        InitialState = initialState,
                     };
                     await CreationTasks.AddAsync(operationsContext.Perform(StockBucketCreationOp));
 
                     if (tracer != null)
                     {
-                        tracer.Trace($"Creating Stock bucket {StockBucketId}, containing:");
-                        foreach (KeyValuePair<string, StockLine> kvp in StockBucket)
-                        {
-                            //textBox3.Text += ("Key = {0}, Value = {1}", kvp.Key, kvp.Value);
-                            tracer.Trace($"Key = {kvp.ToString()}, " +
-                                $"OrderCount = {kvp.Value.OrderCount}, " +
-                                $"Quantity = {kvp.Value.Quantity}, " +
-                                $"RemoteCount = {kvp.Value.RemoteCount}, " +
-                                $"StockData = {kvp.Value.StockData}, " +
-                                $"StockInfoPerDistrict = {kvp.Value.StockInfoPerDistrict.ToString()}" +
+                        tracer.Trace($"Creating Stock {stockId}, containing " +
+                                $"Key = {stockId}, " +
+                                $"OrderCount = {initialState.OrderCount}, " +
+                                $"Quantity = {initialState.Quantity}, " +
+                                $"RemoteCount = {initialState.RemoteCount}, " +
+                                $"StockData = {initialState.StockData}, " +
+                                $"StockInfoPerDistrict = {initialState.StockInfoPerDistrict.ToString()}" +
                                 $"");
-                        }
                     }
                     initialized++;
                 }
             }
+            
             await Task.WhenAll(CreationTasks);
-            foreach (Task<bool> Task in CreationTasks)
-            {
-                if (!Task.Result)
-                {
-                    return false;
-                }
-            }
+            
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
             context.Trace($"Done with item and stock initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
@@ -544,8 +527,7 @@ namespace TPCC.Benchmarks
             int Initialized = 0;
             Stopwatch stopwatch = new Stopwatch();
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-            var OrderCreationTasks = new ThrottledTaskList<Task<Tuple<bool, string>>>(maxConcurrency);
-            var CustomerUpdateLatestOrderIdTasks = new ThrottledTaskList<Task<Operations.Customer.SetLatestOrderIdAndGetInfo.Response>>(maxConcurrency);
+            var OrderTasks = new ThrottledTaskList<Task<Operations.Customer.SetLatestOrderIdAndGetInfo.Response>>(maxConcurrency);
             bool IsLocal = true; // all init orders are local according to spec.
             Random localrandom = new Random();
 
@@ -557,7 +539,7 @@ namespace TPCC.Benchmarks
                 for (int districtNumber = context.RobotNumber; districtNumber < parameters.NumberOfDistricts; districtNumber += numRobots)
                 {
                     var DistrictId = WarehouseId + "-D" + districtNumber.ToString();
-                    for (int orderNumber = 0; orderNumber < parameters.CustomersPerDistrict; orderNumber ++)
+                    for (int orderNumber = 0; orderNumber < parameters.CustomersPerDistrict; orderNumber++)
                     {
                         var CustomerId = Support.createCustomerId(parameters.CustomersPerDistrict - 1 - orderNumber, DistrictId);
                         var NewOrderId = Support.createOrderId(DistrictId, orderNumber);
@@ -576,40 +558,43 @@ namespace TPCC.Benchmarks
                                 $"DistrictId {DistrictId}," +
                                 $"CustomerId {CustomerId}," +
                                 $".");
-                            //foreach (OrderLine o in OrderLines)
-                            //{
-                            //    tracer?.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
-                            //}
-                         
-                        await operationsContext.Perform(new Operations.Order.Create()
+                        //foreach (OrderLine o in OrderLines)
+                        //{
+                        //    tracer?.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
+                        //}
+
+                        await OrderTasks.AddAsync(async () => 
                         {
-                            OrderId = NewOrderId,
-                            DistrictId = DistrictId,
-                            CustomerId = CustomerId,
-                            AllLocal = IsLocal,
-                            OrderLines = OrderLines.Item1,
-                            TotalAmount = TotalOrderAmount,
-                            CarrierId = CarrierId
+                            await operationsContext.Perform(
+                                new Operations.Order.Create()
+                                {
+                                    OrderId = NewOrderId,
+                                    DistrictId = DistrictId,
+                                    CustomerId = CustomerId,
+                                    AllLocal = IsLocal,
+                                    OrderLines = OrderLines.Item1,
+                                    TotalAmount = TotalOrderAmount,
+                                    CarrierId = CarrierId
+                                });
+
+                            // update the customer's latest order id, needed by the order-status transaction.
+                            return await operationsContext.Perform(
+                                new Operations.Customer.SetLatestOrderIdAndGetInfo()
+                                {  
+                                    NewOrderId = NewOrderId,
+                                    CustomerId = CustomerId
+                                });
                         });
 
-                        // update the customer's latest order id, needed by the order-status transaction.
-                        await CustomerUpdateLatestOrderIdTasks.AddAsync(operationsContext.Perform(new Operations.Customer.SetLatestOrderIdAndGetInfo()
-                        {
-                            NewOrderId = NewOrderId,
-                            CustomerId = CustomerId
-                        }));
-
                     }
-
                 }
             }
-            await Task.WhenAll(OrderCreationTasks);
-            await Task.WhenAll(CustomerUpdateLatestOrderIdTasks);
-            foreach (var Task in CustomerUpdateLatestOrderIdTasks)
+            await Task.WhenAll(OrderTasks);
+            foreach (var Task in OrderTasks)
             {
                 if (Task.IsFaulted)
                 {
-                    context.Trace($"Error while adding orders to districts: {Task.Exception}");
+                    context.Trace($"Error while creating orders / adding orders to districts: {Task.Exception}");
                     return false;
                 }
                 else

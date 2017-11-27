@@ -95,7 +95,6 @@ namespace TPCC.Benchmarks
             private IRobotContext tracer = null;
             private IRobotContext rltracer = null;
             private Dispatcher dispatcher;
-            private bool TraceRequestLoops;
 
             public Task Setup(IRobotContext context, LatencyParameters parameters)
             {

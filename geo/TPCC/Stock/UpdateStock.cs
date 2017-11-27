@@ -10,9 +10,8 @@ namespace TPCC.Operations.StockBucket
 {
     // Updates the stock value and returns stock info.
     [Serializable, Immutable]
-    public class UpdateStock : StockBucketOperation, IUpdateOperation<StockBucketState, UpdateStock.Response>
+    public class UpdateStock : StockOperation, IUpdateValueOperation<StockState, UpdateStock.Response>
     {
-        public string ItemId { get; set; }
         public string DistrictId { get; set; }
         public int Quantity { get; set; }
 
@@ -23,23 +22,25 @@ namespace TPCC.Operations.StockBucket
             public string DistrictInfo;
         }
 
-        public UpdateStock.Response Execute(StockBucketState state)
+        public Response Execute(StockState state, out StockState newState)
         {
-            if ((state.Stock[ItemId].Quantity - Quantity) < 10)
+            newState = state;
+
+            if ((state.Quantity - Quantity) < 10)
             {
-                state.Stock[ItemId].Quantity += 91 - Quantity;
+                newState.Quantity += 91 - Quantity;
             }
             else
             {
-                state.Stock[ItemId].Quantity -= Quantity;
+                newState.Quantity -= Quantity;
             }
 
             int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
 
             return new UpdateStock.Response()
             {
-                StockData = state.Stock[ItemId].StockData,
-                DistrictInfo = state.Stock[ItemId].StockInfoPerDistrict.ElementAt(DistrictNumber)
+                StockData = state.StockData,
+                DistrictInfo = state.StockInfoPerDistrict.ElementAt(DistrictNumber)
             };
         }
     }

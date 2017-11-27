@@ -63,8 +63,8 @@
     <Compile Include="Order\ProcessOrder.cs" />
     <Compile Include="Order\GetItemIds.cs" />
     <Compile Include="Order\OrderUtils.cs" />
-    <Compile Include="StockBucket\GetItemStock.cs" />
-    <Compile Include="StockBucket\CreateStockBucket.cs" />
+    <Compile Include="Stock\GetItemStock.cs" />
+    <Compile Include="Stock\Create.cs" />
     <Compile Include="Support.cs" />
     <Compile Include="Customer\CustomerOperation.cs" />
     <Compile Include="Customer\GetNameAndBalance.cs" />
@@ -79,8 +79,8 @@
     <Compile Include="Order\Create.cs" />
     <Compile Include="Order\OrderLine.cs" />
     <Compile Include="Order\OrderOperation.cs" />
-    <Compile Include="StockBucket\UpdateStock.cs" />
-    <Compile Include="StockBucket\StockBucketOperation.cs" />
+    <Compile Include="Stock\UpdateStock.cs" />
+    <Compile Include="Stock\StockOperation.cs" />
     <Compile Include="Warehouse\GetTaxValue.cs" />
     <Compile Include="NewOrder.cs" />
     <Compile Include="OrderStatus.cs" />

@@ -23,8 +23,7 @@ namespace TPCC.Operations
         public int ItemsPerBucket { get; set; }
         public bool AvoidDeadlocks { get; set; }
 
-
-        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
+        public ExecutionMode RequiredMode => ExecutionMode.Causal;
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
@@ -66,8 +65,7 @@ namespace TPCC.Operations
             {
                 var getStockTask = context.Perform(new StockBucket.GetItemStock()
                 {
-                    StockBucketId = Support.getStockBucket(ItemIdListNoDuplicates[i], ItemsPerBucket, WarehouseId),
-                    ItemId = ItemIdListNoDuplicates[i]
+                    StockId = Support.getStockId(ItemIdListNoDuplicates[i], WarehouseId),
                 });
                 getStockTasks.Add(getStockTask);
                 if (AvoidDeadlocks)

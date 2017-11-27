@@ -78,11 +78,11 @@ namespace TPCC.Operations
         }
 
         // returns, for a given input item and warehouse,
-        // the stockbucketId that contains its stock info.
-        public static string getStockBucket(string ItemId, int ItemsPerBucket, string warehouseId)
+        // the stock that contains its stock info.
+        public static string getStockId(string ItemId, string warehouseId)
         {
-            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
-            return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
+            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize));
+            return warehouseId + "-S" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
         }
 
         public static string createItemIdFromNumber(int itemNumber)

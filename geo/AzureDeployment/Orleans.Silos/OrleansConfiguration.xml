@@ -4,14 +4,14 @@
     <Liveness LivenessType="AzureTable" />
     <Application>
     <Defaults>
-      <Deactivation AgeLimit="60m"/>
+      <Deactivation AgeLimit="240m"/>
     </Defaults>
     </Application>
     <!--NOTE: We configure storage providers, log view providers, 
       and multi-cluster network programmatically, in WorkerRole.cs-->
   </Globals>
   <Defaults>
-    <Deactivation AgeLimit="60m"/>
+    <Deactivation AgeLimit="240m"/>
     <Tracing DefaultTraceLevel="Info" TraceToConsole="true" TraceToFile="{0}-{1}.log" PropagateActivityId="false" WriteMessagingTraces="false" BulkMessageLimit="1000">
       <!--
       <TraceLevelOverride LogPrefix="Runtime.MembershipOracle" TraceLevel="Verbose" />
