@@ -252,8 +252,10 @@ namespace Orleans.EventSourcing.Transactions
                 }
 
                 // execute task right now
-                // task can throw exceptions that is not processed here, but returned to the application.
-                try { task.RunSynchronously(); } catch { }
+                task.RunSynchronously();
+
+                // look at exception to avoid UnobservedException
+                var ignore = task.Exception;
             }
 
             if (isRead)
@@ -384,8 +386,9 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     foreach (var t in currentGroup.Tasks)
                     {
-                        // task can throw exception that is not processed here, but returned to the application.
-                        try { t.RunSynchronously(); } catch { }
+                        t.RunSynchronously();
+                        // look at exception to avoid UnobservedException
+                        var ignore = t.Exception;
                     }
                 }
 

@@ -72,6 +72,7 @@
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
     <Compile Include="Transactions\IOperationSemantics.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
+    <Compile Include="Transactions\ITransactionalState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />
