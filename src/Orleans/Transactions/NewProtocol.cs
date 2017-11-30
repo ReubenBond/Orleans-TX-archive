@@ -98,6 +98,11 @@ namespace Orleans.Transactions
     public class CancelMessage
     {
         /// <summary>
+        /// Guid of the aborted transaction
+        /// </summary>
+        public Guid TransactionId { get; set; }
+
+        /// <summary>
         /// timestamp of the aborted transaction
         /// </summary>
         public DateTime TimeStamp { get; set; }
@@ -109,7 +114,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"CancelMessage({TimeStamp:o},{Status})";
+            return $"CancelMessage({TransactionId},{Status})";
         }
     }
 
@@ -127,13 +132,18 @@ namespace Orleans.Transactions
     public class ConfirmRequest
     {
         /// <summary>
+        /// Guid of the committed transaction
+        /// </summary>
+        public Guid TransactionId { get; set; }
+
+        /// <summary>
         /// timestamp of the committed transaction
         /// </summary>
         public DateTime TimeStamp { get; set; }
 
         public override string ToString()
         {
-            return $"ConfirmRequest({TimeStamp:o})";
+            return $"ConfirmRequest({TransactionId})";
         }
     }
 
@@ -149,6 +159,11 @@ namespace Orleans.Transactions
     [Immutable]
     public class PreparedMessage
     {
+        /// <summary>
+        /// Guid of the transaction to commit
+        /// </summary>
+        public Guid TransactionId { get; set; }
+
         /// <summary>
         /// timestamp of the transaction to commit
         /// </summary>
@@ -166,7 +181,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"PreparedMessage({TimeStamp:o},{Participant.ToShortString()},{Status})";
+            return $"PreparedMessage({TransactionId},{Participant.ToShortString()},{Status})";
         }
     }
 
@@ -180,6 +195,11 @@ namespace Orleans.Transactions
     public class PingMessage
     {
         /// <summary>
+        /// Guid of the transaction
+        /// </summary>
+        public Guid TransactionId { get; set; }
+
+        /// <summary>
         /// timestamp of the transaction
         /// </summary>
         public DateTime TimeStamp { get; set; }
@@ -191,7 +211,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"PingMessage({TimeStamp:o},{Participant.ToShortString()})";
+            return $"PingMessage({TransactionId},{Participant.ToShortString()})";
         }
     }
 

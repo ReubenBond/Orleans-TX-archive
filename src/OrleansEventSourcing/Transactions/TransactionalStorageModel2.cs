@@ -18,11 +18,7 @@ namespace Orleans.EventSourcing.Transactions
     {
         public TState StableState { get; set; } = new TState();
 
-        public DateTime StableVersion { get; set; }
-
         public DateTime TimeStamp { get; set; }
-
-        public DateTime CommitLowerBound { get; set; }
 
         public List<PrepareEvent> PrepareRecords { get; set; }
             = new List<PrepareEvent>();
@@ -45,16 +41,7 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
         }
-
-        public DateTime TentativeVersion
-        {
-            get
-            {
-                var x = LastPreparedWrite;
-                return x?.TimeStamp ?? StableVersion;
-            }
-        }
-
+ 
         #region transactional state events
 
         /// <summary>
@@ -69,6 +56,8 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class PrepareEvent : IEvent
         {
+            public Guid TransactionId { get; set; }
+
             public DateTime TimeStamp { get; set; }
 
             public List<TEvent> Events { get; set; }
@@ -77,14 +66,14 @@ namespace Orleans.EventSourcing.Transactions
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
+                if (state.TimeStamp < TimeStamp)
+                    state.TimeStamp = TimeStamp;
+
                 // we are keeping preparation records in storage only if the transaction did at least one write
                 if (Events.Count > 0)
                 {
                     state.PrepareRecords.Add(this);
                 }
-
-                if (state.TimeStamp < TimeStamp)
-                    state.TimeStamp = TimeStamp;
             }
         }
 
@@ -105,11 +94,11 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class CancelledEvent : IEvent
         {
-            public DateTime TimeStamp { get; set; }
+            public Guid TransactionId { get; set; }
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                var pos = state.PrepareRecords.FindIndex(pe => pe.TimeStamp == TimeStamp);
+                var pos = state.PrepareRecords.FindIndex(pe => pe.TransactionId == TransactionId);
                 if (pos != -1)
                     state.PrepareRecords.RemoveAt(pos);
             }
@@ -119,21 +108,20 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class ConfirmedEvent : IEvent
         {
-            public DateTime TimeStamp { get; set; }
+            public Guid TransactionId { get; set; }
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                var pos = state.PrepareRecords.FindIndex(pe => pe.TimeStamp == TimeStamp);
+                var pos = state.PrepareRecords.FindIndex(pe => pe.TransactionId == TransactionId);
                 if (pos != -1)
                 {
                     var record = state.PrepareRecords[pos];
+
                     state.PrepareRecords.RemoveAt(pos);
 
                     // apply changes to stable state
                     foreach (var change in record.Events)
                         ApplicationFunction(state.StableState, change);
-
-                    state.StableVersion = record.TimeStamp;
                 }
             }
         }
@@ -142,6 +130,8 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class CommitEvent : IEvent
         {
+            public Guid TransactionId { get; set; }
+
             public DateTime TimeStamp { get; set; }
 
             public List<ITransactionalResource> WriteParticipants { get; set; } = new List<ITransactionalResource>();
@@ -157,11 +147,11 @@ namespace Orleans.EventSourcing.Transactions
         [Immutable]
         public class CollectEvent : IEvent
         {
-            public DateTime TimeStamp { get; set; }
+            public Guid TransactionId { get; set; }
 
             public void Apply(StorageModel2<TState, TEvent> state, Action<TState, TEvent> ApplicationFunction)
             {
-                var pos = state.CommitRecords.FindIndex(pe => pe.TimeStamp == TimeStamp);
+                var pos = state.CommitRecords.FindIndex(pe => pe.TransactionId == TransactionId);
                 if (pos != -1)
                     state.CommitRecords.RemoveAt(pos);
             }
@@ -172,8 +162,8 @@ namespace Orleans.EventSourcing.Transactions
         public override string ToString()
         {
             return string.Join("",
-                $" prepared=[{string.Join(",", PrepareRecords.Select(e => e.TimeStamp))}]",
-                $" committed=[{string.Join(",", CommitRecords.Select(e => e.TimeStamp))}]"
+                $" prepared=[{string.Join(",", PrepareRecords.Select(e => e.TransactionId))}]",
+                $" committed=[{string.Join(",", CommitRecords.Select(e => e.TransactionId))}]"
                 );
         }
     }

@@ -58,8 +58,8 @@ namespace Orleans.EventSourcing.Transactions
                 pos = 0;
             }
 
-            if (count > 0 && buffer[(pos + count - 1) % buffer.Length].Timestamp >= entry.Timestamp)
-                throw new ArgumentException($"elements must be added in timestamp order, but {entry.Timestamp:o} is not", nameof(entry));
+            if (count > 0 && buffer[(pos + count - 1) % buffer.Length].Timestamp > entry.Timestamp)
+                throw new ArgumentException($"elements must be added in timestamp order, but {entry.Timestamp:o} is before {buffer[(pos + count - 1) % buffer.Length].Timestamp:o}", nameof(entry));
 
             // add the element
             buffer[(pos + count) % buffer.Length] = entry;
@@ -100,7 +100,7 @@ namespace Orleans.EventSourcing.Transactions
             count -= howMany;
         }
 
-        public int Find(DateTime key)
+        public int Find(Guid TransactionId, DateTime key)
         {
             // do a binary search
             int left = 0;
@@ -108,20 +108,41 @@ namespace Orleans.EventSourcing.Transactions
             while (left < right)
             {
                 int mid = (left + right) / 2;
-                var midkey = buffer[(pos + mid) % buffer.Length].Timestamp;
-                if (midkey < key)
+                var record = buffer[(pos + mid) % buffer.Length];
+                if (record.Timestamp < key)
                 {
                     left = mid + 1;
                     continue;
                 }
-                else if (midkey > key)
+                else if (record.Timestamp > key)
                 {
                     right = mid;
                     continue;
                 }
-                else
+                else if (record.Id == TransactionId)
                 {
                     return mid;
+                }
+                else { 
+                    // search to the left
+                    for (int j = mid - 1; j >= left; j--)
+                    {
+                        record = buffer[(pos + j) % buffer.Length];
+                        if (record.Id == TransactionId)
+                            return j;
+                        if (record.Timestamp != key)
+                            break;
+                    }
+                    // search to the right
+                    for (int j = mid + 1; j < right; j++)
+                    {
+                        record = buffer[(pos + j) % buffer.Length];
+                        if (record.Id == TransactionId)
+                            return j;
+                        if (record.Timestamp != key)
+                            break;
+                    }
+                    return NotFound;
                 }
             }
 

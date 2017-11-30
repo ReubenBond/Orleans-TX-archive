@@ -281,7 +281,10 @@ namespace Orleans.EventSourcing.Transactions
         {
             if (currentGroup == null || !currentGroup.TryGetValue(request.TransactionId, out record))
             {
-                record = new TransactionRecord<TOperation>();
+                record = new TransactionRecord<TOperation>()
+                {
+                    Id = request.TransactionId
+                };
                 status = Status.BrokenLock;
                 return false;
             }
@@ -459,8 +462,8 @@ namespace Orleans.EventSourcing.Transactions
 
                     currentGroup.Remove(single.Id);
 
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
 
                     return true;
                 }
@@ -507,18 +510,20 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     return false;
                 }
-
-                multiple.Sort(Comparer);
-
-                foreach (var r in multiple)
+                else
                 {
-                    currentGroup.Remove(r.Id);
+                    multiple.Sort(Comparer);
 
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} exit-lock {r.Id} {r.Timestamp:o}");
+                    for (int i = 0; i < multiple.Count; i++)
+                    {
+                        currentGroup.Remove(multiple[i].Id);
+
+                        if (logger.IsVerbose)
+                            logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].Id} {multiple[i].Timestamp:o}");
+                    }
+
+                    return true;
                 }
-
-                return multiple != null;
             }
         }
 

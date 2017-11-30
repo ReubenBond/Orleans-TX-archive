@@ -190,6 +190,7 @@ namespace Orleans.Transactions
                         {
                             await p.HandleOneWay(new CancelMessage()
                             {
+                                TransactionId = transactionInfo.TransactionId,
                                 Status = e.Status,
                                 TimeStamp = transactionInfo.TimeStamp
                             });

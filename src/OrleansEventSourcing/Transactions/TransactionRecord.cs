@@ -23,7 +23,7 @@ namespace Orleans.EventSourcing.Transactions
 
         #region execution phase
 
-        public Guid Id; // note: this is not persisted, thus not preserved after recovery.
+        public Guid Id;  
 
         public List<TOperation> Events;
         public DateTime Priority;
