@@ -14,7 +14,7 @@
 
             var offsetbase = 0;
 
-         // we use this script to generate json specifications for tests to run
+        // we use this script to generate json specifications for tests to run
         // from within VS, just choose "View in Browser" and hit the "Generate" button
         // then copy the line on top containing the JSON test specification
         // (on IE copying is automatic)
@@ -43,7 +43,7 @@
                         TraceFlags: "",
 
                         // Tpcc specific
-                        AvoidDeadlocks: false,
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 10,
@@ -57,19 +57,19 @@
                     {
                         //latency scenario specific
                         Robots: 20,
-                        Rate: 1,
-                        Duration: 20,
+                        Rate: 2,
+                        Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "i",
+                        TraceFlags: "",
 
                         // Tpcc specific
-                        AvoidDeadlocks: false,
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 5,
                         NumberOfDistricts: 2,
-                        CustomersPerDistrict: 30,
+                        CustomersPerDistrict: 20,
                         NumberOfItems: 50,  
                         ItemGrainBuckets: 50
                     }

@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using GeoBenchmarks.Operations;
 using System.Diagnostics;
 using TPCC.Operations;
-using TPCC.Operations.StockBucket;
-using TPCC.Operations.ItemBucket;
+using TPCC.Operations.Stock;
+using TPCC.Operations.Item;
 using TPCC.Operations.Order;
 using TPCC.Operations.District;
 using TPCC.Operations.Customer;
@@ -146,7 +146,7 @@ namespace TPCC.Benchmarks
                         NewOrdersPerDistrictList.Add(Support.createOrderId(Support.createDistrictId(districtNumber, warehouseId), orderNumber));
                     }
                     var districtId = Support.createDistrictId(districtNumber, warehouseId);
-                    var DistrictCreationOp = new Operations.District.CreateDistrict
+                    var DistrictCreationOp = new Operations.District.Create
                     {
                         DistrictId = warehouseId + "-D" + districtNumber.ToString(),
                         Name = "District0" + (districtNumber).ToString(),
@@ -189,7 +189,6 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> PopulateItems(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
             var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
             int initialized = 0;
@@ -203,67 +202,50 @@ namespace TPCC.Benchmarks
             //Populate items.
             tracer?.Trace($"Robot {context.RobotNumber} Populating Items...");
 
+            stopwatch.Start();
+
             // PARALALLELIZE BUCKET CREATION PER ROBOT
-            for (int bucketNumber = context.RobotNumber; bucketNumber < (parameters.ItemGrainBuckets); bucketNumber += numRobots)
+            for (int itemNumber = context.RobotNumber; itemNumber < (parameters.NumberOfItems); itemNumber += numRobots)
             {
-                var ItemBucketId = Support.createItemBucketIdFromNumber(bucketNumber);
-                var ItemBucket = new SortedDictionary<string, ItemLine>();
+                var itemId = Support.createItemIdFromNumber(itemNumber);
 
-                for (int itemInBucketNumber = 0; itemInBucketNumber < ItemsPerBucket; itemInBucketNumber++)
-                {
-                    var itemNumber = bucketNumber * ItemsPerBucket + itemInBucketNumber;
-                    var itemId = Support.createItemIdFromNumber(itemNumber);
-
-                    // CREATE ITEM LINE
-                    if (rnd.Next(1, 100) <= 10)
-                    { // the item is "original" 10% of the times
-                        Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
-                    }
-                    else
-                    { // the item is not original
-                        Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
-                    }
-                    var ItemLine = new ItemLine
-                    {
-                        ImageId = rnd.Next(1, 10000).ToString(),
-                        ItemName = itemId + "fill toreach 24",
-                        ItemPrice = (double)rnd.Next(1, 100),
-                        ItemData = Data,
-                    };
-                    ItemBucket.Add(itemId, ItemLine);
+                // CREATE ITEM LINE
+                if (rnd.Next(1, 100) <= 10)
+                { // the item is "original" 10% of the times
+                    Data = "this is an original item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all pr";
                 }
-                var ItemBucketCreationOp = new Operations.ItemBucket.CreateItemBucket
+                else
+                { // the item is not original
+                    Data = "this is an interesting item " + itemNumber.ToString().PadLeft(5, '0') + " that can solve all";
+                }
+                var initialState = new ItemState
                 {
-                    ItemBucketId = ItemBucketId,
-                    ItemDict = ItemBucket
+                    ImageId = rnd.Next(1, 10000).ToString(),
+                    ItemName = itemId + "fill toreach 24",
+                    ItemPrice = (double)rnd.Next(1, 100),
+                    ItemData = Data,
                 };
-                await CreationTasks.AddAsync(operationsContext.Perform(ItemBucketCreationOp));
+
+                var ItemCreationOp = new Operations.Item.Create
+                {
+                    ItemId = itemId,
+                    InitialState = initialState
+                };
+
+                await CreationTasks.AddAsync(operationsContext.Perform(ItemCreationOp));
                 initialized++;
 
-                if (tracer != null)
-                {
-                    tracer.Trace($"Creating Item bucket {ItemBucketId}, containing:");
-                    foreach (KeyValuePair<string, ItemLine> kvp in ItemBucket)
-                    {
-                        tracer.Trace($"Key = {kvp.ToString()}, " +
-                            $"ImageId = {kvp.Value.ImageId}, " +
-                            $"ItemData = {kvp.Value.ItemData}, " +
-                            $"ItemName = {kvp.Value.ItemName}, " +
-                            $"ItemPrice = {kvp.Value.ItemPrice.ToString()}" +
+                tracer?.Trace($"Creating Item {itemId}" +
+                            $"ImageId = {initialState.ImageId}, " +
+                            $"ItemData = {initialState.ItemData}, " +
+                            $"ItemName = {initialState.ItemName}, " +
+                            $"ItemPrice = {initialState.ItemPrice.ToString()}" +
                             $"");
-                    }
-                }
             }
 
             // wait for all item creation tasks to finish.
             await Task.WhenAll(CreationTasks);
-            foreach (Task<bool> Task in CreationTasks)
-            {
-                if (!Task.Result)
-                {
-                    return false;
-                }
-            }
+          
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
             context.Trace($"Done with item initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
@@ -271,12 +253,12 @@ namespace TPCC.Benchmarks
         }
 
 
-            /// <summary>
-            /// Create Stock following spec 4.3.3.1
-            /// </summary>
-            /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-            /// <returns></returns>
-            public static async Task<bool> PopulateStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
+        /// <summary>
+        /// Create Stock following spec 4.3.3.1
+        /// </summary>
+        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        /// <returns></returns>
+        public static async Task<bool> PopulateStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
             var operationsContext = OperationsClient.GetContext(parameters.Implementation);
@@ -328,7 +310,7 @@ namespace TPCC.Benchmarks
                     };
 
                     // Create a task that will insert the stock data
-                    var StockBucketCreationOp = new Operations.StockBucket.Create
+                    var StockBucketCreationOp = new Operations.Stock.Create
                     {
                         StockId = stockId,
                         InitialState = initialState,
@@ -349,9 +331,9 @@ namespace TPCC.Benchmarks
                     initialized++;
                 }
             }
-            
+
             await Task.WhenAll(CreationTasks);
-            
+
             TimeSpan time = stopwatch.Elapsed;
             stopwatch.Stop();
             context.Trace($"Done with item and stock initialization; {initialized} initialized in {time.TotalMilliseconds} milliseconds.");
@@ -387,7 +369,7 @@ namespace TPCC.Benchmarks
             Random rnd = new Random();
 
             // Generate String LastNames according to spec clause: 4.3.2.3 
-            var DistrictOrderedLists = new Dictionary<string, SortedList<string,string>>[10];
+            var DistrictOrderedLists = new Dictionary<string, SortedList<string, string>>[10];
             string LastName;
             int LastNameNumber;
 
@@ -454,11 +436,11 @@ namespace TPCC.Benchmarks
                         if (!DistrictOrderedLists[ListForThisCustomer].ContainsKey(LastName))
                             DistrictOrderedLists[ListForThisCustomer].Add(LastName, new SortedList<string, string>());
                         DistrictOrderedLists[ListForThisCustomer][LastName].Add(FirstName, CustomerId);
-                        
+
 
 
                         // create the transactional operation
-                        var CustomerCreationOp = new Operations.Customer.CreateCustomer
+                        var CustomerCreationOp = new Operations.Customer.Create
                         {
                             CustomerId = CustomerId,
                             CustomerInfo = CustomerInfo,
@@ -470,12 +452,11 @@ namespace TPCC.Benchmarks
                         await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(CustomerCreationOp));
 
                         // create the transactional operation for the history
-                        var HistoryCreationOp = new Operations.History.CreateHistoryLine
+                        var HistoryCreationOp = new Operations.History.AddLine
                         {
                             HistoryId = warehouseId + "-D" + districtNumber.ToString() + "-H" + customerNumberInDistrict.ToString().PadLeft(Support.customerdStringSize, '0'),
                             HistoryAmount = 10,
                             HistoryData = customerNumberInDistrict.ToString().PadLeft(rnd.Next(12, 24), 'H'),
-                            isInit = true
                         };
                         await customerAndHistoryCreationTasks.AddAsync(operationsContext.Perform(HistoryCreationOp));
 
@@ -491,7 +472,7 @@ namespace TPCC.Benchmarks
                         var customerlists = DistrictOrderedLists[i];
                         foreach (var kvp in customerlists)
                         {
-                            var ListCreationOp = new Operations.CustomerList.CustomerListCreation
+                            var ListCreationOp = new Operations.CustomerList.Create
                             {
                                 InitialEntries = kvp.Value.ToList(),
                                 CustomerListId = Support.createCustomerListId(DistrictId, kvp.Key)
@@ -504,7 +485,7 @@ namespace TPCC.Benchmarks
 
                 }
             }
-            
+
 
 
 
@@ -516,7 +497,7 @@ namespace TPCC.Benchmarks
             return true;
         }
 
-     
+
         /// <summary>
         /// Create Orders following spec 4.3.3.1
         /// </summary>
@@ -563,7 +544,7 @@ namespace TPCC.Benchmarks
                         //    tracer?.Trace($"OrderLine: {o.ItemId}, OrderLineId {o.OrderLineId}, Quantity {o.Quantity}, Amount {o.Amount} SupplyingWarehouseId {o.SupplyingWarehouseId}, EntryDate {o.EntryDate}");
                         //}
 
-                        await OrderTasks.AddAsync(async () => 
+                        await OrderTasks.AddAsync(async () =>
                         {
                             await operationsContext.Perform(
                                 new Operations.Order.Create()
@@ -580,7 +561,7 @@ namespace TPCC.Benchmarks
                             // update the customer's latest order id, needed by the order-status transaction.
                             return await operationsContext.Perform(
                                 new Operations.Customer.SetLatestOrderIdAndGetInfo()
-                                {  
+                                {
                                     NewOrderId = NewOrderId,
                                     CustomerId = CustomerId
                                 });

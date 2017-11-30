@@ -99,12 +99,12 @@ namespace TPCC.Operations
         public async Task<Response> Execute(IContext context)
         {
             // request info to stock grains and update stock(each in parallel)
-            var GetStockInfoTasks = new Task<StockBucket.UpdateStock.Response>[OrderLines.Count];
+            var GetStockInfoTasks = new Task<Stock.UpdateStock.Response>[OrderLines.Count];
             for (int i = 0; i < OrderLines.Count; i++)
             {
                 var OL = OrderLines[i];
                 //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
-                GetStockInfoTasks[i] = context.Perform(new StockBucket.UpdateStock()
+                GetStockInfoTasks[i] = context.Perform(new Stock.UpdateStock()
                 {
                     StockId = Support.getStockId(OL.ItemId, WarehouseId),
                     DistrictId = this.DistrictId,
@@ -117,13 +117,12 @@ namespace TPCC.Operations
 
             // request info of items (each in parallel) involved in the order.
             // must be done after getting the information from the stock to correctly update the item's data field.
-            var GetItemInfoTasks = new Task<ItemBucket.GetAndUpdateItemInfo.Response>[OrderLines.Count];
+            var GetItemInfoTasks = new Task<Item.GetAndUpdateItemInfo.Response>[OrderLines.Count];
             for (int i = 0; i < OrderLines.Count; i++)
             {
-                GetItemInfoTasks[i] = context.Perform(new ItemBucket.GetAndUpdateItemInfo()
+                GetItemInfoTasks[i] = context.Perform(new Item.GetAndUpdateItemInfo()
                 {
                     ItemId = OrderLines[i].ItemId,
-                    ItemBucketId = Support.getItemBucket(OrderLines[i].ItemId, ItemsPerBucket),
                     StockData = GetStockInfoTasks[i].Result.StockData,
                 });
                 if (AvoidDeadlocks)

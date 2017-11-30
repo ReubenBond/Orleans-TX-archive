@@ -24,11 +24,7 @@ namespace TPCC.Operations.DistrictOrderList
     }
 
     [Serializable]
-    public class OrderListState
+    public class OrderListState : Queue<string>
     {
-        /// <summary>
-        /// The list is implemented as a queue since we only keep the most recent entries.
-        /// </summary>
-        public Queue<string> OrderList { get; set; }
     }
 }

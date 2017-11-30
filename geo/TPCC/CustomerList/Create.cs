@@ -11,14 +11,13 @@ namespace TPCC.Operations.CustomerList
     /// During the benchmark, customers are never created.
     /// </summary>
     [Serializable, Immutable]
-    public class CustomerListCreation : CustomerListOperation, IUpdateOperation<CustomerListState>
+    public class Create : CustomerListOperation, IUpdateOperation<CustomerListState>
     {
         public List<KeyValuePair<string, string>> InitialEntries { get; set; }
 
         public void Execute(CustomerListState state)
         {
-            foreach (var kvp in InitialEntries)
-                state.Add(kvp);
+            state.AddRange(InitialEntries);
         }
     }
 }

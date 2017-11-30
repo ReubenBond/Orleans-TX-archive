@@ -76,12 +76,11 @@ namespace TPCC.Operations
             Tuple<CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;
             Tuple<string, string, string, string, string, string> DistrictInfo = await GetDistrictInfoTask;
             Tuple<string, string, string, string, string, string> WarehouseInfo = await GetWarehouseInfoTask;
-            await context.Perform(new Operations.History.CreateHistoryLine()
+            await context.Perform(new Operations.History.AddLine()
             {
                 HistoryId = DistrictId + "-H" + Support.getCustomerNumberFromId(CustomerId),
                 HistoryAmount = Amount,
-                HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2,
-                isInit = false
+                HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2
             });
             return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
         }

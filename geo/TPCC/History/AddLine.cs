@@ -9,18 +9,14 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.History
 {
     [Serializable, Immutable]
-    public class CreateHistoryLine : HistoryOperation, IUpdateOperation<HistoryState>
+    public class AddLine : HistoryOperation, IUpdateOperation<HistoryState>
     {
-        public bool isInit;
         public string HistoryData { get; set; }
         public double HistoryAmount { get; set; }
 
         public void Execute(HistoryState state)
         {
-            if (isInit)
-                state.HistoryDataAmountList = new List<Tuple<string, double>>();
-            state.HistoryDataAmountList.Add(new Tuple<string, double>(HistoryData, HistoryAmount));
-            return;
+            state.Add(new Tuple<string, double>(HistoryData, HistoryAmount));
         }
     }
 }

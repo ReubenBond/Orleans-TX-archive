@@ -76,7 +76,8 @@ namespace TPCC.Benchmarks
             {
                 // unwrap if necessary
                 if (e.InnerException is NewOrderException
-                    || e.InnerException is Operations.CustomerList.NoSuchCustomerException)
+                    || e.InnerException is Operations.CustomerList.NoSuchCustomerException
+                    || e.InnerException is TimeoutException)
                 {
                     throw e.InnerException;
                 }

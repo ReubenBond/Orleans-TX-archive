@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Collections.Specialized;
 using Orleans.Concurrency;
 
-namespace TPCC.Operations.StockBucket
+namespace TPCC.Operations.Stock
 {
     [Serializable, Immutable]
     public class GetItemStock : StockOperation, IReadValueOperation<StockState, int>

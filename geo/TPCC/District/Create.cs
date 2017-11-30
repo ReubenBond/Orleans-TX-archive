@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.District
 {
     [Serializable, Immutable]
-    public class CreateDistrict : DistrictOperation, IUpdateOperation<DistrictState>
+    public class Create : DistrictOperation, IUpdateOperation<DistrictState>
     {
         public string Name { get; set; }
         public string Street1 { get; set; }

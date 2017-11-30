@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class SetLatestOrderIdAndGetInfo : CustomerOperation, IUpdateOperation<CustomerState, SetLatestOrderIdAndGetInfo.Response>
+    public class SetLatestOrderIdAndGetInfo : CustomerOperation, IUpdateValueOperation<CustomerState, SetLatestOrderIdAndGetInfo.Response>
     {
         public string NewOrderId { get; set; }
 
@@ -21,9 +21,11 @@ namespace TPCC.Operations.Customer
             public string CustomerCredit;
         }
 
-        public Response Execute(CustomerState state)
+        public Response Execute(CustomerState state, out CustomerState newState)
         {
-            state.LatestOrderId = NewOrderId;
+            newState = state;
+            newState.LatestOrderId = NewOrderId;
+
             return new Response()
             {
                 CustomerDiscount = state.CustomerInfo.Discount,

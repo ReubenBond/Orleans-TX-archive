@@ -24,28 +24,9 @@ namespace TPCC.Operations.Customer
         public string Key => CustomerId;
     }
 
-    [Serializable]
-    public class CustomerInfo
-    {
-        public double Discount { get; set; }
-        public String Credit { get; set; }
-        public String LastName { get; set; }
-        public String FirstName { get; set; }
-        public String MiddleName { get; set; }
-        public String Street1 { get; set; }
-        public String Street2 { get; set; }
-        public String City { get; set; }
-        public String State { get; set; }
-        public String Zip { get; set; }
-        public String Phone { get; set; }
-        public DateTime Since { get; set; }
-        public double CreditLimit { get; set; }
-        public double Balance { get; set; }
-
-    }
 
     [Serializable]
-    public class CustomerState
+    public struct CustomerState
     {
         public String Data { get; set; }
         public CustomerInfo CustomerInfo { get; set; }
@@ -53,6 +34,5 @@ namespace TPCC.Operations.Customer
         public int PaymentCount { get; set; }
         public int DeliveryCount { get; set; }
         public string LatestOrderId { get; set; }
-
     }
 }

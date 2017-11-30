@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class CreateCustomer : CustomerOperation, IUpdateOperation<CustomerState>
+    public class Create : CustomerOperation, IUpdateValueOperation<CustomerState>
     {
         public CustomerInfo CustomerInfo { get; set; }
         public double YTD { get; set; }
@@ -24,6 +24,18 @@ namespace TPCC.Operations.Customer
             state.YTDPayments = YTD;
             state.PaymentCount = paymentCount;
             state.DeliveryCount = deliveryCount;
+        }
+
+        public void Execute(CustomerState state, out CustomerState newState)
+        {
+            newState = new CustomerState()
+            {
+                CustomerInfo = CustomerInfo,
+                Data = Data,
+                YTDPayments = YTD,
+                PaymentCount = paymentCount,
+                DeliveryCount = deliveryCount,
+            };
         }
     }
 }

@@ -12,7 +12,7 @@ namespace TPCC.Operations.CustomerList
     /// using a customer's lastname.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class CustomerListOperation : IStorageOperation<SortedList<string, string>>
+    public abstract class CustomerListOperation : IStorageOperation<CustomerListState>
     {
         /// <summary>
         /// GrainId and Tpc-c addressable ID

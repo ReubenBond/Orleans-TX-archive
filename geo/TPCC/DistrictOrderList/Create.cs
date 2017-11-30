@@ -18,7 +18,8 @@ namespace TPCC.Operations.DistrictOrderList
 
         public void Execute(OrderListState state)
         {
-            state.OrderList = new Queue<string>(InitialContents);
+            foreach (var x in InitialContents)
+                state.Enqueue(x);
         }
     }
 }

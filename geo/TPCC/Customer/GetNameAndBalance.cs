@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class GetInfo : CustomerOperation, IReadOperation<CustomerState, GetInfo.Response>
+    public class GetInfo : CustomerOperation, IReadValueOperation<CustomerState, GetInfo.Response>
     {
         [Serializable]
         public struct Response

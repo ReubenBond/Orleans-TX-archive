@@ -9,16 +9,12 @@ using System.Threading.Tasks;
 namespace TPCC.Operations.Customer
 {
     [Serializable, Immutable]
-    public class NewPayment : CustomerOperation, IUpdateOperation<CustomerState, Tuple<CustomerInfo, string>>
+    public class NewPayment : CustomerOperation, IUpdateValueOperation<CustomerState, Tuple<CustomerInfo, string>>
     {
         public double Amount { get; set; }
 
-        public Tuple<CustomerInfo, string> Execute(CustomerState state)
+        public Tuple<CustomerInfo, string> Execute(CustomerState state, out CustomerState newState)
         {
-            state.YTDPayments += Amount;
-            state.CustomerInfo.Balance -= Amount;
-            state.PaymentCount++;
-
             string dataToReturn;
 
             if (state.CustomerInfo.Credit == "BC")
@@ -36,8 +32,20 @@ namespace TPCC.Operations.Customer
             else
                 dataToReturn = "";
 
-            return new Tuple<CustomerInfo, string>(state.CustomerInfo, dataToReturn);
+            var updatedInfo = state.CustomerInfo;
+            updatedInfo.Balance -= Amount;
 
+            newState = new CustomerState()
+            {
+                YTDPayments = state.YTDPayments + Amount,
+                PaymentCount = state.PaymentCount + 1,
+                CustomerInfo = updatedInfo,
+                Data = state.Data,
+                DeliveryCount = state.DeliveryCount,
+                LatestOrderId = state.LatestOrderId,
+            };
+
+            return new Tuple<CustomerInfo, string>(updatedInfo, dataToReturn);
         }
     }
 }

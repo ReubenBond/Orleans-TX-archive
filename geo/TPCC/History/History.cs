@@ -30,8 +30,7 @@ namespace TPCC.Operations.History
     }
 
     [Serializable]
-    public class HistoryState
+    public class HistoryState : List<Tuple<string, double>>
     {
-        public List<Tuple<string, double>> HistoryDataAmountList;
     }
 }

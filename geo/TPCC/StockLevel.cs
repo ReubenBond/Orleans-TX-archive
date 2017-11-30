@@ -63,7 +63,7 @@ namespace TPCC.Operations
             // get, for each item id, the current stock.
             for (int i = 0; i< ItemIdListNoDuplicates.Count; i++)
             {
-                var getStockTask = context.Perform(new StockBucket.GetItemStock()
+                var getStockTask = context.Perform(new Stock.GetItemStock()
                 {
                     StockId = Support.getStockId(ItemIdListNoDuplicates[i], WarehouseId),
                 });

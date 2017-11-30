@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TPCC.Operations.StockBucket
+namespace TPCC.Operations.Stock
 {
     // Updates the stock value and returns stock info.
     [Serializable, Immutable]

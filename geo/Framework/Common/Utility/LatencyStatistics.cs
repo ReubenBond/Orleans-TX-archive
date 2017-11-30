@@ -146,6 +146,7 @@ namespace GeoBenchmarks.Common
         public static IEnumerable<string> Stats {
             get {
                 yield return "metric";
+                yield return "count";
                 yield return "median";
                 yield return "mean";
                 //yield return "stddev";
@@ -155,7 +156,6 @@ namespace GeoBenchmarks.Common
                 yield return "q3";
                 yield return "min";
                 yield return "max";
-                yield return "count";
             }
         }
 

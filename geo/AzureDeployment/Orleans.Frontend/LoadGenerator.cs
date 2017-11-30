@@ -564,7 +564,7 @@ namespace Orleans.FrontEnd
 
                                 else
                                 {
-                                    LgTrace("unknown message from conductor");
+                                    LgTrace($"unknown message from conductor: {msgtype}");
                                 }
 
                             }

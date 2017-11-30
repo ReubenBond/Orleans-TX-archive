@@ -14,10 +14,10 @@ namespace TPCC.Operations.DistrictOrderList
 
         public void Execute(OrderListState state)
         {
-            state.OrderList.Enqueue(OrderId);
+            state.Enqueue(OrderId);
 
-            if (state.OrderList.Count > Support.numberOfOrdersForStockLevel)
-                state.OrderList.Dequeue();              
+            if (state.Count > Support.numberOfOrdersForStockLevel)
+                state.Dequeue();              
         }
     }
 }

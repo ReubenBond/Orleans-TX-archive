@@ -13,7 +13,7 @@ namespace TPCC.Operations.DistrictOrderList
     {
         public string[] Execute(OrderListState state)
         {
-            return state.OrderList.ToArray();
+            return state.ToArray();
         }
     }
 }

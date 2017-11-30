@@ -111,7 +111,6 @@ namespace TPCC.Benchmarks
             }
         }
 
-
         public const char TraceInitialization = 'i';
         public const char TraceRequestLoops = 'l';
         public const char TraceTransactionParticipants = 'p';
@@ -120,6 +119,7 @@ namespace TPCC.Benchmarks
         public const char TraceStorage = 's';
         public const char TraceSampledOperations = 'o';
         public const char TraceAllOperations = 'O';
+        public const char TraceOrleansTaskScheduler = 't';
 
         public IEnumerable<KeyValuePair<string, Severity>> OrleansLogLevels
         {
@@ -139,10 +139,23 @@ namespace TPCC.Benchmarks
                     ? Severity.Verbose2 : Severity.Info;
                 yield return new KeyValuePair<string, Severity>("TransactionalStateGrain`1.store", pSeverity);
                 yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrain`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalStateGrainBucket`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrainBucket`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalStateGrainBucket`1.store", pSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrainBucket`1.store", pSeverity);
 
                 var nSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose) ? Severity.Verbose2 :
                    TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
                 yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrain2`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2Bucket`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("ValueTransactionalJournaledStateGrain2Bucket`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateQueue2.store", nSeverity);
+
+                var tsSeverity = TraceFlags.Contains(BaseParameters.TraceOrleansTaskScheduler) ? Severity.Verbose2 : Severity.Info;
+                yield return new KeyValuePair<string, Severity>("Scheduler.OrleansTaskScheduler", tsSeverity);
 
             }
         }
