@@ -657,8 +657,8 @@ namespace Orleans.EventSourcing.Transactions
                     // merge the current clock into the transaction time stamp
                     record.Timestamp = MergeAndReadClock(info.TimeStamp);
 
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} update-lock {record.Id} {record.Timestamp:o}");
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} update-lock write {record.Id} {record.Timestamp:o}");
 
                     // record this write in the transaction info data structure
                     info.RecordWrite(transactionalResource, record.Timestamp);
@@ -730,8 +730,8 @@ namespace Orleans.EventSourcing.Transactions
                      // merge the current clock into the transaction time stamp
                      record.Timestamp = MergeAndReadClock(info.TimeStamp);
 
-                     if (logger.IsVerbose2)
-                         logger.Verbose2($"{logIdentity} update-lock {record.Id} {record.Timestamp:o}");
+                     if (logger.IsVerbose)
+                         logger.Verbose($"{logIdentity} update-lock read {record.Id} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
                      info.RecordRead(transactionalResource, record.Timestamp);
@@ -895,8 +895,8 @@ namespace Orleans.EventSourcing.Transactions
             {
                 if (pr.TransactionManager != transactionalResource)
                 {
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} recover two-phase-commit {pr.TimeStamp:o}");
+                    if (logger.IsVerbose)
+                        logger.Verbose($"{logIdentity} recover two-phase-commit {pr.TimeStamp:o}");
 
                     commitQueue.Add(new TransactionRecord<TOperation>()
                     {
@@ -1081,7 +1081,7 @@ namespace Orleans.EventSourcing.Transactions
             }
             catch (Exception e)
             {
-                logger.Error(666, $"{logIdentity} internal error in {nameof(EnqueueCommit)}: ", e);
+                logger.Error(666, $"{logIdentity} transaction abort due to internal error in {nameof(EnqueueCommit)}: ", e);
                 NotifyOfAbort(record, Status.UnknownException);
             }
         }
@@ -1096,7 +1096,7 @@ namespace Orleans.EventSourcing.Transactions
                 var localEntry = commitQueue[pos];
                 
                 if  (localEntry.Role != CommitRole.LocalCommit)  {
-                    logger.Error(666, $"{logIdentity} internal error in {nameof(Prepared)}: wrong commit type");
+                    logger.Error(666, $"{logIdentity} transaction abort due to internal error in {nameof(Prepared)}: wrong commit type");
                     throw new NotImplementedException("wrong commit type");
                 }
 
