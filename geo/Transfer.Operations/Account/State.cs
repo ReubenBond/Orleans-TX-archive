@@ -9,20 +9,8 @@ using System.Threading.Tasks;
 namespace Transfer.Operations.Account
 {
     /// <summary>
-    /// Base class for all operations targeting accounts.
+    /// The information stored for each account
     /// </summary>
-    [Serializable, Immutable]
-    public abstract class AccountOperation : IStorageOperation<AccountState>
-    {
-        /// <summary>
-        /// The target account 
-        /// </summary>
-        public Guid AccountNumber { get; set; }
-
-        public string Key => AccountNumber.ToString();
-    }
-
-
     [Serializable]
     public struct AccountState
     {
@@ -30,5 +18,26 @@ namespace Transfer.Operations.Account
         /// The current balance in the account
         /// </summary>
         public int Balance { get; set; }
+    }   
+    
+
+    /// <summary>
+    /// Base class for all operations targeting accounts.
+    /// </summary>
+    [Serializable, Immutable]
+    public abstract class AccountOperation : IStorageOperation<AccountState>
+    {
+        /// <summary>
+        /// Accounts are keyed by the account number
+        /// </summary>
+        public string Key => AccountNumber.ToString();
+
+
+        /// <summary>
+        /// The target account 
+        /// </summary>
+        public Guid AccountNumber { get; set; }
     }
+
+
 }

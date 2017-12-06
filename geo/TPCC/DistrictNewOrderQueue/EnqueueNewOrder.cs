@@ -5,11 +5,11 @@ using System;
 namespace TPCC.Operations.DistrictNewOrderQueue
 {
     [Serializable, Immutable]
-    public class EnqueueNewOrder : DistrictNewOrderQueueOperation, IUpdateOperation<NewOrderQueueState>
+    public class EnqueueNewOrder : DistrictNewOrderQueueOperation, IUpdateOperation<DistrictNewOrderQueueState>
     {
         public string NewOrderId { get; set; }
 
-        public void Execute(NewOrderQueueState state)
+        public void Execute(DistrictNewOrderQueueState state)
         {
             state.NewOrderQueue.Enqueue(NewOrderId);
         }

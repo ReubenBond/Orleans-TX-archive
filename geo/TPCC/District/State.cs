@@ -8,17 +8,9 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.District
 {
-    [Serializable, Immutable]
-    public abstract class DistrictOperation : IStorageOperation<DistrictState>
-    {
-        /// <summary>
-        /// GrainId and Tpc-c addressable ID
-        /// Should be of the form: WNN-DN, example: W00-D0 is district 1 frin warehouse1
-        /// </summary>
-        public string DistrictId { get; set; }
-        public string Key => DistrictId;
-    }
-
+    /// <summary>
+    /// Information stored for each district.
+    /// </summary>
     [Serializable]
     public class DistrictState
     {
@@ -33,4 +25,23 @@ namespace TPCC.Operations.District
         public String State { get; set; }
         public String Zip { get; set; }
     }
+
+    /// <summary>
+    /// Base class for all operations targeting districts.
+    /// </summary>
+    [Serializable, Immutable]
+    public abstract class DistrictOperation : IStorageOperation<DistrictState>
+    {
+        /// <summary>
+        /// Districts are keyed by the district id
+        /// </summary>
+        public string Key => DistrictId;
+
+        /// <summary>
+        /// format WNN-DN,
+        /// example: W00-D0 is district 1 from warehouse1
+        /// </summary>
+        public string DistrictId { get; set; }
+    }
+
 }

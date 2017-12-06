@@ -9,16 +9,9 @@ using Orleans.Concurrency;
 
 namespace TPCC.Operations.Warehouse
 {
-    [Serializable, Immutable]
-    public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
-    {
-        // This is the GrainId
-        // respect the form WNN, e.g., warehouse 1's ID: W01
-        public string WarehouseId { get; set; }
-
-        public string Key => WarehouseId;
-    }
-
+    /// <summary>
+    /// The information stored for each warehouse
+    /// </summary>
     [Serializable]
     public class WarehouseState
     {
@@ -31,4 +24,20 @@ namespace TPCC.Operations.Warehouse
         public String State { get; set; }
         public String Zip { get; set; }
     }
+
+    /// <summary>
+    /// Base class for all operations targeting the warehouse
+    /// </summary>
+    [Serializable, Immutable]
+    public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
+    {
+        /// <summary>
+        /// Warehouses are keyed by the warehouse id
+        /// </summary>
+        public string Key => WarehouseId;
+
+        // format WNN, e.g., warehouse 1's ID: W01
+        public string WarehouseId { get; set; }
+    }
+
 }

@@ -161,9 +161,6 @@ namespace Transfer.Benchmarks
                     {
                         var op = new Operations.Bank.NoOperation
                         {
-                            From = from,
-                            To = to,
-                            Amount = parameters.TransferAmount,
                             RequiredMode = parameters.Mode
                         };
                         await operationsClientContext.Perform(op);

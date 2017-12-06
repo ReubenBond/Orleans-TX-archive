@@ -10,14 +10,14 @@ namespace TPCC.Operations.DistrictNewOrderQueue
     /// used by init.
     /// </summary>
     [Serializable, Immutable]
-    public class Create : DistrictNewOrderQueueOperation, IUpdateOperation<NewOrderQueueState>
+    public class Create : DistrictNewOrderQueueOperation, IUpdateOperation<DistrictNewOrderQueueState>
     {
         /// <summary>
         /// The list is filled with initial contents
         /// </summary>
         public string[] InitialQueueContent { get; set; }
 
-        public void Execute(NewOrderQueueState state)
+        public void Execute(DistrictNewOrderQueueState state)
         {
             state.NewOrderQueue = new Queue<string>(InitialQueueContent);
         }

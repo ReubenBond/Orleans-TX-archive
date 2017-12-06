@@ -17,15 +17,6 @@ namespace TPCC.Operations.Customer
         public int deliveryCount { get; set; }
         public string Data { get; set; }
 
-        public void Execute(CustomerState state)
-        {
-            state.CustomerInfo = CustomerInfo;
-            state.Data = Data;
-            state.YTDPayments = YTD;
-            state.PaymentCount = paymentCount;
-            state.DeliveryCount = deliveryCount;
-        }
-
         public void Execute(CustomerState state, out CustomerState newState)
         {
             newState = new CustomerState()

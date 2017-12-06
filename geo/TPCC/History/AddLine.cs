@@ -8,6 +8,9 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.History
 {
+    /// <summary>
+    /// Adds a new line to the history.
+    /// </summary>
     [Serializable, Immutable]
     public class AddLine : HistoryOperation, IUpdateOperation<HistoryState>
     {

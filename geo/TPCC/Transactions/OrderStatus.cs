@@ -1,40 +1,83 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TPCC.Operations.Order;
 
-namespace TPCC.Operations.Transactions
+namespace TPCC.Operations
 {
-    [Serializable]
-    public class OrderStatus : IComposedOperation<bool>
+    [Serializable, Immutable]
+    public class OrderStatus : IComposedOperation<OrderStatus.Response>
     {
-        public Guid WarehouseId;
-        public Guid DistrictId;
-        public Guid CustomerId;
+        // get, for a given customer, the status of her latest order.
+        public string CustomerId { get; set; }
+        public bool ByLastName { get; set; }
 
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
-        public async Task<bool> Execute(IContext context)
+        [Serializable]
+        public struct Response
         {
-		//○ Transaction execution(sec 2.6.2)
-		//	i. // ONLY If Client selected by last Name
+            public string CustomerId;
 
-  //              1) C_ID = clients[N], where clients = get_by_lastname_simple(C_LAST) // C_LAST generated and N is the number of clients IDs retrieved by this method.
+            public string CustomerFirstName;
 
-  //          ii.CustomerInfo = Customer(C_ID).get_info(C_ID)
+            public string CustomerMiddleName;
 
-  //          iii.latestOID = Customer(C_ID).getLatestOrderId()  // difference from spec:, where this is done by performing a query to the order table, and retrieving the latest (by date) order where the C_ID, D_ID and W_ID match. In this proposal we add a field to the customer entity called LATEST_O_ID, which helps us retrieve this order.
-  //          //Further optimization:  group i-iii in a single call to a customer grain method.
-  //          iv.Order(latestOID).getOrderLineInfo()
+            public string CustomerLastName;
 
-  //          v.formatNicely()
+            public double CustomerBalance;
 
-            return true;
+            public OrderState LatestOrder;
+        }
+
+        public async Task<Response> Execute(IContext context)
+        {
+            var customerId = CustomerId;
+
+            if (ByLastName) // the passed customer id is of the form W00-D0-lastname
+            {
+                Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
+                var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
+                {
+                    CustomerListId = ListIdAndLastName.Item1,
+                    LastName = ListIdAndLastName.Item2
+                });
+
+                if (lookupResult == null)
+                {
+                    // the lastname does not exist: frequent when few customers,
+                    // just use the input customer ID.
+                }
+                else
+                {
+                    customerId = lookupResult;
+                }
+            }
+
+            var customerInfo = await context.Perform(new Customer.GetInfo()
+            {
+                CustomerId = customerId,
+            });
+
+            var OrderState = await context.Perform(new Order.GetInfo()
+            {
+                OrderId = customerInfo.LatestOrderId
+            });
+
+
+            return new Response()
+            {
+                CustomerId = customerId,
+                CustomerFirstName = customerInfo.CustomerFirstName,
+                CustomerMiddleName = customerInfo.CustomerMiddleName,
+                CustomerLastName = customerInfo.CustomerLastName,
+                CustomerBalance = customerInfo.CustomerBalance,
+                LatestOrder = OrderState
+            };
         }
     }
 }

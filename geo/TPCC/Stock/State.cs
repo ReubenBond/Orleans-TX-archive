@@ -9,14 +9,9 @@ using Orleans.Concurrency;
 
 namespace TPCC.Operations.Stock
 {
-    [Serializable, Immutable]
-    public abstract class StockOperation : IStorageOperation<StockState>
-    {
-        public string StockId { get; set; }
-
-        public string Key => StockId;
-    }
-
+    /// <summary>
+    /// Information stored for each item at each warehouse.
+    /// </summary>
     [Serializable]
     public struct StockState
     {
@@ -26,6 +21,17 @@ namespace TPCC.Operations.Stock
         public double YTD { get; set; }
         public int OrderCount { get; set; }
         public int RemoteCount { get; set; }
+    }
+
+    /// <summary>
+    /// Base class for all operations targeting stock entries.
+    /// </summary>
+    [Serializable, Immutable]
+    public abstract class StockOperation : IStorageOperation<StockState>
+    {
+        public string Key => StockId;
+
+        public string StockId { get; set; }
     }
 
    

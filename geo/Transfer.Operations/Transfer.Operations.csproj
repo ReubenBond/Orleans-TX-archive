@@ -41,17 +41,17 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Account\AccountOperation.cs" />
+    <Compile Include="Account\State.cs" />
     <Compile Include="Account\Deposit.cs" />
     <Compile Include="Account\GetBalance.cs" />
     <Compile Include="Account\InsufficientFundsException.cs" />
     <Compile Include="Account\SetBalance.cs" />
     <Compile Include="Account\Withdrawal.cs" />
-    <Compile Include="Bank\DepositViaBank.cs" />
-    <Compile Include="Bank\Transfer.cs" />
-    <Compile Include="Bank\LoggedDeposit.cs" />
-    <Compile Include="Bank\NoOperation.cs" />
-    <Compile Include="Bank\ParallelTransfer.cs" />
+    <Compile Include="Transactions\DepositViaBank.cs" />
+    <Compile Include="Transactions\Transfer.cs" />
+    <Compile Include="Transactions\LoggedDeposit.cs" />
+    <Compile Include="Transactions\NoOperation.cs" />
+    <Compile Include="Transactions\ParallelTransfer.cs" />
     <Compile Include="Bucketer.cs" />
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Log\Deposit.cs" />

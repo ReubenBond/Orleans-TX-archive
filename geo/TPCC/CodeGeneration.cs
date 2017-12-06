@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace TPCC.Operations
 {
     // We need at least one grain interface or grain implementation in the project
-    // (otherwise, code generator does not create serializers for our objects
+    // (otherwise, the Orleans code generator does not create serializers for our objects
     // and the dll is being ignored during silo startup)
     interface IDummy : IGrain
     {

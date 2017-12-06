@@ -1,56 +1,88 @@
 ﻿using GeoBenchmarks.Operations;
+using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using TPCC.Operations.Customer;
 
-namespace TPCC.Operations.Transactions
+namespace TPCC.Operations
 {
-    [Serializable]
-    public class Payment : IComposedOperation<bool>
+    [Serializable, Immutable]
+    public class Payment : IComposedOperation<Tuple<bool, string>>
     {
-        public Guid WarehouseId;
-        public Guid DistrictId;
-        public Guid CustomerId;
-        public double Amount;
-        public DateTime PaymentDate;
+        public string WarehouseId { get; set; }
+        public string DistrictId { get; set; }
+        public string CustomerId { get; set; }
+        public double Amount { get; set; }
+        public DateTime PaymentDate { get; set; }
+        public bool IsLocal { get; set; }
+        public bool ByLastName { get; set; }
+        public bool AvoidDeadlocks { get; set; }
 
-        /// <summary>
-        /// Specifies that we require this transfer to be atomic.
-        /// </summary>
-        public bool IsTransactional => true;
+        public ExecutionMode RequiredMode => ExecutionMode.Serializable;
 
-        public async Task<bool> Execute(IContext context)
+        public async Task<Tuple<bool, string>> Execute(IContext context)
         {
-            await context.Perform(new Warehouse.NewPayment()
-            {
-                WarehouseId = WarehouseId,
-                Amount = Amount
-            });
 
-            await context.Perform(new District.NewPayment()
+            // get information from the district
+            Task<Tuple<string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
             {
                 DistrictId = DistrictId,
                 Amount = Amount
             });
-           
-            //          iii. // ONLY If Client selected by last Name
+            if (AvoidDeadlocks)
+                await GetDistrictInfoTask;
 
-            //              1) C_ID = clients[N], where clients = District(D_ID).get_by_lastname(C_LAST) // C_LAST generated and N is the number of clients IDs retrieved by this method.
 
-            //          iv.CustomerInfo = new_order(C_ID, H_AMOUNT)
+            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
+            {
+                WarehouseId = WarehouseId,
+                Amount = Amount
+            });
+            if (AvoidDeadlocks)
+                await GetWarehouseInfoTask;
 
-            //          v.If C_CREDIT(withing clientInfo) == "BC" // bad client
+            //update the customer's information with the payment info.
+            // get the customer's information
+            if (ByLastName) // the passed customer id is of the form W00-D0-lastname
+            {
+                Tuple<string, string> ListIdAndLastName = Support.getCustomerListAndLastName(CustomerId);
 
-            //              1) Customer(C_ID).updateData(H_AMMOUNT)
-            //              // Difference from specification: the action of creating the updated data is done at the client, and in this case, this is done by the customer grain. 
-            //          vi.H_DATA = W_NAME concat D_NAME
+                var lookupResult = await context.Perform(new CustomerList.GetCustomerIdFromLastName
+                    {
+                        CustomerListId = ListIdAndLastName.Item1,
+                        LastName = ListIdAndLastName.Item2
+                    });
+                
+                
+                if (lookupResult != null)
+                {
+                    CustomerId = lookupResult;
+                }
+                else
+                { 
+                  // the lastname does not exist: frequent when few customers.
+                  // just use the input customer ID.
+                }
+            }
 
-            //          vii.Customer(C_ID).updateHistory(C_ID, D_ID, W_ID, H_DATA)
-            //	// Further Optimization:  iv to vi could be grouped in a single call to the customer grain
-
-            return true;
+            Task<Tuple<CustomerInfo, string>> GetCustomerInfoTask = context.Perform(new Customer.NewPayment()
+            {
+                CustomerId = CustomerId,
+                Amount = Amount
+            });
+            Tuple<CustomerInfo, string> CustomerInfo = await GetCustomerInfoTask;
+            Tuple<string, string, string, string, string, string> DistrictInfo = await GetDistrictInfoTask;
+            Tuple<string, string, string, string, string, string> WarehouseInfo = await GetWarehouseInfoTask;
+            await context.Perform(new Operations.History.AddLine()
+            {
+                HistoryId = DistrictId + "-H" + Support.getCustomerNumberFromId(CustomerId),
+                HistoryAmount = Amount,
+                HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2
+            });
+            return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
         }
     }
 }
