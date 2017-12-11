@@ -205,6 +205,8 @@ namespace Orleans.EventSourcing.Transactions
 
                 if (problemFlag != Status.Ok)
                 {
+                    logger.Verbose($"{logIdentity} restoring state after status={problemFlag}");
+
                     await Restore();
                 }
 
@@ -1061,7 +1063,7 @@ namespace Orleans.EventSourcing.Transactions
                             {
                                 if (logger.IsVerbose2)
                                 {
-                                    logger.Verbose2($"{logIdentity} prepared {record.Timestamp:o}");
+                                    logger.Verbose2($"{logIdentity} prepared {record.Id} {record.Timestamp:o}");
                                 }
 
                                 record.PrepareIsPersisted = true;
