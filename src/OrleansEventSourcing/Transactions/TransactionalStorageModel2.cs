@@ -13,7 +13,7 @@ namespace Orleans.EventSourcing.Transactions
     /// The lower-layer state. Contains both a stable checkpoint and a log of active transactions.
     /// </summary>
     [Serializable]
-    public class StorageModel2<TState, TEvent>
+    public class StorageModel2<TState, TEvent> 
          where TState : class, new()
     {
         public TState StableState { get; set; } = new TState();
@@ -26,21 +26,6 @@ namespace Orleans.EventSourcing.Transactions
         public List<CommitEvent> CommitRecords { get; set; }
             = new List<CommitEvent>();
 
-
-        public PrepareEvent LastPreparedWrite
-        {
-            get
-            {
-                if (PrepareRecords.Count == 0)
-                {
-                    return null;
-                }
-                else
-                {
-                    return PrepareRecords[PrepareRecords.Count - 1];
-                }
-            }
-        }
  
         #region transactional state events
 
@@ -69,11 +54,7 @@ namespace Orleans.EventSourcing.Transactions
                 if (state.TimeStamp < TimeStamp)
                     state.TimeStamp = TimeStamp;
 
-                // we are keeping preparation records in storage only if the transaction did at least one write
-                if (Events.Count > 0)
-                {
-                    state.PrepareRecords.Add(this);
-                }
+                state.PrepareRecords.Add(this);
             }
         }
 

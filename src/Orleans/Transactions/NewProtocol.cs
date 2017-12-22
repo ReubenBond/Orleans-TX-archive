@@ -64,7 +64,7 @@ namespace Orleans.Transactions
 
         public override string ToString()
         {
-            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o},{TransactionManager})";
+            return $"PrepareRequest({TransactionId},{AccessCount.Reads},{AccessCount.Writes},{TimeStamp:o},{TransactionManager?.ToShortString()})";
         }
     }
 

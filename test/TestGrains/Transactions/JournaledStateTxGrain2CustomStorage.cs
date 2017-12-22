@@ -11,36 +11,39 @@ namespace UnitTests.Grains
     [Reentrant] // TODO once we fix lock acquisition on message processing, remove this
     public class JournaledStateTxGrain2CustomStorage : Grain, ITransactionTestGrain
     {
-        private readonly ITransactionalJournaledState2<JournaledGrainData2, ValueType> data;
+        private readonly ITransactionalState2<JournaledGrainData2> data;
 
         // override the constructor to change the configuration parameters
         public JournaledStateTxGrain2CustomStorage(
             [TransactionalJournaledState(
                 StorageName = TransactionTestConstants.CustomStorage2
             )]
-            ITransactionalJournaledState2<JournaledGrainData2, ValueType> data)
+            ITransactionalState2<JournaledGrainData2> data)
         {
             this.data = data;
         }
 
         public Task Set(int newValue)
         {
-            return data.PerformUpdate(new JournaledGrainData2.SetOperation() { NewValue = newValue });
+            return data.PerformUpdate(state => state.Value = newValue);
         }
 
         public Task<int> Add(int numberToAdd)
         {
-            return data.PerformUpdate<int>(new JournaledGrainData2.AddOperation() { NumberToAdd = numberToAdd });
+            return data.PerformUpdate<int>(state => state.Value += numberToAdd);
         }
 
         public Task<int> Get()
         {
-            return data.PerformRead<int>(new JournaledGrainData2.ReadOperation());
+            return data.PerformRead<int>(state => state.Value);
         }
 
         public Task<int> AddAndThrow(int numberToAdd)
         {
-            return data.PerformUpdate<int>(new JournaledGrainData2.AddOperation() { NumberToAdd = numberToAdd, Throw = true });
+            return data.PerformUpdate<int>(state => {
+                state.Value += numberToAdd;
+                throw new Exception($"{GetType().Name} test exception");
+            });
         }
 
         public Task Deactivate()

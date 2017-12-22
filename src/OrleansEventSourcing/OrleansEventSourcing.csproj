@@ -68,20 +68,27 @@
     <Compile Include="StateStorage\LogViewAdaptor.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Transactions\CommitQueue.cs" />
+    <Compile Include="Transactions2\CommitQueue2.cs" />
     <Compile Include="Transactions\GroupLock.cs" />
+    <Compile Include="Transactions2\ReaderWriterLock.cs" />
     <Compile Include="Transactions\ICustomTransactionalStorage.cs" />
     <Compile Include="Transactions\IOperationSemantics.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState2.cs" />
-    <Compile Include="Transactions\ITransactionalState2.cs" />
+    <Compile Include="Transactions2\ITransactionalState2.cs" />
+    <Compile Include="Transactions2\ITransactionalStateStorage.cs" />
+    <Compile Include="Transactions2\StorageBatch.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledState.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateConfiguration.cs" />
     <Compile Include="Transactions\TransactionalJournalingConstants.cs" />
+    <Compile Include="Transactions2\TransactionalState2.cs" />
     <Compile Include="Transactions\TransactionalStorageModel.cs" />
     <Compile Include="Transactions\TransactionalStorageModel2.cs" />
+    <Compile Include="Transactions2\TransactionalStorageModel3.cs" />
     <Compile Include="Transactions\TransactionRecord.cs" />
+    <Compile Include="Transactions2\TransactionRecord2.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="project.json" />

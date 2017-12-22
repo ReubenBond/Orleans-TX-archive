@@ -20,9 +20,10 @@ namespace Orleans.EventSourcing.Transactions
           where TState : class, new()
     {
         // the linked list of lock groups
-        // the head is the group that is currently holding the lock
+        // the head is the group that contains the transactions currently inside the lock stage
+        // the tail contains the transactions that are in the waiting stage
         private LockGroup currentGroup = null;
-        private const int maxGroupSize = 20;
+        private const int maxGroupSize = 20; // for fairness, groups must have limited size
 
         // cache the last known minimum so we don't have to recompute it as much
         private DateTime cachedMin = DateTime.MaxValue;
@@ -37,129 +38,6 @@ namespace Orleans.EventSourcing.Transactions
             public DateTime? Deadline;
         }
 
-        private bool HasConflict(TOperation operation, bool isRead, DateTime priority, Guid transactionId, LockGroup group, out bool resolvable)
-        {
-            bool foundResolvableConflicts = false;
-
-            foreach (var kvp in group)
-            {
-                if (kvp.Key != transactionId)
-                {
-                    if (isRead && kvp.Value.NumberWrites == 0)
-                    {
-                        continue;
-                    }
-                    if (kvp.Value.NumberWrites > 0)
-                    {
-                        foreach (var op in kvp.Value.Writes)
-                        {
-                            if (!OperationSemantics.AreIndependent(operation, op))
-                            {
-                                if (priority > kvp.Value.Priority)
-                                {
-                                    resolvable = false;
-                                    return true;
-                                }
-                                else
-                                {
-                                    foundResolvableConflicts = true;
-                                }
-                            }
-                        }
-                    }
-                    if (!isRead)
-                    {
-                        foreach (var op in kvp.Value.Reads)
-                        {
-                            if (!OperationSemantics.AreIndependent(operation, op))
-                            {
-                                if (priority > kvp.Value.Priority)
-                                {
-                                    resolvable = false;
-                                    return true;
-                                }
-                                else
-                                {
-                                    foundResolvableConflicts = true;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            resolvable = foundResolvableConflicts;
-            return foundResolvableConflicts;
-        }
-
-        private IEnumerable<Guid> Conflicts(TOperation operation, Guid transactionId, LockGroup group)
-        {
-            foreach (var kvp in group)
-            {
-                if (kvp.Key != transactionId)
-                {
-                    foreach (var op in kvp.Value.Writes)
-                    {
-                        if (!OperationSemantics.AreIndependent(operation, op))
-                        {
-                            yield return kvp.Key;
-                        }
-                    }
-                    foreach (var op in kvp.Value.Reads)
-                    {
-                        if (!OperationSemantics.AreIndependent(operation, op))
-                        {
-                            yield return kvp.Key;
-                        }
-                    }
-                }
-            }
-        }
-
-        private bool Find(Guid guid, TOperation operation, bool isRead, out LockGroup group, out TransactionRecord<TOperation> record)
-        {
-            if (currentGroup == null)
-            {
-                group = currentGroup = new LockGroup();
-                record = null;
-                return false;
-            }
-            else
-            {
-                group = null;
-                var pos = currentGroup;
-
-                while (true)
-                {
-                    if (pos.TryGetValue(guid, out record))
-                    {
-                        group = pos;
-                        return true;
-                    }
-
-                    // if we have not found a place to insert this op yet, and there is room, and no conflicts, use this one
-                    if (group == null
-                        && pos.FillCount < maxGroupSize
-                        && !HasConflict(operation, isRead, DateTime.MaxValue, guid, pos, out var resolvable))
-                    {
-                        group = pos;
-                    }
-
-                    if (pos.Next == null) // we did not find this tx.
-                    {
-                        // add a new empty group to insert this tx, if we have not found one yet
-                        if (group == null)
-                        {
-                            group = pos.Next = new LockGroup();
-                        }
-
-                        return false;
-                    }
-
-                    pos = pos.Next;
-                }
-            }
-        }
 
         // blocks until the given operation for this transaction can be executed.
         private Task<TResult> EnterLock<TResult>(Guid transactionId, DateTime priority,
@@ -275,7 +153,134 @@ namespace Orleans.EventSourcing.Transactions
             return task;
         }
 
-        private static readonly Task<Status> okTask = Task.FromResult(Status.Ok);
+        // tries to find the transaction, either in the lock or waiting stages
+        // return 
+        private bool Find(Guid guid, TOperation operation, bool isRead, out LockGroup group, out TransactionRecord<TOperation> record)
+        {
+            if (currentGroup == null)
+            {
+                group = currentGroup = new LockGroup();
+                record = null;
+                return false;
+            }
+            else
+            {
+                group = null;
+                var pos = currentGroup;
+
+                while (true)
+                {
+                    if (pos.TryGetValue(guid, out record))
+                    {
+                        group = pos;
+                        return true;
+                    }
+
+                    // if we have not found a place to insert this op yet, and there is room, and no conflicts, use this one
+                    if (group == null
+                        && pos.FillCount < maxGroupSize
+                        && !HasConflict(operation, isRead, DateTime.MaxValue, guid, pos, out var resolvable))
+                    {
+                        group = pos;
+                    }
+
+                    if (pos.Next == null) // we did not find this tx.
+                    {
+                        // add a new empty group to insert this tx, if we have not found one yet
+                        if (group == null)
+                        {
+                            group = pos.Next = new LockGroup();
+                        }
+
+                        return false;
+                    }
+
+                    pos = pos.Next;
+                }
+            }
+        }
+
+
+        private bool HasConflict(TOperation operation, bool isRead, DateTime priority, Guid transactionId, LockGroup group, out bool resolvable)
+        {
+            bool foundResolvableConflicts = false;
+
+            foreach (var kvp in group)
+            {
+                if (kvp.Key != transactionId)
+                {
+                    if (isRead && kvp.Value.NumberWrites == 0)
+                    {
+                        continue;
+                    }
+                    if (kvp.Value.NumberWrites > 0)
+                    {
+                        foreach (var op in kvp.Value.Writes)
+                        {
+                            if (!OperationSemantics.AreIndependent(operation, op))
+                            {
+                                if (priority > kvp.Value.Priority)
+                                {
+                                    resolvable = false;
+                                    return true;
+                                }
+                                else
+                                {
+                                    foundResolvableConflicts = true;
+                                }
+                            }
+                        }
+                    }
+                    if (!isRead)
+                    {
+                        foreach (var op in kvp.Value.Reads)
+                        {
+                            if (!OperationSemantics.AreIndependent(operation, op))
+                            {
+                                if (priority > kvp.Value.Priority)
+                                {
+                                    resolvable = false;
+                                    return true;
+                                }
+                                else
+                                {
+                                    foundResolvableConflicts = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            resolvable = foundResolvableConflicts;
+            return foundResolvableConflicts;
+        }
+
+        private IEnumerable<Guid> Conflicts(TOperation operation, Guid transactionId, LockGroup group)
+        {
+            foreach (var kvp in group)
+            {
+                if (kvp.Key != transactionId)
+                {
+                    foreach (var op in kvp.Value.Writes)
+                    {
+                        if (!OperationSemantics.AreIndependent(operation, op))
+                        {
+                            yield return kvp.Key;
+                        }
+                    }
+                    foreach (var op in kvp.Value.Reads)
+                    {
+                        if (!OperationSemantics.AreIndependent(operation, op))
+                        {
+                            yield return kvp.Key;
+                        }
+                    }
+                }
+            }
+        }
+
+
 
         private bool ValidateLock(PrepareRequest request, out Status status, out TransactionRecord<TOperation> record)
         {

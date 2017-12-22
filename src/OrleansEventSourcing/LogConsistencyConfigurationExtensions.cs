@@ -81,6 +81,7 @@ namespace Orleans.Runtime.Configuration
         {
             services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));
             services.AddTransient(typeof(ITransactionalJournaledState2<,>), typeof(TransactionalJournaledState2<,>));
+            services.AddTransient(typeof(ITransactionalState2<>), typeof(TransactionalState2<>));
         }
     }
 }

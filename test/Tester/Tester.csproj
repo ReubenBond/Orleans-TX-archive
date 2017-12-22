@@ -103,6 +103,7 @@
     <Compile Include="TestStreamProviders\FailureInjectionStreamProvider.cs" />
     <Compile Include="TestStreamProviders\TestAzureTableStorageStreamFailureHandler.cs" />
     <Compile Include="TestUtils.cs" />
+    <Compile Include="TransactionsTests\Azure\AzureTableTransactionalStateStorage.cs" />
     <Compile Include="TransactionsTests\Azure\AzureTransactionsFixture.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureExternalTransactionManagerTests.cs" />
     <Compile Include="TransactionsTests\Azure\GoldenPathTransactionAzureTests.cs" />
@@ -111,6 +112,7 @@
     <Compile Include="TransactionsTests\Memory\ConcurrentTransactionsMemoryTests.cs" />
     <Compile Include="TransactionsTests\Memory\GoldenPathTransactionMemoryExternalTransactionManagerTests.cs" />
     <Compile Include="TransactionsTests\Memory\MemoryCustomTransactionalStorage.cs" />
+    <Compile Include="TransactionsTests\Memory\MemoryTransactionalStateStorage.cs" />
     <Compile Include="TransactionsTests\Memory\MemoryTransactionsFixture.cs" />
     <Compile Include="TransactionsTests\Memory\RecoveryTransactionMemoryTests.cs" />
     <Compile Include="TransactionsTests\Runners\GrainDeactivationTransactionTestRunner.cs" />

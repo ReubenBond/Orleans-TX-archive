@@ -15,7 +15,7 @@ namespace Orleans.EventSourcing.Transactions
         where TState : class, new()
     {
         /// <summary>
-        /// Performs a read operation and returns the result.
+        /// Performs a read operation and returns the result, without modifying the state.
         /// </summary>
         /// <typeparam name="TResult">The type of the return value</typeparam>
         /// <param name="readFunction">A function that reads the state and returns the result. MUST NOT modify the state.</param>

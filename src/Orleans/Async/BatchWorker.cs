@@ -18,6 +18,11 @@ namespace Orleans
 
         protected object lockable = new object();
 
+        private bool startingCurrentWorkCycle;
+
+        private DateTime? scheduledNotify = null;
+
+
         /// <summary>
         /// Notify the worker that there is more work.
         /// </summary>
@@ -25,7 +30,7 @@ namespace Orleans
         {
             lock (lockable)
             {
-                if (currentWorkCycle != null)
+                if (currentWorkCycle != null || startingCurrentWorkCycle)
                 {
                     // lets the current work cycle know that there is more work
                     moreWork = true;
@@ -35,6 +40,43 @@ namespace Orleans
                     // start a work cycle
                     Start();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Instructs the batch worker to run again to check for work, if
+        /// it has not run again already by then, at specified <paramref name="utcTime"/>.
+        /// </summary>
+        /// <param name="time"></param>
+        public void Notify(DateTime utcTime)
+        {
+            var now = DateTime.UtcNow;
+
+            if (now >= utcTime)
+            {
+                Notify();
+            }
+            else
+            {
+                lock (lockable)
+                {
+                    if (!scheduledNotify.HasValue || scheduledNotify.Value > utcTime)
+                    {
+                        scheduledNotify = utcTime;
+
+                        ScheduleNotify(utcTime, now).Ignore();
+                    }
+                }
+            }
+        }
+
+        private async Task ScheduleNotify(DateTime time, DateTime now)
+        {
+            await Task.Delay(time - now);
+
+            if (scheduledNotify == time)
+            {
+                Notify();
             }
         }
 
@@ -48,13 +90,36 @@ namespace Orleans
         // is non-null only if there are waiters
         private TaskCompletionSource<Task> nextWorkCyclePromise;
 
+        private int depth;
+
         private void Start()
         {
-            // start the task that is doing the work
-            currentWorkCycle = Work();
+            // indicate that we are starting the worker (to prevent double-starts)
+            startingCurrentWorkCycle = true;
 
-            // chain a continuation that checks for more work, on the same scheduler
-            currentWorkCycle.ContinueWith(t => this.CheckForMoreWork(), TaskScheduler.Current);
+            // clear any scheduled runs
+            scheduledNotify = null;
+
+            depth++;
+
+            if (depth >= 2)
+                throw new Exception("FIX ME");
+
+            try
+            {
+                // start the task that is doing the work
+                currentWorkCycle = Work();
+            }
+            finally
+            {
+                depth--;
+
+                // by now we have started, and stored the task in currentWorkCycle
+                startingCurrentWorkCycle = false;
+
+                // chain a continuation that checks for more work, on the same scheduler
+                currentWorkCycle.ContinueWith(t => this.CheckForMoreWork(), TaskScheduler.Current);
+            }
         }
 
         // executes at the end of each work cycle
@@ -145,7 +210,7 @@ namespace Orleans
 
             lock (lockable)
             {
-                if (currentWorkCycle != null)
+                if (currentWorkCycle != null || startingCurrentWorkCycle)
                 {
                     moreWork = true;
                     if (nextWorkCyclePromise == null)
