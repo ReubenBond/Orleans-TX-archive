@@ -196,6 +196,7 @@
     <Compile Include="Runtime\SimulationLogConsistencyProvider.cs" />
     <Compile Include="Runtime\SimulationLogViewAdaptor.cs" />
     <Compile Include="Runtime\SimulationStorageProvider.cs" />
+    <Compile Include="Runtime\SimulationTransactionalStateStorage.cs" />
     <Compile Include="Runtime\SimulationTransactionalStorage.cs" />
     <Compile Include="Runtime\RuntimeCounters.cs" />
     <Compile Include="Runtime\SimulationTransactionLog.cs" />

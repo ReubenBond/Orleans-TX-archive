@@ -98,7 +98,7 @@
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
-                makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
 
 
                 //----------- BUCKETING tests
@@ -108,14 +108,14 @@
                         Prefix: prefix,
                         NumAccountBuckets: buckets,
                         AvoidContention: ac,
-                        Implementation: "TransactionalJournaledState",
+                        Implementation: "TransactionalState",
                         Mode: "Serializable",
                         BenchmarkOperation: "ParallelTransfer",
                         Accounts: numacc
                     });
                 };
 
-                //makeLseries("Np-no", 0, true, 4 * prototype.Accounts);
+                makeLseries("Np-no", 0, true, 4 * prototype.Accounts);
                 //makeLseries("1p-no", 1, true, 4 * prototype.Accounts);
                 //makeLseries("2p-no", 2, true, 4 * prototype.Accounts);
                 //makeLseries("10p-no", 10, true, 4 * prototype.Accounts);

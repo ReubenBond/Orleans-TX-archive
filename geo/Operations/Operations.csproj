@@ -136,6 +136,8 @@
     <Compile Include="Api\IUpdateOperation.cs" />
     <Compile Include="Api\NoOperation.cs" />
     <Compile Include="Api\OperationsClient.cs" />
+    <Compile Include="Implementation\ITransactionalStateGrain2.cs" />
+    <Compile Include="Implementation\IValueTransactionalStateGrain2.cs" />
     <Compile Include="Implementation\IQueueGrain.cs" />
     <Compile Include="Implementation\ITransactionalJournaledStateQueue2.cs" />
     <Compile Include="Implementation\QueueState.cs" />
@@ -163,6 +165,8 @@
     <Compile Include="Implementation\TransactionalJournaledStateGrain2Bucket.cs" />
     <Compile Include="Implementation\TransactionalJournaledStateGrainBucket.cs" />
     <Compile Include="Implementation\TransactionalStateGrain.cs" />
+    <Compile Include="Implementation\TransactionalStateGrain2.cs" />
+    <Compile Include="Implementation\TransactionalStateGrain2Bucket.cs" />
     <Compile Include="Implementation\TransactionalStateGrainBucket.cs" />
     <Compile Include="Implementation\ValueJournaledStateGrain.cs" />
     <Compile Include="Implementation\ValueStateGrain.cs" />
@@ -172,6 +176,8 @@
     <Compile Include="Implementation\ValueTransactionalStateGrain.cs" />
     <Compile Include="Implementation\ValueTransactionalJournaledStateGrain2.cs" />
     <Compile Include="Implementation\ValueTransactionalJournaledStateGrain2Bucket.cs" />
+    <Compile Include="Implementation\ValueTransactionalStateGrain2.cs" />
+    <Compile Include="Implementation\ValueTransactionalStateGrain2Bucket.cs" />
     <Compile Include="Implementation\ValueTransactionalStateGrainBucket.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

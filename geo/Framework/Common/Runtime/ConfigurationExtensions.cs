@@ -73,6 +73,11 @@ namespace GeoBenchmarks.Common.Runtime
             {
                 return new SimulationTransactionalStorage<S, E>(loggerFactory, logIdentity, serializationManager);
             }
+
+            public ITransactionalStateStorage<S> CreateState<S>(string logIdentity) where S : class, new()
+            {
+                return new SimulationTransactionalStateStorage<S>(loggerFactory, logIdentity, serializationManager);
+            }
         }
     }
 }

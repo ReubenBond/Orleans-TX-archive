@@ -153,6 +153,7 @@ namespace Orleans.Azure.Silos
             {
                 // we need the transactional state facets
                 services.AddTransient(typeof(ITransactionalState<>), typeof(TransactionalState<>));
+                services.AddTransient(typeof(ITransactionalState2<>), typeof(TransactionalState2<>));
 
                 // we need the transactional journaled state facets
                 services.AddTransient(typeof(ITransactionalJournaledState<,>), typeof(TransactionalJournaledState<,>));

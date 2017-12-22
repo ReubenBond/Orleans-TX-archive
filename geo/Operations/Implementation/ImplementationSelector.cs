@@ -56,7 +56,12 @@ namespace GeoBenchmarks.Operations.Implementation
                                 return context.GrainFactory.GetGrain<ITransactionalStateGrain<TState>>(op.Key);
                         }
                         else
-                            throw new NotImplementedException();
+                        {
+                            if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                                throw new NotImplementedException();
+                            else
+                                return context.GrainFactory.GetGrain<ITransactionalStateGrain2<TState>>(op.Key);
+                        }
                     }
                 default:
                     throw new NotImplementedException();
@@ -111,7 +116,12 @@ namespace GeoBenchmarks.Operations.Implementation
                                 return context.GrainFactory.GetGrain<IValueTransactionalStateGrain<TState>>(op.Key);
                         }
                         else
-                            throw new NotImplementedException();
+                        {
+                            if (bucketer.UseBucketFor<TState>(op.Key, out var bucket))
+                                return context.GrainFactory.GetGrain<IValueTransactionalStateGrain2Bucket<TState>>(op.Key);
+                            else
+                                return context.GrainFactory.GetGrain<IValueTransactionalStateGrain2<TState>>(op.Key);
+                        }
                     }
                 default:
                     throw new NotImplementedException();
