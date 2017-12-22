@@ -28,7 +28,7 @@ namespace Orleans.EventSourcing.Transactions
     public partial class TransactionalState2<TState> :
           ITransactionalState2<TState>,
           ITransactionalResource,
-          IConfigurableTransactionalJournaledState,
+          IConfigurableTransactionalState,
           IGrainBinder
 
         where TState : class, new()
@@ -36,7 +36,7 @@ namespace Orleans.EventSourcing.Transactions
         private readonly IServiceProvider serviceProvider;
         private readonly SerializationManager serializationManager;
 
-        private TransactionalJournaledStateConfiguration config;
+        private TransactionalStateConfiguration config;
         private ITransactionalResource transactionalResource;
         private Logger logger;
         private string logIdentity;
@@ -118,7 +118,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         /// <summary>
-        /// Construct a TransactionalJournaledStateFacet. All the arguments are injected.
+        /// Construct a TransactionalStateFacet. All the arguments are injected.
         /// </summary>
         public TransactionalState2(
             IServiceProvider serviceProvider,
@@ -143,10 +143,16 @@ namespace Orleans.EventSourcing.Transactions
             }
         }
 
-        public void Configure(TransactionalJournaledStateConfiguration configuration)
+        public void Configure(TransactionalStateConfiguration configuration)
         {
             config = configuration;
         }
+
+        public void Configure(FacetConfiguration facetConfiguration)
+        {
+            Configure(new TransactionalStateConfiguration(facetConfiguration));
+        }
+
 
         #region commit queue operations
 
@@ -1196,20 +1202,20 @@ namespace Orleans.EventSourcing.Transactions
                 logger.Verbose("{0} Bind {1} {2}", logIdentity, grain, config.StateName);
 
             // setup custom storage
-            if (!string.IsNullOrWhiteSpace(this.config.StorageName))
+            if (!string.IsNullOrWhiteSpace(this.config.StorageProviderName))
             {
                 this.storage = serviceProvider.GetServiceByName<ITransactionalStateStorage<TState>>(
-                        this.config.StorageName);
+                        this.config.StorageProviderName);
                 // if not found, try to get a factory for it
                 if (this.storage == null)
                 {
                     var customStorageFactory = serviceProvider.GetServiceByName<ICustomTransactionalStorageFactory>(
-                        this.config.StorageName);
+                        this.config.StorageProviderName);
 
                     if (customStorageFactory != null)
                     {
                         if (logger.IsVerbose)
-                            logger.Verbose($"{logIdentity} using custom storage factory {this.config.StorageName}");
+                            logger.Verbose($"{logIdentity} using custom storage factory {this.config.StorageProviderName}");
 
                         this.storage = customStorageFactory.CreateState<TState>(logIdentity);
                     }
@@ -1217,7 +1223,7 @@ namespace Orleans.EventSourcing.Transactions
                 else
                 {
                     if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} using custom storage {this.config.StorageName}");
+                        logger.Verbose($"{logIdentity} using custom storage {this.config.StorageProviderName}");
                 }
             }
             if (this.storage == null)
@@ -1252,7 +1258,7 @@ namespace Orleans.EventSourcing.Transactions
             throw new NotImplementedException();
         }
 
-        #endregion
+       #endregion
     }
 
 

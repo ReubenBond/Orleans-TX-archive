@@ -13,7 +13,7 @@ namespace Orleans.EventSourcing.Transactions
     public partial class TransactionalState2<TState> :
           ITransactionalState2<TState>,
           ITransactionalResource,
-          IConfigurableTransactionalJournaledState,
+          IConfigurableTransactionalState,
           IGrainBinder
 
           where TState : class, new()
