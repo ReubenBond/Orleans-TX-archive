@@ -8,15 +8,11 @@ using System.Threading.Tasks;
 namespace Orleans.EventSourcing.Transactions
 {
 
-    internal enum CommitRole
-    {
-        NotYetDetermined,
-        ReadOnly,
-        RemoteCommit,
-        LocalCommit,
-    }
 
-    // record kept for each executing transaction
+   /// <summary>
+   /// Record that is kept for each transaction at each participant
+   /// </summary>
+   /// <typeparam name="TOperation"></typeparam>
     internal class TransactionRecord<TOperation> : List<TOperation>  
     {
         public TransactionRecord() : base(1) { } // common case is single operation

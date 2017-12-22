@@ -201,7 +201,7 @@ namespace Orleans.EventSourcing.Transactions
                 // create a new record for this transaction
                 record = new TransactionRecord2<TState>()
                 {
-                    Id = transactionId,
+                    TransactionId = transactionId,
                     Priority = priority,
                     Deadline = DateTime.UtcNow + LockAcquireTimeout
                 };
@@ -350,7 +350,7 @@ namespace Orleans.EventSourcing.Transactions
             {
                 record = new TransactionRecord2<TState>()
                 {
-                    Id = request.TransactionId
+                    TransactionId = request.TransactionId
                 };
                 status = Status.BrokenLock;
                 return false;
@@ -387,10 +387,10 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     single = kvp.Value;
 
-                    currentGroup.Remove(single.Id);
+                    currentGroup.Remove(single.TransactionId);
 
                     if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
+                        logger.Verbose($"{logIdentity} exit-lock {single.TransactionId} {single.Timestamp:o}");
 
                     return true;
                 }
@@ -443,10 +443,10 @@ namespace Orleans.EventSourcing.Transactions
 
                     for (int i = 0; i < multiple.Count; i++)
                     {
-                        currentGroup.Remove(multiple[i].Id);
+                        currentGroup.Remove(multiple[i].TransactionId);
 
                         if (logger.IsVerbose)
-                            logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].Id} {multiple[i].Timestamp:o}");
+                            logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].TransactionId} {multiple[i].Timestamp:o}");
                     }
 
                     return true;

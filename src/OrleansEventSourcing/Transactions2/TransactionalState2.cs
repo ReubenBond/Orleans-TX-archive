@@ -285,7 +285,7 @@ namespace Orleans.EventSourcing.Transactions
                                 // send PreparedMessage to remote TM
                                 bottom.TransactionManager.HandleOneWay(new PreparedMessage()
                                 {
-                                    TransactionId = bottom.Id,
+                                    TransactionId = bottom.TransactionId,
                                     TimeStamp = bottom.Timestamp,
                                     Participant = transactionalResource,
                                     Status = Status.Ok
@@ -309,7 +309,7 @@ namespace Orleans.EventSourcing.Transactions
                                 {
                                     bottom.TransactionManager.HandleOneWay(new PingMessage()
                                     {
-                                        TransactionId = bottom.Id,
+                                        TransactionId = bottom.TransactionId,
                                         TimeStamp = bottom.Timestamp,
                                         Participant = transactionalResource
                                     }).Ignore();
@@ -347,8 +347,8 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     case CommitRole.LocalCommit:
                         {
-                            storageBatch.Prepare(entry.SequenceNumber, entry.Id, entry.Timestamp, entry.TransactionManager, entry.State);
-                            storageBatch.Commit(entry.Id, entry.Timestamp, entry.WriteParticipants);
+                            storageBatch.Prepare(entry.SequenceNumber, entry.TransactionId, entry.Timestamp, entry.TransactionManager, entry.State);
+                            storageBatch.Commit(entry.TransactionId, entry.Timestamp, entry.WriteParticipants);
                             storageBatch.Confirm(entry.SequenceNumber);
                            
                             // after store, send response back to TA
@@ -366,14 +366,14 @@ namespace Orleans.EventSourcing.Transactions
                                 // after committing, we need to run a task to confirm and collect
                                 storageBatch.FollowUpAction(() =>
                                 {
-                                    confirmationTasks.Add(entry.Id, entry);
+                                    confirmationTasks.Add(entry.TransactionId, entry);
                                     confirmationWorker.Notify();
                                 });
                             }
                             else
                             {
                                 // there are no remote write participants to notify, so we can finish it all in one shot
-                                storageBatch.Collect(entry.Id);
+                                storageBatch.Collect(entry.TransactionId);
                             }
                             break;
                         }
@@ -466,7 +466,7 @@ namespace Orleans.EventSourcing.Transactions
 
                         entry.TransactionManager.HandleOneWay(new PreparedMessage()
                         {
-                            TransactionId = entry.Id,
+                            TransactionId = entry.TransactionId,
                             TimeStamp = entry.Timestamp,
                             Participant = transactionalResource,
                             Status = status
@@ -487,7 +487,7 @@ namespace Orleans.EventSourcing.Transactions
                             {
                                 p.HandleOneWay(new CancelMessage()
                                 {
-                                    TransactionId = entry.Id,
+                                    TransactionId = entry.TransactionId,
                                     TimeStamp = entry.Timestamp,
                                     Status = status
                                 });
@@ -583,7 +583,7 @@ namespace Orleans.EventSourcing.Transactions
                     }
 
                     if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} update-lock write v{record.SequenceNumber} {record.Id} {record.Timestamp:o}");
+                        logger.Verbose($"{logIdentity} update-lock write v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                     // record this write in the transaction info data structure
                     info.RecordWrite(transactionalResource, record.Timestamp);
@@ -656,7 +656,7 @@ namespace Orleans.EventSourcing.Transactions
                      }
 
                      if (logger.IsVerbose)
-                         logger.Verbose($"{logIdentity} update-lock read v{record.SequenceNumber} {record.Id} {record.Timestamp:o}");
+                         logger.Verbose($"{logIdentity} update-lock read v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
                      info.RecordRead(transactionalResource, record.Timestamp);
@@ -793,7 +793,7 @@ namespace Orleans.EventSourcing.Transactions
                     commitQueue.Add(new TransactionRecord2<TState>()
                     {
                         Role = CommitRole.RemoteCommit,
-                        Id = Guid.Parse(pr.TransactionId),
+                        TransactionId = Guid.Parse(pr.TransactionId),
                         Timestamp = pr.TimeStamp,
                         State = pr.State,
                         TransactionManager = tm,
@@ -813,7 +813,7 @@ namespace Orleans.EventSourcing.Transactions
                 confirmationTasks.Add(kvp.Key, new TransactionRecord2<TState>()
                 {
                     Role = CommitRole.LocalCommit,
-                    Id = kvp.Key,
+                    TransactionId = kvp.Key,
                     Timestamp = kvp.Value.Timestamp,
                     WriteParticipants = kvp.Value.WriteParticipants
                 });
@@ -894,7 +894,7 @@ namespace Orleans.EventSourcing.Transactions
             try
             {
                 if (logger.IsVerbose2)
-                    logger.Verbose2($"{logIdentity} start two-phase-commit {record.Id} {record.Timestamp:o}");
+                    logger.Verbose2($"{logIdentity} start two-phase-commit {record.TransactionId} {record.Timestamp:o}");
 
                 commitQueue.Add(record);
 
@@ -939,7 +939,7 @@ namespace Orleans.EventSourcing.Transactions
 
                             if (record.NumberWrites > 0)
                             {
-                                storageBatch.Prepare(record.SequenceNumber, record.Id, record.Timestamp, record.TransactionManager, record.State);
+                                storageBatch.Prepare(record.SequenceNumber, record.TransactionId, record.Timestamp, record.TransactionManager, record.State);
                             }
                             else
                             {
@@ -950,7 +950,7 @@ namespace Orleans.EventSourcing.Transactions
                             {
                                 if (logger.IsVerbose2)
                                 {
-                                    logger.Verbose2($"{logIdentity} prepared {record.Id} {record.Timestamp:o}");
+                                    logger.Verbose2($"{logIdentity} prepared {record.TransactionId} {record.Timestamp:o}");
                                 }
 
                                 record.PrepareIsPersisted = true;
@@ -960,7 +960,7 @@ namespace Orleans.EventSourcing.Transactions
                                     // can send prepared message immediately after persisting prepare record
                                     record.TransactionManager.HandleOneWay(new PreparedMessage()
                                     {
-                                        TransactionId = record.Id,
+                                        TransactionId = record.TransactionId,
                                         TimeStamp = record.Timestamp,
                                         Participant = transactionalResource,
                                         Status = Status.Ok
@@ -1143,7 +1143,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 var request = new ConfirmRequest()
                 {
-                    TransactionId = record.Id,
+                    TransactionId = record.TransactionId,
                     TimeStamp = record.Timestamp
                 };
 
@@ -1157,11 +1157,11 @@ namespace Orleans.EventSourcing.Transactions
 
                 await Task.WhenAll(tasks);
 
-                confirmationTasks.Remove(record.Id);
+                confirmationTasks.Remove(record.TransactionId);
 
                 // all prepare records have been removed from all participants. 
                 // Now we can remove the commit record.
-                storageBatch.Collect(record.Id);
+                storageBatch.Collect(record.TransactionId);
 
                 storageWorker.Notify();
             }

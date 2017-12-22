@@ -8,6 +8,10 @@ using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
 {
+    /// <summary>
+    /// A deque data structure that stores transaction records in a circular buffer, sorted by timestamps.
+    /// </summary>
+    /// <typeparam name="E"></typeparam>
     internal struct CommitQueue2<E>
     {
         private TransactionRecord2<E>[] buffer;
@@ -123,7 +127,7 @@ namespace Orleans.EventSourcing.Transactions
                     right = mid;
                     continue;
                 }
-                else if (record.Id == TransactionId)
+                else if (record.TransactionId == TransactionId)
                 {
                     return mid;
                 }
@@ -133,7 +137,7 @@ namespace Orleans.EventSourcing.Transactions
                     for (int j = mid - 1; j >= left; j--)
                     {
                         record = buffer[(pos + j) % buffer.Length];
-                        if (record.Id == TransactionId)
+                        if (record.TransactionId == TransactionId)
                             return j;
                         if (record.Timestamp != key)
                             break;
@@ -142,7 +146,7 @@ namespace Orleans.EventSourcing.Transactions
                     for (int j = mid + 1; j < right; j++)
                     {
                         record = buffer[(pos + j) % buffer.Length];
-                        if (record.Id == TransactionId)
+                        if (record.TransactionId == TransactionId)
                             return j;
                         if (record.Timestamp != key)
                             break;

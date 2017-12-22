@@ -6,8 +6,22 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace Orleans.EventSourcing.Transactions
-{ 
-    // record kept for each executing transaction
+{
+    /// <summary>
+    /// Each participant plays a particular role in the commit protocol
+    /// </summary>
+    internal enum CommitRole
+    {
+        NotYetDetermined,  // role is known only when prepare message is received from TA
+        ReadOnly,          // this participant has not written
+        RemoteCommit,      // this participant has written, but is not the TM
+        LocalCommit,       // this participant has written, and is the TM
+    }
+
+    /// <summary>
+    /// Record that is kept for each transaction at each participant
+    /// </summary>
+    /// <typeparam name="TState">The type of state</typeparam>
     internal class TransactionRecord2<TState>
     {
         public TransactionRecord2()
@@ -16,15 +30,23 @@ namespace Orleans.EventSourcing.Transactions
 
         #region execution phase
 
-        public Guid Id;
+        // a unique identifier for this transaction
+        public Guid TransactionId;
 
+        // the time at which this transaction was started on the TA
         public DateTime Priority;
+
+        // a deadline for the transaction to complete successfully, set by the TA
         public DateTime Deadline;
+
+        // the transaction timestamp as computed by the algorithm
         public DateTime Timestamp;
 
+        // the number of reads and writes that this transaction has performed on this transactional participant
         public int NumberReads;
         public int NumberWrites;
 
+        // the state for this transaction, and the sequence number of this state
         public TState State;
         public long SequenceNumber;
 
@@ -60,6 +82,10 @@ namespace Orleans.EventSourcing.Transactions
         public bool PrepareIsPersisted;
         public TaskCompletionSource<Status> ConfirmationResponsePromise;
 
+
+        /// <summary>
+        /// Indicates whether a transaction record is ready to commit
+        /// </summary>
         public bool ReadyToCommit
         {
             get

@@ -12,10 +12,8 @@ namespace Orleans.EventSourcing.Transactions
     /// <summary>
     /// Events streamed to storage. 
     /// </summary>
-   
     public interface ITransactionalStateStorageEvents<TState> where TState : class, new()
     {
-   
         void Prepare(long sequenceNumber, Guid transactionId, DateTime timestamp, ITransactionalResource transactionManager, TState state);
 
         void Read(DateTime timestamp);
@@ -27,6 +25,5 @@ namespace Orleans.EventSourcing.Transactions
         void Commit(Guid transactionId, DateTime timestamp, List<ITransactionalResource> writeParticipants);
 
         void Collect(Guid transactionId);          
-
     }
 }

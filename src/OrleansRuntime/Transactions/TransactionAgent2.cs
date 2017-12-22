@@ -17,16 +17,26 @@ namespace Orleans.Transactions
     internal class TransactionAgent2 : SystemTarget, ITransactionAgent, ITransactionAgentSystemTarget /*, ISiloShutdownParticipant*/
     {
         private readonly ITransactionServiceFactory serviceFactory;
-
         private readonly Logger logger;
         private Stopwatch stopwatch = new Stopwatch();
-
-        private HybridLogicalClock clock = new HybridLogicalClock();
-
+        private DateTime clock;
+        private Object lockable = new object();
         private bool selectTMByBatchSize;
 
+        public DateTime ReadClock()
+        {
+            lock (lockable)
+                return (clock = new DateTime(Math.Max(clock.Ticks + 1, DateTime.UtcNow.Ticks)));
+        }
+
+        public DateTime MergeAndReadClock(DateTime dt)
+        {
+            lock (lockable)
+                return (clock = new DateTime(Math.Max(Math.Max(clock.Ticks + 1, dt.Ticks + 1), DateTime.UtcNow.Ticks)));
+        }
+
         public TransactionAgent2(
-            ILocalSiloDetails siloDetails, 
+            ILocalSiloDetails siloDetails,
             ITransactionServiceFactory serviceFactory,
             GlobalConfiguration configuration)
             : base(Constants.TransactionAgentSystemTargetId, siloDetails.SiloAddress)
@@ -39,19 +49,16 @@ namespace Orleans.Transactions
         public Task Start()
         {
             stopwatch.Start();
-
             return Task.CompletedTask;
         }
 
         public Task<ITransactionInfo> StartTransaction(bool readOnly, TimeSpan timeout)
         {
             var guid = Guid.NewGuid();
-            var ts = clock.Read();
+            var ts = ReadClock();
 
             if (logger.IsVerbose2)
-            {
                 logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} start transaction {guid} at {ts:o}");
-            }
 
             return Task.FromResult<ITransactionInfo>(new TransactionInfo2(guid, ts, ts));
         }
@@ -60,9 +67,10 @@ namespace Orleans.Transactions
         {
             var transactionInfo = (TransactionInfo2)info;
 
-            transactionInfo.TimeStamp = clock.MergeAndRead(transactionInfo.TimeStamp);
+            transactionInfo.TimeStamp = MergeAndReadClock(transactionInfo.TimeStamp);
 
-            if (logger.IsVerbose2) logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} prepare {transactionInfo}");
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{stopwatch.Elapsed.TotalMilliseconds:f2} prepare {transactionInfo}");
 
             List<ITransactionalResource> writeParticipants = null;
             foreach (var p in transactionInfo.Participants)
@@ -75,7 +83,7 @@ namespace Orleans.Transactions
                     }
                     writeParticipants.Add(p.Key);
                 }
-            }          
+            }
 
             if (writeParticipants == null)
             {
@@ -100,7 +108,7 @@ namespace Orleans.Transactions
                     TransactionId = transactionInfo.TransactionId,
                     TransactionManager = null,
                     AccessCount = p.Value,
-                };           
+                };
                 tasks.Add(p.Key.HandleRpc(prepareRequest));
             }
             transactionInfo.PrepareMessagesSent = true;
@@ -177,7 +185,7 @@ namespace Orleans.Transactions
                 throw new OrleansTransactionInDoubtException(transactionInfo.TransactionId.ToString(),
                     "transaction agent timed out waiting for TM response");
             }
-            catch(OrleansTransactionCommitException e)
+            catch (OrleansTransactionCommitException e)
             {
                 if (logger.IsVerbose) logger.Verbose($"{stopwatch.Elapsed.TotalMilliseconds:f2} fail {transactionInfo.TransactionId} TM response status={e.Status}");
 
@@ -217,7 +225,7 @@ namespace Orleans.Transactions
 
             var participants = transactionInfo.Participants.Keys.ToList();
 
-            if (! transactionInfo.PrepareMessagesSent)
+            if (!transactionInfo.PrepareMessagesSent)
             {
                 // send abort messages to release the locks and roll back any updates
                 foreach (var p in participants)
@@ -230,23 +238,7 @@ namespace Orleans.Transactions
             }
         }
 
-        public class HybridLogicalClock
-        {
-            private DateTime value;
 
-            public DateTime Read()
-            {
-                lock (this)
-                    return (value = new DateTime(Math.Max(value.Ticks + 1, DateTime.UtcNow.Ticks)));
-            }
-
-            public DateTime MergeAndRead(DateTime dt)
-            {
-                lock (this)
-                    return (value = new DateTime(Math.Max(Math.Max(value.Ticks + 1, dt.Ticks + 1), DateTime.UtcNow.Ticks)));
-            }
-
-        }
 
         #region vestigial
 
