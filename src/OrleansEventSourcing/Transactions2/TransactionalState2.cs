@@ -37,7 +37,7 @@ namespace Orleans.EventSourcing.Transactions
         private readonly SerializationManager serializationManager;
 
         private TransactionalStateConfiguration config;
-        private ITransactionalResource transactionalResource;
+        private ITransactionalResource thisParticipant;
         private Logger logger;
         private string logIdentity;
 
@@ -293,7 +293,7 @@ namespace Orleans.EventSourcing.Transactions
                                 {
                                     TransactionId = bottom.TransactionId,
                                     TimeStamp = bottom.Timestamp,
-                                    Participant = transactionalResource,
+                                    Participant = thisParticipant,
                                     Status = Status.Ok
                                 }).Ignore();
                                 bottom.LastSent = now;
@@ -317,7 +317,7 @@ namespace Orleans.EventSourcing.Transactions
                                     {
                                         TransactionId = bottom.TransactionId,
                                         TimeStamp = bottom.Timestamp,
-                                        Participant = transactionalResource
+                                        Participant = thisParticipant
                                     }).Ignore();
                                     bottom.LastSent = now;
                                 }
@@ -474,7 +474,7 @@ namespace Orleans.EventSourcing.Transactions
                         {
                             TransactionId = entry.TransactionId,
                             TimeStamp = entry.Timestamp,
-                            Participant = transactionalResource,
+                            Participant = thisParticipant,
                             Status = status
                         });
                         break;
@@ -489,7 +489,7 @@ namespace Orleans.EventSourcing.Transactions
 
                         // tell remote participants
                         foreach (var p in entry.WriteParticipants)
-                            if (p != transactionalResource)
+                            if (p != thisParticipant)
                             {
                                 p.HandleOneWay(new CancelMessage()
                                 {
@@ -561,7 +561,7 @@ namespace Orleans.EventSourcing.Transactions
                 throw new OrleansReadOnlyViolatedException(info.Id);
             }
 
-            info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
+            info.Participants.TryGetValue(thisParticipant, out var recordedaccesses);
 
             return EnterLock<TResult>(info.TransactionId, info.Priority, recordedaccesses, false,
                 new Task<TResult>(() =>
@@ -592,15 +592,15 @@ namespace Orleans.EventSourcing.Transactions
                         logger.Verbose($"{logIdentity} update-lock write v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                     // record this write in the transaction info data structure
-                    info.RecordWrite(transactionalResource, record.Timestamp);
+                    info.RecordWrite(thisParticipant, record.Timestamp);
 
                     // record this participant as a TM candidate
-                    if (info.TMCandidate != transactionalResource)
+                    if (info.TMCandidate != thisParticipant)
                     {
                         int batchsize = CountBatchableOperationsAtTopOfCommitQueue();
                         if (info.TMCandidate == null || batchsize > info.TMBatchSize)
                         {
-                            info.TMCandidate = transactionalResource;
+                            info.TMCandidate = thisParticipant;
                             info.TMBatchSize = batchsize;
                         }
                     }
@@ -641,7 +641,7 @@ namespace Orleans.EventSourcing.Transactions
             if (logger.IsVerbose2)
                 logger.Verbose2($"{logIdentity} StartRead {info}");
 
-            info.Participants.TryGetValue(transactionalResource, out var recordedaccesses);
+            info.Participants.TryGetValue(thisParticipant, out var recordedaccesses);
 
             // schedule read access to happen under the lock
             return EnterLock<TResult>(info.TransactionId, info.Priority, recordedaccesses, true,
@@ -665,7 +665,7 @@ namespace Orleans.EventSourcing.Transactions
                          logger.Verbose($"{logIdentity} update-lock read v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
-                     info.RecordRead(transactionalResource, record.Timestamp);
+                     info.RecordRead(thisParticipant, record.Timestamp);
 
                      // perform the read 
                      TResult result = default(TResult);
@@ -968,7 +968,7 @@ namespace Orleans.EventSourcing.Transactions
                                     {
                                         TransactionId = record.TransactionId,
                                         TimeStamp = record.Timestamp,
-                                        Participant = transactionalResource,
+                                        Participant = thisParticipant,
                                         Status = Status.Ok
                                     });
                                     record.LastSent = DateTime.UtcNow;
@@ -1155,7 +1155,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 foreach (var p in record.WriteParticipants)
                 {
-                    if (p != transactionalResource)
+                    if (p != thisParticipant)
                     {
                         tasks.Add(p.HandleRpc(request));
                     }
@@ -1192,11 +1192,11 @@ namespace Orleans.EventSourcing.Transactions
             IProviderRuntime runtime = serviceProvider.GetRequiredService<IProviderRuntime>();
             Tuple<TransactionalExtension, ITransactionalExtension> boundExtension = await runtime.BindExtension<TransactionalExtension, ITransactionalExtension>(() => new TransactionalExtension());
             boundExtension.Item1.Register(config.StateName, this);
-            this.transactionalResource = boundExtension.Item2.AsTransactionalResource(config.StateName);
+            this.thisParticipant = boundExtension.Item2.AsTransactionalResource(config.StateName);
 
             var loggerFactory = serviceProvider.GetRequiredService<Factory<string, Logger>>();
             this.logger = loggerFactory(grain.GetType().Name).GetSubLogger(config.StateName);
-            this.logIdentity = transactionalResource.ToShortString();
+            this.logIdentity = thisParticipant.ToShortString();
 
             if (logger.IsVerbose)
                 logger.Verbose("{0} Bind {1} {2}", logIdentity, grain, config.StateName);
@@ -1239,7 +1239,7 @@ namespace Orleans.EventSourcing.Transactions
 
         public bool Equals(ITransactionalResource other)
         {
-            return transactionalResource.Equals(other);
+            return thisParticipant.Equals(other);
         }
 
         public Task<bool> Prepare(long transactionId, TransactionalResourceVersion? writeVersion, TransactionalResourceVersion? readVersion)
