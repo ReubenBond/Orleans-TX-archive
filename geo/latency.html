@@ -100,6 +100,7 @@
                 //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
 
+                //makeseries("new-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 
                 //----------- BUCKETING tests
 
@@ -110,20 +111,20 @@
                         AvoidContention: ac,
                         Implementation: "TransactionalState",
                         Mode: "Serializable",
-                        BenchmarkOperation: "ParallelTransfer",
+                        BenchmarkOperation: "Transfer",
                         Accounts: numacc
                     });
                 };
 
-                makeLseries("Np-no", 0, true, 4 * prototype.Accounts);
-                //makeLseries("1p-no", 1, true, 4 * prototype.Accounts);
-                //makeLseries("2p-no", 2, true, 4 * prototype.Accounts);
-                //makeLseries("10p-no", 10, true, 4 * prototype.Accounts);
+                //makeLseries("Np-no", 0, true, 10 * prototype.Robots);
+                //makeLseries("1p-no", 1, true, 10 * prototype.Robots);
+                //makeLseries("2p-no", 2, true, 10 * prototype.Robots);
+                //makeLseries("10p-no", 10, true, 10 * prototype.Robots);
 
-                //makeLseries("Np-low", 0, false, 4 * prototype.Accounts);
-                //makeLseries("1p-low", 1, false, 4 * prototype.Accounts);
-                //makeLseries("2p-low", 2, false, 4 * prototype.Accounts);
-                //makeLseries("10p-low", 10, false, 4 * prototype.Accounts);
+                //makeLseries("Np-low", 0, false, 10 * prototype.Robots);
+                //makeLseries("1p-low", 1, false, 10 * prototype.Robots);
+                //makeLseries("2p-low", 2, false, 10 * prototype.Robots);
+                //makeLseries("10p-low", 10, false, 10 * prototype.Robots);
 
                 //makeLseries("Np-high", 0, false, prototype.Robots);
                 //makeLseries("1p-high", 1, false, prototype.Robots);
