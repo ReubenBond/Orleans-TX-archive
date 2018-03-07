@@ -4,24 +4,24 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
     public interface IContext
     { 
         /// <summary>
         /// Perform a <see cref="IReadOperation{TState,TResult}"/>.
         /// </summary>
-        Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState : class;
+        Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState : class, new();
 
         /// <summary>
         /// Perform a <see cref="IUpdateOperation{TState}"/>.
         /// </summary>
-        Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class;
+        Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class, new();
 
         /// <summary>
         /// Perform a <see cref="IUpdateOperation{TState,TResult}"/>.
         /// </summary>
-        Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class;
+        Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class, new();
 
         /// <summary>
         /// Perform a <see cref="IReadValueOperation{TState,TResult}"/>.
@@ -72,7 +72,7 @@ namespace GeoBenchmarks.Operations
         /// <summary>
         /// A bucketer defines how to assign keys to buckets
         /// </summary>
-        IBucketer Bucketer { get; set; }
+        IPartitionOracle PartitionOracle { get; set; }
 
         #endregion
     }

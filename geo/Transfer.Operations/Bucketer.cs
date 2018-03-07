@@ -1,4 +1,4 @@
-﻿using GeoBenchmarks.Operations;
+﻿using Operations;
 using Orleans.Concurrency;
 using System;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Transfer.Operations
 {
     [Serializable, Immutable]
-    public class Bucketer : IBucketer
+    public class Bucketer : IPartitionOracle
     {
 
         public int NumBuckets { get; set; }
@@ -19,6 +19,16 @@ namespace Transfer.Operations
             // no need to distinguish types... there is only one type here (Account)
            Bucket = $"B{((uint) Key.GetHashCode()) % NumBuckets}";
            return true;
+        }
+
+        string TargetPartition(IStorageOperation op)
+        {
+            return $"B{((uint)op.Key.GetHashCode()) % NumBuckets}";
+        }
+
+        string TargetPartition(IComposedOperation op)
+        {
+            return null; // execute wherever convenient
         }
     }
 

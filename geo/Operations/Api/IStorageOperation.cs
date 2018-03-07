@@ -5,13 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
+
     /// <summary>
     /// An operation that targets a storage record.
     /// </summary>
-    /// <typeparam name="TState">The type of the storage record</typeparam>
-    public interface IStorageOperation<TState> : IOperation
+    public interface IStorageOperation : IOperation
     {
         /// <summary>
         /// The key used to locate the storage record
@@ -19,4 +19,10 @@ namespace GeoBenchmarks.Operations
         string Key { get; }
     }
 
+    /// <summary>
+    /// An operation that targets a typed storage record.
+    /// </summary>
+    public interface IStorageOperation<T> : IStorageOperation
+    {      
+    }
 }

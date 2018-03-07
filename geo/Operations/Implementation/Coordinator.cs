@@ -1,31 +1,29 @@
 ﻿using Orleans;
-using Orleans.Concurrency;
 using Orleans.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
-    [StatelessWorker]
-    [Reentrant]
-    public class GenericCoordinatorGrain : Grain, ICoordinatorGrain
+    internal class Coordinator
     {
-        private Logger logger;
-        private int id;
-        private static int counter;
-        private static Stopwatch clock;
-
-        public override Task OnActivateAsync()
+        public Coordinator(Logger logger, string id, IGrainFactory grainFactory, IPartition partition)
         {
-            logger = GetLogger("Operations");
-            id = Interlocked.Increment(ref counter);
-            return base.OnActivateAsync();
+            this.logger = logger;
+            this.id = id;
+            this.grainFactory = grainFactory;
+            this.partition = partition;
         }
+
+        private Logger logger;
+        private string id;
+        private IGrainFactory grainFactory;
+        private static Stopwatch clock;
+        private IPartition partition;
 
         private static double ReadClock()
         {
@@ -58,9 +56,11 @@ namespace GeoBenchmarks.Operations.Implementation
         {
             var context = new Context()
             {
-                GrainFactory = GrainFactory,
+                GrainFactory = grainFactory,
                 IsClient = false,
                 CurrentMode = mode,
+                Partition = partition,
+                PartitionKey = partition == null ? null : id,
                 Settings = settings
             };
 
@@ -69,25 +69,26 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public async Task<TResult> PerformLogged<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
         {
-            logger.Verbose($"{settings.TraceContext} Composed-{mode} c{id} Start {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} Start {op.GetType().Name}");
             double starttime = ReadClock();
 
 
             var context = new Context()
             {
-                GrainFactory = GrainFactory,
+                GrainFactory = grainFactory,
                 IsClient = false,
                 CurrentMode = mode,
+                Partition = partition,
+                PartitionKey = partition == null ? null : id,
                 Settings = settings
             };
 
             var result = await op.Execute(context);
 
             var endtime = ReadClock();
-            logger.Verbose($"{settings.TraceContext} Composed-{mode} c{id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
+            logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
 
             return result;
         }
     }
-
 }

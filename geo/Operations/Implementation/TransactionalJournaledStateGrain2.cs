@@ -9,16 +9,15 @@ using Orleans.Serialization;
 using Orleans.Concurrency;
 using Orleans.Runtime;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
-
     [Reentrant]
-    public class TransactionalJournaledStateGrain2<TState> : Grain, ITransactionalJournaledStateGrain2<TState>
-        where TState : class, new()
+    public class TransactionalJournaledStateGrain2 : Grain, ITransactionalJournaledStateGrain2
     {
         // this is the facet representing the persisted state of this account
-        private readonly ITransactionalJournaledState2<TState, IStorageOperation<TState>> store;
+        private readonly ITransactionalJournaledState2<PartitionState, IStorageOperation> store;
         private readonly Logger logger;
+        private Coordinator coordinator;
 
         //constructor method
         public TransactionalJournaledStateGrain2(
@@ -26,17 +25,33 @@ namespace GeoBenchmarks.Operations.Implementation
                 LogConsistencyProviderName = "Default",
                 StorageName = "Default"
             )]
-            ITransactionalJournaledState2<TState, IStorageOperation<TState>> store,
+            ITransactionalJournaledState2<PartitionState, IStorageOperation> store,
+            SerializationManager sm,
             Factory<string, Logger> loggerFactory
             )
         {
             this.store = store;
-            store.OperationSemantics = StorageOperationOnState<TState>.Instance;
+            store.OperationSemantics = BucketSemantics.Instance;
             logger = loggerFactory("Operations");
+            coordinator = new Coordinator(logger, this.GetPrimaryKeyString(), GrainFactory, this);
         }
 
+        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.CausalComposition(op, settings);
+        }
 
-        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
+        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.AtomicComposition(op, settings);
+        }
+
+        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.SerializableComposition(op, settings);
+        }
+
+        public Task<TResult> Read<TState,TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState:class,new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
             {
@@ -47,8 +62,7 @@ namespace GeoBenchmarks.Operations.Implementation
                 return store.PerformRead<TResult>(op);
             }
         }
-
-        private async Task<TResult> ReadAndLog<TResult>(IReadOperation<TState, TResult> op, Settings settings)
+        private async Task<TResult> ReadAndLog<TState, TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
             var result = await store.PerformRead<TResult>(op);
 
@@ -57,7 +71,7 @@ namespace GeoBenchmarks.Operations.Implementation
             return result;
         }
 
-        public Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
+        public Task<TResult> Update<TState, TResult>(IUpdateOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
             {
@@ -69,7 +83,7 @@ namespace GeoBenchmarks.Operations.Implementation
             }
         }
 
-        private async Task<TResult> UpdateAndLog<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
+        private async Task<TResult> UpdateAndLog<TState, TResult>(IUpdateOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
             var result = await store.PerformUpdate<TResult>(op);
 
@@ -78,14 +92,65 @@ namespace GeoBenchmarks.Operations.Implementation
             return result;
         }
 
-        public Task Update(IUpdateOperation<TState> op, Settings settings)
+
+        public Task Update<TState>(IUpdateOperation<TState> op, Settings settings) where TState : class, new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformUpdate(op);
         }
-    }
 
-   
+        public Task<TResult> ReadValue<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+            {
+                return ReadAndLog(op, settings);
+            }
+            else
+            {
+                return store.PerformRead<TResult>(op);
+            }
+        }
+        private async Task<TResult> ReadAndLog<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            var result = await store.PerformRead<TResult>(op);
+
+            logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
+        }
+
+        public Task<TResult> UpdateValue<TState, TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+            {
+                return UpdateAndLog(op, settings);
+            }
+            else
+            {
+                return store.PerformUpdate<TResult>(op);
+            }
+        }
+
+        private async Task<TResult> UpdateAndLog<TState, TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            var result = await store.PerformUpdate<TResult>(op);
+
+            logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name} {result}");
+
+            return result;
+        }
+
+
+        public Task UpdateValue<TState>(IUpdateValueOperation<TState> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+
+            return store.PerformUpdate(op);
+        }
+
+
+    }
 }

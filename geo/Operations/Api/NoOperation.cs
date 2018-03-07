@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
     [Serializable, Immutable]
     public class NoOperation : IOperation

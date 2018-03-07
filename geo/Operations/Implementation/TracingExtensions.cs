@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
 
     /// <summary>
@@ -14,10 +14,8 @@ namespace GeoBenchmarks.Operations.Implementation
     {
         public static string TargetName<TState>(this IStorageOperation<TState> op, Settings settings)
         {
-            if (settings.Bucketer != null && settings.Bucketer.UseBucketFor<TState>(op.Key, out var bucket))
-                return $"{typeof(TState).Name}/{bucket}/{op.Key}";
-            else
-                return $"{typeof(TState).Name}/{op.Key}";
+            var partitionKey = ImplementationSelector.GetPartitionKey(settings, op);
+            return $"{partitionKey}/{typeof(TState).Name}/{op.Key}";
         }
 
     }

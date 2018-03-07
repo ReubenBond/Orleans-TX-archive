@@ -1,5 +1,5 @@
 ﻿using GeoBenchmarks.Common;
-using GeoBenchmarks.Operations;
+using Operations;
 using Orleans;
 using Orleans.Transactions;
 using System;
@@ -55,7 +55,7 @@ namespace Transfer.Benchmarks
 
             if (parameters.NumAccountBuckets > 0)
             {
-                operationsClientContext.Bucketer = new Bucketer()
+                operationsClientContext.PartitionOracle = new Bucketer()
                 {
                     NumBuckets = parameters.NumAccountBuckets
                 };

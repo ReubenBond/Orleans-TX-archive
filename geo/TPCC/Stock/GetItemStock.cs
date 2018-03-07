@@ -1,4 +1,4 @@
-using GeoBenchmarks.Operations;
+using Operations;
 using System;
 using System.Collections.Generic;
 using System.Linq;

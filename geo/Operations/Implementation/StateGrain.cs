@@ -12,47 +12,89 @@ using Orleans.Concurrency;
 using Orleans.Storage;
 using Orleans.Providers;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
-    [StorageProvider(ProviderName="Default")]
-    public class StateGrain<TState> : Grain<TState>, IStateGrain<TState>
-        where TState : class, new()
+    [StorageProvider(ProviderName = "Default")]
+    public class StateGrain : Grain<PartitionState>, IStateGrain
     {
-
-
         private Logger logger;
+        private Coordinator coordinator;
         public override Task OnActivateAsync()
         {
             logger = this.GetLogger("Operations");
+            coordinator = new Coordinator(logger, this.GetPrimaryKeyString(), GrainFactory, this);
             return base.OnActivateAsync();
         }
 
-        public Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings)
+        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.CausalComposition(op, settings);
+        }
+
+        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.AtomicComposition(op, settings);
+        }
+
+        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        {
+            return coordinator.SerializableComposition(op, settings);
+        }
+
+        public Task<TResult> Read<TState,TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState:class,new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
 
-            var result = op.Execute(State);
-
-            return Task.FromResult(result);
+            return Task.FromResult(State.Apply(op));
         }
 
-        public Task Update(IUpdateOperation<TState> op, Settings settings)
+        public Task Update<TState>(IUpdateOperation<TState> op, Settings settings) where TState : class, new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
 
-            op.Execute(State);
+            State.Apply(op);
 
-            return WriteStateAsync();      
+            return WriteStateAsync();
         }
 
-        public async Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings)
+        public async Task<TResult> Update<TState,TResult>(IUpdateOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
                 logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
 
-            var result = op.Execute(State);
+            var result = State.Apply(op);
+
+            await WriteStateAsync();
+
+            return result;
+        }
+
+        public Task<TResult> ReadValue<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
+
+            return Task.FromResult(State.Apply(op));
+        }
+
+        public Task UpdateValue<TState>(IUpdateValueOperation<TState> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
+
+            State.Apply(op);
+
+            return WriteStateAsync();
+        }
+
+        public async Task<TResult> UpdateValue<TState, TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings) where TState : struct
+        {
+            if (logger.IsVerbose2 || settings.TraceContext != null)
+                logger.Verbose($"{settings.TraceContext} Update {op.TargetName(settings)} {op.GetType().Name}");
+
+            var result = State.Apply(op);
 
             await WriteStateAsync();
 

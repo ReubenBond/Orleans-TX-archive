@@ -12,7 +12,7 @@ using System.Diagnostics;
 using System.Threading;
 using Newtonsoft.Json.Converters;
 using Orleans.Runtime;
-using GeoBenchmarks.Operations;
+using Operations;
 using GeoBenchmarks.Common.Templates;
 using GeoBenchmarks.Common.Runtime;
 using TPCC.Operations;

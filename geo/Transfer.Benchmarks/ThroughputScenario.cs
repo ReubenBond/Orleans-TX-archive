@@ -9,7 +9,7 @@ using Orleans.Runtime;
 using Orleans;
 using System.Diagnostics;
 using Transfer.Operations.Bank;
-using GeoBenchmarks.Operations;
+using Operations;
 using GeoBenchmarks.Common.Runtime;
 using Orleans.Transactions;
 

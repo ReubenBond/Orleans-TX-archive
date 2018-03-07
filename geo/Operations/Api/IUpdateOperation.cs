@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using GeoBenchmarks.Operations.Implementation;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
     /// <summary>
     /// An operation that updates a storage record.

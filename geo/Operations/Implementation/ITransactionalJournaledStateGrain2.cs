@@ -2,66 +2,32 @@
 using System.Threading.Tasks;
 using Orleans;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
-
-    public interface ITransactionalJournaledStateGrain2<TState> : Orleans.IGrainWithStringKey, IStorageGrain<TState> where TState : class
+    public interface ITransactionalJournaledStateGrain2 : ICoordinator, IPartition
     {
 
         [Transaction(TransactionOption.Required)]
-        Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings);
+        Task<TResult> Read<TState, TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState : class, new();
 
         [Transaction(TransactionOption.Required)]
-        Task Update(IUpdateOperation<TState> op, Settings settings);
+        Task Update<TState>(IUpdateOperation<TState> op, Settings settings) where TState : class, new();
 
         [Transaction(TransactionOption.Required)]
-        Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings);
+        Task<TResult> Update<TState, TResult>(IUpdateOperation<TState, TResult> op, Settings settings) where TState : class, new();
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> ReadValue<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct;
+
+        [Transaction(TransactionOption.Required)]
+        Task UpdateValue<TState>(IUpdateValueOperation<TState> op, Settings settings) where TState : struct;
+
+        [Transaction(TransactionOption.Required)]
+        Task<TResult> UpdateValue<TState, TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings) where TState : struct;
+
+       
 
     }
 
-    public interface ITransactionalJournaledStateGrain2Bucket<TState> : Orleans.IGrainWithStringKey, IStorageGrain<TState> where TState : class
-    {
 
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Read<TResult>(IReadOperation<TState, TResult> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task Update(IUpdateOperation<TState> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Update<TResult>(IUpdateOperation<TState, TResult> op, Settings settings);
-
-    }
-
-    
-    public interface IValueTransactionalJournaledStateGrain2<TState> : Orleans.IGrainWithStringKey, IValueStorageGrain<TState> where TState : struct
-    {
-
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task Update(IUpdateValueOperation<TState> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings);
-
-    }
-    
-
-    
-    public interface IValueTransactionalJournaledStateGrain2Bucket<TState> : Orleans.IGrainWithStringKey, IValueStorageGrain<TState> where TState : struct
-    {
-
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Read<TResult>(IReadValueOperation<TState, TResult> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task Update(IUpdateValueOperation<TState> op, Settings settings);
-
-        [Transaction(TransactionOption.Required)]
-        Task<TResult> Update<TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings);
-
-    }
-    
 }

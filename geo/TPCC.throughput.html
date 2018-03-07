@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -42,15 +42,14 @@
                         TraceFlags: "",
 
                        //TPCC-specific
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 2,
-                        NumberOfDistricts: 10,
+                        NumberOfWarehouses: 20,
+                        NumberOfDistricts: 5,
                         CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,
-                        ItemGrainBuckets: 1000,
-                        RunClientsInSilo: true,
-                        AvoidDeadlocks: true,
+                        NumberOfItems: 10000,
+                        ItemGrainBuckets: 100,
                     };
                 } else {
                     // Robots must be 1 here for local runs,

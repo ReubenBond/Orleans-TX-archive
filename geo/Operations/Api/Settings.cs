@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
     /// <summary>
     /// Settings that are propagated across operation executions.
@@ -23,9 +23,9 @@ namespace GeoBenchmarks.Operations.Implementation
         public string TraceContext { get; set; }
 
         /// <summary>
-        /// optionally, a bucketer
+        /// optionally, a partition oracle
         /// </summary>
-        public IBucketer Bucketer { get; set; }
+        public IPartitionOracle PartitionOracle { get; set; }
 
         /// <summary>
         /// the maximum supported mode for the chosen grain implementation

@@ -1,4 +1,4 @@
-﻿using GeoBenchmarks.Operations;
+﻿using Operations;
 using Orleans.Concurrency;
 using System;
 using System.Collections.Specialized;

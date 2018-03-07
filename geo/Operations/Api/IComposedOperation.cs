@@ -3,30 +3,26 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using GeoBenchmarks.Operations.Implementation;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
    
 
-    public interface IComposedOperation<TResult> : IOperation
+    public interface IComposedOperation<TResult> : IComposedOperation
     {
         /// <summary>
         /// The definition of this operation. May perform zero or more other operations.
         /// </summary>
         /// <param name="context">The context. Provides Perform method for executing operations.</param>
         Task<TResult> Execute(IContext context);
+    }
 
+    public interface IComposedOperation : IOperation
+    {      
         /// <summary>
-        /// If true, all sub-operations of this operation are guaranteed to commit like a single operation, at some point between call and return. 
-        /// If false, sub-operations commit independently, and atomicity is not guaranteed. 
-        /// </summary>
-
-        /// <summary>
-        /// Must be executed as an interleaved transaction (atomically, in the sense of "commit consensus") 
+        /// Required execution mode 
         /// </summary>
         ExecutionMode RequiredMode { get; }
     }
 
-   
 }

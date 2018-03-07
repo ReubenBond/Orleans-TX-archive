@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Transfer.Operations.Account;
-using GeoBenchmarks.Operations;
+using Operations;
 using System.Diagnostics;
 using Transfer.Operations;
 
@@ -62,7 +62,7 @@ namespace Transfer.Benchmarks
 
             if (parameters.NumAccountBuckets > 0)
             {
-                operationsContext.Bucketer = new Bucketer()
+                operationsContext.PartitionOracle = new Bucketer()
                 {
                     NumBuckets = parameters.NumAccountBuckets
                 };
@@ -153,7 +153,7 @@ namespace Transfer.Benchmarks
 
             if (parameters.NumAccountBuckets > 0)
             {
-                operationsContext.Bucketer = new Bucketer()
+                operationsContext.PartitionOracle = new Bucketer()
                 {
                     NumBuckets = parameters.NumAccountBuckets
                 };

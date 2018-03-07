@@ -5,9 +5,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
-    public interface ICoordinatorGrain : IGrainWithIntegerKey
+    public interface ICoordinator : IGrainWithStringKey
     {
         [Transaction(TransactionOption.Required)]
         Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings);
@@ -19,4 +19,6 @@ namespace GeoBenchmarks.Operations.Implementation
         Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings);
 
     }
+
+  
 }

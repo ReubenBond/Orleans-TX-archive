@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
-using GeoBenchmarks.Operations;
+using Operations;
 using System.Diagnostics;
 using TPCC.Operations;
 using TPCC.Operations.Stock;

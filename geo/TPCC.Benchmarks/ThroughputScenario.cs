@@ -8,7 +8,7 @@ using GeoBenchmarks.Common;
 using Orleans.Runtime;
 using Orleans;
 using System.Diagnostics;
-using GeoBenchmarks.Operations;
+using Operations;
 using TPCC.Operations;
 using TPCC.Operations.Order;
 using GeoBenchmarks.Common.Runtime;

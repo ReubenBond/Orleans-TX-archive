@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Operations.Api
+namespace Operations
 {
     public interface IIncrementalStorage<TState,TEvent>
     {

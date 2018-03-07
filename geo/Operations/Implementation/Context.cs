@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations.Implementation
+namespace Operations.Implementation
 {
     internal class Context : IContext
     {
@@ -17,6 +17,10 @@ namespace GeoBenchmarks.Operations.Implementation
         public ExecutionMode CurrentMode;
 
         public Settings Settings;
+
+        public IPartition Partition;
+
+        public string PartitionKey;
 
         public string TraceContext
         {
@@ -30,56 +34,56 @@ namespace GeoBenchmarks.Operations.Implementation
             }
         }
 
-        public IBucketer Bucketer
+        public IPartitionOracle PartitionOracle
         {
             get
             {
-                return Settings.Bucketer;
+                return Settings.PartitionOracle;
             }
             set
             {
-                Settings.Bucketer = value;
+                Settings.PartitionOracle = value;
             }
         }
 
-        public Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState:class
+        public Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState:class,new()
         {
-            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
+            var grain = ImplementationSelector.GetPartition(this, operation);
             return grain.Read(operation, Settings);
         }
 
         /// <inheritdoc/>
-        public Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class
+        public Task Perform<TState>(IUpdateOperation<TState> operation) where TState : class, new()
         {
-            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
+            var grain = ImplementationSelector.GetPartition(this, operation);
             return grain.Update(operation, Settings);
         }
 
         /// <inheritdoc/>
-        public Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class
+        public Task<TResult> Perform<TState, TResult>(IUpdateOperation<TState, TResult> operation) where TState : class, new()
         {
-            var grain = ImplementationSelector.GetGrain<TState>(this, operation);
+            var grain = ImplementationSelector.GetPartition(this, operation);
             return grain.Update(operation, Settings);
         }
 
         public Task<TResult> Perform<TState, TResult>(IReadValueOperation<TState, TResult> operation) where TState : struct
         {
-            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
-            return grain.Read(operation, Settings);
+            var grain = ImplementationSelector.GetPartition(this, operation);
+            return grain.ReadValue(operation, Settings);
         }
 
         /// <inheritdoc/>
         public Task Perform<TState>(IUpdateValueOperation<TState> operation) where TState : struct
         {
-            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
-            return grain.Update(operation, Settings);
+            var grain = ImplementationSelector.GetPartition(this, operation);
+            return grain.UpdateValue(operation, Settings);
         }
 
         /// <inheritdoc/>
         public Task<TResult> Perform<TState, TResult>(IUpdateValueOperation<TState, TResult> operation) where TState : struct
         {
-            var grain = ImplementationSelector.GetValueGrain<TState>(this, operation);
-            return grain.Update(operation, Settings);
+            var grain = ImplementationSelector.GetPartition(this, operation);
+            return grain.UpdateValue(operation, Settings);
         }
 
         /// <inheritdoc/>
@@ -96,15 +100,7 @@ namespace GeoBenchmarks.Operations.Implementation
 
         public Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation)
         {
-            if (!IsClient
-                && operation.RequiredMode <= CurrentMode)
-            {
-                // we are already executing in the required mode on a silo, so we can directly execute
-                return operation.Execute(this);
-            }
-
-            // we need to go through a stateless grain
-            var coordinator = GrainFactory.GetGrain<ICoordinatorGrain>(0);
+            var coordinator = ImplementationSelector.GetCoordinator(this, operation);
 
             var modeToUse = operation.RequiredMode;
 
@@ -125,11 +121,9 @@ namespace GeoBenchmarks.Operations.Implementation
             }        
         }
 
-        public async Task Enqueue(string name, IOperation operation)
+        public Task Enqueue(string name, IOperation operation)
         {
-            var queuegrain = ImplementationSelector.GetQueueGrain(this, name);
-
-            await queuegrain.Enqueue(operation, this.Settings);
+            throw new NotImplementedException();
         }
     }
 }

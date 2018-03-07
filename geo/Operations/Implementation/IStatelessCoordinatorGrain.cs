@@ -4,12 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations
+namespace Operations.Implementation
 {
-    public interface IBucketer
+    interface IStatelessCoordinatorGrain: ICoordinator
     {
-        bool UseBucketFor<Type>(string Key, out string Bucket);
     }
-
-   
 }

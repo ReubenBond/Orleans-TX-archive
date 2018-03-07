@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations
+namespace Operations
 {
     /// <summary>
     /// all operations inherit this marker interface

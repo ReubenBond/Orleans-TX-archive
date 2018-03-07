@@ -29,7 +29,7 @@ using GeoBenchmarks.Common.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Orleans.EventSourcing.Transactions;
 using Orleans.Transactions;
-using GeoBenchmarks.Operations;
+using Operations;
 
 namespace Orleans.Azure.Silos
 {

@@ -1,12 +1,11 @@
-﻿using GeoBenchmarks.Operations.Implementation;
-using Orleans;
+﻿using Orleans;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GeoBenchmarks.Operations 
+namespace Operations 
 {
     /// <summary>
     /// A static class that serves as an entry point to operations functionality on the client.
@@ -15,7 +14,7 @@ namespace GeoBenchmarks.Operations
     {
        public static IContext GetContext(GrainImplementations grainImplementation)
         {
-            return new Context()
+            return new Implementation.Context()
             {
                 GrainFactory = GrainClient.GrainFactory,
                 IsClient = true,

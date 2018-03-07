@@ -1,5 +1,5 @@
 ﻿using GeoBenchmarks.Common;
-using GeoBenchmarks.Operations;
+using Operations;
 using Orleans;
 using System;
 using System.Collections.Generic;
