@@ -12,38 +12,55 @@ namespace Operations.Implementation
         internal static IPartition GetPartition(Context context, IStorageOperation op)
         {
             string partition = GetPartitionKey(context.Settings, op);
+            var modeToUse = context.Settings.StorageMode;
 
             if (!context.IsClient && partition == context.PartitionKey)
             {
-                return context.Partition; // can apply operations directly to local grain
-            }
-
-            return GetRemoteGrain(context, partition);
-        }
-
-        internal static ICoordinator GetCoordinator(Context context, IComposedOperation op)
-        {
-            string partition = GetPartitionKey(context.Settings, op);
-
-            if (!context.IsClient
-                && (partition == null || partition == context.PartitionKey))
-            {
                 // we are already in the right place
-                if (op.RequiredMode <= context.CurrentMode)
+                if (modeToUse <= context.CurrentMode)
                 {
                     // can execute directly
                     return context.Partition;
                 }
                 else
                 {
-                    // must go through an Orleans invocation
-                    return context.Partition.AsReference<ICoordinator>();
+                    // must go through an Orleans invocation so we can elevate the mode
+                    return GetRemoteGrain(context, partition);
+                }
+            }
+
+            return GetRemoteGrain(context, partition);
+        }
+
+        internal static ICoordinator GetCoordinator(Context context, IComposedOperation op, out ExecutionMode modeToUse)
+        {
+            modeToUse = op.RequiredMode;
+
+            // fall back to the highest mode supported by the selected storage implementation
+            if (modeToUse > context.Settings.StorageMode)
+                modeToUse = context.Settings.StorageMode;
+
+            string partition = GetPartitionKey(context.Settings, op);
+
+            if (!context.IsClient
+                && (partition == null || partition == context.PartitionKey))
+            {
+                // we are already in the right place
+                if (modeToUse <= context.CurrentMode)
+                {
+                    // can execute directly
+                    return context.Partition;
+                }
+                else
+                {
+                    // must go through an Orleans invocation so we can elevate the mode
+                    return GetRemoteGrain(context, partition);
                 }
             }
 
             if (partition == null)
             {
-                return context.GrainFactory.GetGrain<IStatelessCoordinatorGrain>("");
+                return context.GrainFactory.GetGrain<IStatelessCoordinatorGrain>("a");
             }
             else
             {

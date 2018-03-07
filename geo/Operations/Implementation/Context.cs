@@ -100,13 +100,7 @@ namespace Operations.Implementation
 
         public Task<TResult> Perform<TResult>(IComposedOperation<TResult> operation)
         {
-            var coordinator = ImplementationSelector.GetCoordinator(this, operation);
-
-            var modeToUse = operation.RequiredMode;
-
-            // fall back to the highest mode supported by the selected grain implementation
-            if (modeToUse > Settings.MaxSupportedMode)
-                modeToUse = Settings.MaxSupportedMode;
+            var coordinator = ImplementationSelector.GetCoordinator(this, operation, out var modeToUse);
 
             switch(modeToUse)
             {

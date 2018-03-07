@@ -19,6 +19,7 @@ namespace Operations.Implementation
     {
         private Logger logger;
         private Coordinator coordinator;
+
         public override Task OnActivateAsync()
         {
             logger = this.GetLogger("Operations");

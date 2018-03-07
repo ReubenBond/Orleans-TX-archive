@@ -77,28 +77,24 @@
                // makeseries("b", "NoOperation", "Grain", "Causal"); 
                // makeseries("b", "Deposit", "Grain", "Causal");
                // makeseries("b", "DepositViaBank", "Grain", "Causal");
-
        
                // makeseries("d", "Deposit", "TransactionalState", "Causal");
                // makeseries("d", "Deposit", "TransactionalState", "Serializable");
                // makeseries("d", "Deposit", "TransactionalJournaledState", "Serializable");
                // makeseries("d", "DepositViaBank", "TransactionalJournaledState", "Serializable");
 
-               //makeseries("ld", "LoggedDeposit", "TransactionalJournaledState", "Serializable");
+                //makeseries("ld", "LoggedDeposit", "TransactionalJournaledState", "Serializable");
 
                 //makeseries("no-tm", "SetBalance", "Grain", "Causal");
-                //makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
                 //makeseries("no-tm", "Transfer", "Grain", "Causal");
-                //makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
                 //makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
-                //makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
 
                 //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
                 //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
 
                 //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 //makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
-                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Serializable");
+                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Causal");
 
                 //makeseries("new-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 
@@ -109,7 +105,7 @@
                         Prefix: prefix,
                         NumAccountBuckets: buckets,
                         AvoidContention: ac,
-                        Implementation: "TransactionalState",
+                        Implementation: "TransactionalJournaledState",
                         Mode: "Serializable",
                         BenchmarkOperation: "Transfer",
                         Accounts: numacc

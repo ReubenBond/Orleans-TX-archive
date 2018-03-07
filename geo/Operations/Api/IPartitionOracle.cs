@@ -17,11 +17,11 @@ namespace Operations
     {
         internal static DefaultPartitionOracle Instance = new DefaultPartitionOracle();
 
-        string TargetPartition(IStorageOperation op)
+        public string TargetPartition(IStorageOperation op)
         {
             return op.Key;
         }
-        string TargetPartition(IComposedOperation op)
+        public string TargetPartition(IComposedOperation op)
         {
             return null; // execute wherever convenient
         }

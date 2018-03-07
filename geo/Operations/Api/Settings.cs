@@ -30,7 +30,7 @@ namespace Operations.Implementation
         /// <summary>
         /// the maximum supported mode for the chosen grain implementation
         /// </summary>
-        public ExecutionMode MaxSupportedMode
+        public ExecutionMode StorageMode
         {
             get
             {

@@ -33,7 +33,12 @@ namespace Operations.Implementation
             this.store = store;
             store.OperationSemantics = BucketSemantics.Instance;
             logger = loggerFactory("Operations");
+        }
+
+        public override Task OnActivateAsync()
+        {
             coordinator = new Coordinator(logger, this.GetPrimaryKeyString(), GrainFactory, this);
+            return Task.CompletedTask;
         }
 
         public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)

@@ -14,21 +14,37 @@ namespace Transfer.Operations
 
         public int NumBuckets { get; set; }
 
-        public bool UseBucketFor<Type>(string Key, out string Bucket)
+
+        private string BucketForAccount(Guid guid)
         {
-            // no need to distinguish types... there is only one type here (Account)
-           Bucket = $"B{((uint) Key.GetHashCode()) % NumBuckets}";
-           return true;
+            return BucketForKey(guid.ToString());
+        }
+        private string BucketForKey(string key)
+        {
+            return $"B{((uint)key.GetHashCode()) % NumBuckets}";
         }
 
-        string TargetPartition(IStorageOperation op)
+      
+        public string TargetPartition(IStorageOperation op)
         {
-            return $"B{((uint)op.Key.GetHashCode()) % NumBuckets}";
+            return BucketForKey(op.Key);
         }
 
-        string TargetPartition(IComposedOperation op)
+        public string TargetPartition(IComposedOperation op)
         {
-            return null; // execute wherever convenient
+            return null;
+        }
+
+        // for transfer operations, start the transaction on the same partition as the first account
+
+        public string TargetPartition(Transfer.Operations.Bank.ParallelTransfer op)
+        {
+            return BucketForAccount(op.From);
+        }
+
+        public string TargetPartition(Transfer.Operations.Bank.Transfer op)
+        {
+            return BucketForAccount(op.From);
         }
     }
 
