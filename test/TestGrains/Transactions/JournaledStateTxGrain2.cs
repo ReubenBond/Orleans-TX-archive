@@ -14,6 +14,42 @@ namespace UnitTests.Grains
         public int Value { get; set; }
 
 
+        [Serializable]
+        public struct AddOperation
+        {
+            public int NumberToAdd { get; set; }
+            public bool Throw { get; set; }
+        }
+        public int Apply(AddOperation op)
+        {
+            Value += op.NumberToAdd;
+
+            if (op.Throw)
+                throw new Exception($"{GetType().Name} test exception");
+
+            return Value;
+        }
+
+        [Serializable]
+        public struct SetOperation
+        {
+            public int NewValue { get; set; }
+        }
+        public void Apply(SetOperation op)
+        {
+            Value = op.NewValue;
+        }
+
+        [Serializable]
+        public struct ReadOperation
+        {
+        }
+        public int Apply(ReadOperation op)
+        {
+            return Value;
+        }
+
+
         public override string ToString()
         {
             return Value.ToString();
@@ -24,39 +60,36 @@ namespace UnitTests.Grains
     [Reentrant] // TODO once we fix lock acquisition on message processing, remove this
     public class JournaledStateTxGrain2 : Grain, ITransactionTestGrain
     {
-        private readonly ITransactionalState2<JournaledGrainData2> data;
+        private readonly ITransactionalJournaledState2<JournaledGrainData2, ValueType> data;
 
         public JournaledStateTxGrain2(
             [TransactionalJournaledState(
                 LogConsistencyProviderName = TransactionTestConstants.StateStorageLogConsistency,
                 StorageName = TransactionTestConstants.TransactionStore
             )]
-            ITransactionalState2<JournaledGrainData2> data)
+            ITransactionalJournaledState2<JournaledGrainData2, ValueType> data)
         {
             this.data = data;
         }
 
         public Task Set(int newValue)
         {
-            return data.PerformUpdate(state => state.Value = newValue);
+            return data.PerformUpdate(new JournaledGrainData2.SetOperation() { NewValue = newValue });
         }
 
         public Task<int> Add(int numberToAdd)
         {
-            return data.PerformUpdate<int>(state => state.Value += numberToAdd);
+            return data.PerformUpdate<int>(new JournaledGrainData2.AddOperation() { NumberToAdd = numberToAdd });
         }
 
         public Task<int> Get()
         {
-            return data.PerformRead<int>(state => state.Value);
+            return data.PerformRead<int>(new JournaledGrainData2.ReadOperation());
         }
 
         public Task<int> AddAndThrow(int numberToAdd)
         {
-            return data.PerformUpdate<int>(state => {
-                state.Value += numberToAdd;
-                throw new Exception($"{GetType().Name} test exception");
-            });
+            return data.PerformUpdate<int>(new JournaledGrainData2.AddOperation() { NumberToAdd = numberToAdd, Throw = true });
         }
 
         public Task Deactivate()

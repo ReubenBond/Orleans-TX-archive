@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+ 
 
 namespace Orleans.EventSourcing.Transactions
 {
@@ -36,8 +37,8 @@ namespace Orleans.EventSourcing.Transactions
             public List<Task> Tasks; // the tasks for executing the waiting operations
             public LockGroup Next; // queued-up transactions waiting to acquire lock
             public DateTime? Deadline;
+            public List<TransactionRecord<TOperation>.LockUpgrade> UpgradeCandidates;
         }
-
 
         // blocks until the given operation for this transaction can be executed.
         private Task<TResult> EnterLock<TResult>(Guid transactionId, DateTime priority,
@@ -56,26 +57,22 @@ namespace Orleans.EventSourcing.Transactions
                 }
 
                 // check if the operation conflicts with other transactions in the group
-                if (HasConflict(operation, isRead, priority, transactionId, group, out var resolvable))
+                if (HasConflict(operation, isRead, transactionId, group, out var conflict))
                 {
-                    if (!resolvable)
-                    {
-                        throw new OrleansTransactionLockUpgradeException(transactionId.ToString());
-                    }
-                    else
-                    {
-                        // rollback all conflicts
-                        var conflicts = Conflicts(operation, transactionId, group).ToList();
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} BlockedOn {transactionId}->{conflict.Id}");
 
-                        if (conflicts.Count > 0)
-                        {
-                            foreach (var r in conflicts)
-                            {
-                                Rollback(r, "wait-die on conflict", true);
-                                rollbacksOccurred = true;
-                            }
-                        }
-                    }
+                    record.IsBlocked = true;
+
+                    AddBlockedUpgrade(ref conflict.Blocks, new TransactionRecord<TOperation>.LockUpgrade()
+                    {
+                        Operation = operation,
+                        IsRead = isRead,
+                        Task = task,
+                        Record = record
+                    });
+
+                    return task;
                 }
             }
             else
@@ -111,7 +108,7 @@ namespace Orleans.EventSourcing.Transactions
                         logger.Verbose2($"{logIdentity} enter-lock-queue {transactionId} fc={group.FillCount}");
                 }
             }
- 
+
             if (group != currentGroup)
             {
                 // task will be executed once its group acquires the lock
@@ -126,7 +123,7 @@ namespace Orleans.EventSourcing.Transactions
                 // make sure we have a current cached state
                 if (cachedCurrentState == null)
                 {
-                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock:true));
+                    cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: true));
                 }
 
                 // execute task right now
@@ -152,6 +149,51 @@ namespace Orleans.EventSourcing.Transactions
 
             return task;
         }
+
+        private void TryLockUpgrades()
+        {
+            var candidates = currentGroup.UpgradeCandidates;
+
+            currentGroup.UpgradeCandidates = null;
+
+            foreach (var u in candidates)
+            {
+                // check if the operation conflicts with other transactions in the group
+                if (HasConflict(u.Operation, u.IsRead, u.Record.Id, currentGroup, out var conflict))
+                {
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} NowBlockedOn {u.Record.Id}->{conflict.Id}");
+
+                    AddBlockedUpgrade(ref conflict.Blocks, u);
+                }
+                else
+                {
+                    u.Record.IsBlocked = false;
+
+                    // make sure we have a current cached state
+                    if (cachedCurrentState == null)
+                    {
+                        cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: true));
+                    }
+
+                    // execute task right now
+                    u.Task.RunSynchronously();
+
+                    // look at exception to avoid UnobservedException
+                    var ignore = u.Task.Exception;
+
+                    if (u.IsRead)
+                    {
+                        u.Record.AddRead(u.Operation);
+                    }
+                    else
+                    {
+                        u.Record.AddWrite(u.Operation);
+                    }
+                }
+            }
+        }
+
 
         // tries to find the transaction, either in the lock or waiting stages
         // return 
@@ -179,7 +221,7 @@ namespace Orleans.EventSourcing.Transactions
                     // if we have not found a place to insert this op yet, and there is room, and no conflicts, use this one
                     if (group == null
                         && pos.FillCount < maxGroupSize
-                        && !HasConflict(operation, isRead, DateTime.MaxValue, guid, pos, out var resolvable))
+                        && !HasConflict(operation, isRead, guid, pos, out var conflict))
                     {
                         group = pos;
                     }
@@ -201,10 +243,8 @@ namespace Orleans.EventSourcing.Transactions
         }
 
 
-        private bool HasConflict(TOperation operation, bool isRead, DateTime priority, Guid transactionId, LockGroup group, out bool resolvable)
+        private bool HasConflict(TOperation operation, bool isRead, Guid transactionId, LockGroup group, out TransactionRecord<TOperation> conflict)
         {
-            bool foundResolvableConflicts = false;
-
             foreach (var kvp in group)
             {
                 if (kvp.Key != transactionId)
@@ -219,15 +259,8 @@ namespace Orleans.EventSourcing.Transactions
                         {
                             if (!OperationSemantics.AreIndependent(operation, op))
                             {
-                                if (priority > kvp.Value.Priority)
-                                {
-                                    resolvable = false;
-                                    return true;
-                                }
-                                else
-                                {
-                                    foundResolvableConflicts = true;
-                                }
+                                conflict = kvp.Value;
+                                return true;
                             }
                         }
                     }
@@ -237,23 +270,15 @@ namespace Orleans.EventSourcing.Transactions
                         {
                             if (!OperationSemantics.AreIndependent(operation, op))
                             {
-                                if (priority > kvp.Value.Priority)
-                                {
-                                    resolvable = false;
-                                    return true;
-                                }
-                                else
-                                {
-                                    foundResolvableConflicts = true;
-                                }
+                                conflict = kvp.Value;
+                                return true;
                             }
                         }
                     }
                 }
             }
-
-            resolvable = foundResolvableConflicts;
-            return foundResolvableConflicts;
+            conflict = null;
+            return false;
         }
 
         private IEnumerable<Guid> Conflicts(TOperation operation, Guid transactionId, LockGroup group)
@@ -332,12 +357,22 @@ namespace Orleans.EventSourcing.Transactions
                         }
 
                         storageWorker.Notify();
-                    }
+                    }            
                 }
-
-                if (currentGroup == null || currentGroup.Count != 0)
+  
+                if (currentGroup == null)
                 {
                     return; 
+                }
+
+                if (currentGroup.Count > 0)
+                {
+                    if (currentGroup.UpgradeCandidates != null)
+                    {
+                        TryLockUpgrades();
+                    }
+
+                    return;
                 }
 
                 // the lock is empty, a new group can enter
@@ -470,6 +505,8 @@ namespace Orleans.EventSourcing.Transactions
                     if (logger.IsVerbose)
                         logger.Verbose($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
 
+                    CollectUpgradeCandidates(ref single.Blocks, ref currentGroup.UpgradeCandidates);
+                    
                     return true;
                 }
             }
@@ -484,13 +521,12 @@ namespace Orleans.EventSourcing.Transactions
                     cachedMin = DateTime.MaxValue;
                     foreach (var kvp in currentGroup)
                     {
-                        if (kvp.Value.Role == CommitRole.NotYetDetermined) // has not received commit from TA
+                        if (kvp.Value.Role == CommitRole.NotYetDetermined  // has not received commit from TA
+                           && kvp.Value.IsBlocked == false  // blocked ops will always have commit timestamp larger than now
+                           && cachedMin > kvp.Value.Timestamp)
                         {
-                            if (cachedMin > kvp.Value.Timestamp)
-                            {
-                                cachedMin = kvp.Value.Timestamp;
-                                cachedMinId = kvp.Key;
-                            }
+                            cachedMin = kvp.Value.Timestamp;
+                            cachedMinId = kvp.Key;
                         }
                     }
                 }
@@ -525,7 +561,10 @@ namespace Orleans.EventSourcing.Transactions
 
                         if (logger.IsVerbose)
                             logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].Id} {multiple[i].Timestamp:o}");
+
+                        CollectUpgradeCandidates(ref multiple[i].Blocks, ref currentGroup.UpgradeCandidates);
                     }
+
 
                     return true;
                 }
@@ -535,6 +574,35 @@ namespace Orleans.EventSourcing.Transactions
         private static int Comparer(TransactionRecord<TOperation> a, TransactionRecord<TOperation> b)
         {
             return a.Timestamp.CompareTo(b.Timestamp);
+        }
+
+        private static void CollectUpgradeCandidates(ref List<TransactionRecord<TOperation>.LockUpgrade> src, ref List<TransactionRecord<TOperation>.LockUpgrade> dest)
+        {
+            if (src != null)
+            {
+                if (dest == null)
+                {
+                    dest = src;
+                }
+                else
+                {
+                    dest.AddRange(src);
+                }
+                src = null;
+            }
+        }
+        private static void AddBlockedUpgrade(ref List<TransactionRecord<TOperation>.LockUpgrade> src, TransactionRecord<TOperation> .LockUpgrade dest)
+        {
+            List<TransactionRecord<TOperation>.LockUpgrade> list;
+            if (src != null)  
+            {
+                list = src;
+            }
+            else
+            {
+                src = list = new List<TransactionRecord<TOperation>.LockUpgrade>();
+            }
+            list.Add(dest);
         }
 
         // aborts all executing transactions
@@ -550,6 +618,8 @@ namespace Orleans.EventSourcing.Transactions
                         logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {kvp.Key}");
 
                     NotifyOfAbort(kvp.Value, Status.BrokenLock);
+
+                    CollectUpgradeCandidates(ref kvp.Value.Blocks, ref currentGroup.UpgradeCandidates);
                 }
 
                 currentGroup.Clear();
@@ -575,6 +645,8 @@ namespace Orleans.EventSourcing.Transactions
             {
                 NotifyOfAbort(record, Status.BrokenLock);
             }
+
+            CollectUpgradeCandidates(ref record.Blocks, ref currentGroup.UpgradeCandidates);
 
             // remove record for this transaction
             currentGroup.Remove(guid);

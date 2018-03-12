@@ -42,6 +42,18 @@ namespace Orleans.EventSourcing.Transactions
             Events.Add(op);
         }
 
+        // for handling lock upgrades that are blocked by transactions already in the lock
+        public bool IsBlocked;
+        public List<LockUpgrade> Blocks;
+
+        public struct LockUpgrade
+        {
+            public TransactionRecord<TOperation> Record;
+            public TOperation Operation;
+            public bool IsRead;
+            public Task Task;
+        }
+
         #endregion
 
         #region commit phase

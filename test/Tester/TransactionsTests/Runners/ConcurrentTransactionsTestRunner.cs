@@ -308,7 +308,7 @@ namespace Tester.TransactionsTests.Runners
             return RunTwoTransactions(
 
                 "A", "Read_Add10", new ITransactionTestGrain[] { x, x },
-                "B", "Read_Add10", new ITransactionTestGrain[] { x, x },
+                "B", "Read", new ITransactionTestGrain[] { x, x },
 
 
                 new SchedulerStep[]
@@ -319,14 +319,13 @@ namespace Tester.TransactionsTests.Runners
                             new SchedulerStep("B:TxStart"),
                             new SchedulerStep("B:Read"),
                             new SchedulerStep("B:=0"),
-                    new SchedulerStep("A:Add10"), 
+                    new SchedulerStep("A:Add10"),
+                            new SchedulerStep("B:TxEnd"),
+                    new SchedulerStep("A:Release"), //can finish after A ends
+                            new SchedulerStep("B:=Success"),
                     new SchedulerStep("A:=10"),
                     new SchedulerStep("A:TxEnd"),
                     new SchedulerStep("A:=Success"),
-                            new SchedulerStep("B:Add10"),
-                            new SchedulerStep("B:=20"),
-                            new SchedulerStep("B:TxEnd"),
-                            new SchedulerStep("B:=OrleansBrokenTransactionLockException"),
 
             });
         }
