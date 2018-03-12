@@ -57,21 +57,21 @@
                     {
                         //latency scenario specific
                         Robots: 20,
-                        Rate: 2,
-                        Duration: 10,
-                        Warmup: 2,
-                        Cooldown: 2,
-                        TraceFlags: "",
+                        Rate: 1,
+                        Duration: 5,
+                        Warmup: 0,
+                        Cooldown: 0,
+                        TraceFlags: "lpaO",
 
                         // Tpcc specific
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 5,
-                        NumberOfDistricts: 2,
-                        CustomersPerDistrict: 20,
-                        NumberOfItems: 50,  
-                        ItemGrainBuckets: 50
+                        NumberOfWarehouses: 1,
+                        NumberOfDistricts: 5,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,  
+                        ItemGrainBuckets: 100
                     }
                 }
 

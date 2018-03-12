@@ -85,7 +85,7 @@ namespace TPCC.Benchmarks
             if (context.RobotNumber == 0)
             {
                 Random rnd = new Random();
-                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+                var operationsContext = Dispatcher.GetOperationsContext(parameters);
                 List<Task> warehouseCreationTasks = new List<Task>();
 
                 ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
@@ -134,7 +134,7 @@ namespace TPCC.Benchmarks
             {
                 string warehouseId = Support.createWarehouseId(warehouseNumber);
                 Random rnd = new Random();
-                var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+                var operationsContext = Dispatcher.GetOperationsContext(parameters);
                 tracer?.Trace($"Robot {context.RobotNumber} Creating Districts in " + warehouseId + "...");
 
                 for (int districtNumber = context.RobotNumber; districtNumber < (parameters.NumberOfDistricts); districtNumber += numRobots)
@@ -189,7 +189,7 @@ namespace TPCC.Benchmarks
         /// <returns></returns>
         public static async Task<bool> PopulateItems(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
             var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
             int initialized = 0;
             var stopwatch = new Stopwatch();
@@ -261,7 +261,7 @@ namespace TPCC.Benchmarks
         public static async Task<bool> PopulateStock(ITracingRobotContext context, BaseParameters parameters, int maxConcurrency, int numRobots)
         {
             int ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets;
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
             var CreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
             int initialized = 0;
             var stopwatch = new Stopwatch();
@@ -353,7 +353,7 @@ namespace TPCC.Benchmarks
             ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceInitialization) ? context : null;
 
             tracer?.Trace($"Robot {context.RobotNumber} populating Customers...");
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
 
             var customerAndHistoryCreationTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
@@ -507,7 +507,7 @@ namespace TPCC.Benchmarks
         {
             int Initialized = 0;
             Stopwatch stopwatch = new Stopwatch();
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
             var OrderTasks = new ThrottledTaskList<Task<Operations.Customer.SetLatestOrderIdAndGetInfo.Response>>(maxConcurrency);
             bool IsLocal = true; // all init orders are local according to spec.
             Random localrandom = new Random();

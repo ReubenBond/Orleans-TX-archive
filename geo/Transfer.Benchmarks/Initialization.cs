@@ -58,15 +58,7 @@ namespace Transfer.Benchmarks
             trace($"Initial balance being set to {initialBalance} starting at account {myIndex} to {numPartitions}");
             trace($"Accounts Length: {accounts.Length}");
 
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-
-            if (parameters.NumAccountBuckets > 0)
-            {
-                operationsContext.PartitionOracle = new Bucketer()
-                {
-                    NumBuckets = parameters.NumAccountBuckets
-                };
-            }
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
 
             var initTasks = new ThrottledTaskList<Task>(maxConcurrency);
 
@@ -149,15 +141,7 @@ namespace Transfer.Benchmarks
 
         public static async Task CheckFinalMoney(BaseParameters parameters, Guid[] accounts, int numPartitions, int myIndex, int maxConcurrency, Dictionary<Guid,int> reference, Action<string> trace)
         {
-            var operationsContext = OperationsClient.GetContext(parameters.Implementation);
-
-            if (parameters.NumAccountBuckets > 0)
-            {
-                operationsContext.PartitionOracle = new Bucketer()
-                {
-                    NumBuckets = parameters.NumAccountBuckets
-                };
-            }
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
 
             var balanceInquiryTasks = new ThrottledTaskList<Task>(maxConcurrency);
 

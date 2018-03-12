@@ -21,7 +21,17 @@ namespace TPCC.Benchmarks
         {
             this.parameters = parameters;
             this.random = random;
-            this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+            this.operationsClientContext = GetOperationsContext(parameters);        
+        }
+
+        public static IContext GetOperationsContext(BaseParameters parameters)
+        {
+            var c = OperationsClient.GetContext(parameters.Implementation);
+            c.PartitionOracle = new Partitioner()
+            {
+                ItemGrainBuckets = parameters.ItemGrainBuckets
+            };
+            return c;
         }
 
         public BenchmarkOperation getTPCCTransaction()

@@ -51,15 +51,21 @@ namespace Transfer.Benchmarks
             this.parameters = parameters;
             this.random = random;
 
-            this.operationsClientContext = OperationsClient.GetContext(parameters.Implementation);
+            this.operationsClientContext = GetOperationsContext(parameters);
+        }
 
+
+        public static IContext GetOperationsContext(BaseParameters parameters)
+        {
+            var c = OperationsClient.GetContext(parameters.Implementation);
             if (parameters.NumAccountBuckets > 0)
             {
-                operationsClientContext.PartitionOracle = new Bucketer()
+                c.PartitionOracle = new Partitioner()
                 {
-                    NumBuckets = parameters.NumAccountBuckets
+                    NumPartitions = parameters.NumAccountBuckets
                 };
             }
+            return c;
         }
 
         public async Task<bool> Execute(BenchmarkOperation select, Guid from, Guid to, ITracingRobotContext context)

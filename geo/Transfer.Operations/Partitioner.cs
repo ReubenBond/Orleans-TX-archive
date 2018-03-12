@@ -9,10 +9,10 @@ using System.Threading.Tasks;
 namespace Transfer.Operations
 {
     [Serializable, Immutable]
-    public class Bucketer : IPartitionOracle
+    public class Partitioner : IPartitionOracle
     {
 
-        public int NumBuckets { get; set; }
+        public int NumPartitions { get; set; }
 
 
         private string BucketForAccount(Guid guid)
@@ -21,7 +21,7 @@ namespace Transfer.Operations
         }
         private string BucketForKey(string key)
         {
-            return $"B{((uint)key.GetHashCode()) % NumBuckets}";
+            return $"B{((uint)key.GetHashCode()) % NumPartitions}";
         }
 
       

@@ -52,7 +52,7 @@
     <Compile Include="Transactions\LoggedDeposit.cs" />
     <Compile Include="Transactions\NoOperation.cs" />
     <Compile Include="Transactions\ParallelTransfer.cs" />
-    <Compile Include="Bucketer.cs" />
+    <Compile Include="Partitioner.cs" />
     <Compile Include="CodeGeneration.cs" />
     <Compile Include="Log\Deposit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
