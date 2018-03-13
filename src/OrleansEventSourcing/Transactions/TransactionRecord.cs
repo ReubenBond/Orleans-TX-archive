@@ -32,15 +32,19 @@ namespace Orleans.EventSourcing.Transactions
         public int NumberReads => this.Count;
         public int NumberWrites => Events == null ? 0 : Events.Count;
 
-        public void AddRead(TOperation op)
+        public void AddOperation(TOperation op, bool isRead)
         {
-            this.Add(op);
+            if (isRead)
+            {
+                this.Add(op);
+            } 
+            else
+            {
+                if (Events == null) Events = new List<TOperation>(1);
+                Events.Add(op);
+            }
         }
-        public void AddWrite(TOperation op)
-        {
-            if (Events == null) Events = new List<TOperation>(1);
-            Events.Add(op);
-        }
+   
 
         // for handling lock upgrades that are blocked by transactions already in the lock
         public bool IsBlocked;

@@ -53,18 +53,14 @@ namespace Orleans.EventSourcing.Transactions
                 // check if we lost some reads or writes already
                 if (counter.Reads > record.NumberReads || counter.Writes > record.NumberWrites)
                 {
-                    throw new OrleansBrokenTransactionLockException(transactionId.ToString(), "when re-entering lock");
+                    throw new OrleansBrokenTransactionLockException(transactionId.ToString(), $"when re-entering lock info={counter.Reads},{counter.Writes} record={record.NumberReads},{record.NumberWrites}");
                 }
 
                 // check if the operation conflicts with other transactions in the group
                 if (HasConflict(operation, isRead, transactionId, group, out var conflict))
                 {
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} BlockedOn {transactionId}->{conflict.Id}");
-
                     record.IsBlocked = true;
-
-                    AddBlockedUpgrade(ref conflict.Blocks, new TransactionRecord<TOperation>.LockUpgrade()
+                    AddBlockedUpgrade(conflict, new TransactionRecord<TOperation>.LockUpgrade()
                     {
                         Operation = operation,
                         IsRead = isRead,
@@ -117,6 +113,8 @@ namespace Orleans.EventSourcing.Transactions
                     group.Tasks = new List<Task>();
 
                 group.Tasks.Add(task);
+
+                record.AddOperation(operation, isRead);
             }
             else
             {
@@ -126,21 +124,14 @@ namespace Orleans.EventSourcing.Transactions
                     cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: true));
                 }
 
-                // execute task right now
+                record.AddOperation(operation, isRead);
+
+                // execute task right now (CAUTION: this may continue to execute other stuff inline)
                 task.RunSynchronously();
 
                 // look at exception to avoid UnobservedException
                 var ignore = task.Exception;
-            }
-
-            if (isRead)
-            {
-                record.AddRead(operation);
-            }
-            else
-            {
-                record.AddWrite(operation);
-            }
+            }        
 
             if (rollbacksOccurred)
             {
@@ -161,14 +152,16 @@ namespace Orleans.EventSourcing.Transactions
                 // check if the operation conflicts with other transactions in the group
                 if (HasConflict(u.Operation, u.IsRead, u.Record.Id, currentGroup, out var conflict))
                 {
-                    if (logger.IsVerbose2)
-                        logger.Verbose2($"{logIdentity} NowBlockedOn {u.Record.Id}->{conflict.Id}");
-
-                    AddBlockedUpgrade(ref conflict.Blocks, u);
+                    AddBlockedUpgrade(conflict, u);
                 }
                 else
                 {
                     u.Record.IsBlocked = false;
+
+                    if (logger.IsVerbose2)
+                    {
+                        logger.Verbose2($"{logIdentity} upgrading {u.Record.Id} isread={u.IsRead} {u.Record.NumberReads},{u.Record.NumberWrites}");
+                    }
 
                     // make sure we have a current cached state
                     if (cachedCurrentState == null)
@@ -176,19 +169,18 @@ namespace Orleans.EventSourcing.Transactions
                         cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: true));
                     }
 
-                    // execute task right now
+                    // add to record
+                    u.Record.AddOperation(u.Operation, u.IsRead);
+
+                    // execute task right now (CAUTION: this may continue to execute other stuff inline)
                     u.Task.RunSynchronously();
 
                     // look at exception to avoid UnobservedException
                     var ignore = u.Task.Exception;
 
-                    if (u.IsRead)
+                    if (logger.IsVerbose2)
                     {
-                        u.Record.AddRead(u.Operation);
-                    }
-                    else
-                    {
-                        u.Record.AddWrite(u.Operation);
+                        logger.Verbose2($"{logIdentity} upgraded {u.Record.Id} isread={u.IsRead} {u.Record.NumberReads},{u.Record.NumberWrites}");
                     }
                 }
             }
@@ -576,7 +568,7 @@ namespace Orleans.EventSourcing.Transactions
             return a.Timestamp.CompareTo(b.Timestamp);
         }
 
-        private static void CollectUpgradeCandidates(ref List<TransactionRecord<TOperation>.LockUpgrade> src, ref List<TransactionRecord<TOperation>.LockUpgrade> dest)
+        private void CollectUpgradeCandidates(ref List<TransactionRecord<TOperation>.LockUpgrade> src, ref List<TransactionRecord<TOperation>.LockUpgrade> dest)
         {
             if (src != null)
             {
@@ -588,21 +580,27 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     dest.AddRange(src);
                 }
+
+                if (logger.IsVerbose2)
+                {
+                    foreach(var x in src)
+                     logger.Verbose2($"{logIdentity} NotBlockedOn {x.Record.Id}");
+                }
+
                 src = null;
             }
         }
-        private static void AddBlockedUpgrade(ref List<TransactionRecord<TOperation>.LockUpgrade> src, TransactionRecord<TOperation> .LockUpgrade dest)
+        private void AddBlockedUpgrade(TransactionRecord<TOperation> conflict, TransactionRecord<TOperation>.LockUpgrade upgrade)
         {
             List<TransactionRecord<TOperation>.LockUpgrade> list;
-            if (src != null)  
+            if (conflict.Blocks == null)  
             {
-                list = src;
+               conflict.Blocks = new List<TransactionRecord<TOperation>.LockUpgrade>();
             }
-            else
-            {
-                src = list = new List<TransactionRecord<TOperation>.LockUpgrade>();
-            }
-            list.Add(dest);
+            conflict.Blocks.Add(upgrade);
+
+            if (logger.IsVerbose2)
+                logger.Verbose2($"{logIdentity} NowBlockedOn {upgrade.Record.Id}->{conflict.Id}");
         }
 
         // aborts all executing transactions
