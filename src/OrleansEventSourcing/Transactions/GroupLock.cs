@@ -164,7 +164,7 @@ namespace Orleans.EventSourcing.Transactions
                     }
 
                     // make sure we have a current cached state
-                    if (cachedCurrentState == null)
+                    if (cachedCurrentState == null && currentGroup.ContainsKey(u.Record.Id))
                     {
                         cachedCurrentState = ConstructMutableVersion(storageModel.StableState, EnumerateEventsSinceStableVersion(includeEventsInLock: true));
                     }
@@ -177,11 +177,6 @@ namespace Orleans.EventSourcing.Transactions
 
                     // look at exception to avoid UnobservedException
                     var ignore = u.Task.Exception;
-
-                    if (logger.IsVerbose2)
-                    {
-                        logger.Verbose2($"{logIdentity} upgraded {u.Record.Id} isread={u.IsRead} {u.Record.NumberReads},{u.Record.NumberWrites}");
-                    }
                 }
             }
         }
@@ -357,13 +352,13 @@ namespace Orleans.EventSourcing.Transactions
                     return; 
                 }
 
+                if (currentGroup.UpgradeCandidates != null)
+                {
+                    TryLockUpgrades();
+                }
+
                 if (currentGroup.Count > 0)
                 {
-                    if (currentGroup.UpgradeCandidates != null)
-                    {
-                        TryLockUpgrades();
-                    }
-
                     return;
                 }
 
@@ -508,13 +503,14 @@ namespace Orleans.EventSourcing.Transactions
                 if (cachedMin == DateTime.MaxValue
                     || !currentGroup.TryGetValue(cachedMinId, out var record)
                     || record.Role != CommitRole.NotYetDetermined
+                    || record.IsBlocked
                     || record.Timestamp != cachedMin)
                 {
                     cachedMin = DateTime.MaxValue;
                     foreach (var kvp in currentGroup)
                     {
                         if (kvp.Value.Role == CommitRole.NotYetDetermined  // has not received commit from TA
-                           && kvp.Value.IsBlocked == false  // blocked ops will always have commit timestamp larger than now
+                           && !kvp.Value.IsBlocked // blocked ops will always have commit timestamp larger than now
                            && cachedMin > kvp.Value.Timestamp)
                         {
                             cachedMin = kvp.Value.Timestamp;
@@ -620,7 +616,7 @@ namespace Orleans.EventSourcing.Transactions
                     CollectUpgradeCandidates(ref kvp.Value.Blocks, ref currentGroup.UpgradeCandidates);
                 }
 
-                currentGroup.Clear();
+                currentGroup.Clear();     
             }
         }
 
