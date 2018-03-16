@@ -88,8 +88,18 @@ namespace TPCC.Benchmarks
         public override async Task<IRobot> InitializeRobot(IRobotContext context)
         {
             var robot = new Robot(context, parameters, NumRobots);
-            await Initialization.InitTPCC(context, parameters, NumRobots);
+            await Initialization.InitTPCC(context, parameters, NumRobots, configuration);
             return robot;
+        }
+
+        protected override Task Prologue(IConductorContext context)
+        {
+            int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
+            int maxconcurrency = parameters.InitParallelism / NumRobots;
+
+            context.Trace($"InitializeRobot: EstimatedVolume={volume} EstimatedSpan={volume / maxconcurrency}");
+
+            return Task.CompletedTask;
         }
 
 
@@ -119,7 +129,8 @@ namespace TPCC.Benchmarks
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
-                var dispatcher = new Dispatcher(parameters, localrandom);
+                var warehouse = (requestLoopContext.RobotNumber + (requestLoopContext.RequestLoopNumber * numRobots)) % parameters.NumberOfWarehouses;
+                var dispatcher = new Dispatcher(parameters, localrandom, warehouse);
                 var tracer = requestLoopContext;
                 var rltracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 

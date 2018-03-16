@@ -19,7 +19,7 @@ namespace TPCC.Benchmarks
         {
 
             var parameters = JsonConvert.DeserializeObject<LatencyParameters>(jsonParameters);
-            return new LatencyScenario(parameters, coordinates);
+            return new LatencyScenario(parameters, coordinates, configuration);
         }
 
 

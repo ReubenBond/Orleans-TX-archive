@@ -59,6 +59,7 @@ namespace GeoBenchmarks.Common.Runtime
                 stopwatch.Restart();
             }
 
+            if (!RuntimeConfiguration.Instance.InitMode)
             await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
 
             var result = new KeyValuePair<int, S>(0, new S());
@@ -90,7 +91,8 @@ namespace GeoBenchmarks.Common.Runtime
             // to be fair, we have to simulate CPU load somewhat by serializing the written state
             var bytes = sm.SerializeToByteArray(updates);
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
 
             version += updates.Count;
 

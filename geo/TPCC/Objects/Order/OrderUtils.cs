@@ -11,7 +11,7 @@ namespace TPCC.Operations.Order
 {
     public static class OrderUtils
     {
-        public static Tuple<List<OrderLine>, bool> CreateOrderLines(int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, int Constant, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime, int NumberOfWarehouses, bool AvoidDeadlocks)
+        public static Tuple<List<OrderLine>, bool> CreateOrderLines(int OrderLineNumber, Random localrandom, bool IsDebugTest, int NumberOfItems, bool isInit, string WarehouseId, string DistrictId, string CustomerId, DateTime NewOrderDateTime, int NumberOfWarehouses, bool AvoidDeadlocks, int RandomSeed)
         {
             List<int> ItemNumberList = new List<int>();
             bool isLocal = true;
@@ -29,7 +29,7 @@ namespace TPCC.Operations.Order
                     }
                     else
                     {
-                        ItemNumber = Support.NURand(localrandom, Constant, 8190, 0, NumberOfItems - 1);
+                        ItemNumber = Support.NURand(localrandom, Math.Abs(RandomSeed % 8190), 8190, 0, NumberOfItems - 1);
                     }
                 }
                 while (ItemNumberList.Contains(ItemNumber)); // this loop check there are no duplicates.
@@ -38,7 +38,7 @@ namespace TPCC.Operations.Order
                 OrderLine.Quantity = localrandom.Next(1, 10);
                 OrderLine.EntryDate = NewOrderDateTime;
 
-                if (Constant == 1) //Called on Init
+                if (isInit) //Called on Init
                 {
                     OrderLine.SupplyingWarehouseId = WarehouseId;
                     if (!IsDebugTest)

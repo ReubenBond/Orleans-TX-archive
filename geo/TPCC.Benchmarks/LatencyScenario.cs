@@ -23,6 +23,7 @@ namespace TPCC.Benchmarks
     class LatencyScenario : FixedRateTemplate, IScenarioWithDescriptiveName, IOrleansLogLevels
     {
         public LatencyParameters parameters;
+        public TestConfiguration configuration;
 
         // template parameters  
         public override int NumRobots => parameters.Robots;
@@ -37,9 +38,10 @@ namespace TPCC.Benchmarks
         public override IEnumerable<string> LatencyMetrics => Enum.GetNames(typeof(LatencyCategories));
 
 
-        public LatencyScenario(LatencyParameters parameters, TestCoordinates coordinates)
+        public LatencyScenario(LatencyParameters parameters, TestCoordinates coordinates, TestConfiguration configuration)
         {
             this.parameters = parameters;
+            this.configuration = configuration;
             parameters.SetDefaultRandomSeed(coordinates);
         }
 
@@ -82,10 +84,23 @@ namespace TPCC.Benchmarks
             var robot = new Robot();
 
             await robot.Setup(context, parameters);
-            await Initialization.InitTPCC(context, parameters, NumRobots);
+            await Initialization.InitTPCC(context, parameters, NumRobots, configuration);
             return robot;
         }
 
+
+
+        protected override Task Prologue(IConductorContext context)
+        {
+            int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
+            int maxconcurrency = parameters.InitParallelism / NumRobots;
+
+            context.Trace($"InitializeRobot: EstimatedVolume={volume} EstimatedSpan={volume / maxconcurrency}");
+
+            return Task.CompletedTask;
+        }
+
+      
 
         public class Robot : IRobot
         {
@@ -109,7 +124,9 @@ namespace TPCC.Benchmarks
 
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
 
-                dispatcher = new Dispatcher(parameters, random);
+                int warehouse = context.RobotNumber % parameters.NumberOfWarehouses;
+
+                dispatcher = new Dispatcher(parameters, random, warehouse);
 
                 return Task.CompletedTask;
 

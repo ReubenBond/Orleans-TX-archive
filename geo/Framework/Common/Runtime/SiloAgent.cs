@@ -19,7 +19,9 @@ namespace GeoBenchmarks.Common.Runtime
 
         public enum Commands
         {
-            CopyLog = 1
+            CopyLog = 1,
+            StartInit = 2,
+            EndInit = 3
         }
 
         public static string ProviderName = "SiloAgent";
@@ -36,6 +38,14 @@ namespace GeoBenchmarks.Common.Runtime
             {
                 case Commands.CopyLog:
                     await CopyLog((TestCoordinates) arg);
+                    return true;
+
+                case Commands.StartInit:
+                    RuntimeConfiguration.Instance.InitMode = true;
+                    return true;
+
+                case Commands.EndInit:
+                    RuntimeConfiguration.Instance.InitMode = false;
                     return true;
 
                 default:

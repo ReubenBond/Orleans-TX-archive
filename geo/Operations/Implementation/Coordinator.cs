@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace Operations.Implementation
 {
-    internal class Coordinator
+    internal class Coordinator : ITracerImpl
     {
         public Coordinator(Logger logger, string id, IGrainFactory grainFactory, IPartition partition)
         {
@@ -57,6 +57,7 @@ namespace Operations.Implementation
             var context = new Context()
             {
                 GrainFactory = grainFactory,
+                TracerImpl = this,
                 IsClient = false,
                 CurrentMode = mode,
                 Partition = partition,
@@ -76,6 +77,7 @@ namespace Operations.Implementation
             var context = new Context()
             {
                 GrainFactory = grainFactory,
+                TracerImpl = this,
                 IsClient = false,
                 CurrentMode = mode,
                 Partition = partition,
@@ -89,6 +91,11 @@ namespace Operations.Implementation
             logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
 
             return result;
+        }
+
+        public void Trace(Context context, string info)
+        {
+            logger.Info($"{context.Settings.TraceContext} Composed-{context.CurrentMode} {id} {info}");
         }
     }
 }

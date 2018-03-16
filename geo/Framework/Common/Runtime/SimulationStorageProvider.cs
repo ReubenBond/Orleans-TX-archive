@@ -64,7 +64,8 @@ namespace GeoBenchmarks.Common.Runtime
                 stopwatch.Restart();
             }
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
 
 
             if (Log.IsVerbose2)
@@ -88,7 +89,8 @@ namespace GeoBenchmarks.Common.Runtime
             var bytes = sm.SerializeToByteArray(grainState.State);
 
             // then we add a configured delay
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
 
 
             if (Log.IsVerbose2)
@@ -108,7 +110,8 @@ namespace GeoBenchmarks.Common.Runtime
                 stopwatch.Restart();
             }
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);
 
             if (Log.IsVerbose2)
             {

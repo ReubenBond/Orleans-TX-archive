@@ -74,6 +74,9 @@ namespace Operations
         /// </summary>
         IPartitionOracle PartitionOracle { get; set; }
 
+
+        ITracer Tracer { get; }
+
         #endregion
     }
 }

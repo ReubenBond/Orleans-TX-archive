@@ -30,5 +30,7 @@ namespace GeoBenchmarks.Common
         public int SimulatedTMLogDelay { get; set; }
 
         public bool SimulateIncrementalStoragePrecisely { get; set; }
+
+        public bool InitMode { get; set; }
     }
 }

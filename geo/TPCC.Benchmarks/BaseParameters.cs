@@ -14,11 +14,8 @@ namespace TPCC.Benchmarks
 {
 
     [Serializable]
-    public class BaseParameters
+    public class BaseParameters : TPCC.Operations.Parameters
     {
-
-        //ToDo: read spec 2.6.1 to change this. We use 0 for experiments and 1 for db population.
-        public int Constant { get; set; }
 
         /// <summary>
         /// Which operation should be used for the benchmark.
@@ -29,55 +26,11 @@ namespace TPCC.Benchmarks
         /// Number of times to retry an operation/transaction
         /// </summary>
         public int NumRetries { get; set; }
-        /// <summary>
-        /// Run a mixed workload of all transactions according to the TPCC spec.
-        /// If true, this ignores the "BenchmarkOperation" parameter.
-        /// Otherwise, that parameter is used to run unique transaction benchmarks.
-        /// </summary>
-        public bool IsTpccWorkload { get; set; }
-
-        /// <summary>
-        /// Use Random (true) or NuRand (false) function.
-        /// </summary>
-        public bool IsDebugTest { get; set; }
 
         /// <summary>
         /// Initialize (populate) the DB or not.
         /// </summary>
         public bool InitializeDB { get; set; }
-
-         /// <summary>
-        /// Number of Warehouses
-        /// </summary>
-        public int NumberOfWarehouses { get; set; }
-
-        /// <summary>
-        /// Number of Districts
-        /// </summary>
-        public int NumberOfDistricts { get; set; }
-
-        /// <summary>
-        /// Number of customers per district
-        /// </summary>
-        public int CustomersPerDistrict { get; set; }
-
-        /// <summary>
-        /// Number of Items
-        /// </summary>
-        public int NumberOfItems { get; set; }
-
-        /// <summary>
-        /// All stock/item info is partitioned into this amount of grains.
-        /// Used for not keeping a grain per item/stock entry, which causes
-        /// large activation/deactivation overhead.
-        /// </summary>
-        public int ItemGrainBuckets { get; set; }
-
-
-        /// <summary>
-        /// If true, transactions access all grains in a total order
-        /// </summary>
-        public bool AvoidDeadlocks { get; set; }
 
         /// <summary>
         /// The grain mode
@@ -89,7 +42,6 @@ namespace TPCC.Benchmarks
         /// set character flags to control tracing options
         /// </summary>
         public string TraceFlags { get; set; } = "";
-
 
         public int OperationTraceSampling { get; set; } = 1000;
 
@@ -136,8 +88,8 @@ namespace TPCC.Benchmarks
 
                 var nSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose) ? Severity.Verbose2 :
                    TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
-                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", nSeverity);
-                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain2`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain2.store", nSeverity);
 
                 var tsSeverity = TraceFlags.Contains(BaseParameters.TraceOrleansTaskScheduler) ? Severity.Verbose2 : Severity.Info;
                 yield return new KeyValuePair<string, Severity>("Scheduler.OrleansTaskScheduler", tsSeverity);

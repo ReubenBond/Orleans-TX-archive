@@ -16,22 +16,29 @@ namespace TPCC.Benchmarks
         private readonly BaseParameters parameters;
         private readonly Random random;
         private readonly IContext operationsClientContext;
+        private readonly int warehouse;
 
-        public Dispatcher(BaseParameters parameters, Random random)
+        public Dispatcher(BaseParameters parameters, Random random, int warehouse)
         {
             this.parameters = parameters;
             this.random = random;
+            this.warehouse = warehouse;
             this.operationsClientContext = GetOperationsContext(parameters);        
         }
 
         public static IContext GetOperationsContext(BaseParameters parameters)
         {
             var c = OperationsClient.GetContext(parameters.Implementation);
-            c.PartitionOracle = new Partitioner()
-            {
-                ItemGrainBuckets = parameters.ItemGrainBuckets
-            };
+            c.PartitionOracle = GetPartitionOracle(parameters);
             return c;
+        }
+
+        public static Partitioner GetPartitionOracle(BaseParameters parameters)
+        {
+            return new Partitioner()
+            {
+                Segments = parameters.Segments
+            };
         }
 
         public BenchmarkOperation getTPCCTransaction()
@@ -100,9 +107,20 @@ namespace TPCC.Benchmarks
 
         private async Task<Response> Execute(ITracingRobotContext context, BenchmarkOperation transactionType)
         {
-            string RobotWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
+            string HomeWarehouseId = Support.createWarehouseId(context.RobotNumber % parameters.NumberOfWarehouses);
 
             ITracingRobotContext tracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? context : null;
+
+            // trace context of operations
+            if (parameters.TraceFlags.Contains(BaseParameters.TraceAllOperations)
+                || (parameters.TraceFlags.Contains(BaseParameters.TraceSampledOperations) && random.Next(parameters.OperationTraceSampling) == 0))
+            {
+                operationsClientContext.TraceContext = context.Id;
+            }
+            else
+            {
+                operationsClientContext.TraceContext = null;
+            }
 
             switch (transactionType)
             {
@@ -115,20 +133,20 @@ namespace TPCC.Benchmarks
                         bool mustAbort = random.Next(1, 100) == 1;
 
                         // districtId
-                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                        string DistrictId = HomeWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
 
                         // Customer ID (concatenate the district Id to a number between 1 and 3000,
                         // and add zero padding to make it four digit.
-                        string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, parameters.Constant, DistrictId);
+                        string CustomerId = Support.generateRandomCustomerId(parameters.IsDebugTest, parameters.CustomersPerDistrict, random, DistrictId, parameters.RandomSeed);
 
                         // Order Lines and isLocal
                         DateTime NewOrderDateTime = DateTime.Now;
-                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(0, random, parameters.IsDebugTest, parameters.NumberOfItems, parameters.Constant, RobotWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, parameters.AvoidDeadlocks);
+                        Tuple<List<OrderLine>, bool> Result = OrderUtils.CreateOrderLines(0, random, parameters.IsDebugTest, parameters.NumberOfItems, false, HomeWarehouseId, DistrictId, CustomerId, NewOrderDateTime, parameters.NumberOfWarehouses, parameters.AvoidDeadlocks, parameters.RandomSeed);
                         List<OrderLine> OrderLines = Result.Item1;
                         bool IsLocal = Result.Item2;
 
                         tracer?.Trace($"Issuing NewOrderTransaction " +
-                                $"with WarehouseId {RobotWarehouseId}," +
+                                $"with WarehouseId {HomeWarehouseId}," +
                                 $"DistrictId {DistrictId}," +
                                 $"CustomerId {CustomerId}," +
                                 $"OrderLineCount {OrderLines.Count}," +
@@ -143,8 +161,8 @@ namespace TPCC.Benchmarks
                        
                         // create a new order transaction with the parameters just created
                         var resulttask = operationsClientContext.Perform(new NewOrder(
-                            RobotWarehouseId, DistrictId, CustomerId, OrderLines,
-                            IsLocal, parameters.NumberOfItems / parameters.ItemGrainBuckets, 0, mustAbort, parameters.AvoidDeadlocks));
+                            HomeWarehouseId, DistrictId, CustomerId, OrderLines,
+                            IsLocal, 0, mustAbort, parameters.AvoidDeadlocks));
 
                         tracer?.Trace($"Waiting for operation {transactionType} to complete.");
 
@@ -173,19 +191,19 @@ namespace TPCC.Benchmarks
                     {
                         // RUNNING PAYMENT TRANSACTION
                         bool IsLocal = true;
-                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                        string DistrictId = HomeWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
 
                         // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-                        var LastNameInfo = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                        var LastNameInfo = Support.CustomerByNameOrId(random, DistrictId, parameters.IsDebugTest, parameters.CustomersPerDistrict, parameters.RandomSeed);
                         string CustomerId = LastNameInfo.Item1;
                         bool ByLastName = LastNameInfo.Item2;
                         // the customer ID must be selected from the warehouse local to the Robot.
                         // Update the warehouse: use remote warehouse and district 15% of times.
-                        string WarehouseId = Support.getRandomWarehouseId(RobotWarehouseId, parameters.NumberOfWarehouses, 15);
+                        string WarehouseId = Support.getRandomWarehouseId(HomeWarehouseId, parameters.NumberOfWarehouses, 15);
                         // update the district id to be related to the new selected warehouse.
-                        if (RobotWarehouseId != WarehouseId)
+                        if (HomeWarehouseId != WarehouseId)
                         {
-                            DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), RobotWarehouseId);
+                            DistrictId = Support.createDistrictId(Support.getDistrictNumberFromId(DistrictId), HomeWarehouseId);
                             IsLocal = false;
                         }
 
@@ -231,14 +249,16 @@ namespace TPCC.Benchmarks
                 case BenchmarkOperation.OrderStatus:
                     {
                         // RUNNING ORDER STATUS TRANSACTION
-                        string DistrictId = RobotWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
+                        string DistrictId = HomeWarehouseId + "-D" + random.Next(0, parameters.NumberOfDistricts).ToString();
                         // get the client ID by last name 60% of the times, and from a remote warehouse 15% of the time.
-                        var LastNameInfoOrder = Support.CustomerByNameOrId(random, DistrictId, parameters.Constant, parameters.IsDebugTest, parameters.CustomersPerDistrict);
+                        var LastNameInfoOrder = Support.CustomerByNameOrId(random, DistrictId, parameters.IsDebugTest, parameters.CustomersPerDistrict, parameters.RandomSeed);
                         string CustomerId = LastNameInfoOrder.Item1;
                         bool ByLastName = LastNameInfoOrder.Item2;
 
                         var resulttask = operationsClientContext.Perform(new OrderStatus
                         {
+                            WarehouseId = HomeWarehouseId,
+                            DistrictId = DistrictId,
                             CustomerId = CustomerId,
                             ByLastName = ByLastName
                         });
@@ -260,7 +280,7 @@ namespace TPCC.Benchmarks
                         // RUNNING DELIVERY TRANSACTION
                         var resulttask = operationsClientContext.Perform(new Delivery
                         {
-                            WarehouseId = RobotWarehouseId,
+                            WarehouseId = HomeWarehouseId,
                             DeliveryDateTime = DateTime.Now,
                             CarrierId = random.Next(0, 9).ToString().PadLeft(Support.carrierStringSize, '0'),
                             NumberOfDistricts = parameters.NumberOfDistricts,
@@ -282,15 +302,14 @@ namespace TPCC.Benchmarks
                 case BenchmarkOperation.StockLevel:
                     {
                         // RUNNING STOCK LEVEL TRANSACTION
-                        var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, RobotWarehouseId);
+                        var districtId = Support.createDistrictId(context.RobotNumber % parameters.NumberOfDistricts, HomeWarehouseId);
                         var threshold = random.Next(10, 20);
 
                         var resulttask = operationsClientContext.Perform(new StockLevel
                         {
-                            WarehouseId = RobotWarehouseId,
+                            WarehouseId = HomeWarehouseId,
                             DistrictId = districtId,
                             Threshold = threshold,
-                            ItemsPerBucket = parameters.NumberOfItems / parameters.ItemGrainBuckets,
                             AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 

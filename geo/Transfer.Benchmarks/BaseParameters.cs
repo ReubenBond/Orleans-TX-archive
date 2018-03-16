@@ -110,8 +110,8 @@ namespace Transfer.Benchmarks
 
                 var nSeverity = TraceFlags.Contains(BaseParameters.TraceTransactionParticipantsVerbose) ? Severity.Verbose2 :
                    TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
-                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2`1.store", nSeverity);
-                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain2`1.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("TransactionalStateGrain2.store", nSeverity);
 
 
 

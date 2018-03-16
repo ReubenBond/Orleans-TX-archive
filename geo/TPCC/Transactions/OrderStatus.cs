@@ -13,6 +13,8 @@ namespace TPCC.Operations
     public class OrderStatus : IComposedOperation<OrderStatus.Response>
     {
         // get, for a given customer, the status of her latest order.
+        public string WarehouseId { get; set; }
+        public string DistrictId { get; set; }
         public string CustomerId { get; set; }
         public bool ByLastName { get; set; }
 

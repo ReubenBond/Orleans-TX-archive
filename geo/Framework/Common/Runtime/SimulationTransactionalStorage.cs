@@ -45,7 +45,8 @@ namespace GeoBenchmarks.Common.Runtime
                 stopwatch.Restart();
             }
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
             var result = new TransactionalStorageLoadResponse<S, E>()
             {
@@ -88,7 +89,8 @@ namespace GeoBenchmarks.Common.Runtime
             var bytes2 = sm.SerializeToByteArray(confirm);
             var bytes3 = sm.SerializeToByteArray(cancel);
 
-            await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
+            if (!RuntimeConfiguration.Instance.InitMode)
+                await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);
 
             if (logger.IsVerbose2)
             {

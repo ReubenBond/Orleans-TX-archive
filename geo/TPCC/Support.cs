@@ -37,7 +37,7 @@ namespace TPCC.Operations
             return new Tuple<string,string>(createCustomerListId(DistrictId, LastName), LastName);
         }
 
-        public static Tuple<string, bool> CustomerByNameOrId(Random random, string DistrictId, int Constant, bool IsDebugTest, int CustomersPerDistrict )
+        public static Tuple<string, bool> CustomerByNameOrId(Random random, string DistrictId, bool IsDebugTest, int CustomersPerDistrict, int RandomSeed)
         {
             bool ByLastName;
             string CustomerId;
@@ -45,14 +45,14 @@ namespace TPCC.Operations
             if ((!IsDebugTest) && (random.Next(0, 100) < 60))
             {
                 ByLastName = true;
-                int RandomNumber = Support.NURand(random, Constant, 255, 0, 999);
+                int RandomNumber = Support.NURand(random, Math.Abs((RandomSeed + 100) % 255), 255, 0, 999);
                 string RandomLastname = Support.createCustomerLastName(RandomNumber);
                 CustomerId = DistrictId + "-" + RandomLastname;
             }
             else
             {
                 ByLastName = false;
-                CustomerId = Support.generateRandomCustomerId(IsDebugTest, CustomersPerDistrict, random, Constant, DistrictId);
+                CustomerId = Support.generateRandomCustomerId(IsDebugTest, CustomersPerDistrict, random, DistrictId, RandomSeed);
             }
             return new Tuple<string, bool>(CustomerId, ByLastName);
         }
@@ -111,7 +111,7 @@ namespace TPCC.Operations
             return districtId + "-CL-" + LastName;
         }
 
-        public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, int Constant, string DistrictId)
+        public static string generateRandomCustomerId(bool IsDebugTest, int CustomersPerDistrict, Random localrandom, string DistrictId, int RandomSeed)
         {
             int CustomerNumber;
             if (IsDebugTest) //chose customer uniformly at random.
@@ -120,7 +120,7 @@ namespace TPCC.Operations
             }
             else
             {
-                CustomerNumber = Support.NURand(localrandom, Constant, 1023, 0, CustomersPerDistrict -1);
+                CustomerNumber = Support.NURand(localrandom, Math.Abs(RandomSeed % 1023), 1023, 0, CustomersPerDistrict -1);
             }
             return createCustomerId(CustomerNumber, DistrictId);
         }

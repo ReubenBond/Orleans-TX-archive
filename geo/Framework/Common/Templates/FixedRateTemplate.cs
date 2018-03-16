@@ -84,6 +84,11 @@ namespace GeoBenchmarks.Common.Templates
             }
         }
 
+        protected virtual Task Prologue(IConductorContext context)
+        {
+            return Task.CompletedTask;
+        }
+
         #endregion
 
         #region results
@@ -120,6 +125,7 @@ namespace GeoBenchmarks.Common.Templates
             JObject results = new JObject();
             try
             {
+                await Prologue(context);
                 {
                     context.Trace($"Setup {NumRobots} Robots at {DateTime.UtcNow}...");
                     var stopwatch = new Stopwatch();
@@ -294,6 +300,11 @@ namespace GeoBenchmarks.Common.Templates
         {
             if (args == "setup")
             {
+                if (robotnumber == 0 && (this is IOrleansLogLevels))
+                {
+                    var mgmt = GrainClient.GrainFactory.GetGrain<IManagementGrain>(0);
+                    await mgmt.SendControlCommandToProvider(typeof(SiloAgent).FullName, SiloAgent.ProviderName, (int)SiloAgent.Commands.StartInit, context.Coordinates);
+                }
                 var wrapper = new RobotContextWrapper()
                 {
                     context = context,
@@ -324,6 +335,9 @@ namespace GeoBenchmarks.Common.Templates
 
             else if (args == "setloglevels")
             {
+                var mgmt = GrainClient.GrainFactory.GetGrain<IManagementGrain>(0);
+                await mgmt.SendControlCommandToProvider(typeof(SiloAgent).FullName, SiloAgent.ProviderName, (int)SiloAgent.Commands.EndInit, context.Coordinates);
+
                 await LogLevels.SetLogLevels((IOrleansLogLevels)this, context.Trace);
                 return "ok";
             }

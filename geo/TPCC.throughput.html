@@ -34,10 +34,10 @@
                 if (cloud) {
                     prototype = {
                         //Throughput Specific
-                        StartLoad: 5,
+                        StartLoad: 0,
                         MaxLoad: 600,
                         RampDuration: 240,
-                        HoldDuration: 60,
+                        HoldDuration: 0,
                         LatencyLimit: 30000,
                         TraceFlags: "",
 
@@ -45,32 +45,31 @@
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 20,
-                        NumberOfDistricts: 5,
+                        NumberOfWarehouses: 10,
+                        NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
-                        NumberOfItems: 10000,
-                        ItemGrainBuckets: 100,
+                        NumberOfItems: 100000,
+                        Segments: 100000,
                     };
                 } else {
-                    // Robots must be 1 here for local runs,
                     prototype = {
                         //Throughput Specific
                         StartLoad: 0,
-                        MaxLoad: 10,
-                        RampDuration: 15,
+                        MaxLoad: 100,
+                        RampDuration: 30,
                         HoldDuration: 0,
                         LatencyLimit: 30000,
                         TraceFlags: "",
 
                         // Tpcc specific
-                        AvoidDeadlocks: false,
+                        AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 2,
-                        NumberOfDistricts: 2,
-                        CustomersPerDistrict: 30,
-                        NumberOfItems: 100,
-                        ItemGrainBuckets: 100
+                        NumberOfWarehouses: 3,
+                        NumberOfDistricts: 5,
+                        CustomersPerDistrict: 1000,
+                        NumberOfItems: 10000,
+                        Segments: 10000
                     };
                 }
 

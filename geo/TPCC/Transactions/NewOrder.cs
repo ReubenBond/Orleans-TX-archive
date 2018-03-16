@@ -40,11 +40,6 @@ namespace TPCC.Operations
         public bool AllLocal { get; set; }
 
         /// <summary>
-        /// Number of stock buckets for this bench
-        /// </summary>
-        public int ItemsPerBucket { get; set; }
-
-        /// <summary>
         /// The transaction must abort 1% of the times according to the TPC=C spec.
         /// </summary>
         public bool MustAbort { get; set; }
@@ -58,14 +53,13 @@ namespace TPCC.Operations
         /// <summary>
         /// The TPCC new order transaction
         /// </summary>
-        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int ItemsPerBucket, int Constant, bool mustAbort, bool avoidDeadlocks)
+        public NewOrder(string WarehouseId, string DistrictId, string CustomerId, List<OrderLine> OrderLines, bool AllLocal, int Constant, bool mustAbort, bool avoidDeadlocks)
         {
             this.WarehouseId = WarehouseId;
             this.DistrictId = DistrictId;
             this.CustomerId = CustomerId;
             this.OrderLines = OrderLines;
             this.AllLocal = AllLocal;
-            this.ItemsPerBucket = ItemsPerBucket;
             this.MustAbort = mustAbort;
             this.AllLocal = AllLocal;
             this.AvoidDeadlocks = avoidDeadlocks;

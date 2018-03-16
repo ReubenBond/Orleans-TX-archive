@@ -20,7 +20,6 @@ namespace TPCC.Operations
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
 
-        public int ItemsPerBucket { get; set; }
         public bool AvoidDeadlocks { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Causal;
@@ -45,8 +44,10 @@ namespace TPCC.Operations
                     OrderId = orderId
                 });
                 getItemIdTasks.Add(getItemIdTask);
-                if (AvoidDeadlocks) // concurrent stock level transactions access orders in order.
-                    await getItemIdTask;
+
+                // parallel is o.k. because we are running in causal mode
+                //if (AvoidDeadlocks) // concurrent stock level transactions access orders in order.
+                //    await getItemIdTask;
             }
             await Task.WhenAll(getItemIdTasks);
 
@@ -68,8 +69,10 @@ namespace TPCC.Operations
                     StockId = Support.getStockId(ItemIdListNoDuplicates[i], WarehouseId),
                 });
                 getStockTasks.Add(getStockTask);
-                if (AvoidDeadlocks)
-                    await getStockTask;
+                
+                // parallel is o.k. because we are running in causal mode
+                //if (AvoidDeadlocks)
+                //    await getStockTask;
             }
             await Task.WhenAll(getStockTasks);
             // count how many of the items have a stock smaller than Threshold.

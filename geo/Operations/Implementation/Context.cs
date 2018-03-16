@@ -8,9 +8,11 @@ using System.Threading.Tasks;
 
 namespace Operations.Implementation
 {
-    internal class Context : IContext
+    internal class Context : IContext, ITracer
     {
         public IGrainFactory GrainFactory;
+
+        public ITracerImpl TracerImpl;
 
         public bool IsClient;
 
@@ -45,6 +47,14 @@ namespace Operations.Implementation
                 Settings.PartitionOracle = value;
             }
         }
+
+        ITracer IContext.Tracer => TracerImpl == null ? null : this;
+
+        public void Trace(string info)
+        {
+            TracerImpl.Trace(this, info);
+        }
+
 
         public Task<TResult> Perform<TState, TResult>(IReadOperation<TState, TResult> operation) where TState:class,new()
         {
@@ -119,5 +129,6 @@ namespace Operations.Implementation
         {
             throw new NotImplementedException();
         }
-    }
+
+     }
 }
