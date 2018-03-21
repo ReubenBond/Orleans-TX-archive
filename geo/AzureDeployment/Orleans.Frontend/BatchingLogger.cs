@@ -46,7 +46,7 @@ namespace GeoBenchmarks.Common
         }
 
         private int backoff_msec = 500;
-        private int shutdown_msec = 120000;
+        private int shutdown_msec = (int) TimeSpan.FromHours(3).TotalMilliseconds;
 
         volatile bool done = false;
 
