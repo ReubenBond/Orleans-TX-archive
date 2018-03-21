@@ -45,7 +45,7 @@ namespace Operations.Implementation
         public Task<TResult> Read<TState,TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState:class,new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} Read   {op.TargetName(settings)} {op.GetType().Name}");
 
             return Task.FromResult(State.Apply(op));
         }
@@ -75,7 +75,7 @@ namespace Operations.Implementation
         public Task<TResult> ReadValue<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} Read {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} Read   {op.TargetName(settings)} {op.GetType().Name}");
 
             return Task.FromResult(State.Apply(op));
         }

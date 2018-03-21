@@ -69,7 +69,7 @@ namespace Operations.Implementation
         }
         private async Task<TResult> ReadAndLog<TState, TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
-            logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformRead<TResult>(op);
 
@@ -121,7 +121,7 @@ namespace Operations.Implementation
         }
         private async Task<TResult> ReadAndLog<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
         {
-            logger.Verbose($"{settings.TraceContext} TxRead tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformRead<TResult>(op);
 

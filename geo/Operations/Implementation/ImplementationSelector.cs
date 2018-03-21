@@ -12,6 +12,10 @@ namespace Operations.Implementation
         internal static IPartition GetPartition(Context context, IStorageOperation op)
         {
             string partition = GetPartitionKey(context.Settings, op);
+
+            if (partition == null)
+                throw new InvalidOperationException("partition of storage operation must not be null");
+
             var modeToUse = context.Settings.StorageMode;
 
             if (!context.IsClient && partition == context.PartitionKey)
@@ -20,7 +24,7 @@ namespace Operations.Implementation
                 if (modeToUse <= context.CurrentMode)
                 {
                     // can execute directly
-                    return context.Partition;
+                    return (IPartition) context.Partition;
                 }
                 else
                 {

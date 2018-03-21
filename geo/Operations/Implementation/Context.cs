@@ -20,7 +20,7 @@ namespace Operations.Implementation
 
         public Settings Settings;
 
-        public IPartition Partition;
+        public ICoordinator Partition;
 
         public string PartitionKey;
 

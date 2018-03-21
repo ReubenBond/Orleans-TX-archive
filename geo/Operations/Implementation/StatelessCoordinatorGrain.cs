@@ -21,7 +21,7 @@ namespace Operations.Implementation
         public override Task OnActivateAsync()
         {
             coordinator = new Coordinator(GetLogger("Operations"),
-                Interlocked.Increment(ref counter).ToString(), GrainFactory, null);
+                Interlocked.Increment(ref counter).ToString(), GrainFactory, this);
             return base.OnActivateAsync();
         }
 

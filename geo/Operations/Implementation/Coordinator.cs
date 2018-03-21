@@ -11,7 +11,7 @@ namespace Operations.Implementation
 {
     internal class Coordinator : ITracerImpl
     {
-        public Coordinator(Logger logger, string id, IGrainFactory grainFactory, IPartition partition)
+        public Coordinator(Logger logger, string id, IGrainFactory grainFactory, ICoordinator partition)
         {
             this.logger = logger;
             this.id = id;
@@ -23,7 +23,7 @@ namespace Operations.Implementation
         private string id;
         private IGrainFactory grainFactory;
         private static Stopwatch clock;
-        private IPartition partition;
+        private ICoordinator partition;
 
         private static double ReadClock()
         {
@@ -73,24 +73,34 @@ namespace Operations.Implementation
             logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} Start {op.GetType().Name}");
             double starttime = ReadClock();
 
-
-            var context = new Context()
+            try
             {
-                GrainFactory = grainFactory,
-                TracerImpl = this,
-                IsClient = false,
-                CurrentMode = mode,
-                Partition = partition,
-                PartitionKey = partition == null ? null : id,
-                Settings = settings
-            };
 
-            var result = await op.Execute(context);
+                var context = new Context()
+                {
+                    GrainFactory = grainFactory,
+                    TracerImpl = this,
+                    IsClient = false,
+                    CurrentMode = mode,
+                    Partition = partition,
+                    PartitionKey = partition == null ? null : id,
+                    Settings = settings
+                };
 
-            var endtime = ReadClock();
-            logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
+                var result = await op.Execute(context);
 
-            return result;
+                var endtime = ReadClock();
+                logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                var endtime = ReadClock();
+                logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} ! Exception {e.GetType().Name} elapsed={endtime - starttime:f2}");
+
+                throw;
+            }
         }
 
         public void Trace(Context context, string info)
