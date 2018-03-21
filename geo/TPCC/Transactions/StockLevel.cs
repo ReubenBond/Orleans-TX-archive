@@ -66,7 +66,7 @@ namespace TPCC.Operations
             {
                 var getStockTask = context.Perform(new Stock.GetItemStock()
                 {
-                    StockId = Support.getStockId(ItemIdListNoDuplicates[i], WarehouseId),
+                    StockId = Support.createStockId(ItemIdListNoDuplicates[i], WarehouseId),
                 });
                 getStockTasks.Add(getStockTask);
                 

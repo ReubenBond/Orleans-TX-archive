@@ -19,7 +19,10 @@ namespace TPCC.Operations.Stock
         public struct Response
         {
             public string StockData;
+            public int StockQuantity;
             public string DistrictInfo;
+            public double ItemPrice;
+            public char BrandGeneric;
         }
 
         public Response Execute(StockState state, out StockState newState)
@@ -40,7 +43,10 @@ namespace TPCC.Operations.Stock
             return new UpdateStock.Response()
             {
                 StockData = state.StockData,
-                DistrictInfo = state.StockInfoPerDistrict.ElementAt(DistrictNumber)
+                StockQuantity = state.Quantity,
+                DistrictInfo = state.StockInfoPerDistrict.ElementAt(DistrictNumber),
+                ItemPrice = state.ItemPrice,
+                BrandGeneric = state.BrandGeneric
             };
         }
     }

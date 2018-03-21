@@ -28,7 +28,6 @@ namespace TPCC.Benchmarks
                 {
                     int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
                     int maxconcurrency = parameters.InitParallelism / NumRobots;
-
                     context.Trace($"InitializeRobot: " +
                         $"Warehouses={parameters.NumberOfWarehouses} " +
                         $"Districts={parameters.NumberOfDistricts} " +
@@ -37,30 +36,59 @@ namespace TPCC.Benchmarks
                         $"Debug={parameters.IsDebugTest} " +
                         $"EstimatedVolume={volume} EstimatedSpan={volume / maxconcurrency}");
 
-                    var operationsContext = Dispatcher.GetOperationsContext(parameters);
-
                     var stopwatch = new System.Diagnostics.Stopwatch();
                     stopwatch.Start();
+                    int operations = 0;
 
-                    await operationsContext.Perform(new Init()
+                    var operationsContext = Dispatcher.GetOperationsContext(parameters);
+                    var initparms = new Parameters()
                     {
-                        Parameters = new Parameters()
-                        {
-                            NumberOfWarehouses = parameters.NumberOfWarehouses,
-                            NumberOfDistricts = parameters.NumberOfDistricts,
-                            CustomersPerDistrict = parameters.CustomersPerDistrict,
-                            NumberOfItems = parameters.NumberOfItems,
-                            AvoidDeadlocks = parameters.AvoidDeadlocks,
-                            InitParallelism = parameters.InitParallelism,
-                            IsDebugTest = parameters.IsDebugTest,
-                            RandomSeed = parameters.RandomSeed,
-                            Segments = parameters.Segments
-                        }
+                        NumberOfWarehouses = parameters.NumberOfWarehouses,
+                        NumberOfDistricts = parameters.NumberOfDistricts,
+                        CustomersPerDistrict = parameters.CustomersPerDistrict,
+                        NumberOfItems = parameters.NumberOfItems,
+                        AvoidDeadlocks = parameters.AvoidDeadlocks,
+                        InitParallelism = parameters.InitParallelism,
+                        IsDebugTest = parameters.IsDebugTest,
+                        RandomSeed = parameters.RandomSeed,
+                        Segments = parameters.Segments,
+                        Partitioning = parameters.Partitioning,
+                    }; ;
+
+                    operations += await operationsContext.Perform(new Init()
+                    {
+                        InitItems = true,
+                        Offset = 0,
+                        Length = 0,
+                        Parameters = initparms,
                     });
 
-                    stopwatch.Stop();
+                    context.Trace($"InitializeRobot (items): Elapsed={stopwatch.ElapsedMilliseconds} Volume={operations}");
 
-                    context.Trace($"InitializeRobot: Elapsed={stopwatch.ElapsedMilliseconds} EstimatedSpeed={volume / (maxconcurrency * stopwatch.Elapsed.TotalMilliseconds)}");
+                    for (int offset = 0; offset < parameters.NumberOfWarehouses; offset += parameters.InitLength)
+                    {
+                        operations += await operationsContext.Perform(new Init()
+                        {
+                            InitItems = false,
+                            Offset = offset,
+                            Length = Math.Min(parameters.NumberOfWarehouses - offset, parameters.InitLength),
+                            Parameters = new Parameters()
+                            {
+                                NumberOfWarehouses = parameters.NumberOfWarehouses,
+                                NumberOfDistricts = parameters.NumberOfDistricts,
+                                CustomersPerDistrict = parameters.CustomersPerDistrict,
+                                NumberOfItems = parameters.NumberOfItems,
+                                AvoidDeadlocks = parameters.AvoidDeadlocks,
+                                InitParallelism = parameters.InitParallelism,
+                                IsDebugTest = parameters.IsDebugTest,
+                                RandomSeed = parameters.RandomSeed,
+                                Segments = parameters.Segments,
+                                Partitioning = parameters.Partitioning,
+                            }
+                        });
+
+                        context.Trace($"InitializeRobot (offset={offset}): Elapsed={stopwatch.ElapsedMilliseconds} Volume={operations}");
+                    }
                 }
                 else
                     context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");

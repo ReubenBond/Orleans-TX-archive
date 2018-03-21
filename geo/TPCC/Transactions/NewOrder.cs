@@ -78,45 +78,30 @@ namespace TPCC.Operations
 
         public async Task<Response> Execute(IContext context)
         {
-            // request info to stock grains and update stock(each in parallel)
-            var GetStockInfoTasks = new Task<Stock.UpdateStock.Response>[OrderLines.Count];
+            // request info and update stock
+            var StockUpdateTasks = new Task<Stock.UpdateStock.Response>[OrderLines.Count];
             for (int i = 0; i < OrderLines.Count; i++)
             {
-                var OL = OrderLines[i];
-                //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
-                GetStockInfoTasks[i] = context.Perform(new Stock.UpdateStock()
+                var OrderLine = OrderLines[i];
+                StockUpdateTasks[i] = context.Perform(new Stock.UpdateStock()
                 {
-                    StockId = Support.getStockId(OL.ItemId, WarehouseId),
+                    StockId = Support.createStockId(OrderLine.ItemId, WarehouseId),
                     DistrictId = this.DistrictId,
-                    Quantity = OL.Quantity
+                    Quantity = OrderLine.Quantity
                 });
                 if (AvoidDeadlocks)
-                    await GetStockInfoTasks[i];
+                    await StockUpdateTasks[i];
             }
-            await Task.WhenAll(GetStockInfoTasks);
-
-            // request info of items (each in parallel) involved in the order.
-            // must be done after getting the information from the stock to correctly update the item's data field.
-            var GetItemInfoTasks = new Task<Item.GetAndUpdateItemInfo.Response>[OrderLines.Count];
-            for (int i = 0; i < OrderLines.Count; i++)
-            {
-                GetItemInfoTasks[i] = context.Perform(new Item.GetAndUpdateItemInfo()
-                {
-                    ItemId = OrderLines[i].ItemId,
-                    StockData = GetStockInfoTasks[i].Result.StockData,
-                });
-                if (AvoidDeadlocks)
-                    await GetItemInfoTasks[i];
-            }
-            await Task.WhenAll(GetItemInfoTasks);
+            await Task.WhenAll(StockUpdateTasks);
 
             // start creating the order.
             double TotalOrderAmount = 0; // this will be the sum of the items price * quantity in an order line.
+ 
             //create orderlines in the new order.
             for (int i = 0; i < OrderLines.Count; i++)
             {
-                OrderLines[i].Amount = GetItemInfoTasks[i].Result.ItemPrice * OrderLines[i].Quantity;
-                OrderLines[i].DistrictInfo = GetStockInfoTasks[i].Result.DistrictInfo;
+                OrderLines[i].Amount = StockUpdateTasks[i].Result.ItemPrice * OrderLines[i].Quantity;
+                OrderLines[i].DistrictInfo = StockUpdateTasks[i].Result.DistrictInfo;
                 TotalOrderAmount += OrderLines[i].Amount;
             }
             // Now we need the warehouse tax info, the district warehouse info and the customer's info to be added to the order.
@@ -201,6 +186,31 @@ namespace TPCC.Operations
                 CustomerDiscount = CustomerOrderInfo.CustomerDiscount,
                 WarehouseTax = WarehouseTax,
                 DistrictTax = DistrictTaxAndOrder.DistrictTax,
+            };
+
+        }
+
+        private struct StockAndItemInfo 
+        {
+            public double ItemPrice;
+            public string DistrictInfo;
+        }
+
+        private async Task<StockAndItemInfo> UpdateStockAndItem(IContext context, OrderLine OL)
+        {
+
+            //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
+            var stockinfo = await context.Perform(new Stock.UpdateStock()
+            {
+                StockId = Support.createStockId(OL.ItemId, WarehouseId),
+                DistrictId = this.DistrictId,
+                Quantity = OL.Quantity
+            });
+
+            return new StockAndItemInfo()
+            {
+                ItemPrice = stockinfo.ItemPrice,
+                DistrictInfo = stockinfo.DistrictInfo
             };
 
         }

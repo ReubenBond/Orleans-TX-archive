@@ -35,23 +35,4 @@ namespace TPCC.Operations.Order
                 $"OrderLines: \n = {OrderLines.ToString()}, ";
         }
     }
-
-    /// <summary>
-    /// Base class for all operations targeting orders.
-    /// </summary>
-    [Serializable]
-    public abstract class OrderOperation : IStorageOperation<OrderState>
-    {
-        /// <summary>
-        /// Orders are keyed by a globally unique order id
-        /// </summary>
-        public string Key => OrderId;
-
-        /// <summary>
-        /// format: WNN-CNNNN-ONNNNN 
-        /// (30k orders per warehouse, assuming each client won't have more than 10k), 
-        /// example: W00-O25000 is order 25001 from client 2 at warehouse1
-        /// </summary>
-        public string OrderId { get; set; }
-    }
 }

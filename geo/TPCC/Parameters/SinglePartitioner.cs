@@ -6,10 +6,10 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TPCC.Benchmarks
+namespace TPCC.Operations
 {
     [Serializable, Immutable]
-    public class Partitioner : IPartitionOracle
+    public class SinglePartitioner : IPartitionOracle
     {
         public int Segments { get; set; }
  
@@ -22,7 +22,7 @@ namespace TPCC.Benchmarks
         {
             return "one";
         }
- 
+
         public string TargetPartition(Operations.Init op)
         {
             return "init";

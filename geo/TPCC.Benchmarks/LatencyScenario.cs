@@ -164,6 +164,7 @@ namespace TPCC.Benchmarks
                     else
                     {
                         tracer?.Trace("Delivery did not find order to process at one or more districts.");
+                        context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
                         context.RecordLatency(nameof(LatencyCategories.noOrderToDeliver), (float)sw.Elapsed.TotalMilliseconds);
                     }
                 }
@@ -171,12 +172,14 @@ namespace TPCC.Benchmarks
                 {
                     sw.Stop();
                     tracer?.Trace("NewOrder user abort exception");
+                    context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
                     context.RecordLatency(nameof(LatencyCategories.abortedOrder), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Operations.CustomerList.NoSuchCustomerException)
                 {
                     sw.Stop();
                     tracer?.Trace("customer last name not found user abort exception");
+                    context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
                     context.RecordLatency(nameof(LatencyCategories.noSuchCustomer), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (OrleansBrokenTransactionLockException)

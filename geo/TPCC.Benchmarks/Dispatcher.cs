@@ -33,12 +33,9 @@ namespace TPCC.Benchmarks
             return c;
         }
 
-        public static Partitioner GetPartitionOracle(BaseParameters parameters)
+        public static IPartitionOracle GetPartitionOracle(BaseParameters parameters)
         {
-            return new Partitioner()
-            {
-                Segments = parameters.Segments
-            };
+            return PartitionModeSelector.GetPartitionOracle(parameters);
         }
 
         public BenchmarkOperation getTPCCTransaction()

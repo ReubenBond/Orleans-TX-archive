@@ -33,6 +33,7 @@ namespace TPCC.Operations
         {
             var CreationTasks = new ThrottledTaskList<Task>(Parallelism);
             string Data;
+            char brandGeneric;
 
             string[] StockDistrictInfo = new string[Parameters.NumberOfDistricts];
             for (int i = 0; i < Parameters.NumberOfDistricts; i++)
@@ -45,8 +46,12 @@ namespace TPCC.Operations
             for (int itemNumber = SegmentNumber; itemNumber < Parameters.NumberOfItems; itemNumber += Parameters.Segments)
             {
                 var itemId = Support.createItemIdFromNumber((int)itemNumber);
-                var stockId = Support.getStockId(itemId, WarehouseId);
+                var stockId = Support.createStockId(itemId, WarehouseId);
 
+                var itemInfo = await context.Perform(new Item.GetItemInfo()
+                {
+                    ItemId = itemId
+                });
 
                 // CREATE STOCK LINE
                 if (localrandom.Next(1, 100) <= 10)
@@ -54,10 +59,12 @@ namespace TPCC.Operations
                     // the Stock is "original" 10% of the times
                     // meaning that it contains the "original" substring in its desctription.
                     Data = "this is an original Stock " + itemNumber.ToString().PadLeft(5, '0');
+                    brandGeneric = itemInfo.ItemData.Contains("original") ? 'B' : 'G';
                 }
                 else
                 { // the Stock is not original
                     Data = "this is an interesting Stock " + itemNumber.ToString().PadLeft(5, '0');
+                    brandGeneric = 'G';
                 }
 
                 var initialState = new StockState
@@ -68,6 +75,8 @@ namespace TPCC.Operations
                     OrderCount = 0,
                     RemoteCount = 0,
                     StockData = Data,
+                    ItemPrice = itemInfo.ItemPrice,
+                    BrandGeneric = brandGeneric
                 };
 
                 // Create a task that will insert the stock data

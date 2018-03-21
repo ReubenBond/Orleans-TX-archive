@@ -14,16 +14,6 @@ using Orleans.Concurrency;
 namespace TPCC.Operations.History
 {
     /// <summary>
-    /// The history state is a sequence of lines, each with a history data and amount.
-    /// There is one history per customer
-    /// </summary>
-    [Serializable]
-    public class HistoryState : List<Tuple<string, double>>
-    {
-    }
-
-
-    /// <summary>
     /// Base class for all operations targeting Historys.
     /// </summary>
     [Serializable, Immutable]

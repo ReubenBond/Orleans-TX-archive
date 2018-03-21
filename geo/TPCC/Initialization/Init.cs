@@ -9,33 +9,35 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace TPCC.Operations
-{
-    [Serializable, Immutable]
-
+{ 
     /// <summary>
     /// Create TPCC database
     /// </summary>
     /// <returns>total number of storage operations issued</returns>
+    [Serializable, Immutable]
     public class Init : IComposedOperation<int>
     {
         public Parameters Parameters { get; set; }
+
+        public bool InitItems { get; set; }
+        public int Offset { get; set; }
+        public int Length { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Causal;
 
         private Random random;
 
         private ITracer progress;
-        private ITracer detail;
 
         public async Task<int> Execute(IContext context)
         {
             random = new Random(Parameters.RandomSeed);
             progress = context.Tracer;
-            detail = null;
 
-            int volume = Parameters.NumberOfWarehouses * Parameters.NumberOfDistricts * (Parameters.NumberOfItems + 5 * Parameters.CustomersPerDistrict);
+            int volume = Length * Parameters.NumberOfDistricts * (Parameters.NumberOfItems + 5 * Parameters.CustomersPerDistrict);
 
             progress?.Trace($"InitializeRobot: " +
+                $"InitItems={InitItems} Offset={Offset} Length={Length} " +
                 $"Warehouses={Parameters.NumberOfWarehouses} " +
                 $"Districts={Parameters.NumberOfDistricts} " +
                 $"CustomersPerDistrict={Parameters.CustomersPerDistrict} " +
@@ -48,17 +50,23 @@ namespace TPCC.Operations
 
             int operations = 0;
 
-            operations += await CreateWarehouses(context);
+            if (InitItems)
+            {
+                operations += await PopulateItems(context);
+            }
 
-            operations += await CreateDistricts(context);
+            if (Length > 0)
+            {
+                operations += await CreateWarehouses(context);
 
-            operations += await PopulateCustomersAndHistory(context);
+                operations += await CreateDistricts(context);
 
-            operations += await PopulateItems(context);
+                operations += await PopulateCustomersAndHistory(context);
 
-            operations += await PopulateStock(context);
+                operations += await PopulateStock(context);
 
-            operations += await PopulateOrders(context);
+                operations += await PopulateOrders(context);
+            }
 
             stopwatch.Stop();
 
@@ -66,6 +74,45 @@ namespace TPCC.Operations
 
             return operations;
         }
+
+        /// <summary>
+        /// Create Items following spec 4.3.3.1
+        /// </summary>
+        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
+        /// <returns></returns>
+        public async Task<int> PopulateItems(IContext context)
+        {
+            var stopwatch = new Stopwatch();
+            stopwatch.Start();
+
+            var initialized = 0;
+
+            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.Segments));
+            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
+
+
+            for (int segmentNumber = 0; segmentNumber < Parameters.Segments; segmentNumber++)
+            {
+                progress?.Trace($"InitializeRobot: populating items for segment {segmentNumber + 1}/{Parameters.Segments}");
+                await tasklist.AddAsync(async () =>
+                {
+                    initialized += await context.Perform(new InitItems()
+                    {
+                        SegmentNumber = segmentNumber,
+                        Parallelism = subParallelism,
+                        Parameters = Parameters
+                    });
+                });
+            }
+
+            await Task.WhenAll(tasklist);
+            TimeSpan time = stopwatch.Elapsed;
+            stopwatch.Stop();
+            progress?.Trace($"Done with item initialization; {initialized} operations in {time.TotalMilliseconds} milliseconds.");
+            return initialized;
+        }
+
+
 
         /// <summary>
         /// Create Warehouses following spec 4.3.3.1
@@ -76,7 +123,7 @@ namespace TPCC.Operations
             var warehouseCreationTasks = new ThrottledTaskList<Task>(Parameters.InitParallelism);
 
            progress?.Trace($"InitializeRobot: creating {Parameters.NumberOfWarehouses} warehouses...");
-           for (int warehouseNumber = 0; warehouseNumber < Parameters.NumberOfWarehouses; warehouseNumber++)
+           for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
                 await warehouseCreationTasks.AddAsync(context.Perform(new Operations.Warehouse.CreateWarehouse
                 {
@@ -107,7 +154,7 @@ namespace TPCC.Operations
         {
             var DistrictCreationTasks = new ThrottledTaskList<Task>(Parameters.InitParallelism);
 
-            for (int warehouseNumber = 0; warehouseNumber < Parameters.NumberOfWarehouses; warehouseNumber++)
+            for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
                 string warehouseId = Support.createWarehouseId(warehouseNumber);
                 Random rnd = new Random();
@@ -172,10 +219,10 @@ namespace TPCC.Operations
 
             var initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.NumberOfWarehouses * Parameters.NumberOfDistricts));
+            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.NumberOfDistricts));
             var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
 
-            for (int warehouseNumber = 0; warehouseNumber < Parameters.NumberOfWarehouses; warehouseNumber++)
+            for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
                 // Each worker creates ALL the customers in a district. Needed for concurrency control.
@@ -205,44 +252,6 @@ namespace TPCC.Operations
 
 
         /// <summary>
-        /// Create Items following spec 4.3.3.1
-        /// </summary>
-        /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
-        /// <returns></returns>
-        public async Task<int> PopulateItems(IContext context)
-        {
-            var stopwatch = new Stopwatch();
-            stopwatch.Start();
-
-            var initialized = 0;
-
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.Segments));
-            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
-
-
-            for (int segmentNumber = 0; segmentNumber < Parameters.Segments; segmentNumber++)
-            {
-                progress?.Trace($"InitializeRobot: populating items for segment {segmentNumber + 1}/{Parameters.Segments}");
-                await tasklist.AddAsync(async () =>
-                {
-                    initialized += await context.Perform(new InitItems()
-                    {
-                        SegmentNumber = segmentNumber,
-                        Parallelism = subParallelism,
-                        Parameters = Parameters
-                    });
-                });
-            }
-
-            await Task.WhenAll(tasklist);
-            TimeSpan time = stopwatch.Elapsed;
-            stopwatch.Stop();
-            progress?.Trace($"Done with item initialization; {initialized} operations in {time.TotalMilliseconds} milliseconds.");
-            return initialized;
-        }
-
-
-        /// <summary>
         /// Create Stock following spec 4.3.3.1
         /// </summary>
         /// <param name="maxConcurrency">the maximum concurrency for issuing requests</param>
@@ -254,10 +263,10 @@ namespace TPCC.Operations
 
             var initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.NumberOfWarehouses * Parameters.Segments));
+            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.Segments));
             var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
 
-            for (int warehouseNumber = 0; warehouseNumber < Parameters.NumberOfWarehouses; warehouseNumber++)
+            for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
                 var warehouseId = Support.createWarehouseId(warehouseNumber);
                 for (int segmentNumber = 0; segmentNumber < Parameters.Segments; segmentNumber++)
@@ -294,10 +303,10 @@ namespace TPCC.Operations
             stopwatch.Start();
             int initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.NumberOfWarehouses * Parameters.NumberOfDistricts));
+            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.NumberOfDistricts));
             var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
 
-            for (int warehouseNumber = 0; warehouseNumber < Parameters.NumberOfWarehouses; warehouseNumber++)
+            for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
                 var WarehouseId = Support.createWarehouseId(warehouseNumber);
                 for (int districtNumber = 0; districtNumber < Parameters.NumberOfDistricts; districtNumber++)

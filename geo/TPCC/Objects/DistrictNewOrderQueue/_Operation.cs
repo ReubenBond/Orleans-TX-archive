@@ -10,15 +10,6 @@ using Orleans.Concurrency;
 namespace TPCC.Operations.DistrictNewOrderQueue
 {
     /// <summary>
-    /// The new-order queue keeps new, unprocessed orders of a district, used by the delivery transaction.
-    /// </summary>
-    [Serializable]
-    public class DistrictNewOrderQueueState
-    {
-        public Queue<string> NewOrderQueue { get; set; }
-    }
-
-    /// <summary>
     /// Base class for all operations targeting new-order-queues.
     /// </summary>
     [Serializable, Immutable]

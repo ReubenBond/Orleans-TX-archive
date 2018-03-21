@@ -21,18 +21,11 @@ namespace TPCC.Operations.Stock
         public double YTD { get; set; }
         public int OrderCount { get; set; }
         public int RemoteCount { get; set; }
+
+        // cached item data (never changes)
+        public double ItemPrice { get; set; }
+        public char BrandGeneric { get; set; }
+
     }
 
-    /// <summary>
-    /// Base class for all operations targeting stock entries.
-    /// </summary>
-    [Serializable, Immutable]
-    public abstract class StockOperation : IStorageOperation<StockState>
-    {
-        public string Key => StockId;
-
-        public string StockId { get; set; }
-    }
-
-   
 }

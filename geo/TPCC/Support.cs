@@ -69,37 +69,28 @@ namespace TPCC.Operations
             return ((fst | snd + C) % (Y - X + 1) + X);
         }
 
-        // returns, for a given input ItemBucketId,
-        // the item that contains its info.
-        public static string getItemBucket(string ItemId, int ItemsPerBucket)
+   
+        public static int getItemNumber(string ItemId)
         {
-            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize)) / ItemsPerBucket;
-            return "IB" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
+            return Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize));
         }
 
         // returns, for a given input item and warehouse,
         // the stock that contains its stock info.
-        public static string getStockId(string ItemId, string warehouseId)
+        public static string createStockId(string ItemId, string warehouseId)
         {
-            int bucketNumber = Convert.ToInt32(ItemId.Substring(ItemId.Length - itemIdStringSize));
-            return warehouseId + "-S" + bucketNumber.ToString().PadLeft(itemBucketIdStringSize, '0');
+            return warehouseId + "-S" + ItemId;
+        }
+
+        public static int getItemNumberFromStockId(string stockId)
+        {
+            return Convert.ToInt32(stockId.Substring(warehouseIdStringSize + 4));
         }
 
         public static string createItemIdFromNumber(int itemNumber)
         {
             return "I" + itemNumber.ToString().PadLeft(Support.itemIdStringSize, '0');
         }
-
-        public static string createItemBucketIdFromNumber(int bucketNumber)
-        {
-            return "IB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
-        }
-
-        public static string createStockBucketIdFromNumber(int bucketNumber, string warehouseId)
-        {
-            return warehouseId + "-SB" + bucketNumber.ToString().PadLeft(Support.itemBucketIdStringSize, '0');
-        }
-       
 
         public static string createCustomerId(int CustomerNumber, string districtId)
         {
@@ -160,6 +151,15 @@ namespace TPCC.Operations
         public static int getDistrictNumberFromId(string districtId)
         {
             return Convert.ToInt16(districtId.Substring(districtId.Length - districtIdStringSize));
+        }
+
+        public static string getWarehousePrefix(string id)
+        {
+            return id.Substring(0, 1 + warehouseIdStringSize);
+        }
+        public static string getDistrictPrefix(string id)
+        {
+            return id.Substring(0, 3 + warehouseIdStringSize + districtIdStringSize);
         }
 
 

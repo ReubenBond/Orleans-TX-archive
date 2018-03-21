@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -38,9 +40,16 @@ namespace TPCC.Operations
         #region Partitioning
 
         /// <summary>
-        /// for partitioning configuration
+        /// number of partitions for items
         /// </summary>
         public int Segments { get; set; }
+
+        /// <summary>
+        /// selects partitioning scheme
+        /// </summary>
+        [JsonConverter(typeof(StringEnumConverter))]
+        public PartitionMode Partitioning { get; set; }
+
 
         #endregion
 
@@ -57,6 +66,11 @@ namespace TPCC.Operations
         /// If true, transactions access all grains in a total order
         /// </summary>
         public bool AvoidDeadlocks { get; set; }
+
+        /// <summary>
+        /// How many warehouses to create per init operation
+        /// </summary>
+        public int InitLength { get; set; } = 1;
 
         /// <summary>
         /// Max of concurrent operations during initialization

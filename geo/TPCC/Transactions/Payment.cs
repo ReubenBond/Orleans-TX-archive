@@ -82,7 +82,7 @@ namespace TPCC.Operations
                 HistoryAmount = Amount,
                 HistoryData = WarehouseInfo.Item2 + "    " + DistrictInfo.Item2
             });
-            return new Tuple<bool, string>(true, $"Payment transaction succesfully executed for customer {CustomerId}");
+            return new Tuple<bool, string>(true, $"Payment transaction successfully executed for customer {CustomerId}");
         }
     }
 }

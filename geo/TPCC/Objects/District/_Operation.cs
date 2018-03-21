@@ -8,23 +8,6 @@ using System.Threading.Tasks;
 
 namespace TPCC.Operations.District
 {
-    /// <summary>
-    /// Information stored for each district.
-    /// </summary>
-    [Serializable]
-    public class DistrictState
-    {
-        public double Tax { get; set; }
-        public double YTD { get; set; }
-        public int NextOrderId { get; set; }
-        public List<string> Clients { get; set; }
-        public String Name { get; set; }
-        public String Street1 { get; set; }
-        public String Street2 { get; set; }
-        public String City { get; set; }
-        public String State { get; set; }
-        public String Zip { get; set; }
-    }
 
     /// <summary>
     /// Base class for all operations targeting districts.
