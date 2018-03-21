@@ -697,7 +697,7 @@ namespace GeoBenchmarks.Common.Templates
                 cts.Cancel();
 
                 // wait for all request loops to be shut down
-                await Task.WhenAll(requestloops.Select(mr => mr.Task)).WithTimeout(TimeSpan.FromMinutes(1), "stop request loops");
+                await Task.WhenAll(requestloops.Select(mr => mr.Task)).WithTimeout(CleanupTimeout, "stop request loops");
 
                 // return aggregate results for each round
                 return JsonConvert.SerializeObject(new RobotResult
