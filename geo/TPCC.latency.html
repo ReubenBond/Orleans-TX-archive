@@ -35,45 +35,51 @@
                     prototype =
                     {
                         //latency scenario specific
-                        Robots: 500,
+                        Robots: 50,
                         Rate: 1,
-                        Duration: 60,
+                        Duration: 30,
                         Warmup: 5,
                         Cooldown: 5,
                         TraceFlags: "",
 
                         // Tpcc specific
+                        BenchmarkOperation: "OfficialMix",
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 10,
-                        NumberOfDistricts: 5,
+                        NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
-                        NumberOfItems: 10000,
-                        Segments: 10000,
-                        InitParallelism: 30
+                        NumberOfItems: 100000,
+                        Partitioning: "District",
+                        Segments: 50,
+                        InitParallelism: 300,
+                        InitLength: 1,
                     }
                 } else {
                     prototype =
                     {
                         //latency scenario specific
-                        Robots: 10,
+                        Robots: 5,
                         Rate: 1,
                         Duration: 10,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "l", //lOPa
+                        TraceFlags: "lOPa", //lOPa
 
                         // Tpcc specific
+                        BenchmarkOperation: "OfficialMix",
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 1,
-                        NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,  
+                        NumberOfWarehouses: 3,
+                        NumberOfDistricts: 5,
+                        CustomersPerDistrict: 300,
+                        NumberOfItems: 1000,  
+                        Partitioning: "Warehouse",
                         Segments: 10,
-                        InitParallelism: 300
+                        InitParallelism: 300,
+                        InitLength: 1,
                     }
                 }
 
@@ -90,7 +96,6 @@
                 var makeseries = function (implementation) {
                     spec.scenarios.push({
                         Implementation: implementation,
-                        BenchmarkOperation: "OfficialMix",
                     });
                 };
 
