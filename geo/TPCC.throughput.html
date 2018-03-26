@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = false;
+                var cloud = true;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -35,11 +35,12 @@
                     prototype = {
                         //Throughput Specific
                         StartLoad: 0,
-                        MaxLoad: 1000,
+                        MaxLoad: 400,
                         RampDuration: 300,
                         HoldDuration: 0,
                         LatencyLimit: 30000,
-                        TraceFlags: "",
+                        TraceFlags: "l",
+                        OperationTraceSampling: 1000,
 
                        //TPCC-specific
                         BenchmarkOperation: "OfficialMix",
@@ -50,9 +51,9 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        Partitioning: "District",
-                        Segments: 50,
-                        InitParallelism: 300,
+                        Partitioning: "Warehouse",
+                        Segments: 10,
+                        InitParallelism: 500,
                         InitLength: 1,
                     };
                 } else {

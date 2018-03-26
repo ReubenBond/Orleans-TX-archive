@@ -173,6 +173,7 @@ namespace TPCC.Benchmarks
                     sw.Stop();
                     tracer?.Trace("NewOrder user abort exception");
                     context.RecordLatency(nameof(LatencyCategories.ok), (float)sw.Elapsed.TotalMilliseconds);
+                    context.RecordLatency(nameof(LatencyCategories.NewOrder), (float)sw.Elapsed.TotalMilliseconds);
                     context.RecordLatency(nameof(LatencyCategories.abortedOrder), (float)sw.Elapsed.TotalMilliseconds);
                 }
                 catch (Operations.CustomerList.NoSuchCustomerException)

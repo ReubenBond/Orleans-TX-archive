@@ -360,12 +360,7 @@ namespace GeoBenchmarks.Common.Templates
             foreach (var r in RateMetrics)
             {
                 results["num_" + r] = JToken.FromObject(ratesall[r][vectorlength - 1]);
-            }
-
-            // for quick glance, find max
-            foreach (var r in RateMetrics)
-            {
-                results["max_" + r] = JToken.FromObject(ratesall[r].Max());
+                results["max_" + r] = JToken.FromObject(ratesall[r].Select((x,i) => x - (i > 0 ? ratesall[r][i - 1] : 0)).Max());
             }
         }
 

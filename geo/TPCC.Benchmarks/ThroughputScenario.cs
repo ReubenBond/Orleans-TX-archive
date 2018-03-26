@@ -47,6 +47,13 @@ namespace TPCC.Benchmarks
 
         public enum RateCategories
         {
+            // types of transactions
+            NewOrder,
+            Payment,
+            OrderStatus,
+            Delivery,
+            StockLevel,
+
             // overall stats
             started,
             finished,
@@ -146,7 +153,7 @@ namespace TPCC.Benchmarks
                     {
                         requestLoopContext.Record(nameof(RateCategories.started));
                         rltracer?.Trace($"TPCC");
-                        var result = await dispatcher.SelectAndExecute(requestLoopContext);
+                        var result = await dispatcher.SelectAndExecute(requestLoopContext).WithCancellation(requestLoopContext.CancellationToken);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
 
@@ -157,6 +164,17 @@ namespace TPCC.Benchmarks
                             {
                                 rltracer?.Trace($"Transaction {result.TransactionType} finished in {time.TotalMilliseconds}, returning: \n {result.Message}");
                                 requestLoopContext.Record(nameof(RateCategories.finished));
+
+                                if (result.TransactionType is BenchmarkOperation.NewOrder)
+                                    requestLoopContext.Record(nameof(RateCategories.NewOrder));
+                                if (result.TransactionType is BenchmarkOperation.Payment)
+                                    requestLoopContext.Record(nameof(RateCategories.Payment));
+                                if (result.TransactionType is BenchmarkOperation.Delivery)
+                                    requestLoopContext.Record(nameof(RateCategories.Delivery));
+                                if (result.TransactionType is BenchmarkOperation.OrderStatus)
+                                    requestLoopContext.Record(nameof(RateCategories.OrderStatus));
+                                if (result.TransactionType is BenchmarkOperation.StockLevel)
+                                    requestLoopContext.Record(nameof(RateCategories.StockLevel));
                             }
                             // throw away requests that took too long
                             else
@@ -179,6 +197,7 @@ namespace TPCC.Benchmarks
                         rltracer?.Trace($"Transaction NewOrder aborted");
                         requestLoopContext.Record(nameof(RateCategories.abortedOrder));
                         requestLoopContext.Record(nameof(RateCategories.finished));
+                        requestLoopContext.Record(nameof(RateCategories.NewOrder));
                     }
                     catch (Operations.CustomerList.NoSuchCustomerException)
                     {

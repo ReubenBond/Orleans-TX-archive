@@ -66,16 +66,17 @@
                         Warmup: 2,
                         Cooldown: 2,
                         TraceFlags: "lOPa", //lOPa
+                        OperationTraceSampling: 1000,
 
                         // Tpcc specific
                         BenchmarkOperation: "OfficialMix",
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 3,
-                        NumberOfDistricts: 5,
-                        CustomersPerDistrict: 300,
-                        NumberOfItems: 1000,  
+                        NumberOfWarehouses: 1,
+                        NumberOfDistricts: 10,
+                        CustomersPerDistrict: 3000,
+                        NumberOfItems: 100000,  
                         Partitioning: "Warehouse",
                         Segments: 10,
                         InitParallelism: 300,
