@@ -13,7 +13,9 @@ namespace TPCC.Operations
         Object,
         Single,
         District,
-        Warehouse
+        Warehouse,
+        DistrictAndStock,
+        WarehouseAndStock
     }
 
     public static class PartitionModeSelector
@@ -39,14 +41,32 @@ namespace TPCC.Operations
                     return new Partitioner()
                     {
                         SegmentSize = parameters.NumberOfItems / parameters.Segments,
-                        PartitionByDistrict = false
+                        PartitionByDistrict = false,
+                        PartitionStock = false
                     };
 
                 case PartitionMode.District:
                     return new Partitioner()
                     {
                         SegmentSize = parameters.NumberOfItems / parameters.Segments,
-                        PartitionByDistrict = true
+                        PartitionByDistrict = true,
+                        PartitionStock = false
+                    };
+
+                case PartitionMode.WarehouseAndStock:
+                    return new Partitioner()
+                    {
+                        SegmentSize = parameters.NumberOfItems / parameters.Segments,
+                        PartitionByDistrict = false,
+                        PartitionStock = true
+                    };
+
+                case PartitionMode.DistrictAndStock:
+                    return new Partitioner()
+                    {
+                        SegmentSize = parameters.NumberOfItems / parameters.Segments,
+                        PartitionByDistrict = true,
+                        PartitionStock = true
                     };
 
             }

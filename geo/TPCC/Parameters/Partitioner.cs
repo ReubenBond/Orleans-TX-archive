@@ -15,6 +15,9 @@ namespace TPCC.Operations
 
         public bool PartitionByDistrict { get; set; }
 
+        public bool PartitionStock { get; set; }
+
+
         #region Initialization
 
         public string TargetPartition(Init op)
@@ -128,7 +131,7 @@ namespace TPCC.Operations
         }
         private string StockPartition(string warehouse, int item)
         {
-            return $"p{warehouse}-S{item / SegmentSize}";
+            return PartitionStock ? $"p{warehouse}-S{item / SegmentSize}" : WarehousePartition(warehouse);
         }
         private string DistrictPartition(string district)
         {
