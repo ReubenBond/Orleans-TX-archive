@@ -307,6 +307,7 @@ namespace TPCC.Benchmarks
                             WarehouseId = HomeWarehouseId,
                             DistrictId = districtId,
                             Threshold = threshold,
+                            NumSegments = parameters.Segments,
                             AvoidDeadlocks = parameters.AvoidDeadlocks
                         });
 

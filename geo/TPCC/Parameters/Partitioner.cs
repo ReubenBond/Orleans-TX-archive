@@ -68,7 +68,7 @@ namespace TPCC.Operations
         }
         public string TargetPartition(StockLevelPart2 op)
         {
-            return WarehousePartition(op.WarehouseId);
+            return StockPartition(op.WarehouseId, op.Segment);
         }
 
         #endregion
@@ -109,7 +109,7 @@ namespace TPCC.Operations
         }
         public string TargetPartition(Stock.StockOperation op)
         {
-            return WarehousePartition(Support.getWarehousePrefix(op.StockId));
+            return StockPartition(Support.getWarehousePrefix(op.StockId), Support.getItemNumberFromStockId(op.StockId));
         }
         public string TargetPartition(Warehouse.WarehouseOperation op)
         {
@@ -126,6 +126,10 @@ namespace TPCC.Operations
         {
             return $"p{warehouse}";
         }
+        private string StockPartition(string warehouse, int item)
+        {
+            return $"p{warehouse}-S{item / SegmentSize}";
+        }
         private string DistrictPartition(string district)
         {
             return PartitionByDistrict ? $"p{district}" : WarehousePartition(Support.getWarehousePrefix(district));
@@ -134,6 +138,8 @@ namespace TPCC.Operations
         {
             return $"p{item / SegmentSize}";
         }
+
+       
     }
 
 }

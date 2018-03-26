@@ -21,26 +21,38 @@ namespace TPCC.Operations
         public string DistrictId { get; set; }
         public int Threshold { get; set; }
 
+
+        public int NumSegments { get; set; }
         public bool AvoidDeadlocks { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Causal;
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
-        {
-            
+        {       
             var ItemIdListNoDuplicates = await context.Perform(new StockLevelPart1()
             {
                 DistrictId = DistrictId,
                 AvoidDeadlocks = AvoidDeadlocks
             });
 
-            return await context.Perform(new StockLevelPart2()
+            var tasks = new List<Task<int>>();
+            foreach (var s in 
+                ItemIdListNoDuplicates
+                .GroupBy(i => Support.getItemNumber(i) / NumSegments))
             {
-                WarehouseId = WarehouseId,
-                Threshold = Threshold,
-                ItemIdListNoDuplicates = ItemIdListNoDuplicates,
-                AvoidDeadlocks = AvoidDeadlocks
-            });
+                tasks.Add(context.Perform(new StockLevelPart2()
+                {
+                    WarehouseId = WarehouseId,
+                    Segment = s.Key,
+                    Threshold = Threshold,
+                    ItemIdListNoDuplicates = s.ToList(),
+                    AvoidDeadlocks = AvoidDeadlocks
+                }));
+            }
+            await Task.WhenAll(tasks);
+
+            return new Tuple<bool, string>(true, $"StockLevel succesful: items with low stock: {tasks.Sum(t => t.Result)}");
+
         }
     }
 
@@ -92,13 +104,14 @@ namespace TPCC.Operations
     }
 
     [Serializable, Immutable]
-    public class StockLevelPart2 : IComposedOperation<Tuple<bool, string>>
+    public class StockLevelPart2 : IComposedOperation<int>
     {
         // get, for the latest 20 orders of a given district, 
         // the stock level of the items involved in those orders,
         // return a list of the items with stock level slower than Threshold.
 
         public string WarehouseId { get; set; }
+        public int Segment { get; set; }
         public int Threshold { get; set; }
         public List<string> ItemIdListNoDuplicates { get; set; }
 
@@ -106,7 +119,7 @@ namespace TPCC.Operations
 
         public ExecutionMode RequiredMode => ExecutionMode.Causal;
 
-        public async Task<Tuple<bool, string>> Execute(IContext context)
+        public async Task<int> Execute(IContext context)
         {
             // get, for each item id, the current stock.
             var getStockTasks = new List<Task<int>>();
@@ -127,7 +140,7 @@ namespace TPCC.Operations
             foreach (Task<int> Task in getStockTasks)
                 if (Task.Result < Threshold)
                     LowStockCount++;
-            return new Tuple<bool, string>(true, $"StockLevel succesful: items with low stock: {LowStockCount}");
+            return LowStockCount;
         }
     }
 }
