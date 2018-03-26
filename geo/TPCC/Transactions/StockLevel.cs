@@ -51,7 +51,7 @@ namespace TPCC.Operations
             }
             await Task.WhenAll(tasks);
 
-            return new Tuple<bool, string>(true, $"StockLevel succesful: items with low stock: {tasks.Sum(t => t.Result)}");
+            return new Tuple<bool, string>(true, $"StockLevel successful: items with low stock: {tasks.Sum(t => t.Result)}");
 
         }
     }

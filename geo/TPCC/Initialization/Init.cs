@@ -191,10 +191,14 @@ namespace TPCC.Operations
                         InitialQueueContent = NewOrdersPerDistrictList.ToArray(),
                     }));
 
+                    var latestOrders = NewOrdersPerDistrictList.Count > Support.numberOfOrdersForStockLevel ?
+                        NewOrdersPerDistrictList.GetRange(NewOrdersPerDistrictList.Count - Support.numberOfOrdersForStockLevel, Support.numberOfOrdersForStockLevel)
+                        : NewOrdersPerDistrictList;
+
                     await DistrictCreationTasks.AddAsync(context.Perform(new Operations.DistrictOrderList.Create
                     {
                         DistrictOrderListId = Support.DistrictOrderList(districtId),
-                        InitialContents = NewOrdersPerDistrictList.ToArray(),
+                        InitialContents = latestOrders.ToArray(),
                     }));
 
                 }
