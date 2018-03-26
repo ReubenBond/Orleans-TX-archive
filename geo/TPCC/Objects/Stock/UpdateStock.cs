@@ -40,6 +40,13 @@ namespace TPCC.Operations.Stock
 
             int DistrictNumber = Convert.ToInt32(DistrictId[DistrictId.Length - 1].ToString());
 
+            newState.YTD = state.YTD + Quantity;
+            newState.OrderCount = state.OrderCount + 1;
+            if (Support.getWarehousePrefix(DistrictId) != Support.getWarehousePrefix(this.StockId))
+            {
+                newState.RemoteCount = state.RemoteCount + 1;
+            }
+
             return new UpdateStock.Response()
             {
                 StockData = state.StockData,

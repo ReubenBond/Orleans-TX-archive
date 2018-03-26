@@ -57,9 +57,14 @@ namespace TPCC.Operations.Order
                         OrderLine.Quantity = localrandom.Next(1, 10);
                 }
                 else
+                {
                     // 1% of the times, the orderline has to be supplied by a remote warehouse.
                     OrderLine.SupplyingWarehouseId = Support.getRandomWarehouseId(WarehouseId, NumberOfWarehouses, 1);
-
+                    if (OrderLine.SupplyingWarehouseId != WarehouseId)
+                    {
+                        isLocal = false;
+                    }
+                }
 
 
                 OrderLines.Add(OrderLine);

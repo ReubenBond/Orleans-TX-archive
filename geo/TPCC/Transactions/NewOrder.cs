@@ -85,7 +85,7 @@ namespace TPCC.Operations
                 var OrderLine = OrderLines[i];
                 StockUpdateTasks[i] = context.Perform(new Stock.UpdateStock()
                 {
-                    StockId = Support.createStockId(OrderLine.ItemId, WarehouseId),
+                    StockId = Support.createStockId(OrderLine.ItemId, OrderLine.SupplyingWarehouseId),
                     DistrictId = this.DistrictId,
                     Quantity = OrderLine.Quantity
                 });
@@ -96,7 +96,7 @@ namespace TPCC.Operations
 
             // start creating the order.
             double TotalOrderAmount = 0; // this will be the sum of the items price * quantity in an order line.
- 
+
             //create orderlines in the new order.
             for (int i = 0; i < OrderLines.Count; i++)
             {
@@ -189,33 +189,8 @@ namespace TPCC.Operations
             };
 
         }
-
-        private struct StockAndItemInfo 
-        {
-            public double ItemPrice;
-            public string DistrictInfo;
-        }
-
-        private async Task<StockAndItemInfo> UpdateStockAndItem(IContext context, OrderLine OL)
-        {
-
-            //2) stockInfo = { S_DATA, D_INFO} = Stock(I_ID).update_stock(I_ID, D_ID, OL_QTTY)    
-            var stockinfo = await context.Perform(new Stock.UpdateStock()
-            {
-                StockId = Support.createStockId(OL.ItemId, WarehouseId),
-                DistrictId = this.DistrictId,
-                Quantity = OL.Quantity
-            });
-
-            return new StockAndItemInfo()
-            {
-                ItemPrice = stockinfo.ItemPrice,
-                DistrictInfo = stockinfo.DistrictInfo
-            };
-
-        }
     }
-
+ 
     /// <summary>
     /// New order exceptions are thrown by the application when new orders are aborted, as specified by spec
     /// </summary>
