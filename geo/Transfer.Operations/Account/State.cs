@@ -25,12 +25,12 @@ namespace Transfer.Operations.Account
     /// Base class for all operations targeting accounts.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class AccountOperation : IStorageOperation<AccountState>
+    public abstract class AccountOperation : StorageOperation<AccountState>
     {
         /// <summary>
         /// Accounts are keyed by the account number
         /// </summary>
-        public string Key => AccountNumber.ToString();
+        public override string Key => AccountNumber.ToString();
 
 
         /// <summary>

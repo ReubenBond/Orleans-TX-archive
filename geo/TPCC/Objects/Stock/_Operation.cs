@@ -13,9 +13,9 @@ namespace TPCC.Operations.Stock
     /// Base class for all operations targeting stock entries.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class StockOperation : IStorageOperation<StockState>
+    public abstract class StockOperation : StorageOperation<StockState>
     {
-        public string Key => StockId;
+        public override string Key => StockId;
 
         public string StockId { get; set; }
     }

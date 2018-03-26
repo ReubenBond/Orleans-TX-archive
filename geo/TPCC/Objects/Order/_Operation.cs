@@ -11,12 +11,12 @@ namespace TPCC.Operations.Order
     /// Base class for all operations targeting orders.
     /// </summary>
     [Serializable]
-    public abstract class OrderOperation : IStorageOperation<OrderState>
+    public abstract class OrderOperation : StorageOperation<OrderState>
     {
         /// <summary>
         /// Orders are keyed by a globally unique order id
         /// </summary>
-        public string Key => OrderId;
+        public override string Key => OrderId;
 
         /// <summary>
         /// format: WNN-CNNNN-ONNNNN 

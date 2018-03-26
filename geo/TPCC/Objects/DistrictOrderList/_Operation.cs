@@ -12,12 +12,12 @@ namespace TPCC.Operations.DistrictOrderList
     /// Base class for all operations targeting order lists.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class DistrictOrderListOperation : IStorageOperation<OrderListState>
+    public abstract class DistrictOrderListOperation : StorageOperation<OrderListState>
     {
         /// <summary>
         /// Districts are keyed by the district order list id
         /// </summary>
-        public string Key => DistrictOrderListId;
+        public override string Key => DistrictOrderListId;
 
         /// <summary>
         /// format: WNN-DN-OL, 

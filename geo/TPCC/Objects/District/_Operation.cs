@@ -13,12 +13,12 @@ namespace TPCC.Operations.District
     /// Base class for all operations targeting districts.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class DistrictOperation : IStorageOperation<DistrictState>
+    public abstract class DistrictOperation : StorageOperation<DistrictState>
     {
         /// <summary>
         /// Districts are keyed by the district id
         /// </summary>
-        public string Key => DistrictId;
+        public override string Key => DistrictId;
 
         /// <summary>
         /// format WNN-DN,

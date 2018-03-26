@@ -17,6 +17,8 @@ namespace Operations
         /// The key used to locate the storage record
         /// </summary>
         string Key { get; }
+
+        bool CommutesWith(IStorageOperation op);
     }
 
     /// <summary>
@@ -25,4 +27,23 @@ namespace Operations
     public interface IStorageOperation<T> : IStorageOperation
     {      
     }
+
+
+    public abstract class StorageOperation<T> : IStorageOperation<T>
+    {
+        public abstract string Key { get; }
+
+        public virtual bool CommutesWith(IStorageOperation op)
+        {
+            if (op is IStorageOperation<T> x)
+            {
+                return Key != x.Key;
+            }
+            else
+            {
+                return true;
+            }
+        }
+    }
+   
 }

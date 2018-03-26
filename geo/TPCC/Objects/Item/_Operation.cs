@@ -12,12 +12,12 @@ namespace TPCC.Operations.Item
     /// Base class for all operations targeting item information.
     /// </summary>
     [Serializable]
-    public abstract class ItemOperation : IStorageOperation<ItemState>
+    public abstract class ItemOperation : StorageOperation<ItemState>
     {
         /// <summary>
         /// Items are keyed by an item id.
         /// </summary>
-        public string Key => ItemId;
+        public override string Key => ItemId;
 
         /// <summary>
         /// format: I00034

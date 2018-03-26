@@ -46,13 +46,6 @@ namespace TPCC.Benchmarks
         public int OperationTraceSampling { get; set; } = 1000;
 
         /// <summary>
-        /// the random seed for this scenario
-        /// if not explicitly specified, or specified as zero, it is filled
-        /// in automatically
-        /// </summary>
-        public int RandomSeed { get; set; }
-
-        /// <summary>
         /// Initializes the random seed to use for the scenario
         /// </summary>
         public void SetDefaultRandomSeed(TestCoordinates coordinates)

@@ -17,12 +17,12 @@ namespace TPCC.Operations.History
     /// Base class for all operations targeting Historys.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class HistoryOperation : IStorageOperation<HistoryState>
+    public abstract class HistoryOperation : StorageOperation<HistoryState>
     {
         /// <summary>
         /// History state is keyed by the history id
         /// </summary>
-        public string Key => HistoryId;
+        public override string Key => HistoryId;
 
         /// <summary>
         /// format WNN-DN-HNNNN (max of 3k Historys per district), 

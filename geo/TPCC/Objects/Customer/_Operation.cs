@@ -12,12 +12,12 @@ namespace TPCC.Operations.Customer
     /// Base class for all operations targeting customers.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class CustomerOperation : IStorageOperation<CustomerState>
+    public abstract class CustomerOperation : StorageOperation<CustomerState>
     {
         /// <summary>
         /// Customer states are keyed by a customer id that is globally unique
         /// </summary>
-        public string Key => CustomerId;
+        public override string Key => CustomerId;
 
         /// <summary>
         /// format WNN-DN-CNNNN (max of 3k customers per district), 

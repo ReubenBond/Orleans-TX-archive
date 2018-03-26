@@ -25,7 +25,7 @@ namespace Operations.Implementation
 
         public bool AreIndependent(IStorageOperation op1, IStorageOperation op2)
         {
-            return op1.Key != op2.Key;
+            return op1.CommutesWith(op2);
         }
 
         public static IOperationSemantics<PartitionState, IStorageOperation> Instance = new BucketSemantics();

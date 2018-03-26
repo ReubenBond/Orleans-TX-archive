@@ -13,15 +13,20 @@ namespace TPCC.Operations.Warehouse
     /// Base class for all operations targeting the warehouse
     /// </summary>
     [Serializable, Immutable]
-    public abstract class WarehouseOperation : IStorageOperation<WarehouseState>
+    public abstract class WarehouseOperation : StorageOperation<WarehouseState>, IStorageOperation<WarehouseState>
     {
         /// <summary>
         /// Warehouses are keyed by the warehouse id
         /// </summary>
-        public string Key => WarehouseId;
+        public override string Key => WarehouseId;
 
         // format WNN, e.g., warehouse 1's ID: W01
         public string WarehouseId { get; set; }
+
+        public override bool CommutesWith(IStorageOperation op)
+        {
+            return true; // all warehouse operations in TPCC commute
+        }
     }
 
 }

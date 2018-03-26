@@ -10,12 +10,12 @@ namespace TPCC.Operations.CustomerList
     /// Base class for all operations targeting customer lists.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class CustomerListOperation : IStorageOperation<CustomerListState>
+    public abstract class CustomerListOperation : StorageOperation<CustomerListState>
     {
         /// <summary>
         /// Customer lists are keyed by an id that includes warehouse, district, and last name
         /// </summary>
-        public string Key => CustomerListId;
+        public override string Key => CustomerListId;
 
         /// <summary>
         /// format WNN-DN-CL-XXX,

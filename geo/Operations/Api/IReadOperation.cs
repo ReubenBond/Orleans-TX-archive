@@ -13,7 +13,7 @@ namespace Operations
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TResult">The type of the return value.</typeparam>
-    public interface IReadOperation<TState, out TResult> : IStorageOperation<TState> where TState: class
+    public interface IReadOperation<TState, TResult> : IStorageOperation<TState> where TState: class
     {
         /// <summary>
         /// The definition of the read operation.
@@ -28,7 +28,7 @@ namespace Operations
     /// </summary>
     /// <typeparam name="TState">The type of the storage record.</typeparam>
     /// <typeparam name="TResult">The type of the return value.</typeparam>
-    public interface IReadValueOperation<TState, out TResult> : IStorageOperation<TState> where TState : struct
+    public interface IReadValueOperation<TState, TResult> : IStorageOperation<TState> where TState : struct
     {
         /// <summary>
         /// The definition of the read operation.

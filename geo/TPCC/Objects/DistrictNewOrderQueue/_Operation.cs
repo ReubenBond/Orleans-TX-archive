@@ -13,12 +13,12 @@ namespace TPCC.Operations.DistrictNewOrderQueue
     /// Base class for all operations targeting new-order-queues.
     /// </summary>
     [Serializable, Immutable]
-    public abstract class DistrictNewOrderQueueOperation : IStorageOperation<DistrictNewOrderQueueState>
+    public abstract class DistrictNewOrderQueueOperation : StorageOperation<DistrictNewOrderQueueState>
     {
         /// <summary>
         /// Districts are keyed by the district order queue id
         /// </summary>
-        public string Key => NewDistrictOrderQueueId;
+        public override string Key => NewDistrictOrderQueueId;
 
         /// <summary>
         /// format WNN-DN-NOQ, 
