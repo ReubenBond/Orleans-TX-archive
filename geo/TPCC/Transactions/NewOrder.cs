@@ -106,17 +106,8 @@ namespace TPCC.Operations
             }
             // Now we need the warehouse tax info, the district warehouse info and the customer's info to be added to the order.
             // so far, this is done at this stage to hold locks for the minimum possible time at the districts and warehouses.
-            // First, send request to get the next order Id from the district and update it (async).
-            var DistrictTaxAndOrderTask = context.Perform(new District.GetTaxAndGetSetNextOrderId()
-            {
-                DistrictId = DistrictId,
-            });
 
-            if (AvoidDeadlocks)
-                await DistrictTaxAndOrderTask;
-
-            // Second, send the request to get the tax information fom the warehouse (in parallel and after sending to the district
-            // as we expect the warehouse to be more contended.
+            // First, send the request to get the tax information fom the warehouse 
             Task<double> WarehouseTaxTask = context.Perform(new Warehouse.GetTaxValue()
             {
                 WarehouseId = WarehouseId
@@ -124,6 +115,15 @@ namespace TPCC.Operations
 
             if (AvoidDeadlocks)
                 await WarehouseTaxTask;
+
+            // Second, send request to get the next order Id from the district and update it (async).
+            var DistrictTaxAndOrderTask = context.Perform(new District.GetTaxAndGetSetNextOrderId()
+            {
+                DistrictId = DistrictId,
+            });
+
+            if (AvoidDeadlocks)
+                await DistrictTaxAndOrderTask;
 
             // await the result of the next order id, to update it at the customer.
             var DistrictTaxAndOrder = await DistrictTaxAndOrderTask;

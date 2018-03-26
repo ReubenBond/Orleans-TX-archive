@@ -25,6 +25,13 @@ namespace TPCC.Operations
 
         public async Task<Tuple<bool, string>> Execute(IContext context)
         {
+            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
+            {
+                WarehouseId = WarehouseId,
+                Amount = Amount
+            });
+            if (AvoidDeadlocks)
+                await GetWarehouseInfoTask;
 
             // get information from the district
             Task<Tuple<string, string, string, string, string, string>> GetDistrictInfoTask = context.Perform(new District.NewPayment()
@@ -34,15 +41,6 @@ namespace TPCC.Operations
             });
             if (AvoidDeadlocks)
                 await GetDistrictInfoTask;
-
-
-            Task<Tuple<string, string, string, string, string, string>> GetWarehouseInfoTask = context.Perform(new Warehouse.NewPayment()
-            {
-                WarehouseId = WarehouseId,
-                Amount = Amount
-            });
-            if (AvoidDeadlocks)
-                await GetWarehouseInfoTask;
 
             //update the customer's information with the payment info.
             // get the customer's information
