@@ -51,16 +51,16 @@
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        Partitioning: "District",
+                        Partitioning: "Warehouse",
                         Segments: 50,
-                        InitParallelism: 300,
-                        InitLength: 1,
+                        InitTaskParallelism: 500,
+                        InitWarehouseParallelism: 2,
                     }
                 } else {
                     prototype =
                     {
                         //latency scenario specific
-                        Robots: 5,
+                        Robots: 10,
                         Rate: 1,
                         Duration: 10,
                         Warmup: 2,
@@ -73,14 +73,14 @@
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 1,
-                        NumberOfDistricts: 10,
-                        CustomersPerDistrict: 3000,
-                        NumberOfItems: 100000,  
-                        Partitioning: "District",
+                        NumberOfWarehouses: 4,
+                        NumberOfDistricts: 3,
+                        CustomersPerDistrict: 30,
+                        NumberOfItems: 100,  
+                        Partitioning: "DistrictAndStock",
                         Segments: 10,
-                        InitParallelism: 300,
-                        InitLength: 1,
+                        InitTaskParallelism: 200,
+                        InitWarehouseParallelism: 2,
                     }
                 }
 

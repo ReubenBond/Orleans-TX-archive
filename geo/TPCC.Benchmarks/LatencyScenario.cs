@@ -93,7 +93,7 @@ namespace TPCC.Benchmarks
         protected override Task Prologue(IConductorContext context)
         {
             int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
-            int maxconcurrency = parameters.InitParallelism / NumRobots;
+            int maxconcurrency = parameters.InitTaskParallelism / NumRobots;
 
             context.Trace($"InitializeRobot: EstimatedVolume={volume} EstimatedSpan={volume / maxconcurrency}");
 

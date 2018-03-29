@@ -68,16 +68,11 @@ namespace TPCC.Operations
         public bool AvoidDeadlocks { get; set; }
 
         /// <summary>
-        /// How many warehouses to create per init operation
-        /// </summary>
-        public int InitLength { get; set; } = 1;
-
-        /// <summary>
         /// Max of concurrent operations during initialization
         /// </summary>
-        public int InitParallelism { get; set; } = 10;
+        public int InitTaskParallelism { get; set; } = 200;
 
-        /// <summary>
+         /// <summary>
         /// the random seed for this run
         /// </summary>
         public int RandomSeed { get; set; }

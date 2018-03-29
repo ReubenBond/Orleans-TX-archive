@@ -320,6 +320,10 @@ namespace Conductor.Webrole
                         {
                             // display the result
                             result_displayed = JsonConvert.SerializeObject(measurements, Formatting.Indented);
+                            if (result_displayed.Length > 1000)
+                            {
+                                result_displayed = $"(Large Result, {result_displayed.Length} characters)";
+                            }
 
                             // and then save it in a Azure blob, along with all relevant information
                             var report = new TestSummary()

@@ -102,7 +102,7 @@ namespace TPCC.Benchmarks
         protected override Task Prologue(IConductorContext context)
         {
             int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
-            int maxconcurrency = parameters.InitParallelism / NumRobots;
+            int maxconcurrency = parameters.InitTaskParallelism / NumRobots;
 
             context.Trace($"InitializeRobot: EstimatedVolume={volume} EstimatedSpan={volume / maxconcurrency}");
 
@@ -205,9 +205,9 @@ namespace TPCC.Benchmarks
                         requestLoopContext.Record(nameof(RateCategories.noSuchCustomer));
                         requestLoopContext.Record(nameof(RateCategories.finished));
                     }
-                    catch (OrleansBrokenTransactionLockException)
+                    catch (OrleansBrokenTransactionLockException e)
                     {
-                        tracer?.Trace("Broken Lock");
+                        tracer?.Trace($"Broken Lock {e.Message}");
                         requestLoopContext.Record(nameof(RateCategories.brokenlock));
                         requestLoopContext.Record(nameof(RateCategories.failed));
                     }

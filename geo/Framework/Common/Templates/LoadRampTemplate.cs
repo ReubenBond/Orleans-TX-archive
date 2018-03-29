@@ -501,7 +501,7 @@ namespace GeoBenchmarks.Common.Templates
             IRobot robot = (IRobot)context.State;
 
             var requestloops = new List<RequestLoopWrapper>(MaxLoad);
-            var robotscreated = 0.0;
+            var robotscreated = ((double) robotnumber) / NumRobots;
             var endticks = HoldDuration.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
             var cooldownticks = Cooldown.TotalMilliseconds / SamplingPeriod.TotalMilliseconds;
 

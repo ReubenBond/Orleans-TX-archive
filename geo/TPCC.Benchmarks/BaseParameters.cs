@@ -46,6 +46,12 @@ namespace TPCC.Benchmarks
         public int OperationTraceSampling { get; set; } = 1000;
 
         /// <summary>
+        /// Max of concurrent operations during initialization
+        /// </summary>
+        public int InitWarehouseParallelism { get; set; } = 5;
+
+
+        /// <summary>
         /// Initializes the random seed to use for the scenario
         /// </summary>
         public void SetDefaultRandomSeed(TestCoordinates coordinates)

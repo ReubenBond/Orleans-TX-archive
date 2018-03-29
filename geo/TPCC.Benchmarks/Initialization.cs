@@ -27,8 +27,8 @@ namespace TPCC.Benchmarks
                 if (parameters.InitializeDB)
                 {
                     int volume = parameters.NumberOfWarehouses * parameters.NumberOfDistricts * (parameters.NumberOfItems + 5 * parameters.CustomersPerDistrict);
-                    int maxconcurrency = parameters.InitParallelism / NumRobots;
-                    context.Trace($"InitializeRobot: " +
+                    int maxconcurrency = parameters.InitTaskParallelism / NumRobots;
+                    context.Trace($"InitializeRobot start: " +
                         $"Warehouses={parameters.NumberOfWarehouses} " +
                         $"Districts={parameters.NumberOfDistricts} " +
                         $"CustomersPerDistrict={parameters.CustomersPerDistrict} " +
@@ -38,61 +38,111 @@ namespace TPCC.Benchmarks
 
                     var stopwatch = new System.Diagnostics.Stopwatch();
                     stopwatch.Start();
+
                     int operations = 0;
 
-                    var operationsContext = Dispatcher.GetOperationsContext(parameters);
-                    var initparms = new Parameters()
+                    operations += await InitItems(context, parameters);
+
+                    var tasks = new List<Task<int>>();
+                    for (int i = 0; i < parameters.InitWarehouseParallelism; i++)
                     {
-                        NumberOfWarehouses = parameters.NumberOfWarehouses,
-                        NumberOfDistricts = parameters.NumberOfDistricts,
-                        CustomersPerDistrict = parameters.CustomersPerDistrict,
-                        NumberOfItems = parameters.NumberOfItems,
-                        AvoidDeadlocks = parameters.AvoidDeadlocks,
-                        InitParallelism = parameters.InitParallelism,
-                        IsDebugTest = parameters.IsDebugTest,
-                        RandomSeed = parameters.RandomSeed,
-                        Segments = parameters.Segments,
-                        Partitioning = parameters.Partitioning,
-                    }; ;
-
-                    operations += await operationsContext.Perform(new Init()
-                    {
-                        InitItems = true,
-                        Offset = 0,
-                        Length = 0,
-                        Parameters = initparms,
-                    });
-
-                    context.Trace($"InitializeRobot (items): Elapsed={stopwatch.ElapsedMilliseconds} Volume={operations}");
-
-                    for (int offset = 0; offset < parameters.NumberOfWarehouses; offset += parameters.InitLength)
-                    {
-                        operations += await operationsContext.Perform(new Init()
-                        {
-                            InitItems = false,
-                            Offset = offset,
-                            Length = Math.Min(parameters.NumberOfWarehouses - offset, parameters.InitLength),
-                            Parameters = new Parameters()
-                            {
-                                NumberOfWarehouses = parameters.NumberOfWarehouses,
-                                NumberOfDistricts = parameters.NumberOfDistricts,
-                                CustomersPerDistrict = parameters.CustomersPerDistrict,
-                                NumberOfItems = parameters.NumberOfItems,
-                                AvoidDeadlocks = parameters.AvoidDeadlocks,
-                                InitParallelism = parameters.InitParallelism,
-                                IsDebugTest = parameters.IsDebugTest,
-                                RandomSeed = parameters.RandomSeed,
-                                Segments = parameters.Segments,
-                                Partitioning = parameters.Partitioning,
-                            }
-                        });
-
-                        context.Trace($"InitializeRobot (offset={offset}): Elapsed={stopwatch.ElapsedMilliseconds} Volume={operations}");
+                        tasks.Add(InitWarehouses(context, parameters, i));
                     }
+
+                    await Task.WhenAll(tasks);
+
+                    operations += tasks.Sum(t => t.Result);
+
+                    stopwatch.Stop();
+                    context.Trace($"InitializeRobot done: Elapsed={stopwatch.ElapsedMilliseconds} Volume={operations}");
                 }
+
                 else
                     context.Trace($"InitializeRobot :{context.RobotNumber}: Initialization is disabled. Nothing to do here.");
             }
+        }
+
+        
+
+        public static async Task<int> InitItems(ITracingRobotContext context, BaseParameters parameters)
+        {
+            context.Trace($"InitializeRobot start items");
+
+            var stopwatch = new System.Diagnostics.Stopwatch();
+            stopwatch.Start();
+
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
+
+            var ops = await operationsContext.Perform(new Init()
+            {
+                InitItems = true,
+                Offset = 0,
+                Length = 0,
+                Parameters = new Parameters()
+                {
+                    NumberOfWarehouses = parameters.NumberOfWarehouses,
+                    NumberOfDistricts = parameters.NumberOfDistricts,
+                    CustomersPerDistrict = parameters.CustomersPerDistrict,
+                    NumberOfItems = parameters.NumberOfItems,
+                    AvoidDeadlocks = parameters.AvoidDeadlocks,
+                    InitTaskParallelism = parameters.InitTaskParallelism,
+                    IsDebugTest = parameters.IsDebugTest,
+                    RandomSeed = parameters.RandomSeed,
+                    Segments = parameters.Segments,
+                    Partitioning = parameters.Partitioning,
+                },
+            });
+
+            stopwatch.Stop();
+            context.Trace($"InitializeRobot done items: Elapsed={stopwatch.ElapsedMilliseconds} Volume={ops}");
+            return ops;
+        }
+
+        public static async Task<int> InitWarehouses(ITracingRobotContext context, BaseParameters parameters, int partition)
+        {
+            int operations = 0;
+            for (int i = 0; i < parameters.NumberOfWarehouses; i++)
+            {
+                if (i % parameters.InitWarehouseParallelism == partition)
+                {
+                    operations += await InitWarehouse(context, parameters, i);
+                }
+            }
+            return operations;
+        }
+
+        public static async Task<int> InitWarehouse(ITracingRobotContext context, BaseParameters parameters, int warehouse)
+        {
+            context.Trace($"InitializeRobot start warehouse {warehouse})");
+
+            var stopwatch = new System.Diagnostics.Stopwatch();
+            stopwatch.Start();
+
+            var operationsContext = Dispatcher.GetOperationsContext(parameters);
+
+            var ops = await operationsContext.Perform(new Init()
+            {
+                InitItems = false,
+                Offset = warehouse,
+                Length = 1,
+                Parameters = new Parameters()
+                {
+                    NumberOfWarehouses = parameters.NumberOfWarehouses,
+                    NumberOfDistricts = parameters.NumberOfDistricts,
+                    CustomersPerDistrict = parameters.CustomersPerDistrict,
+                    NumberOfItems = parameters.NumberOfItems,
+                    AvoidDeadlocks = parameters.AvoidDeadlocks,
+                    InitTaskParallelism = parameters.InitTaskParallelism,
+                    IsDebugTest = parameters.IsDebugTest,
+                    RandomSeed = parameters.RandomSeed,
+                    Segments = parameters.Segments,
+                    Partitioning = parameters.Partitioning,
+                }
+            });
+
+            stopwatch.Stop();
+            context.Trace($"InitializeRobot done warehouse {warehouse}): Elapsed={stopwatch.ElapsedMilliseconds} Volume={ops}");
+            return ops;
         }
     }
 }

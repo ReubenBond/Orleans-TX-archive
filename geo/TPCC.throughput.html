@@ -35,11 +35,11 @@
                     prototype = {
                         //Throughput Specific
                         StartLoad: 0,
-                        MaxLoad: 400,
-                        RampDuration: 300,
+                        MaxLoad: 1000,
+                        RampDuration: 500,
                         HoldDuration: 0,
                         LatencyLimit: 30000,
-                        TraceFlags: "l",
+                        TraceFlags: "ol",
                         OperationTraceSampling: 1000,
 
                        //TPCC-specific
@@ -47,14 +47,14 @@
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 10,
+                        NumberOfWarehouses: 100,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        Partitioning: "Warehouse",
-                        Segments: 10,
-                        InitParallelism: 500,
-                        InitLength: 1,
+                        Partitioning: "DistrictAndStock",
+                        Segments: 1000,
+                        InitTaskParallelism: 500,
+                        InitWarehouseParallelism: 4,
                     };
                 } else {
                     prototype = {
@@ -64,21 +64,21 @@
                         RampDuration: 60,
                         HoldDuration: 0,
                         LatencyLimit: 30000,
-                        TraceFlags: "",
+                        TraceFlags: "ol",
 
                         // Tpcc specific
                         BenchmarkOperation: "OfficialMix",
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 2,
-                        NumberOfDistricts: 4,
+                        NumberOfWarehouses: 3,
+                        NumberOfDistricts: 3,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        Partitioning: "Warehouse",
+                        Partitioning: "WarehouseAndStock",
                         Segments: 10,
-                        InitParallelism: 300,
-                        InitLength: 1,
+                        InitTaskParallelism: 100,
+                        InitWarehouseParallelism: 2,
                     };
                 }
 

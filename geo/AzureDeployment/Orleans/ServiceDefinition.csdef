@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ServiceDefinition name="Orleans" xmlns="http://schemas.microsoft.com/ServiceHosting/2008/10/ServiceDefinition" schemaVersion="2015-04.2.6">
   <!-- Orleans Front Ends generate the load. -->
-  <WorkerRole name="Orleans.Frontend" vmsize="Large">
+  <WorkerRole name="Orleans.Frontend" vmsize="Medium">
     <Runtime executionContext="elevated" />
     <Endpoints>
     </Endpoints>

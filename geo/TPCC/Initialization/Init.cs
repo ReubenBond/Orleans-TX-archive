@@ -43,7 +43,7 @@ namespace TPCC.Operations
                 $"CustomersPerDistrict={Parameters.CustomersPerDistrict} " +
                 $"Items={Parameters.NumberOfItems} " +
                 $"Debug={Parameters.IsDebugTest} " +
-                $"EstimatedVolume={volume} InitParallelism={Parameters.InitParallelism}");
+                $"EstimatedVolume={volume} InitParallelism={Parameters.InitTaskParallelism}");
 
             var stopwatch = new System.Diagnostics.Stopwatch();
             stopwatch.Start();
@@ -87,8 +87,8 @@ namespace TPCC.Operations
 
             var initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Parameters.Segments));
-            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
+            var subParallelism = Math.Max(1, Parameters.InitTaskParallelism / (Parameters.Segments));
+            var tasklist = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism / subParallelism);
 
 
             for (int segmentNumber = 0; segmentNumber < Parameters.Segments; segmentNumber++)
@@ -120,7 +120,7 @@ namespace TPCC.Operations
         /// <returns>total number of storage operations issued</returns>
         private async Task<int> CreateWarehouses(IContext context)
         {
-            var warehouseCreationTasks = new ThrottledTaskList<Task>(Parameters.InitParallelism);
+            var warehouseCreationTasks = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism);
 
            progress?.Trace($"InitializeRobot: creating {Parameters.NumberOfWarehouses} warehouses...");
            for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
@@ -152,7 +152,7 @@ namespace TPCC.Operations
         /// <returns>total number of storage operations issued</returns>
         public async Task<int> CreateDistricts(IContext context)
         {
-            var DistrictCreationTasks = new ThrottledTaskList<Task>(Parameters.InitParallelism);
+            var DistrictCreationTasks = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism);
 
             for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
@@ -223,8 +223,8 @@ namespace TPCC.Operations
 
             var initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.NumberOfDistricts));
-            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
+            var subParallelism = Math.Max(1, Parameters.InitTaskParallelism / (Length * Parameters.NumberOfDistricts));
+            var tasklist = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism / subParallelism);
 
             for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
@@ -267,8 +267,8 @@ namespace TPCC.Operations
 
             var initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.Segments));
-            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
+            var subParallelism = Math.Max(1, Parameters.InitTaskParallelism / (Length * Parameters.Segments));
+            var tasklist = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism / subParallelism);
 
             for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
@@ -307,8 +307,8 @@ namespace TPCC.Operations
             stopwatch.Start();
             int initialized = 0;
 
-            var subParallelism = Math.Max(1, Parameters.InitParallelism / (Length * Parameters.NumberOfDistricts));
-            var tasklist = new ThrottledTaskList<Task>(Parameters.InitParallelism / subParallelism);
+            var subParallelism = Math.Max(1, Parameters.InitTaskParallelism / (Length * Parameters.NumberOfDistricts));
+            var tasklist = new ThrottledTaskList<Task>(Parameters.InitTaskParallelism / subParallelism);
 
             for (int warehouseNumber = Offset; warehouseNumber < Offset + Length; warehouseNumber++)
             {
