@@ -45,8 +45,6 @@ namespace Orleans.EventSourcing.Transactions
                                    AccessCounter counter, TOperation operation, bool isRead,
                                    Task<TResult> task)
         {
-            bool rollbacksOccurred = false;
-
             // search active transactions
             if (Find(transactionId, operation, isRead, out var group, out var record))
             {
@@ -68,6 +66,8 @@ namespace Orleans.EventSourcing.Transactions
                         Record = record
                     });
 
+                    WakeUpWaiters(); // blocking this may have released a lock-exit
+
                     return task;
                 }
             }
@@ -77,12 +77,6 @@ namespace Orleans.EventSourcing.Transactions
                 if (counter.Reads + counter.Writes > 0)
                 {
                     throw new OrleansBrokenTransactionLockException(transactionId.ToString(), "when trying to re-enter lock");
-                }
-
-                // start or update the lock deadline
-                if (group == currentGroup)
-                {
-                    UpdateDeadline(currentGroup);
                 }
 
                 // create a new record for this transaction
@@ -118,6 +112,9 @@ namespace Orleans.EventSourcing.Transactions
             }
             else
             {
+                // start or update the lock deadline
+                UpdateDeadline(currentGroup);
+
                 // make sure we have a current cached state
                 if (cachedCurrentState == null)
                 {
@@ -132,11 +129,6 @@ namespace Orleans.EventSourcing.Transactions
                 // look at exception to avoid UnobservedException
                 var ignore = task.Exception;
             }        
-
-            if (rollbacksOccurred)
-            {
-                WakeUpWaiters();
-            }
 
             return task;
         }
@@ -355,6 +347,8 @@ namespace Orleans.EventSourcing.Transactions
                 if (currentGroup.UpgradeCandidates != null)
                 {
                     TryLockUpgrades();
+
+                    continue;
                 }
 
                 if (currentGroup.Count > 0)
@@ -454,7 +448,21 @@ namespace Orleans.EventSourcing.Transactions
 
                 if (group.Deadline > now)
                 {
-                    await Task.Delay(group.Deadline.Value - now);
+                    if (cachedMin == DateTime.MaxValue)
+                    {
+                        await Task.Delay(group.Deadline.Value - now);
+                    }
+                    else if (currentGroup.TryGetValue(cachedMinId, out var record)
+                             && record.Timestamp + LockTimeout < now)
+                    {
+                        Rollback(record.Id, "after lock timeout", true);
+
+                        WakeUpWaiters();
+                    }
+                    else
+                    {
+                        await Task.Delay(record.Timestamp + LockTimeout - now);
+                    }
 
                     continue;
                 }
@@ -506,6 +514,10 @@ namespace Orleans.EventSourcing.Transactions
                     || record.IsBlocked
                     || record.Timestamp != cachedMin)
                 {
+
+                    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
+                        logger.Verbose2($"{logIdentity} unblock-exit {cachedMinId}");
+
                     cachedMin = DateTime.MaxValue;
                     foreach (var kvp in currentGroup)
                     {
@@ -517,6 +529,9 @@ namespace Orleans.EventSourcing.Transactions
                             cachedMinId = kvp.Key;
                         }
                     }
+
+                    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
+                        logger.Verbose2($"{logIdentity} block-exit {cachedMinId} {cachedMin:o}");
                 }
 
                 // find released entries
@@ -611,9 +626,9 @@ namespace Orleans.EventSourcing.Transactions
                     if (logger.IsVerbose2)
                         logger.Verbose2($"{logIdentity} break-lock {indication} for transaction {kvp.Key}");
 
-                    NotifyOfAbort(kvp.Value, Status.BrokenLock);
-
                     CollectUpgradeCandidates(ref kvp.Value.Blocks, ref currentGroup.UpgradeCandidates);
+
+                    NotifyOfAbort(kvp.Value, Status.BrokenLock);
                 }
 
                 currentGroup.Clear();     
