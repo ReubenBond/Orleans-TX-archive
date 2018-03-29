@@ -24,7 +24,7 @@ namespace Orleans.EventSourcing.Transactions
         // the head is the group that contains the transactions currently inside the lock stage
         // the tail contains the transactions that are in the waiting stage
         private LockGroup currentGroup = null;
-        private const int maxGroupSize = 20; // for fairness, groups must have limited size
+        private const int maxGroupSize = 50; // for fairness, groups must have limited size
 
         // cache the last known minimum so we don't have to recompute it as much
         private DateTime cachedMin = DateTime.MaxValue;

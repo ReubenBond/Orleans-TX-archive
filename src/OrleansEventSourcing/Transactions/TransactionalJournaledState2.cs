@@ -51,13 +51,13 @@ namespace Orleans.EventSourcing.Transactions
         private TimeSpan DebuggerAllowance = TimeSpan.FromTicks(0);
 
         // max time the TM will wait for prepare phase to complete
-        private TimeSpan PrepareTimeout => TimeSpan.FromSeconds(20) + DebuggerAllowance;
+        private TimeSpan PrepareTimeout => TimeSpan.FromSeconds(25) + DebuggerAllowance;
 
         // max time a group can occupy the lock
-        private TimeSpan LockTimeout => TimeSpan.FromSeconds(8) + DebuggerAllowance;
+        private TimeSpan LockTimeout => TimeSpan.FromSeconds(18) + DebuggerAllowance;
 
         // max time a transaction will wait for the lock to become available
-        private TimeSpan LockAcquireTimeout => TimeSpan.FromSeconds(10) + DebuggerAllowance;
+        private TimeSpan LockAcquireTimeout => TimeSpan.FromSeconds(20) + DebuggerAllowance;
 
 
         private TimeSpan RemoteTransactionPingFrequency => TimeSpan.FromSeconds(60);
@@ -544,7 +544,7 @@ namespace Orleans.EventSourcing.Transactions
                 case CommitRole.RemoteCommit:
                     {
                         if (logger.IsVerbose2)
-                            logger.Verbose2($"{logIdentity} aborting RemoteCommitEntry {entry.Timestamp:o} status={status}");
+                            logger.Verbose2($"{logIdentity} aborting RemoteCommitEntry {entry.Id} status={status}");
 
                         if (entry.LastSent.HasValue)
                             return; // cannot abort anymore if we already sent prepare-ok message
@@ -561,7 +561,7 @@ namespace Orleans.EventSourcing.Transactions
                 case CommitRole.LocalCommit:
                     {
                         if (logger.IsVerbose2)
-                            logger.Verbose2($"{logIdentity} aborting LocalCommitEntry {entry.Timestamp:o} status={status}");
+                            logger.Verbose2($"{logIdentity} aborting LocalCommitEntry {entry.Id} status={status}");
 
                         // reply to transaction agent
                         entry.PromiseForTA.TrySetException(new OrleansTransactionCommitException(status));
@@ -583,7 +583,7 @@ namespace Orleans.EventSourcing.Transactions
                 case CommitRole.ReadOnly:
                     {
                         if (logger.IsVerbose2)
-                            logger.Verbose2($"{logIdentity} aborting ReadEntry {entry.Timestamp:o} status={status}");
+                            logger.Verbose2($"{logIdentity} aborting ReadEntry {entry.Id} status={status}");
 
                         // reply to transaction agent
                         entry.PromiseForTA.TrySetException(new OrleansTransactionCommitException(status));
