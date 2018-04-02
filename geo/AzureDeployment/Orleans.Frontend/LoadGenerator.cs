@@ -21,8 +21,8 @@ namespace Orleans.FrontEnd
         {
             this.lgid = lgid;
 
-            var procs = Environment.ProcessorCount;
-            ThreadPool.SetMaxThreads(procs * 2, procs * 2);
+            //var procs = Environment.ProcessorCount;
+            //ThreadPool.SetMaxThreads(procs * 2, procs * 2);
         }
         private string lgid;
 

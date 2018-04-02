@@ -87,7 +87,7 @@ namespace Orleans.Azure.Silos
             var localstorageaccount = Config.GetLocalStorageConnectionString();
             config.Globals.DataConnectionString = localstorageaccount;
 
-            config.Globals.ResponseTimeout = TimeSpan.FromMinutes(100);
+            config.Globals.ResponseTimeout = RuntimeConfiguration.Instance.ResponseTimeout;
 
             // configure multi-cluster network
             config.Globals.ClusterId = clusterid;
@@ -99,7 +99,6 @@ namespace Orleans.Azure.Silos
                     ConnectionString = kvp.Value
                 });
             config.Globals.GossipChannels = gossipchannels.ToList();
-                        config.Globals.ResponseTimeout = TimeSpan.FromMinutes(100);
 
             // configure storage providers
             config.AddMemoryStorageProvider("MemoryStore", 100);

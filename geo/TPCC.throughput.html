@@ -26,7 +26,7 @@
             function makescenarioall() {
 
                 // Determine if we are in the cloud or not.
-                var cloud = true;
+                var cloud = false;
 
                 // Generate appropriate prototype;
                 var prototype = {};
@@ -35,36 +35,36 @@
                     prototype = {
                         //Throughput Specific
                         StartLoad: 0,
-                        MaxLoad: 1000,
-                        RampDuration: 500,
+                        MaxLoad: 1200,
+                        RampDuration: 600,
                         HoldDuration: 0,
                         LatencyLimit: 30000,
                         TraceFlags: "ol",
                         OperationTraceSampling: 1000,
 
-                       //TPCC-specific
+                        //TPCC-specific
                         BenchmarkOperation: "OfficialMix",
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 100,
+                        NumberOfWarehouses: 10,
                         NumberOfDistricts: 10,
                         CustomersPerDistrict: 3000,
                         NumberOfItems: 100000,
-                        Partitioning: "DistrictAndStock",
-                        Segments: 1000,
-                        InitTaskParallelism: 500,
-                        InitWarehouseParallelism: 4,
+                        Partitioning: "WarehouseAndStock",
+                        Segments: 10,
+                        InitTaskParallelism: 300,
+                        InitWarehouseParallelism: 1,
                     };
                 } else {
                     prototype = {
                         //Throughput Specific
                         StartLoad: 0,
-                        MaxLoad: 10,
-                        RampDuration: 60,
-                        HoldDuration: 0,
+                        MaxLoad: 40,
+                        RampDuration: 40,
+                        HoldDuration: 40,
                         LatencyLimit: 30000,
-                        TraceFlags: "ol",
+                        TraceFlags: "Oapl",
 
                         // Tpcc specific
                         BenchmarkOperation: "OfficialMix",

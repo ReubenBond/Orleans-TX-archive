@@ -78,7 +78,7 @@ namespace Orleans.Frontend
                     GatewayProvider = ClientConfiguration.GatewayProviderType.AzureTable,
                     DeploymentId = RoleEnvironment.DeploymentId,
                     DataConnectionString = Config.GetLocalStorageConnectionString(),
-                    ResponseTimeout = TimeSpan.FromMinutes(100)
+                    ResponseTimeout = RuntimeConfiguration.Instance.ResponseTimeout
                 };
 
 #if OnGeoBranch

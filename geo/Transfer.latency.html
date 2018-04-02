@@ -92,9 +92,9 @@
                 //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
                 //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
 
-                //makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
+                makeseries("new-tm", "SetBalance", "TransactionalJournaledState", "Serializable");
                 makeseries("new-tm", "Transfer", "TransactionalJournaledState", "Serializable");
-                //makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Causal");
+                makeseries("new-tm", "ParallelTransfer", "TransactionalJournaledState", "Causal");
 
                 //makeseries("new-tm", "ParallelTransfer", "TransactionalState", "Serializable");
 

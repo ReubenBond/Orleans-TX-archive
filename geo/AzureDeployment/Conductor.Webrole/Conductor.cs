@@ -320,7 +320,7 @@ namespace Conductor.Webrole
                         {
                             // display the result
                             result_displayed = JsonConvert.SerializeObject(measurements, Formatting.Indented);
-                            if (result_displayed.Length > 1000)
+                            if (result_displayed.Length > 20000)
                             {
                                 result_displayed = $"(Large Result, {result_displayed.Length} characters)";
                             }
