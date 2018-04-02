@@ -1,5 +1,6 @@
 ﻿using GeoBenchmarks.Common;
 using Operations;
+using Operations.Implementation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,6 +77,8 @@ namespace TPCC.Benchmarks
             public bool Successful;
             public string Message;
             public BenchmarkOperation TransactionType;
+            public int StorageOperations;
+            public int ComposedOperations;
         }
 
         public async Task<Response> SelectAndExecute(ITracingRobotContext context)
@@ -84,7 +87,13 @@ namespace TPCC.Benchmarks
             {
                 BenchmarkOperation TransactionType = getTPCCTransaction();
 
-                return await Execute(context, TransactionType);
+                operationsClientContext.ResetCounters();
+
+                var result =  await Execute(context, TransactionType);
+
+                operationsClientContext.GetCounters(out result.StorageOperations, out result.ComposedOperations);
+
+                return result;
             }
             catch (Exception e)
             {

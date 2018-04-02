@@ -67,6 +67,10 @@ namespace TPCC.Benchmarks
             noOrderToDeliver,
             noSuchCustomer,
 
+            // operation counts
+            storageOperation,
+            composedOperation,
+
             // transaction failures
             deadlinetimeout,
             requesttimeout,
@@ -156,6 +160,9 @@ namespace TPCC.Benchmarks
                         var result = await dispatcher.SelectAndExecute(requestLoopContext).WithCancellation(requestLoopContext.CancellationToken);
                         time = stopwatch.Elapsed;
                         stopwatch.Stop();
+
+                        requestLoopContext.Record(nameof(RateCategories.storageOperation), result.StorageOperations);
+                        requestLoopContext.Record(nameof(RateCategories.composedOperation), result.ComposedOperations);
 
                         // finished if returned within time bounds bounds
                         if (result.Successful)

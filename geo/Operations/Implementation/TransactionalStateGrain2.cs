@@ -37,17 +37,17 @@ namespace Operations.Implementation
             return Task.CompletedTask;
         }
 
-        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.CausalComposition(op, settings);
         }
 
-        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.AtomicComposition(op, settings);
         }
 
-        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.SerializableComposition(op, settings);
         }

@@ -34,25 +34,25 @@ namespace Operations.Implementation
             return clock.Elapsed.TotalMilliseconds;
         }
 
-        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Causal, op, settings) : Perform(ExecutionMode.Causal, op, settings);
         }
 
-        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Atomic, op, settings) : Perform(ExecutionMode.Atomic, op, settings);
         }
 
-        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return (logger.IsVerbose2 || settings.TraceContext != null)
                 ? PerformLogged(ExecutionMode.Serializable, op, settings) : Perform(ExecutionMode.Serializable, op, settings);
         }
 
-        public Task<TResult> Perform<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
+        public async Task<Result<TResult>> Perform<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
         {
             var context = new Context()
             {
@@ -65,12 +65,19 @@ namespace Operations.Implementation
                 Settings = settings
             };
 
-            return op.Execute(context);
+            var result = await op.Execute(context);
+
+            return new Result<TResult>()
+            {
+                Value = result,
+                StorageOperationsCount = context.StorageOperationsCount,
+                ComposedOperationsCount = context.ComposedOperationsCount
+            };
         }
 
-        public async Task<TResult> PerformLogged<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
+        public async Task<Result<TResult>> PerformLogged<TResult>(ExecutionMode mode, IComposedOperation<TResult> op, Settings settings)
         {
-            logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} Start {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} {id} Composed-{mode} Start {op.GetType().Name}");
             double starttime = ReadClock();
 
             try
@@ -90,14 +97,19 @@ namespace Operations.Implementation
                 var result = await op.Execute(context);
 
                 var endtime = ReadClock();
-                logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
+                logger.Verbose($"{settings.TraceContext} {id} Composed-{mode} End {op.GetType().Name} elapsed={endtime - starttime:f2}");
 
-                return result;
+                return new Result<TResult>()
+                {
+                    Value = result,
+                    StorageOperationsCount = context.StorageOperationsCount,
+                    ComposedOperationsCount = context.ComposedOperationsCount
+                };
             }
             catch (Exception e)
             {
                 var endtime = ReadClock();
-                logger.Verbose($"{settings.TraceContext} Composed-{mode} {id} End {op.GetType().Name} ! Exception {e.GetType().Name} elapsed={endtime - starttime:f2}");
+                logger.Verbose($"{settings.TraceContext} {id} Composed-{mode} End {op.GetType().Name} ! Exception {e.GetType().Name} elapsed={endtime - starttime:f2}");
 
                 throw;
             }
@@ -105,7 +117,7 @@ namespace Operations.Implementation
 
         public void Trace(Context context, string info)
         {
-            logger.Info($"{context.Settings.TraceContext} Composed-{context.CurrentMode} {id} {info}");
+            logger.Info($"{context.Settings.TraceContext} {id} Composed-{context.CurrentMode} {info}");
         }
     }
 }

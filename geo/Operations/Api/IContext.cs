@@ -61,6 +61,10 @@ namespace Operations
         /// <returns></returns>
         Task Enqueue(string queueName, IOperation operation);
 
+        void ResetCounters();
+
+        void GetCounters(out int storageOperationsCount, out int composedOperationsCount);
+       
 
         #region settings
 

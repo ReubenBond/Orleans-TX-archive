@@ -37,21 +37,22 @@ namespace Operations.Implementation
 
         public override Task OnActivateAsync()
         {
+            store.logIdentity = this.GetPrimaryKeyString();
             coordinator = new Coordinator(logger, this.GetPrimaryKeyString(), GrainFactory, this);
             return Task.CompletedTask;
         }
 
-        public Task<TResult> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> CausalComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.CausalComposition(op, settings);
         }
 
-        public Task<TResult> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> AtomicComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.AtomicComposition(op, settings);
         }
 
-        public Task<TResult> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
+        public Task<Result<TResult>> SerializableComposition<TResult>(IComposedOperation<TResult> op, Settings settings)
         {
             return coordinator.SerializableComposition(op, settings);
         }
@@ -69,7 +70,7 @@ namespace Operations.Implementation
         }
         private async Task<TResult> ReadAndLog<TState, TResult>(IReadOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
-            logger.Verbose($"{settings.TraceContext} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformRead<TResult>(op);
 
@@ -91,7 +92,7 @@ namespace Operations.Implementation
 
         private async Task<TResult> UpdateAndLog<TState, TResult>(IUpdateOperation<TState, TResult> op, Settings settings) where TState : class, new()
         {
-            logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformUpdate<TResult>(op);
 
@@ -103,7 +104,7 @@ namespace Operations.Implementation
         public Task Update<TState>(IUpdateOperation<TState> op, Settings settings) where TState : class, new()
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformUpdate(op);
         }
@@ -121,7 +122,7 @@ namespace Operations.Implementation
         }
         private async Task<TResult> ReadAndLog<TState, TResult>(IReadValueOperation<TState, TResult> op, Settings settings) where TState : struct
         {
-            logger.Verbose($"{settings.TraceContext} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxRead   tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformRead<TResult>(op);
 
@@ -143,7 +144,7 @@ namespace Operations.Implementation
 
         private async Task<TResult> UpdateAndLog<TState, TResult>(IUpdateValueOperation<TState, TResult> op, Settings settings) where TState : struct
         {
-            logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+            logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             var result = await store.PerformUpdate<TResult>(op);
 
@@ -155,7 +156,7 @@ namespace Operations.Implementation
         public Task UpdateValue<TState>(IUpdateValueOperation<TState> op, Settings settings) where TState : struct
         {
             if (logger.IsVerbose2 || settings.TraceContext != null)
-                logger.Verbose($"{settings.TraceContext} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
+                logger.Verbose($"{settings.TraceContext} {store.logIdentity} TxUpdate tx={store.CurrentTransactionId} {op.TargetName(settings)} {op.GetType().Name}");
 
             return store.PerformUpdate(op);
         }
