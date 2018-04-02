@@ -22,7 +22,7 @@ namespace TPCC.Operations
 
         public string TargetPartition(Init op)
         {
-            return InitPartition();
+            return InitPartition(op.Offset);
         }
         public string TargetPartition(InitCustomers op)
         {
@@ -71,7 +71,7 @@ namespace TPCC.Operations
         }
         public string TargetPartition(StockLevelPart2 op)
         {
-            return StockPartition(op.WarehouseId, op.Segment);
+            return StockPartition(op.WarehouseId, op.Segment * SegmentSize);
         }
 
         #endregion
@@ -121,9 +121,9 @@ namespace TPCC.Operations
 
         #endregion
 
-        private string InitPartition()
+        private string InitPartition(int offset)
         {
-            return $"pI";
+            return $"pI{offset}";
         }
         private string WarehousePartition(string warehouse)
         {
