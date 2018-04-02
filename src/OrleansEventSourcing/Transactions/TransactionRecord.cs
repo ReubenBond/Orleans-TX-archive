@@ -29,6 +29,7 @@ namespace Orleans.EventSourcing.Transactions
         public IEnumerable<TOperation> Reads => this; // inherited to save an object allocation
         public IEnumerable<TOperation> Writes => Events ?? Enumerable.Empty<TOperation>();
 
+
         public int NumberReads => this.Count;
         public int NumberWrites => Events == null ? 0 : Events.Count;
 
@@ -79,6 +80,13 @@ namespace Orleans.EventSourcing.Transactions
         public DateTime? LastSent;                     
         public bool PrepareIsPersisted;
         public TaskCompletionSource<Status> ConfirmationResponsePromise;
+
+        public int DepCount = NotYetInCommitStage; // either a dependency count, or a code indicating stage
+        public const int InBatch = -1;
+        public const int Done = -2;
+        public const int NotYetInCommitStage = -3;
+        public List<TransactionRecord<TOperation>> Deps;
+
 
         public bool ReadyToBatch
         {

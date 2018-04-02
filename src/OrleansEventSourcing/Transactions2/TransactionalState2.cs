@@ -79,7 +79,7 @@ namespace Orleans.EventSourcing.Transactions
                 return _confirmationTasks;
             }
         }
- 
+
         private Status problemFlag;
         private int failCounter;
 
@@ -152,6 +152,7 @@ namespace Orleans.EventSourcing.Transactions
         {
             Configure(new TransactionalStateConfiguration(facetConfiguration));
         }
+
 
 
         #region commit queue operations
@@ -356,7 +357,7 @@ namespace Orleans.EventSourcing.Transactions
                             storageBatch.Prepare(entry.SequenceNumber, entry.TransactionId, entry.Timestamp, entry.TransactionManager, entry.State);
                             storageBatch.Commit(entry.TransactionId, entry.Timestamp, entry.WriteParticipants);
                             storageBatch.Confirm(entry.SequenceNumber);
-                           
+
                             // after store, send response back to TA
                             storageBatch.FollowUpAction(() =>
                             {
@@ -535,7 +536,7 @@ namespace Orleans.EventSourcing.Transactions
         #region user operations
 
         /// <inheritdoc/>
-        public Task<TResult> PerformUpdate<TResult>(Func<TState,TResult> operation)
+        public Task<TResult> PerformUpdate<TResult>(Func<TState, TResult> operation)
         {
             if (operation == null) throw new ArgumentNullException(nameof(operation));
             return PerformUpdate<TResult>(operation, null);
@@ -549,7 +550,7 @@ namespace Orleans.EventSourcing.Transactions
         }
 
         // to avoid code duplication, we call this with exactly one of update1, update2 non-null
-        private Task<TResult> PerformUpdate<TResult>(Func<TState,TResult> update1, Action<TState> update2)
+        private Task<TResult> PerformUpdate<TResult>(Func<TState, TResult> update1, Action<TState> update2)
         {
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
@@ -598,10 +599,10 @@ namespace Orleans.EventSourcing.Transactions
                     if (info.TMCandidate != thisParticipant)
                     {
                         int batchsize = CountBatchableOperationsAtTopOfCommitQueue();
-                        if (info.TMCandidate == null || batchsize > info.TMBatchSize)
+                        if (info.TMCandidate == null || batchsize > info.TMNumPreds)
                         {
                             info.TMCandidate = thisParticipant;
-                            info.TMBatchSize = batchsize;
+                            info.TMNumPreds = batchsize;
                         }
                     }
 
@@ -628,13 +629,13 @@ namespace Orleans.EventSourcing.Transactions
             ));
         }
 
-              
+
         public string CurrentTransactionId => ((TransactionInfo2)TransactionContext.GetTransactionInfo()).Id;
 
         /// <summary>
         /// Read the current state.
         /// </summary>
-        public Task<TResult> PerformRead<TResult>(Func<TState,TResult> operation)
+        public Task<TResult> PerformRead<TResult>(Func<TState, TResult> operation)
         {
             var info = (TransactionInfo2)TransactionContext.GetTransactionInfo();
 
@@ -1123,7 +1124,7 @@ namespace Orleans.EventSourcing.Transactions
                 });
             }
         }
-    
+
         private Task ConfirmationWork()
         {
             logger.Verbose2($"{logIdentity} /ConfirmationWork");
@@ -1131,7 +1132,7 @@ namespace Orleans.EventSourcing.Transactions
             var sendlist = confirmationTasks.Where(r => !r.Value.LastConfirmationAttempt.HasValue
               || r.Value.LastConfirmationAttempt + ConfirmationRetryDelay < DateTime.UtcNow).ToList();
 
-            foreach(var kvp in sendlist)
+            foreach (var kvp in sendlist)
             {
                 ConfirmationTask(kvp.Value).Ignore();
             }
@@ -1144,7 +1145,7 @@ namespace Orleans.EventSourcing.Transactions
         private async Task ConfirmationTask(TransactionRecord2<TState> record)
         {
             try
-            {            
+            {
                 var tasks = new List<Task>();
 
                 var request = new ConfirmRequest()
@@ -1177,7 +1178,7 @@ namespace Orleans.EventSourcing.Transactions
                 // if pinged or reloaded from storage, we'll try again.
                 logger.Warn(333, $"{logIdentity} Could not notify/collect:", e);
             }
-         }
+        }
 
         #endregion
 
@@ -1258,7 +1259,7 @@ namespace Orleans.EventSourcing.Transactions
             throw new NotImplementedException();
         }
 
-       #endregion
+        #endregion
     }
 
 

@@ -27,8 +27,8 @@ namespace Orleans.EventSourcing.Transactions
         private const int maxGroupSize = 50; // for fairness, groups must have limited size
 
         // cache the last known minimum so we don't have to recompute it as much
-        private DateTime cachedMin = DateTime.MaxValue;
-        private Guid cachedMinId;
+        //private DateTime cachedMin = DateTime.MaxValue;
+        //private Guid cachedMinId;
 
         // group of non-conflicting transactions collectively acquiring/releasing the lock
         private class LockGroup : Dictionary<Guid, TransactionRecord<TOperation>>
@@ -448,21 +448,21 @@ namespace Orleans.EventSourcing.Transactions
 
                 if (group.Deadline > now)
                 {
-                    if (cachedMin == DateTime.MaxValue)
-                    {
+                    //if (cachedMin == DateTime.MaxValue)
+                    //{
                         await Task.Delay(group.Deadline.Value - now);
-                    }
-                    else if (currentGroup.TryGetValue(cachedMinId, out var record)
-                             && record.Timestamp + LockTimeout < now)
-                    {
-                        Rollback(record.Id, "after lock timeout", true);
-
-                        WakeUpWaiters();
-                    }
-                    else
-                    {
-                        await Task.Delay(record.Timestamp + LockTimeout - now);
-                    }
+                    //}
+                    //else if (currentGroup.TryGetValue(cachedMinId, out var record)
+                    //         && record.Timestamp + LockTimeout < now)
+                    //{
+                    //    Rollback(record.Id, "after lock timeout", true);
+                    //
+                    //    WakeUpWaiters();
+                    //}
+                    //else
+                    //{
+                    //    await Task.Delay(record.Timestamp + LockTimeout - now);
+                    //}
 
                     continue;
                 }
@@ -508,45 +508,45 @@ namespace Orleans.EventSourcing.Transactions
             else
             {
                 // find the current minimum, if we don't have a valid cache of it
-                if (cachedMin == DateTime.MaxValue
-                    || !currentGroup.TryGetValue(cachedMinId, out var record)
-                    || record.Role != CommitRole.NotYetDetermined
-                    || record.IsBlocked
-                    || record.Timestamp != cachedMin)
-                {
+                //if (cachedMin == DateTime.MaxValue
+                //    || !currentGroup.TryGetValue(cachedMinId, out var record)
+                 //   || record.Role != CommitRole.NotYetDetermined
+                 //   || record.IsBlocked
+                 //   || record.Timestamp != cachedMin)
+                //{
 
-                    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
-                        logger.Verbose2($"{logIdentity} unblock-exit {cachedMinId}");
+                //    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
+                //        logger.Verbose2($"{logIdentity} unblock-exit {cachedMinId}");
 
-                    cachedMin = DateTime.MaxValue;
-                    foreach (var kvp in currentGroup)
-                    {
-                        if (kvp.Value.Role == CommitRole.NotYetDetermined  // has not received commit from TA
-                           && !kvp.Value.IsBlocked // blocked ops will always have commit timestamp larger than now
-                           && cachedMin > kvp.Value.Timestamp)
-                        {
-                            cachedMin = kvp.Value.Timestamp;
-                            cachedMinId = kvp.Key;
-                        }
-                    }
+                //    cachedMin = DateTime.MaxValue;
+                //    foreach (var kvp in currentGroup)
+                //    {
+                //        if (kvp.Value.Role == CommitRole.NotYetDetermined  // has not received commit from TA
+                //           && !kvp.Value.IsBlocked // blocked ops will always have commit timestamp larger than now
+                //           && cachedMin > kvp.Value.Timestamp)
+                //        {
+                //            cachedMin = kvp.Value.Timestamp;
+                //            cachedMinId = kvp.Key;
+                //        }
+                //    }
 
-                    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
-                        logger.Verbose2($"{logIdentity} block-exit {cachedMinId} {cachedMin:o}");
-                }
+                //    if (logger.IsVerbose2 && cachedMin != DateTime.MaxValue)
+                //        logger.Verbose2($"{logIdentity} block-exit {cachedMinId} {cachedMin:o}");
+                //}
 
                 // find released entries
                 foreach (var kvp in currentGroup)
                 {
                     if (kvp.Value.Role != CommitRole.NotYetDetermined) // ready to commit
                     {
-                        if (kvp.Value.Timestamp < cachedMin)
-                        {
+                        //if (kvp.Value.Timestamp < cachedMin)
+                        //{
                             if (multiple == null)
                             {
                                 multiple = new List<TransactionRecord<TOperation>>();
                             }
                             multiple.Add(kvp.Value);
-                        }
+                        //}
                     }
                 }
 
@@ -603,7 +603,6 @@ namespace Orleans.EventSourcing.Transactions
         }
         private void AddBlockedUpgrade(TransactionRecord<TOperation> conflict, TransactionRecord<TOperation>.LockUpgrade upgrade)
         {
-            List<TransactionRecord<TOperation>.LockUpgrade> list;
             if (conflict.Blocks == null)  
             {
                conflict.Blocks = new List<TransactionRecord<TOperation>.LockUpgrade>();

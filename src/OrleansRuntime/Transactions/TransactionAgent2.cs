@@ -142,7 +142,7 @@ namespace Orleans.Transactions
 
         private async Task CommitReadWriteTransaction(TransactionInfo2 transactionInfo, List<ITransactionalResource> writeParticipants)
         {
-            var tm = selectTMByBatchSize ? transactionInfo.TMCandidate : writeParticipants[0];
+            var tm = selectTMByBatchSize ? transactionInfo.TMCandidate : writeParticipants[writeParticipants.Count-1];
             var participants = transactionInfo.Participants;
 
             Task tmPrepareAndCommitTask = null;

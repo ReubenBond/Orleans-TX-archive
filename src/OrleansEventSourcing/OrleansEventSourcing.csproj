@@ -77,6 +77,7 @@
     <Compile Include="Transactions2\ITransactionalState2.cs" />
     <Compile Include="Transactions2\ITransactionalStateStorage.cs" />
     <Compile Include="Transactions2\StorageBatch.cs" />
+    <Compile Include="Transactions\NewCommitQueue.cs" />
     <Compile Include="Transactions\TransactionalJournaledState2.cs" />
     <Compile Include="Transactions\TransactionalJournaledStateAttribute.cs" />
     <Compile Include="Transactions\ITransactionalJournaledState.cs" />

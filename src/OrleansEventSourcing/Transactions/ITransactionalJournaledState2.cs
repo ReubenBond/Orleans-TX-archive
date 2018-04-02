@@ -41,6 +41,8 @@ namespace Orleans.EventSourcing.Transactions
         /// </summary>
         IOperationSemantics<TState,TOperation> OperationSemantics { get; set; }
 
+        string logIdentity { get; set; }
+
 
         /// <summary>
         /// An identifier of the current transaction. Can be used for tracing and debugging.

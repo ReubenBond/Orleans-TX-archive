@@ -23,7 +23,7 @@ namespace Orleans.Transactions
             TimeStamp = timeStamp;
             Priority = priority;
             TMCandidate = null;
-            TMBatchSize = 0;
+            TMNumPreds = 0;
         }
 
         /// <summary>
@@ -40,7 +40,7 @@ namespace Orleans.Transactions
             TimeStamp = other.TimeStamp;
             Priority = other.Priority;
             TMCandidate = other.TMCandidate;
-            TMBatchSize = other.TMBatchSize;
+            TMNumPreds = other.TMNumPreds;
         }
 
         public ITransactionInfo Fork()
@@ -58,7 +58,7 @@ namespace Orleans.Transactions
 
         public ITransactionalResource TMCandidate { get; set; }
 
-        public int TMBatchSize { get; set; }
+        public int TMNumPreds { get; set; }
 
         public bool IsReadOnly { get; }
 
@@ -106,10 +106,10 @@ namespace Orleans.Transactions
                 TimeStamp = other.TimeStamp;
 
             // take the TM candidate with the larger batchsize
-            if (TMCandidate == null || other.TMBatchSize > TMBatchSize)
+            if (TMCandidate == null || other.TMNumPreds > TMNumPreds)
             {
                 TMCandidate = other.TMCandidate;
-                TMBatchSize = other.TMBatchSize;
+                TMNumPreds = other.TMNumPreds;
             }
         }
 
@@ -152,7 +152,7 @@ namespace Orleans.Transactions
                 (IsReadOnly ? " RO" : ""),
                 (IsAborted ? " Aborted" : ""),
                 $" {{{string.Join(" ", Participants.Select(kvp => $"{kvp.Key.ToShortString()}:{kvp.Value.Reads},{kvp.Value.Writes}"))}}}",
-                TMCandidate != null ? $" TM={TMCandidate.ToShortString()}({TMBatchSize})" : ""
+                TMCandidate != null ? $" TM={TMCandidate.ToShortString()}({TMNumPreds})" : ""
             );
         }
     }
