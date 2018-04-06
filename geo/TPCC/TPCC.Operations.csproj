@@ -63,7 +63,6 @@
     <Compile Include="Objects\DistrictOrderList\GetOrderList.cs" />
     <Compile Include="Objects\DistrictOrderList\_Operation.cs" />
     <Compile Include="Objects\DistrictOrderList\_State.cs" />
-    <Compile Include="Objects\District\GetNextOrderId.cs" />
     <Compile Include="Objects\District\_Operation.cs" />
     <Compile Include="Objects\History\AddLine.cs" />
     <Compile Include="Objects\History\_Operation.cs" />
@@ -87,11 +86,11 @@
     <Compile Include="Parameters\Partitioner.cs" />
     <Compile Include="Support.cs" />
     <Compile Include="Objects\Customer\_State.cs" />
-    <Compile Include="Objects\Customer\GetNameAndBalance.cs" />
+    <Compile Include="Objects\Customer\GetInfo.cs" />
     <Compile Include="Objects\Customer\NewPayment.cs" />
     <Compile Include="Objects\Customer\OrderWasDelivered.cs" />
     <Compile Include="Transactions\Delivery.cs" />
-    <Compile Include="Objects\District\AddNewOrder.cs" />
+    <Compile Include="Objects\District\GetTaxAndGetSetNextOrderId.cs" />
     <Compile Include="Objects\District\_State.cs" />
     <Compile Include="Objects\District\NewPayment.cs" />
     <Compile Include="Objects\Item\GetItemInfo.cs" />

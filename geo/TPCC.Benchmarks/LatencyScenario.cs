@@ -125,8 +125,9 @@ namespace TPCC.Benchmarks
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
 
                 int warehouse = context.RobotNumber % parameters.NumberOfWarehouses;
+                int district = random.Next(parameters.NumberOfDistricts);
 
-                dispatcher = new Dispatcher(parameters, random, warehouse);
+                dispatcher = new Dispatcher(parameters, random, warehouse, district);
 
                 return Task.CompletedTask;
 

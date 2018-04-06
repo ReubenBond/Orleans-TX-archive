@@ -22,7 +22,7 @@ namespace TPCC.Operations
         public int Threshold { get; set; }
 
 
-        public int NumSegments { get; set; }
+        public int SegmentSize { get; set; }
         public bool AvoidDeadlocks { get; set; }
 
         public ExecutionMode RequiredMode => ExecutionMode.Causal;
@@ -38,7 +38,7 @@ namespace TPCC.Operations
             var tasks = new List<Task<int>>();
             foreach (var s in 
                 ItemIdListNoDuplicates
-                .GroupBy(i => Support.getItemNumber(i) / NumSegments))
+                .GroupBy(i => Support.getItemNumber(i) / SegmentSize))
             {
                 tasks.Add(context.Perform(new StockLevelPart2()
                 {

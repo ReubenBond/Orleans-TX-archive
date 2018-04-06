@@ -120,6 +120,7 @@ namespace TPCC.Benchmarks
             private readonly ThroughputParameters parameters;
             private readonly Random random;
             private readonly int numRobots;
+            private readonly List<int> warehouses;
 
             public Robot(IRobotContext context, ThroughputParameters parameters, int numRobots)
             {
@@ -127,6 +128,13 @@ namespace TPCC.Benchmarks
                 this.numRobots = numRobots;
                 this.parameters = parameters;
                 random = new Random(context.RobotNumber + parameters.RandomSeed);
+
+                // each robot has the same number of warehouses, must be enough to cover all of them
+                warehouses = new List<int>();
+                for(int i = 0; i <= parameters.NumberOfWarehouses / numRobots; i++)
+                {
+                    warehouses.Add((context.RobotNumber + i) % parameters.NumberOfWarehouses);
+                }
             }
 
             public Task Cleanup()
@@ -136,12 +144,12 @@ namespace TPCC.Benchmarks
 
 
 
-
             public async Task StartNewRequestLoop(IRequestLoopContext requestLoopContext)
             {
                 var localrandom = new Random(random.Next());
-                var warehouse = (requestLoopContext.RobotNumber + (requestLoopContext.RequestLoopNumber * numRobots)) % parameters.NumberOfWarehouses;
-                var dispatcher = new Dispatcher(parameters, localrandom, warehouse);
+                var warehouse = warehouses[requestLoopContext.RequestLoopNumber % warehouses.Count];
+                var district = (requestLoopContext.RequestLoopNumber / warehouses.Count) % parameters.NumberOfDistricts;
+                var dispatcher = new Dispatcher(parameters, localrandom, warehouse, district);
                 var tracer = requestLoopContext;
                 var rltracer = parameters.TraceFlags.Contains(BaseParameters.TraceRequestLoops) ? requestLoopContext : null;
 

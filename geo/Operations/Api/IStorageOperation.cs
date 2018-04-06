@@ -29,6 +29,7 @@ namespace Operations
     }
 
 
+    [Serializable]
     public abstract class StorageOperation<T> : IStorageOperation<T>
     {
         public abstract string Key { get; }

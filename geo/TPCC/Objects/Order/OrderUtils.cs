@@ -70,7 +70,13 @@ namespace TPCC.Operations.Order
                 OrderLines.Add(OrderLine);
             }
             if (AvoidDeadlocks)
-                OrderLines.Sort((a, b) => a.ItemId.CompareTo(b.ItemId));
+            {
+                OrderLines.Sort((a, b) => {
+                    int x = a.SupplyingWarehouseId.CompareTo(b.SupplyingWarehouseId);
+                    if (x != 0) return x;
+                    return a.ItemId.CompareTo(b.ItemId);
+                });
+            }
             return new Tuple<List<OrderLine>, bool>(OrderLines, isLocal);
         }
     }

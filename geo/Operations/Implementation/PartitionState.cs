@@ -95,5 +95,56 @@ namespace Operations.Implementation
             }
             return result;
         }
+
+
+        public void Apply<TState, TResult>(ApplicatorWrap<TState, TResult> wrap) where TState: class, new()
+        {
+            try
+            {
+                var result = Apply(wrap.Operation);
+                wrap.Promise?.TrySetResult(result);
+            }
+            catch (Exception e)
+            {
+                wrap.Promise?.TrySetException(e);
+                throw;
+            }
+        }
+
+        public void Apply<TState, TResult>(ApplicatorValueWrap<TState, TResult> wrap) where TState : struct
+        {
+            try
+            {
+                var result = Apply(wrap.Operation);
+                wrap.Promise?.TrySetResult(result);
+            }
+            catch (Exception e)
+            {
+                wrap.Promise?.TrySetException(e);
+                throw;
+            }
+        }
+
+
+        [Serializable]
+        public class ApplicatorWrap<TState, TResult> where TState : class, new()
+        {
+            public IUpdateOperation<TState, TResult> Operation { get; set; }
+
+            [NonSerialized]
+            public TaskCompletionSource<TResult> Promise;
+        }
+
+
+        [Serializable]
+        public class ApplicatorValueWrap<TState, TResult> where TState : struct
+        {
+            public IUpdateValueOperation<TState, TResult> Operation { get; set; }
+
+            [NonSerialized]
+            public TaskCompletionSource<TResult> Promise;
+        }
+
+
     }
 }

@@ -62,10 +62,10 @@
                         //latency scenario specific
                         Robots: 10,
                         Rate: 1,
-                        Duration: 10,
+                        Duration: 6,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "lOPa", //lOPa
+                        TraceFlags: "p", //lOPa
                         OperationTraceSampling: 1000,
 
                         // Tpcc specific
@@ -73,12 +73,12 @@
                         AvoidDeadlocks: true,
                         InitializeDB: true,
                         IsDebugTest: false,
-                        NumberOfWarehouses: 4,
+                        NumberOfWarehouses: 3,
                         NumberOfDistricts: 3,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,  
                         Partitioning: "DistrictAndStock",
-                        Segments: 10,
+                        Segments: 2,
                         InitTaskParallelism: 200,
                         InitWarehouseParallelism: 2,
                     }
@@ -101,8 +101,8 @@
                 };
 
                  
-                makeseries("TransactionalJournaledState");
-                //makeseries("Grain");
+                //makeseries("TransactionalJournaledState");
+                makeseries("JournaledGrain");
 
               
 

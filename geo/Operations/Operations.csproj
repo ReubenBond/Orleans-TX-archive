@@ -138,11 +138,13 @@
     <Compile Include="Api\NoOperation.cs" />
     <Compile Include="Api\OperationsClient.cs" />
     <Compile Include="Implementation\Coordinator.cs" />
+    <Compile Include="Implementation\IJournaledGrain.cs" />
     <Compile Include="Implementation\IStateGrain.cs" />
     <Compile Include="Implementation\IStatelessCoordinatorGrain.cs" />
     <Compile Include="Implementation\ITracerImpl.cs" />
     <Compile Include="Implementation\ITransactionalStateGrain2.cs" />
     <Compile Include="Implementation\Context.cs" />
+    <Compile Include="Implementation\JournaledGrain.cs" />
     <Compile Include="Implementation\StatelessCoordinatorGrain.cs" />
     <Compile Include="Implementation\ICoordinator.cs" />
     <Compile Include="Implementation\IPartition.cs" />

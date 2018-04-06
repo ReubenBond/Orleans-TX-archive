@@ -88,7 +88,7 @@ namespace Operations.Implementation
                     }
                 case GrainImplementations.JournaledGrain:
                     {
-                        throw new NotImplementedException();
+                        return context.GrainFactory.GetGrain<IJournaledGrain>(partition);
                     }
                 case GrainImplementations.TransactionalJournaledState:
                     {

@@ -12,8 +12,6 @@ namespace TPCC.Operations.Stock
     [Serializable, Immutable]
     public class GetItemStock : StockOperation, IReadValueOperation<StockState, int>
     {
-        public string ItemId { get; set; }
-
         public int Execute(StockState state)
         {
             return state.Quantity;
