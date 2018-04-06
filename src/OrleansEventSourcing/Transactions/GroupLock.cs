@@ -24,7 +24,7 @@ namespace Orleans.EventSourcing.Transactions
         // the head is the group that contains the transactions currently inside the lock stage
         // the tail contains the transactions that are in the waiting stage
         private LockGroup currentGroup = null;
-        private const int maxGroupSize = 50; // for fairness, groups must have limited size
+        private const int maxGroupSize = 200; // for fairness, groups must have limited size
 
         // cache the last known minimum so we don't have to recompute it as much
         //private DateTime cachedMin = DateTime.MaxValue;
@@ -172,6 +172,7 @@ namespace Orleans.EventSourcing.Transactions
                 }
             }
         }
+
 
 
         // tries to find the transaction, either in the lock or waiting stages
@@ -497,8 +498,8 @@ namespace Orleans.EventSourcing.Transactions
 
                     currentGroup.Remove(single.Id);
 
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} exit-lock {single.Id} {single.Timestamp:o}");
 
                     CollectUpgradeCandidates(ref single.Blocks, ref currentGroup.UpgradeCandidates);
                     
@@ -562,8 +563,8 @@ namespace Orleans.EventSourcing.Transactions
                     {
                         currentGroup.Remove(multiple[i].Id);
 
-                        if (logger.IsVerbose)
-                            logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].Id} {multiple[i].Timestamp:o}");
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].Id} {multiple[i].Timestamp:o}");
 
                         CollectUpgradeCandidates(ref multiple[i].Blocks, ref currentGroup.UpgradeCandidates);
                     }

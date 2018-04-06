@@ -194,7 +194,12 @@ namespace Orleans.EventSourcing.Transactions
             if (postStorageQueue == null)
                 postStorageQueue = new List<Action>();
             postStorageQueue.Add(action);
-        }    
+        }
+
+        private static int LockQueueSize(LockGroup g)
+        {
+            return g == null ? 0 : g.Count + LockQueueSize(g.Next);
+        }
 
         private async Task ServiceTheQueues()
         {
@@ -207,6 +212,8 @@ namespace Orleans.EventSourcing.Transactions
                 }
 
                 int commitbatchsize = 0;
+                int blockedRemote = 0;
+                int blockedLocal = 0;
                 List<TransactionRecord<TOperation>> prepareTimeouts = null;
 
                 // walk through all transactions that are at bottom, i.e. have no more deps
@@ -220,6 +227,13 @@ namespace Orleans.EventSourcing.Transactions
                     {
                         CollectEventsForBatch(rec);
                         commitbatchsize++;
+                    }
+                    else // keep stats
+                    {
+                        if (rec.Role == CommitRole.LocalCommit)
+                            blockedLocal++;
+                        else
+                            blockedRemote++;
                     }
                 }
 
@@ -241,7 +255,9 @@ namespace Orleans.EventSourcing.Transactions
                 {
                     if (commitbatchsize > 0 && logger.IsVerbose)
                     {
-                        logger.Verbose($"{logIdentity} batchcommit={commitbatchsize} leave={commitQueue.Count}");
+                        int lQ = currentGroup == null ? 0 : currentGroup.Count;
+                        int wQ = currentGroup == null ? 0 : LockQueueSize(currentGroup.Next);
+                        logger.Verbose($"{logIdentity} batchcommit={commitbatchsize} cQ={commitQueue.Count} lQ={lQ} wQ={wQ} cQb={commitQueue.BufferSize} #bL={blockedLocal} #bR={blockedRemote}");
                     }
 
                     // remove the entries we are servicing in this batch from the queues
@@ -286,7 +302,7 @@ namespace Orleans.EventSourcing.Transactions
 
                 if (logger.IsVerbose2)
                 {
-                    logger.Verbose($"{logIdentity} trimmed={trimmed} count={commitQueue.Count} buffersize={commitQueue.BufferSize}");
+                    logger.Verbose2($"{logIdentity} trimmed={trimmed} count={commitQueue.Count} buffersize={commitQueue.BufferSize}");
                 }
 
                 failCounter = 0;
@@ -680,8 +696,8 @@ namespace Orleans.EventSourcing.Transactions
                     // merge the current clock into the transaction time stamp
                     record.Timestamp = MergeAndReadClock(info.TimeStamp);
 
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} update-lock write {record.Id} {record.Timestamp:o}");
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} update-lock write {record.Id} {record.Timestamp:o}");
 
                     // record this write in the transaction info data structure
                     info.RecordWrite(transactionalResource, record.Timestamp);
@@ -746,8 +762,8 @@ namespace Orleans.EventSourcing.Transactions
                      // merge the current clock into the transaction time stamp
                      record.Timestamp = MergeAndReadClock(info.TimeStamp);
 
-                     if (logger.IsVerbose)
-                         logger.Verbose($"{logIdentity} update-lock read {record.Id} {record.Timestamp:o}");
+                     if (logger.IsVerbose2)
+                         logger.Verbose2($"{logIdentity} update-lock read {record.Id} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
                      info.RecordRead(transactionalResource, record.Timestamp);

@@ -589,8 +589,8 @@ namespace Orleans.EventSourcing.Transactions
                         record.SequenceNumber++;
                     }
 
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} update-lock write v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} update-lock write v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                     // record this write in the transaction info data structure
                     info.RecordWrite(thisParticipant, record.Timestamp);
@@ -662,8 +662,8 @@ namespace Orleans.EventSourcing.Transactions
                          GetMostRecentState(out record.State, out record.SequenceNumber);
                      }
 
-                     if (logger.IsVerbose)
-                         logger.Verbose($"{logIdentity} update-lock read v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
+                     if (logger.IsVerbose2)
+                         logger.Verbose2($"{logIdentity} update-lock read v{record.SequenceNumber} {record.TransactionId} {record.Timestamp:o}");
 
                      // record this read in the transaction info data structure
                      info.RecordRead(thisParticipant, record.Timestamp);

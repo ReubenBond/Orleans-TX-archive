@@ -389,8 +389,8 @@ namespace Orleans.EventSourcing.Transactions
 
                     currentGroup.Remove(single.TransactionId);
 
-                    if (logger.IsVerbose)
-                        logger.Verbose($"{logIdentity} exit-lock {single.TransactionId} {single.Timestamp:o}");
+                    if (logger.IsVerbose2)
+                        logger.Verbose2($"{logIdentity} exit-lock {single.TransactionId} {single.Timestamp:o}");
 
                     return true;
                 }
@@ -445,8 +445,8 @@ namespace Orleans.EventSourcing.Transactions
                     {
                         currentGroup.Remove(multiple[i].TransactionId);
 
-                        if (logger.IsVerbose)
-                            logger.Verbose($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].TransactionId} {multiple[i].Timestamp:o}");
+                        if (logger.IsVerbose2)
+                            logger.Verbose2($"{logIdentity} exit-lock ({i}/{multiple.Count}) {multiple[i].TransactionId} {multiple[i].Timestamp:o}");
                     }
 
                     return true;
