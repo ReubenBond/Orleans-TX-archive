@@ -44,7 +44,7 @@
 
                         //TPCC-specific
                         BenchmarkOperation: "OfficialMix",
-                        AvoidDeadlocks: true,
+                        AvoidDeadlocks: false,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 100,
@@ -64,18 +64,18 @@
                         RampDuration: 40,
                         HoldDuration: 40,
                         LatencyLimit: 30000,
-                        TraceFlags: "Oapl",
+                        TraceFlags: "olp",
 
                         // Tpcc specific
                         BenchmarkOperation: "OfficialMix",
-                        AvoidDeadlocks: true,
+                        AvoidDeadlocks: false,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 3,
                         NumberOfDistricts: 3,
                         CustomersPerDistrict: 30,
                         NumberOfItems: 100,
-                        Partitioning: "WarehouseAndStock",
+                        Partitioning: "DistrictAndStock",
                         Segments: 10,
                         InitTaskParallelism: 100,
                         InitWarehouseParallelism: 2,
@@ -99,9 +99,10 @@
 
                 };
 
-                makeseries("TransactionalJournaledState");
-                //makeseries("Grain");
- 
+                //makeseries("TransactionalJournaledState");
+               // makeseries("JournaledGrain");
+                makeseries("BatchingGrain");
+
                 return spec;
             }
 

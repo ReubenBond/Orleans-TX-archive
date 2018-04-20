@@ -17,6 +17,7 @@ namespace GeoBenchmarks.Common
             SimulatedTMLogDelay = 50,
             SimulateIncrementalStoragePrecisely = true,
             DisableEarlyLockRelease = false,
+            ModelSerialization = false,
             ResponseTimeout = TimeSpan.FromMinutes(10)
         };
 
@@ -33,6 +34,8 @@ namespace GeoBenchmarks.Common
         public bool SimulateIncrementalStoragePrecisely { get; set; }
 
         public bool InitMode { get; set; }
+
+        public bool ModelSerialization { get; set; }
 
         public TimeSpan ResponseTimeout { get; set; }
     }

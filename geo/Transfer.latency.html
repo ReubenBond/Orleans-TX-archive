@@ -89,9 +89,13 @@
                 //makeseries("no-tm", "Transfer", "Grain", "Causal");
                 //makeseries("no-tm", "ParallelTransfer", "Grain", "Causal");
 
-                makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
-                makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
-                makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "SetBalance", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "Transfer", "JournaledGrain", "Causal");
+                //makeseries("no-tm", "ParallelTransfer", "JournaledGrain", "Causal");
+
+                makeseries("no-tm", "SetBalance", "BatchingGrain", "Causal");
+                makeseries("no-tm", "Transfer", "BatchingGrain", "Causal");
+                makeseries("no-tm", "ParallelTransfer", "BatchingGrain", "Causal");
 
                 //makeseries("old-tm", "SetBalance", "TransactionalState", "Serializable");
                 //makeseries("old-tm", "SetBalance", "TransactionalJournaledState", "Serializable");

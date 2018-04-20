@@ -89,6 +89,7 @@ namespace TPCC.Benchmarks
                    TraceFlags.Contains(BaseParameters.TraceTransactionParticipants) ? Severity.Verbose : Severity.Info;
                 yield return new KeyValuePair<string, Severity>("TransactionalJournaledStateGrain2.store", nSeverity);
                 yield return new KeyValuePair<string, Severity>("TransactionalStateGrain2.store", nSeverity);
+                yield return new KeyValuePair<string, Severity>("BatchingStorage", nSeverity);
 
                 var tsSeverity = TraceFlags.Contains(BaseParameters.TraceOrleansTaskScheduler) ? Severity.Verbose2 : Severity.Info;
                 yield return new KeyValuePair<string, Severity>("Scheduler.OrleansTaskScheduler", tsSeverity);

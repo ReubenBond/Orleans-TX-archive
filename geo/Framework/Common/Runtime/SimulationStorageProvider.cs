@@ -86,7 +86,10 @@ namespace GeoBenchmarks.Common.Runtime
             }
 
             // to be fair, we have to simulate CPU load somewhat by serializing the written state
-            var bytes = sm.SerializeToByteArray(grainState.State);
+            if (RuntimeConfiguration.Instance.ModelSerialization)
+            {
+                var bytes = sm.SerializeToByteArray(grainState.State);
+            }
 
             // then we add a configured delay
             if (!RuntimeConfiguration.Instance.InitMode)

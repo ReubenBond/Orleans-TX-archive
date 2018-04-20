@@ -137,7 +137,9 @@
     <Compile Include="Api\IUpdateOperation.cs" />
     <Compile Include="Api\NoOperation.cs" />
     <Compile Include="Api\OperationsClient.cs" />
+    <Compile Include="Implementation\BatchingGrain.cs" />
     <Compile Include="Implementation\Coordinator.cs" />
+    <Compile Include="Implementation\IBatchingGrain.cs" />
     <Compile Include="Implementation\IJournaledGrain.cs" />
     <Compile Include="Implementation\IStateGrain.cs" />
     <Compile Include="Implementation\IStatelessCoordinatorGrain.cs" />

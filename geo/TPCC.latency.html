@@ -65,12 +65,12 @@
                         Duration: 6,
                         Warmup: 2,
                         Cooldown: 2,
-                        TraceFlags: "p", //lOPa
+                        TraceFlags: "s", //lOPa
                         OperationTraceSampling: 1000,
 
                         // Tpcc specific
                         BenchmarkOperation: "OfficialMix",
-                        AvoidDeadlocks: true,
+                        AvoidDeadlocks: false,
                         InitializeDB: true,
                         IsDebugTest: false,
                         NumberOfWarehouses: 3,

@@ -77,9 +77,12 @@ namespace GeoBenchmarks.Common.Runtime
             if (expectedETag != "etag")
                 throw new InconsistentStateException();
 
-            // to be fair, we simulate CPU load somewhat by serializing the written state
-            var bytes0 = sm.SerializeToByteArray(metadata);
-            var bytes1 = sm.SerializeToByteArray(statesToPrepare);
+            if (RuntimeConfiguration.Instance.ModelSerialization)
+            {
+                // to be fair, we simulate CPU load somewhat by serializing the written state
+                var bytes0 = sm.SerializeToByteArray(metadata);
+                var bytes1 = sm.SerializeToByteArray(statesToPrepare);
+            }
 
             if (!RuntimeConfiguration.Instance.InitMode)
                 await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay);

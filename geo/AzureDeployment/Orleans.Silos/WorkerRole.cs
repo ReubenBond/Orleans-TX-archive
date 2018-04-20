@@ -165,7 +165,7 @@ namespace Orleans.Azure.Silos
                 // we need providers for custom storage and custom transactional storage
                 if (RuntimeConfiguration.Instance.SimulateIncrementalStoragePrecisely)
                 {
-                    services.AddSingleton<EventSourcing.CustomStorage.ICustomStorageProvider, SimulationJournaledStorageProvider>();
+                    //services.AddSingleton<EventSourcing.CustomStorage.ICustomStorageProvider, SimulationJournaledStorageProvider>();
                     services.AddSimulationTransactionalStorageProvider("Default");
                 }
 

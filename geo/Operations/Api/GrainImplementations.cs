@@ -10,6 +10,7 @@ namespace Operations
     {
         Grain,
         JournaledGrain,
+        BatchingGrain,
         TransactionalState,
         TransactionalJournaledState
     }

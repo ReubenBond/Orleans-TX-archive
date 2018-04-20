@@ -38,6 +38,7 @@ namespace Operations.Implementation
                 {
                     case GrainImplementations.Grain:
                     case GrainImplementations.JournaledGrain:
+                    case GrainImplementations.BatchingGrain:
                         return ExecutionMode.Causal;
 
                     case GrainImplementations.TransactionalJournaledState:

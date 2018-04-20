@@ -88,8 +88,11 @@ namespace GeoBenchmarks.Common.Runtime
             if (expectedversion != version)
                 return false;
 
-            // to be fair, we have to simulate CPU load somewhat by serializing the written state
-            var bytes = sm.SerializeToByteArray(updates);
+            if (RuntimeConfiguration.Instance.ModelSerialization)
+            {
+                // to be fair, we have to simulate CPU load somewhat by serializing the written state
+                var bytes = sm.SerializeToByteArray(updates);
+            }
 
             if (!RuntimeConfiguration.Instance.InitMode)
                 await Task.Delay(RuntimeConfiguration.Instance.SimulatedStorageDelay).ConfigureAwait(false);

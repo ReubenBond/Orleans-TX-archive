@@ -90,6 +90,10 @@ namespace Operations.Implementation
                     {
                         return context.GrainFactory.GetGrain<IJournaledGrain>(partition);
                     }
+                case GrainImplementations.BatchingGrain:
+                    {
+                        return context.GrainFactory.GetGrain<IBatchingGrain>(partition);
+                    }
                 case GrainImplementations.TransactionalJournaledState:
                     {
                         if (!GeoBenchmarks.Common.RuntimeConfiguration.Instance.UsePerGrainTM)

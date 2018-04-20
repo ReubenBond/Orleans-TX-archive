@@ -28,7 +28,7 @@ namespace Orleans.FrontEnd
 
         private ClientWebSocket ws = null;
         public CancellationTokenSource ws_cancel;
-        public GeoBenchmarks.Common.BatchWorker sendworker;
+        public BatchWorker sendworker;
         public List<string> responsequeue = new List<string>();
         public Object responsequeuelock = new Object();
 
@@ -387,7 +387,7 @@ namespace Orleans.FrontEnd
                 ws = new ClientWebSocket();
 
                 ws_cancel = new CancellationTokenSource();
-                sendworker = new GeoBenchmarks.Common.BatchWorkerFromDelegate(() => SendQueuedResponses());
+                sendworker = new BatchWorkerFromDelegate(() => SendQueuedResponses());
                 responsequeue = new List<string>();
                 responsequeuelock = new Object();
 

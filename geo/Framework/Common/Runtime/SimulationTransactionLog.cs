@@ -50,8 +50,11 @@ namespace GeoBenchmarks.Common.Runtime
 
         public Task Append(IEnumerable<CommitRecord> commitRecords)
         {
-            // simulate CPU load
-            var bytes = sm.SerializeToByteArray(commitRecords);
+            if (RuntimeConfiguration.Instance.ModelSerialization)
+            {
+                // simulate CPU load
+                var bytes = sm.SerializeToByteArray(commitRecords);
+            }
 
             return Task.Delay(RuntimeConfiguration.Instance.SimulatedTMLogDelay);
         }
